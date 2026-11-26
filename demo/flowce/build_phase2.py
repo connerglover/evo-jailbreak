@@ -39,7 +39,7 @@ def symbols(elf: pathlib.Path) -> dict[str, int]:
 
 
 def build_obj(source: pathlib.Path, obj: pathlib.Path, cxx: bool = False,
-              pic: bool = False) -> None:
+              pic: bool = False, no_jump_tables: bool = False) -> None:
     flags = ["-mcpu=cortex-m33", "-mthumb", "-Os", "-ffreestanding", "-fno-builtin",
              "-fno-stack-protector", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
              "-ffunction-sections", "-fdata-sections", "-I", str(DEMO)]
@@ -47,6 +47,8 @@ def build_obj(source: pathlib.Path, obj: pathlib.Path, cxx: bool = False,
         flags += ["-std=c++14", "-fno-exceptions", "-fno-rtti", "-fno-threadsafe-statics"]
     if pic:
         flags += ["-fpic"]
+    if no_jump_tables:
+        flags += ["-fno-jump-tables", "-fno-tree-switch-conversion"]
     run("arm-none-eabi-g++" if cxx else "arm-none-eabi-gcc", *flags, "-c", source, "-o", obj)
 
 
@@ -67,12 +69,15 @@ def main() -> None:
     parser.add_argument("--extra-source", type=pathlib.Path, action="append", default=[])
     parser.add_argument("--pic", action="store_true",
                         help="use PC-relative references in extra service sources")
+    parser.add_argument("--no-sample-jump-tables", action="store_true",
+                        help="avoid absolute jump/data tables in an XIP sample")
     args = parser.parse_args()
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=True)
     sample_o = out / "sample.o"
     entry_o = out / "sample_entry.o"
-    build_obj(args.sample_source.resolve(), sample_o, cxx=True)
+    build_obj(args.sample_source.resolve(), sample_o, cxx=True,
+              no_jump_tables=args.no_sample_jump_tables)
     build_obj(args.entry_source.resolve(), entry_o)
     extras = []
     for index, source in enumerate(args.extra_source):

@@ -19,6 +19,7 @@ void evo4_text(int x, int y, const char *text, uint16_t rgb565);
 void evo4_number(int x, int y, unsigned value, uint16_t rgb565);
 int evo4_flowce_text(int x, int baseline, const char *utf8,
                      uint16_t background, uint16_t ink);
+int evo4_flowce_width(const char *utf8, unsigned bytes);
 
 #ifdef __cplusplus
 }

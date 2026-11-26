@@ -30,16 +30,30 @@ static uint16_t shade(uint16_t bg, uint16_t ink, unsigned level) {
                       ((bb * (3u - level) + ib * level) / 3u));
 }
 
+static const evo4_glyph *find_glyph(int code) {
+    if (code < 0) return 0;
+    for (unsigned i = 0; i < sizeof(glyphs) / sizeof(glyphs[0]); ++i)
+        if (glyphs[i].code == code) return &glyphs[i];
+    return 0;
+}
+
+int evo4_flowce_width(const char *text, unsigned bytes) {
+    int width = 0;
+    const unsigned char *s = (const unsigned char *)text;
+    const unsigned char *end = s + bytes;
+    while (s < end && *s) {
+        const evo4_glyph *g = find_glyph(code_of(codepoint(&s)));
+        if (g) width += g->adv;
+    }
+    return width;
+}
+
 int evo4_flowce_text(int x, int baseline, const char *text,
                      uint16_t bg, uint16_t ink) {
     int start = x;
     const unsigned char *s = (const unsigned char *)text;
     while (*s) {
-        int code = code_of(codepoint(&s));
-        if (code < 0) continue;
-        const evo4_glyph *g = 0;
-        for (unsigned i = 0; i < sizeof(glyphs) / sizeof(glyphs[0]); ++i)
-            if (glyphs[i].code == code) { g = &glyphs[i]; break; }
+        const evo4_glyph *g = find_glyph(code_of(codepoint(&s)));
         if (!g) continue;
         for (unsigned y = 0; y < g->h; ++y) {
             int py = baseline + g->oy + (int)y;

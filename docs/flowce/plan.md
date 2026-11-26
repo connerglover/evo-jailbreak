@@ -177,6 +177,13 @@ idle/wake, and cleanup. This can be done as several short sessions later.
 
 ## Phase 5 — Bring up FlowCE's main workflow
 
+**Current result (2026-11-26):** A [native expression/history scaffold](phase-5.md)
+passed guest USB install, SmartPad key entry of `X^2-1`, cursor editing,
+history recall, native Thumb tracing, and cleanup in the emulator. It is a
+new small UI, not the upstream FlowCE lifecycle. Giac evaluation and session
+storage remain blocked by the open Phase 3 and Phase 4 work, so the Phase 5
+emulator exit and physical check are **pending**.
+
 **Work**
 
 1. Connect the actual `main.cc`/`focus.cc` lifecycle to Giac and Evo

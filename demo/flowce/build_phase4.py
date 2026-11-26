@@ -11,6 +11,7 @@ import hashlib
 import json
 import re
 import subprocess
+import argparse
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DEMO = pathlib.Path(__file__).resolve().parent
@@ -21,6 +22,13 @@ FLOW_COMMIT = "e84a621858cbcefb2637d165f119f9157f02df24"
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=pathlib.Path, default=OUT)
+    parser.add_argument("--sample-template", type=pathlib.Path,
+                        default=DEMO / "phase4_sample.cc.in")
+    parser.add_argument("--no-sample-jump-tables", action="store_true")
+    args = parser.parse_args()
+    out = args.output.resolve()
     source_root = SOURCE.parents[1]
     revision = subprocess.check_output(["git", "-C", str(source_root), "rev-parse", "HEAD"],
                                        text=True).strip()
@@ -37,11 +45,11 @@ def main() -> None:
                                 ("__PAPER_ACC__", 4), ("__PAPER_CARD__", 7)):
         r, g, b = (int(component) >> 3 for component in triples[index])
         colors[placeholder] = (r << 10) | (g << 5) | b
-    template = (DEMO / "phase4_sample.cc.in").read_text(encoding="ascii")
+    template = args.sample_template.resolve().read_text(encoding="ascii")
     for placeholder, value in colors.items():
         template = template.replace(placeholder, f"0x{value:04x}u")
-    OUT.mkdir(parents=True, exist_ok=True)
-    generated = OUT / "phase4_sample.cc"
+    out.mkdir(parents=True, exist_ok=True)
+    generated = out / "phase4_sample.cc"
     generated.write_text(template, encoding="ascii")
     font_text = FONT_SOURCE.read_text(encoding="ascii")
     bit_match = re.search(r"static const unsigned char ui_tr12_bits\[(\d+)\] = \{(.*?)\};",
@@ -57,7 +65,7 @@ def main() -> None:
             any(len(glyph) != 7 or glyph[1] + (glyph[3] * glyph[4] + 3) // 4 > len(bits)
                 for glyph in glyphs)):
         raise RuntimeError("pinned FlowCE font record count changed")
-    font_source = OUT / "phase4_font.c"
+    font_source = out / "phase4_font.c"
     header = ('#include "phase4_services.h"\n'
               'typedef struct { uint8_t code; uint16_t off; uint8_t adv,w,h; '
               'int8_t ox,oy; } evo4_glyph;\n')
@@ -70,20 +78,23 @@ def main() -> None:
         ",\n".join(glyph_lines) + "\n};\n" +
         (DEMO / "phase4_font_impl.inc").read_text(encoding="ascii"),
         encoding="ascii")
-    subprocess.run([sys.executable, str(DEMO / "build_phase2.py"),
-                    "--output", str(OUT),
+    build_command = [sys.executable, str(DEMO / "build_phase2.py"),
+                    "--output", str(out),
                     "--pic",
                     "--sample-source", str(generated),
                     "--entry-source", str(DEMO / "phase4_entry.S"),
                     "--extra-source", str(DEMO / "phase4_services.c"),
-                    "--extra-source", str(font_source)], cwd=ROOT, check=True)
+                    "--extra-source", str(font_source)]
+    if args.no_sample_jump_tables:
+        build_command.append("--no-sample-jump-tables")
+    subprocess.run(build_command, cwd=ROOT, check=True)
     report = {"flowce_commit": revision, "source": "src/ui_gfx.c:ui_theme_paper",
               "rgb555_colors": {name: f"0x{value:04x}" for name, value in colors.items()},
               "generated_sha256": hashlib.sha256(generated.read_bytes()).hexdigest()}
     report["font"] = {"face": "ui_tr12", "source": "src/ui_fontdata.c",
                       "bits": len(bits), "glyphs": len(glyphs),
                       "generated_sha256": hashlib.sha256(font_source.read_bytes()).hexdigest()}
-    (OUT / "palette.json").write_text(json.dumps(report, indent=2) + "\n")
+    (out / "palette.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
 
 

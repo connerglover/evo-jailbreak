@@ -18,6 +18,7 @@ records the guest test and optional physical procedure.
 | `evo4_line` | Draw integer endpoints with repeated clipped pixel writes. |
 | `evo4_text`, `evo4_number` | Render a limited doubled 5×7 uppercase/digit font. This cannot render FlowCE's math notation or full text. |
 | `evo4_flowce_text` | Render the pinned upstream `ui_tr12` bitmap face, including its UTF-8 math symbols, from packed two-bit pixels into four RGB565 shades. Other FlowCE faces and math layout remain to port. |
+| `evo4_flowce_width` | Measure the advance width through a byte offset in that font; the Phase 5 native editor uses it to place the caret after the current input prefix. |
 | `evo4_event_key` | Return bytes 2–3 of a SmartPad event when byte 0 is zero; otherwise return zero. |
 | `evo4_rtc_seconds` | Read the firmware-identified RTC time-of-day register as seconds since midnight. |
 | `evo4_ticks_32768` | Read the BSP's running 32,768 Hz down-counter as wrapping monotonic ticks. Subtract two unsigned results to measure elapsed time. |
@@ -63,3 +64,10 @@ The build extracts `ui_tr12` from the pinned FlowCE source rather than
 copying CE OS font addresses. Its bitmap originated in FlowCE's generated
 font data; see the upstream font/source notices and the bundled FlowCE
 license in `demo/flowce/` when redistributing a package.
+
+The [Phase 5 workflow slice](../flowce/phase-5.md) uses these services to
+exercise entry and history through real guest key events. Its `X,T,θ,n` and
+`x²` tokens are OS-translated Evo tokens, not CE GetCSC values. The workflow
+also shows why this image format needs more relocation support: an optimized
+application switch produced absolute code addresses and reset the guest
+until jump-table generation was disabled for that object.
