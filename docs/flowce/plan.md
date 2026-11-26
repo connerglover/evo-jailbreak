@@ -1,6 +1,6 @@
 ---
 title: Full port plan
-sidebar_position: 3
+sidebar_position: 4
 ---
 
 # Phased plan: FlowCE on the TI-84 Evo
@@ -58,6 +58,14 @@ controls in SmartPad, then cleanup `NATIVE 95`. If travel prevents this, leave
 it pending and continue.
 
 ## Phase 1 — Prove a usable code and memory strategy
+
+**Recorded result (2026-11-26):** The [Phase 1 evidence](phase-1.md)
+proves emulator execution of a 131,062-byte archived Thumb image through
+SmartPad, without copying that image into SRAM. A fresh boot preserved the
+module but cleared the RAM hook. Direct XIP is the candidate code strategy;
+app-owned data/heap/stack capacity, archive relocation, and hardware behavior
+are still open. Status: **code path emulator validated / memory feasibility
+and hardware pending**.
 
 **Work**
 

@@ -1,0 +1,162 @@
+{
+  "note": "Zeroed SRAM and erased flash are not a free-memory allocation API.",
+  "sram_bytes": 1572864,
+  "flash_bytes": 16777216,
+  "archived_code_bytes": 131062,
+  "archived_code_address": "0x00fdffdc",
+  "flash_changed_4k_sectors": 35,
+  "flash_changed_spans": [
+    [
+      "0x00090000",
+      "0x00091000"
+    ],
+    [
+      "0x00092000",
+      "0x00093000"
+    ],
+    [
+      "0x00fdf000",
+      "0x01000000"
+    ]
+  ],
+  "states": {
+    "listing": {
+      "banks": [
+        {
+          "nonzero_bytes": 283767,
+          "all_zero_pages": 39
+        },
+        {
+          "nonzero_bytes": 160633,
+          "all_zero_pages": 65
+        },
+        {
+          "nonzero_bytes": 15231,
+          "all_zero_pages": 115
+        }
+      ],
+      "archived_image_present_in_sram": false,
+      "smartpad_slot": "0x00674390",
+      "event_pointer": "0x00000000",
+      "marker": 0
+    },
+    "install": {
+      "banks": [
+        {
+          "nonzero_bytes": 271225,
+          "all_zero_pages": 39
+        },
+        {
+          "nonzero_bytes": 158737,
+          "all_zero_pages": 65
+        },
+        {
+          "nonzero_bytes": 26558,
+          "all_zero_pages": 103
+        }
+      ],
+      "archived_image_present_in_sram": false,
+      "smartpad_slot": "0x2009c7a0",
+      "event_pointer": "0x00fdffdd",
+      "marker": 0
+    },
+    "home": {
+      "banks": [
+        {
+          "nonzero_bytes": 285486,
+          "all_zero_pages": 39
+        },
+        {
+          "nonzero_bytes": 162941,
+          "all_zero_pages": 65
+        },
+        {
+          "nonzero_bytes": 26797,
+          "all_zero_pages": 103
+        }
+      ],
+      "archived_image_present_in_sram": false,
+      "smartpad_slot": "0x2009c7a0",
+      "event_pointer": "0x00fdffdd",
+      "marker": 0
+    },
+    "smartpad": {
+      "banks": [
+        {
+          "nonzero_bytes": 280322,
+          "all_zero_pages": 39
+        },
+        {
+          "nonzero_bytes": 162374,
+          "all_zero_pages": 65
+        },
+        {
+          "nonzero_bytes": 26843,
+          "all_zero_pages": 103
+        }
+      ],
+      "archived_image_present_in_sram": false,
+      "smartpad_slot": "0x2009c7a0",
+      "event_pointer": "0x00fdffdd",
+      "marker": 97
+    },
+    "cleanup": {
+      "banks": [
+        {
+          "nonzero_bytes": 271315,
+          "all_zero_pages": 39
+        },
+        {
+          "nonzero_bytes": 158744,
+          "all_zero_pages": 65
+        },
+        {
+          "nonzero_bytes": 27064,
+          "all_zero_pages": 103
+        }
+      ],
+      "archived_image_present_in_sram": false,
+      "smartpad_slot": "0x00674390",
+      "event_pointer": "0x00000000",
+      "marker": 0
+    },
+    "cold": {
+      "banks": [
+        {
+          "nonzero_bytes": 279192,
+          "all_zero_pages": 39
+        },
+        {
+          "nonzero_bytes": 162680,
+          "all_zero_pages": 65
+        },
+        {
+          "nonzero_bytes": 10984,
+          "all_zero_pages": 117
+        }
+      ],
+      "archived_image_present_in_sram": false,
+      "smartpad_slot": "0x00674390",
+      "event_pointer": "0x00000000",
+      "marker": 0
+    }
+  },
+  "ram_changes": {
+    "listing_to_install": {
+      "changed_bytes": 64733,
+      "changed_pages": 99
+    },
+    "install_to_home": {
+      "changed_bytes": 238409,
+      "changed_pages": 103
+    },
+    "home_to_smartpad": {
+      "changed_bytes": 217537,
+      "changed_pages": 97
+    },
+    "smartpad_to_cleanup": {
+      "changed_bytes": 57761,
+      "changed_pages": 90
+    }
+  }
+}

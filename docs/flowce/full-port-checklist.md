@@ -1,12 +1,14 @@
 ---
 title: Full port checklist
-sidebar_position: 4
+sidebar_position: 5
 ---
 
 # Full FlowCE-to-Evo port checklist
 
 The [phased plan](plan.md) schedules this inventory and suggests an
 optional hardware check after each emulator milestone.
+The [Phase 1 XIP probe](phase-1.md) supplies an emulator code-fetch strategy;
+it does not settle free RAM, archive capacity, or physical execution.
 
 ## Target and evidence boundary
 

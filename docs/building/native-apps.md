@@ -160,3 +160,6 @@ For an interactive or large app, the [FlowCE phased plan](../flowce/plan.md)
 specifies the next image format, memory strategy, runtime, platform services,
 and verification work. See [the CE porting guide](../porting/ce-apps.md) for a
 source-level migration process.
+The [Phase 1 XIP experiment](../flowce/phase-1.md) executed up to 131,062
+archived native bytes in the emulator. It uses host-side flash address
+discovery and is **not** part of this installable SDK yet.

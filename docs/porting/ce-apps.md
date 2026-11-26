@@ -96,6 +96,11 @@ failure recovery, and a stable service interface. Do not treat the current
 4 KiB SmartPad arena as the total RAM available, or the separate 32 KiB
 experiment as proof of megabyte-scale execution.
 
+The [Phase 1 XIP probe](../flowce/phase-1.md) subsequently executed a
+131,062-byte archived Thumb image through SmartPad in the emulator. This
+supports direct flash execution as a **candidate code path**. It did not
+measure FlowCE's ARM build size or establish an app-owned data/heap arena.
+
 ## 5. Implement Evo platform adapters
 
 Define each service by behavior and test it before wiring the full app:

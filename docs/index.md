@@ -19,6 +19,8 @@ currently require a Docusaurus installation to read or build its software.
    graphics, input, file, and runtime replacements.
 3. [Read the FlowCE Phase 0 baseline](flowce/phase-0.md) and its
    [parity matrix](flowce/parity-matrix.md) to see how a large port is measured.
+4. [See the Phase 1 memory and XIP probe](flowce/phase-1.md) for the current
+   large-code execution result and its limits.
 
 ## Reference and evidence
 

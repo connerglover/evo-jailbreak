@@ -22,6 +22,9 @@ physical checks after each emulator milestone.
 The [Phase 0 baseline](docs/flowce/phase-0.md) pins the v2.4 release,
 captures upstream host results, and records a fresh Evo graph emulator run.
 Its [parity matrix](docs/flowce/parity-matrix.md) is the comparison target.
+The [Phase 1 memory and XIP probe](docs/flowce/phase-1.md) traces a
+131,062-byte native image executing directly from an archived module in the
+emulator; full-app memory feasibility and physical XIP remain open.
 
 `deliver/EVOSHELL.py` is a graphical on-calculator launcher for bundled native
 C and ASM apps. `deliver/NATIVE.py` is the smaller single-payload experiment.
