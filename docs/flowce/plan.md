@@ -91,6 +91,13 @@ load addresses remain provisional.
 
 ## Phase 2 — Build the Evo application loader and ARM runtime
 
+**Current result (2026-11-26):** A first two-part archive-backed C++ image,
+native flash scanner, guarded SmartPad install/removal, and damaged-image
+rejection passed in the emulator. See [Phase 2 evidence](phase-2.md) and the
+[image format/build guide](../building/archive-image.md). The prototype is
+not yet a general section/asset format or complete native service runtime.
+Hardware check remains pending.
+
 **Work**
 
 1. Define a versioned image format for multiple code/data sections, `.bss`,
