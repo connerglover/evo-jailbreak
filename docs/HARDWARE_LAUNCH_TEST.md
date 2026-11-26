@@ -9,8 +9,10 @@ It tests whether native instructions can run when you select the existing
 launcher callback but does not add a tile or install a separate app.
 
 The complete two-run sequence passed in the emulator with the supplied OS
-7.1.0.4421 bundle. It has **not yet been tested on physical hardware**. The
-program changes a fixed SRAM callback pointer and 64 bytes in the Python
+7.1.0.4421 bundle. The calculator owner also reported the expected two outputs
+and confirmed normal SmartPad entry and quit between runs on physical
+7.1.0.4421 hardware. See the [hardware report](../evidence/hardware-smartpad-report.md).
+The program changes a fixed SRAM callback pointer and 64 bytes in the Python
 app's RAM metadata area. A reset or freeze is possible; a power cycle should
 restore the original OS RAM state. Back up calculator files before trying it.
 

@@ -3,11 +3,13 @@
 ## Hardware anchor
 
 On 2026-11-26, the calculator owner reported running `deliver/NATIVE.py` on a
-physical TI-84 Evo with OS **7.1.0.4421** and seeing `NATIVE 42`. This is a
-user-reported smoke test of the minimal native execution path. We did not
-receive a photograph, trace, or hardware memory dump. The launcher probe below
-was run **only in the emulator**; do not treat the hardware report as a test of
-the launcher hook, the graphical shell, larger payloads, or persistence.
+physical TI-84 Evo with OS **7.1.0.4421** and seeing `NATIVE 42`. The owner
+later ran the SmartPad probe described below: first `NATIVE 42`, then, after
+quitting Python, opening and normally quitting SmartPad, `NATIVE 91` on the
+second Python run. These are user reports, without photographs, a hardware
+trace, or a memory dump. The first report supports the minimal native path;
+the second supports execution through SmartPad's launcher callback. Neither
+tests the graphical shell, larger payloads, or persistence.
 
 ## Firmware and runtime path
 
@@ -153,6 +155,15 @@ slot is `0x200a75e0` (index 8). The
 SmartPad's second and third callbacks. Its first callback stores marker 91
 and branches to SmartPad's original first callback.
 
+Static disassembly clarifies the entry callback's narrow role. At
+`0x006743d0`, SmartPad loads `0x200f1c38` and `0x2009c88c`, stores the latter
+pointer at the former address, and returns. Its third callback at
+`0x00674484` returns `0x2009c88c`. The second callback at `0x006743dc`
+handles events and branches to SmartPad's UI code. Thus the marker trampoline
+proves native dispatch but still hands control to SmartPad's own state and
+event handling; it is not itself a shell loop. The meaning and lifetime of
+these OS structures need more work before substituting native UI behavior.
+
 `python tools/validate_smartpad_hook.py` passed with a fresh emulated guest:
 the installer returned `NATIVE 42`, quitting Python caused no reset,
 selecting SmartPad executed Thumb instructions at `0x2009c780`, and the
@@ -168,6 +179,40 @@ It keeps SmartPad functional; it does not yet run a separate native shell UI
 or arbitrary app files. The 64-byte RAM area used for the trampoline remains
 an exploratory OS metadata space, not a documented extension slot.
 
+The owner reported the expected two-run sequence on physical OS 7.1.0.4421:
+`NATIVE 42` on installation, normal SmartPad entry and quit after leaving
+Python, then `NATIVE 91` on cleanup. The second program returns 91 only when
+the marker set by the installed Thumb callback is present. This is strong
+behavioral evidence for hardware execution through SmartPad's tile, but no
+hardware instruction trace or independent RAM inspection was captured. See
+the [hardware report](../evidence/hardware-smartpad-report.md).
+
+## Event callback probe
+
+The next [emulator-only probe](../payload/smartpad_event_probe.S) leaves
+SmartPad's first and third callbacks intact and wraps its event callback
+instead. The 20-byte native wrapper reads the first word of the event record
+pointed to by `r0`, saves it in the guarded SRAM area, then tail-calls the
+original handler without changing `r0` or `r1`. Run
+`python tools/validate_smartpad_event.py` to transfer the generated Python
+program through guest USB, select SmartPad, and verify the wrapper's guest
+instruction trace. It recorded event word `0x00000102`, kept SmartPad's
+normal screen working, returned `NATIVE 92` on cleanup, and restored the
+original launcher slot. A separate breakpoint on the original handler showed
+that it receives an event pointer in `r0` and reads its first byte. The
+[trace and screenshots](../evidence/smartpad-event.md) record this; the
+complete event structure remains unknown.
+
+A further [drawing probe](../payload/smartpad_draw_probe.S) chains the original
+event handler and paints a 32-pixel blue line. A direct LCD framebuffer write
+was later overwritten by the firmware's display copy at `0x00154f50`.
+Writing the OS drawing buffer at `0x20073c14` instead produced a visible line
+on the normal SmartPad screen in the emulator. The validator checks the source
+buffer, first and last LCD pixels, `NATIVE 93` on cleanup, and the restored
+slot. See the [drawing evidence](../evidence/smartpad-draw.md). This confirms
+a native rendering path for the prospective shell, but does not establish
+that these display addresses behave identically on physical hardware.
+
 ## What this does not establish
 
 This is a **volatile dispatch redirect of an existing tile**, not a separate
@@ -179,16 +224,17 @@ other callback contracts still need to be mapped. The nine-entry table and
 the `cmp r0,#8` bound also mean a tenth entry cannot be obtained by appending
 one pointer.
 
-No hook code has run on physical hardware. The exact SRAM table address and
-callback dispatch form are supported by the inspected 7.1.0.4421 firmware
-and emulator runtime; the full callback ABI and behavior after a real hardware
-Python exit remain untested. The probe writes a firmware-specific OS data
-address and can disrupt the Python tile until reboot. `HOOK.py` is
+The exact SRAM table address and callback dispatch form are supported by the
+inspected 7.1.0.4421 firmware and emulator runtime. The hardware sequence
+supports a SmartPad entry callback surviving Python exit, but the full callback
+ABI and long-term stability of its OS RAM storage remain untested. The probe
+writes a firmware-specific OS data address and can disrupt SmartPad until
+reboot. `HOOK.py` is
 intentionally generated under `.build/` and is **not** a hardware installation
 artifact.
 
-The next engineering step is to verify the SmartPad callback on physical
-7.1.0.4421 hardware, then identify a reliable storage and loading path for
-larger native code and build a shell UI behind that callback. A distinct tile
+The next engineering step is to identify a reliable storage and loading path
+for larger native code and build a shell UI behind the SmartPad event callback.
+A distinct tile
 or persistent app would require additional registration or firmware changes;
 neither is demonstrated here.

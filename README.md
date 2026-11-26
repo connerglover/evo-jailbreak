@@ -25,14 +25,16 @@ redirects a function call into those bytes in SRAM. In the emulator, the guest
 CPU then executes native instructions directly. The [exploit guide](docs/EXPLOIT.md)
 shows the call redirection and the recorded guest instruction trace. The
 calculator owner reported `NATIVE 42` on physical OS 7.1.0.4421 on
-2026-11-26. That is a hardware smoke test of the minimal payload; the shell
-and launcher hook have only been exercised in the emulator.
+2026-11-26. That is a hardware smoke test of the minimal payload.
 
 The guarded [`SPHOOK.py`](deliver/SPHOOK.py) probe hijacks the existing
 SmartPad tile's entry callback. In the emulator, selecting SmartPad after
 leaving Python ran native Thumb instructions, then opened SmartPad normally.
 Running `SPHOOK` again from Python reported `NATIVE 91` and removed the hook.
-The [two-run hardware test](docs/HARDWARE_LAUNCH_TEST.md) is ready; this is
+The owner then reported the same two outputs on physical OS 7.1.0.4421 and
+confirmed quitting Python, opening and normally quitting SmartPad between
+runs. This is [user-reported hardware evidence](evidence/hardware-smartpad-report.md)
+for the SmartPad callback path, without a hardware trace or memory dump. It is
 not yet a separate native shell or a new tile.
 
 ## Graphical native app shell
@@ -200,9 +202,10 @@ guest SRAM addresses. Inspect `evidence/check.png` for `NATIVE 42`.
 
 ## Limits
 
-- The owner reported `NATIVE 42` on physical OS 7.1.0.4421. This supports the
-  minimal payload path, but the graphical shell, 32 KiB payload, and
-  [launcher dispatch probe](docs/LAUNCHER_HOOK.md) remain emulator-only.
+- The owner reported `NATIVE 42` for the minimal payload and `NATIVE 42` then
+  `NATIVE 91` for the [SmartPad callback probe](docs/LAUNCHER_HOOK.md) on
+  physical OS 7.1.0.4421. The graphical shell and 32 KiB payload remain
+  emulator-only.
 - The observed heap reuse is specific to the tested firmware and program
   shape. `LAYOUT MISMATCH` stops this script safely for a different layout;
   it is not an automatic exploit adaptation.

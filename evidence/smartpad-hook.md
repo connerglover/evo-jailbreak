@@ -28,5 +28,7 @@ its native Thumb payload is 168 bytes, SHA-256
    SmartPad slot to `0x00674390` and cleared the marker.
 
 This proves native Thumb instructions ran through the guest's SmartPad
-home-tile dispatch path in the emulator. It does not prove hardware behavior
-or a full third-party native shell.
+home-tile dispatch path in the emulator. The owner subsequently reported the
+same two outputs and normal SmartPad entry and quit on physical OS 7.1.0.4421;
+the [separate hardware report](hardware-smartpad-report.md) records the scope
+of that evidence. Neither test establishes a full third-party native shell.
