@@ -1,0 +1,197 @@
+# Full FlowCE-to-Evo port checklist
+
+## Target and evidence boundary
+
+The target is the **standard FlowCE application** represented by the pinned
+[FlowCE source](https://github.com/tommyb3ll/FlowCE/tree/68cddf63227fac3e17b571a43ff8aa2b22cc1839)
+and its published `FlowCE.b84`, on a TI-84 Evo running OS **7.1.0.4421**.
+“1:1” means the same supported calculations, results, steps, editing,
+graphics, keys, settings, saved state, and user-visible failure behavior,
+within documented differences forced by the Evo platform. It does **not**
+mean executing the CE `.b84` bytes. The separate **KhiCAS + Flow** application
+and build variants are called out below rather than silently included.
+The standard published FlowCE build includes steps; the makefile's default
+`STEPS=0` configuration is therefore not an adequate parity baseline. The
+exact release flags must be recorded from the published build before testing.
+
+The remote `main` head was `68cddf63227fac3e17b571a43ff8aa2b22cc1839`
+when checked on 2026-11-26. The published package measured **1,193,507 bytes**
+compressed and contained **43 `AppIns*.8xv` chunks totaling 2,801,838 bytes**
+as uncompressed ZIP entries. These are CE package sizes, **not**
+an ARM build-size estimate. [FlowCE's makefile](https://github.com/tommyb3ll/FlowCE/blob/68cddf63227fac3e17b571a43ff8aa2b22cc1839/makefile)
+selects CEdev/eZ80, its custom allocator, a Giac submodule, GraphX, and CE
+app tooling. The existing Evo `MODSHEL` runs tiny Thumb apps from a guarded
+4 KiB RAM arena; `FLOWDEMO` proves one FlowCE graphics function and an Evo
+input/display adapter, **not CAS execution**. The older 32 KiB jump probe
+only proved that one ephemeral Python allocation was executable in the
+emulator. There is no verified megabyte-scale executable storage path yet.
+
+## 0. Feasibility gates — resolve before promising a full on-device port
+
+- [ ] **Measure Evo memory and storage on OS 7.1.0.4421.** Determine available
+  archive space, free RAM after the OS/Python/SmartPad lifecycle, reserved RAM,
+  stack depth, framebuffer ownership, and whether those quantities differ on
+  real hardware. Record firmware evidence and a physical readout separately.
+- [ ] **Find a safe executable backing strategy.** Prove whether code can run
+  from an archived object, a mapped flash region, or only copied RAM; determine
+  execute permissions, cache maintenance, alignment, and what the OS rewrites.
+  A few KiB of executable SRAM is insufficient for the full engine.
+- [ ] **Choose and prove a large-program design.** Candidate designs are
+  position-independent code in executable storage, a relocated image copied
+  to sufficiently large RAM, or a bounded overlay loader with stable call
+  gates. Measure peak simultaneous code, data, heap, stack, and framebuffer
+  use. If none fits safely, a 1:1 native port under this hook is infeasible;
+  investigate another supported launch/storage mechanism rather than assuming
+  a bigger `bytearray` solves it.
+- [ ] **Prove the launch lifecycle on hardware.** Map SmartPad's entry,
+  event, redraw, suspend/resume, exit, error, and cleanup callbacks. Check the
+  longer loading-screen boot that remains unobserved. Decide whether the
+  installer must run after each cold boot; package persistence and hook
+  persistence are separate questions.
+
+## 1. Replace the current tiny-app loader with an application runtime
+
+- [ ] Define a **versioned Evo image format** for ARM Thumb code, read-only
+  data, initialized data, zero-filled data, assets, relocations, entry points,
+  dependencies, required OS version, and integrity checks. `EVAPP` ABI 1 only
+  carries relocation-free `.text` and a tagged integer return value.
+- [ ] Build a host linker/packer that compiles the complete C/C++ program,
+  resolves symbols, emits an Evo image, splits it into transferable archived
+  parts if required, and rejects overflow or unsupported relocations.
+- [ ] Build a native loader that finds those parts in Archive, validates all
+  lengths/checksums, allocates or maps code/data/heap/stack, applies
+  relocations, initializes `.data`/`.bss`, runs C++ constructors, and transfers
+  control. It must handle interrupted installation and partial transfers.
+- [ ] Define native service calls for **drawing, keys, time, files, memory,
+  cancellation, power, and return to the launcher**. Remove the present
+  fixed-address, result-only app ABI from the FlowCE runtime path.
+- [ ] Make unloading and failure safe: release owned memory, restore the
+  original SmartPad callbacks and display state, preserve user files, and
+  recover after a fault or reset. Add version guards for 7.1.0.4421.
+- [ ] Decide what “installed” means on the Evo: SmartPad hijack plus archived
+  files, a separately registered tile if one is discovered, or a manual
+  installer. The CE `AppIns*.8xv` installer and `.b84` container do not provide
+  an Evo native application registration format.
+
+## 2. Make the upstream program compile and run as ARM C++
+
+- [ ] Create a reproducible **ARM C/C++14 cross-build** pinned to this FlowCE
+  commit and its `src/giac` submodule. Replace CEdev compiler/linker flags,
+  eZ80 app headers, startup files, app linker script, and CE installer tools.
+- [ ] Port Giac and its required `src/tommath` and `ustl` pieces together.
+  Audit `TICE`, `FLOWCE`, `MP_16BIT`, `WITH_*`, `FLOWCE_STEPS`, and related
+  compile switches; keep the release feature set rather than compiling a
+  reduced CAS and calling it equivalent.
+- [ ] Audit all **eZ80-specific C/C++ and assembly**: 24-bit `uint24_t` and
+  `size_t` assumptions, pointer casts, packed layouts, integer overflow,
+  inline `ld`/`call` assembly, CE OS jump-table calls, 8-bit palette pointers,
+  hard-coded `0xD...`/`0xF...` addresses, and byte serialization. `main.cc`,
+  `k_csdk.c`, `allocator_custom.c`, `ui_font_ti.c`, and `focus_graph.cc`
+  contain concrete examples.
+- [ ] Supply the ARM runtime actually required: `malloc/free`,
+  `new/delete`, static initialization/destruction, `mem*`/string functions,
+  floating-point math, formatting, clock/time, random numbers, stack setup,
+  and the required abort/unwind path. Do not assume the Python runtime's
+  allocator or libc is safely callable from a SmartPad callback.
+- [ ] Replace FlowCE's CE memory allocator and stack reservation. Its
+  allocator uses the second half of CE VRAM as heap and `main.cc` reserves a
+  CE `userMem` stack; both are device-specific. Prove worst-case heap/stack
+  usage for representative CAS calculations on Evo.
+- [ ] Build a minimal **Giac smoke test on the Evo** before the UI: parse and
+  evaluate exact arithmetic, a polynomial factorization, derivative, and
+  integral, then return structured results through the native service ABI.
+  Match the upstream output on the same inputs.
+
+## 3. Replace every CE platform service FlowCE uses
+
+| Service | Upstream area | Evo work needed |
+| --- | --- | --- |
+| Screen and palette | `ui_gfx.c`, `ui_font*.c`, `graphic.c`, `k_csdk.c` | Adapt 8 bpp palette banks, ramps, bands, fonts and scan timing to the Evo's observed RGB565 drawing buffer; determine ownership and redraw contract on hardware. |
+| Keys and events | `k_csdk.c`, `focus.cc`, `focus_graph.cc`, `tiinput*` | Map every Evo key, 2nd/alpha states, repeat and held keys, F keys, ON/cancel, quit, wake, and buffered input to FlowCE's event model. Replace CE keypad registers and `os_GetCSC`. |
+| Files and variables | `file.cc`, `k_csdk.c`, `main.cc` | Replace `ti_Open`/`ti_Read`/`ti_Write`, AppVars, symbol-table enumeration, lists, matrices, equations, archive/RAM moves, and file browser with an Evo storage adapter. |
+| OS state | `k_csdk.c`, `focus.cc`, `main.cc` | Map angle mode, battery/status, clock/RTC, idle shutdown, exam state, locale, and calculator settings through verified Evo interfaces. |
+| Cancellation and lifecycle | `main.cc`, `k_csdk.c`, Giac hooks | Keep ON interrupt responsive during long CAS work; implement suspend/resume, out-of-memory recovery, normal exit, and SmartPad restoration. |
+| Device fonts | `ui_font_ti.c` | Replace CE ROM glyph-loading assembly/addresses with bundled or verified Evo glyphs; check 2D math symbols and metrics. |
+
+The current graph demo implements only a small framebuffer/key adapter. It
+does not establish a complete or stable public Evo OS API.
+
+## 4. Restore standard FlowCE feature and interaction parity
+
+- [ ] **Expression entry:** `mathinput*`, `mathedit*`, `tiinput*`, and
+  `focus_edit.cc`: 2D fractions, exponents, roots, integrals, sums, limits,
+  templates, caret/selection movement, implicit multiplication, Ans, ENTRY,
+  store, negative sign, and typed-command rewrites.
+- [ ] **Core CAS:** Giac plus `main.cc`: exact arithmetic, symbolic algebra,
+  equations/systems/inequalities, calculus, vectors/matrices/complex values,
+  differential equations, series, precision/angle conventions, and error
+  messages. Preserve FlowCE's feature flags and numeric formatting.
+- [ ] **Answers and steps:** `answer.cc`, `steps.cc`, `focus_steps.cc`,
+  `analyze.cc`: textbook forms, decimal line, `+ C`, `F4` alternatives,
+  action suggestions, the supported step methods, and honest “no method”
+  behavior where upstream has no explanation.
+- [ ] **Graphing:** `focus_graph.cc`, `ui_math.cc`, `graphic.c`: functions,
+  equations/conics, parametric and polar curves, slope fields, pan/zoom,
+  trace, roots/extrema/inflections, tangent/normal/osculating circle,
+  key-point labels, table, and shaded areas. The present three hard-coded
+  curves are only a control/display demo.
+- [ ] **Calculus applications:** the `focus_menu*`, `focus_graph.cc`, and
+  answer/steps paths for area, volumes, arc length, surface area, average
+  value, auto-found bounds, form editing, and worked solutions.
+- [ ] **Statistics/probability:** `focus_stats.cc` and Giac command paths:
+  data entry, descriptive statistics, fits/plots, distributions, inverse
+  functions, intervals, and tests that the standard release exposes.
+- [ ] **Complete UI:** `focus.cc`, `focus_menu.cc`, `focus_catalog.cc`,
+  `console.cc`, `ui_gfx.c`, `ui_font*.c`: status/home/history, five key menus,
+  catalog/search, suggestions, 2D output layout, scrolling, cursor/blink,
+  nine themes, transitions, and both published languages where supported.
+- [ ] **State and interoperability:** history, variables, settings, themes,
+  saved sessions, named files, TI data exchange, reset/restart behavior,
+  backward-compatible file migration, and low-memory messages. Decide and
+  document which CE file formats can be imported rather than assuming Evo
+  storage names make them compatible.
+
+The upstream [feature table and key guide](https://github.com/tommyb3ll/FlowCE/blob/68cddf63227fac3e17b571a43ff8aa2b22cc1839/README.md)
+are the behavior checklist. **KhiCAS + Flow** adds its own arrangement,
+spreadsheet, program editor/debugger, and related build switches; porting
+that second app is additional scope. The makefile also exposes French,
+units, TI-look, and L2 variants. A claim of *all repo variants* requires a
+separate parity pass for each, after the standard FlowCE release works.
+
+## 5. Validation and release gates
+
+- [ ] Pin source, submodule, compiler, generated image, package manifests,
+  and hashes. Keep FlowCE/Giac GPL notices, source and build instructions with
+  any distributed derivative binary.
+- [ ] Run upstream host tests for input/editor/UI and its Giac regression
+  corpus; add differential Evo-vs-CE cases for exact values, formatting,
+  steps, graphs, probability, and error paths. Compare feature flags as well
+  as numeric results.
+- [ ] Automate emulator installation through **guest USB**, archive reload,
+  cold boot, native instruction traces, key playback, screenshots, file
+  round-trips, memory bounds, cache/relocation checks, cancel/OOM recovery,
+  and uninstall/rollback.
+- [ ] Exercise the same cases on a real OS 7.1.0.4421 Evo: installation,
+  long power-off/boot, normal and interrupted calculations, graph interaction,
+  file persistence, battery/idle wake, repeated launch/exit, and SmartPad
+  restoration. Record exact outputs and failures; emulator success alone is
+  insufficient for a 1:1 hardware claim.
+- [ ] Publish an explicit parity matrix against the pinned FlowCE release.
+  A feature is complete only after its upstream behavior, Evo behavior,
+  persistence, and physical test are recorded. A missing feature remains
+  listed as missing.
+
+## Critical path
+
+1. **Feasibility gates 0.1–0.3:** prove where a multi-megabyte ARM program
+   and its working set can live and execute on this Evo.
+2. **Runtime 1–2:** load a relocated ARM C++/Giac slice and demonstrate one
+   exact symbolic calculation on physical hardware.
+3. **Platform 3:** replace CE screen, input, storage, power, and lifecycle
+   interfaces behind stable adapters.
+4. **Parity 4–5:** bring up FlowCE subsystems and compare behavior against
+   upstream, then validate the finished build on hardware.
+
+The first gate may change the entire implementation strategy. At present,
+neither a safe megabyte-scale native loader nor enough usable Evo memory for
+FlowCE's complete ARM build has been demonstrated.

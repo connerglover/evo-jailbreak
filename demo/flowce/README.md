@@ -1,5 +1,8 @@
 # FlowCE on the TI-84 Evo: native graph demo and porting probe
 
+The [full-port checklist](FULL_PORT_CHECKLIST.md) maps the remaining loader,
+runtime, platform, feature, and validation work for 1:1 FlowCE behavior.
+
 **Result:** `deliver/FLOWDEMO.py` installs an interactive native graph screen
 behind the Evo's SmartPad tile. It uses FlowCE's unmodified `mix16` graphics
 routine and colors extracted from FlowCE's Paper theme. The graphing, Evo

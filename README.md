@@ -14,6 +14,8 @@ Guides: [exploit and evidence](docs/EXPLOIT.md) ·
 The [FlowCE graph demo](demo/flowce/README.md) runs an interactive native
 SmartPad screen using an upstream FlowCE graphics routine and theme colors.
 Its emulator trace proves native execution; the full CE CAS does not yet run.
+The [full-port checklist](demo/flowce/FULL_PORT_CHECKLIST.md) tracks the
+remaining work and the memory/loader feasibility gates.
 
 `deliver/EVOSHELL.py` is a graphical on-calculator launcher for bundled native
 C and ASM apps. `deliver/NATIVE.py` is the smaller single-payload experiment.
