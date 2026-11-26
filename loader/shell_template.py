@@ -63,36 +63,40 @@ else:
             graphics.drawString(value, x, y + 30)
 
     selected = 0
-    status = 'CHOOSE AN APP'
+    status = 'Ready'
     while True:
         clear_screen()
-        color(17, 27, 52)
+        # Light calculator UI: text, rules, and one restrained selection tint.
+        color(247, 248, 250)
         rectangle(0, 0, 320, 210)
-        color(36, 54, 85)
-        rectangle(0, 0, 320, 36)
-        color(108, 236, 223)
-        label(14, 9, 'EVO NATIVE')
-        label(264, 9, str(selected + 1) + '/' + str(len(apps)))
-        color(184, 197, 219)
-        label(14, 41, 'C / ASM APPS')
+        color(17, 20, 25)
+        label(5, 2, 'Native apps')
+        color(108, 117, 129)
+        label(264, 2, str(selected + 1) + '/' + str(len(apps)))
+        color(219, 224, 231)
+        rectangle(0, 19, 320, 1)
+        color(108, 117, 129)
+        label(5, 26, 'Programs')
         first = (selected // 3) * 3
         for i in range(first, min(first + 3, len(names))):
-            y = 65 + (i - first) * 33
+            y = 47 + (i - first) * 24
             if i == selected:
-                color(36, 150, 164)
-                rectangle(10, y, 300, 29)
-                color(255, 255, 255)
-            else:
-                color(30, 45, 72)
-                rectangle(10, y, 300, 29)
-                color(198, 210, 227)
-            label(20, y + 6, str(i + 1) + '  ' + names[i])
-        color(32, 48, 76)
-        rectangle(0, 174, 320, 36)
-        color(116, 240, 187)
-        label(12, 178, status)
-        color(180, 194, 212)
-        label(12, 194, 'UP/DOWN  ENTER RUN  CLEAR EXIT')
+                color(226, 234, 250)
+                rectangle(0, y - 2, 320, 21)
+                color(36, 92, 204)
+                rectangle(0, y - 2, 3, 21)
+            color(17, 20, 25)
+            label(10, y, str(i + 1) + '  ' + names[i])
+        color(219, 224, 231)
+        rectangle(0, 130, 320, 1)
+        color(108, 117, 129)
+        label(5, 139, 'Status')
+        color(17, 20, 25)
+        label(5, 158, status)
+        color(219, 224, 231)
+        rectangle(0, 188, 320, 1)
+        color(36, 92, 204)
+        label(5, 192, 'UP/DOWN  ENTER run  CLEAR exit')
         key = wait_key()
         if key == 45:
             break
