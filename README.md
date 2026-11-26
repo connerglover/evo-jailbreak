@@ -1,5 +1,9 @@
 # TI-84 Evo native payload experiment
 
+Guides: [exploit and evidence](docs/EXPLOIT.md) ·
+[install on a calculator](docs/INSTALL.md) ·
+[native app SDK](docs/SDK.md).
+
 `deliver/EVOSHELL.py` is a graphical on-calculator launcher for bundled native
 C and ASM apps. `deliver/NATIVE.py` is the smaller single-payload experiment.
 Both target a TI-84 Evo running OS **7.1.0.4421**. The latter carries a

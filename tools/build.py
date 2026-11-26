@@ -27,7 +27,8 @@ def compile_payload(source: pathlib.Path, scratch: pathlib.Path) -> tuple[bytes,
     run(
         "arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
         "-ffreestanding", "-fno-builtin", "-fno-stack-protector",
-        "-fno-unwind-tables", "-fno-asynchronous-unwind-tables", "-c",
+        "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
+        "-I", str(ROOT / "sdk"), "-c",
         str(source), "-o", str(obj),
     )
     sections = run("arm-none-eabi-readelf", "-S", str(obj))

@@ -1,0 +1,129 @@
+# Native app SDK
+
+This is the **small, tested contract** for building apps that the graphical
+shell can call. It consists of [`sdk/evo_native.h`](../sdk/evo_native.h), a
+[C example](../sdk/example.c), the existing C/ASM builders, and the manifest
+format. It targets the emulated TI-84 Evo guest running OS **7.1.0.4421**;
+physical hardware execution has not been confirmed.
+
+## Build one app
+
+Install Python 3 and Arm GNU Toolchain commands `arm-none-eabi-gcc`,
+`arm-none-eabi-readelf`, `arm-none-eabi-nm`, `arm-none-eabi-objcopy`, and
+`arm-none-eabi-objdump` on `PATH`. From this repository:
+
+```powershell
+python tools/build.py sdk/example.c --output deliver/SDKDEMO.py
+```
+
+The builder compiles a single `.c` or `.S` file for Cortex-M33 Thumb, checks
+that `evo_entry` starts at offset zero in `.text`, rejects relocations, and
+embeds the raw `.text` bytes in a Python loader. The output name should be
+short enough to appear as a calculator program; the shell builder enforces an
+eight-character ASCII stem. `SDKDEMO.py` is a standalone program that should
+print `NATIVE 42` when its guest execution succeeds.
+
+The SDK example was built and sent through the emulated guest USB path. Its
+[screen capture](../evidence/sdk-example.png) shows `NATIVE 42`, and the guest
+SRAM trace reached `movs r0,#85; bx lr` at `0x200f32c0`. This validates the
+header and example in the emulator; it is not a physical calculator test.
+
+To repeat that SDK example run with a sibling `../ti84evo-emu` checkout,
+use PowerShell from the repository root. The first command builds the Rust
+sender and emulator CLI as well as checking the bundled shell:
+
+```powershell
+python tools/validate_shell.py
+python tools/build.py sdk/example.c --output .build/SDKDEMO.py
+$emu = (Resolve-Path ../ti84evo-emu).Path
+$bundle = 'info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2'
+& "$emu/target/release/evo-cli.exe" provision $bundle --flash-file .build/sdk.flash
+& "$emu/target/release/evo-jailbreak.exe" $bundle .build/sdk.flash .build/SDKDEMO.py SDKDEMO .build/sdk-sent.state
+& "$emu/target/release/evo-cli.exe" run $bundle --flash-file .build/sdk.flash --load-state .build/sdk-sent.state --keys 'on wait=300 right right right down down enter wait=300 enter wait=900' --max-cycles 650000000 --trace-range '20000000..20180000' --screenshot .build/sdk-screen.png
+```
+
+## C entry point
+
+```c
+#include "evo_native.h"
+
+evo_obj_t evo_entry(void *self, uint32_t nargs, uint32_t nkw) {
+    (void)self;
+    (void)nargs;
+    (void)nkw;
+    return EVO_INT(42);
+}
+```
+
+The builder adds `sdk/` to the compiler include path. The shell invokes
+`entry()` with no Python arguments. At the native entry, `r0` holds the
+function object, `r1` and `r2` hold zero argument counts, and `r3` has been
+used by the trampoline. Preserve the normal Arm Thumb calling convention if
+you use other registers or the stack. Return an encoded MicroPython object in
+`r0`, **not** a plain C integer: `EVO_INT(42)` returns the tagged word `85`,
+which the tested Python runtime displays as `42`. The header exposes only
+this small-integer helper. Keep results within the 32-bit signed small-int
+range (`-2^30` through `2^30-1`); only nonnegative examples have been run in
+the emulator. The tag representation is described by
+[MicroPython's object header](https://raw.githubusercontent.com/micropython/micropython/v1.13/py/obj.h).
+
+## Thumb assembly entry point
+
+```asm
+.syntax unified
+.thumb
+.text
+.global evo_entry
+.thumb_func
+evo_entry:
+    movs r0, #199    @ tagged Python integer 99
+    bx lr
+```
+
+The runnable source is [`payload/ninety_nine.S`](../payload/ninety_nine.S).
+Use `python tools/build.py payload/ninety_nine.S --output deliver/ASM.py`
+for a standalone loader.
+
+## Add apps to the graphical shell
+
+Create a manifest beside your source paths, for example `my-apps.json` in
+the repository root:
+
+```json
+{
+  "apps": [
+    {"name": "My C app", "source": "sdk/example.c"},
+    {"name": "Ninety Nine", "source": "payload/ninety_nine.S"}
+  ]
+}
+```
+
+Then build a single transfer-ready shell file:
+
+```powershell
+python tools/build_shell.py my-apps.json --output deliver/MYAPPS.py
+```
+
+Transfer `deliver/MYAPPS.py` to RAM and run **MYAPPS** in the Python app as
+described in the [installation guide](INSTALL.md). Source paths are relative
+to the manifest. The builder permits 1–9 apps, display names of 1–20
+printable ASCII characters, at most 4096 `.text` bytes per app, and at most
+12 KiB of combined payload bytes. Those are build limits, **not** proof that
+every size works on the calculator. The list displays three apps per page;
+Up/Down and Enter select and run them. Apps are embedded in the `.py`, so
+adding one requires rebuilding and resending the shell.
+
+## Current boundaries
+
+- Code must be self-contained and position independent. The builder copies
+  only `.text`, rejects relocation records, and does not link libc, libgcc,
+  startup code, `.data`, or `.bss`. Avoid external function calls and global
+  data that need initialization.
+- The SDK does not expose TI OS calls, display functions, memory allocation,
+  files, or Python object construction beyond the tagged small integer.
+- A native fault can reset the guest. First verify a new source with
+  `python tools/build.py ...`, then run the resulting loader in an emulator
+  or bundle it and run `python tools/validate_shell.py` for the supplied
+  examples. The latter validator always uses `apps.json`.
+- The exploit assumes the tested OS layout and executable SRAM. Its
+  [mechanism and evidence](EXPLOIT.md) do not yet establish hardware success.
