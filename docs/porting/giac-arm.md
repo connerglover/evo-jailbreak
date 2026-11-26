@@ -1,0 +1,85 @@
+---
+title: Port a C++ CAS to Evo ARM
+sidebar_position: 2
+---
+
+# Port a C++ CAS to Evo ARM: the Giac case
+
+FlowCE v2.4 is a useful case study because it embeds Giac, uSTL, and tommath
+and relies on CEdev's 24-bit eZ80 ABI. The pinned input revisions and exact
+host reference outputs are in [Phase 0](../flowce/phase-0.md). This page
+describes the **ARM cross-build experiment**, not a working Evo CAS install.
+
+## Reproduce the cross-build
+
+With the Phase 0 pinned checkout and Arm GNU 14.2.1 available, run from the
+repository root:
+
+```powershell
+python demo/flowce/link_phase3.py --compile-all
+arm-none-eabi-readelf -h .build/flowce/phase3/phase3_eval.elf
+arm-none-eabi-size -A .build/flowce/phase3/phase3_eval.elf
+```
+
+`prepare_phase3.py` verifies both Git revisions, copies upstream Giac and
+uSTL into ignored `.build/flowce/phase3/`, and changes only that copy.
+`probe_phase3.py` compiles all **40 Giac C++**, **11 uSTL C++**, and **119
+tommath C** files for Cortex-M33 Thumb, C++14, the steps-enabled FlowCE
+profile, 16-bit tommath limbs, no exceptions or RTTI, and separate function
+and data sections. It writes per-unit logs and `compile-report.json` there.
+The original upstream worktree stays pinned and unmodified.
+
+`link_phase3.py` builds `phase3_eval.cc`, which calls the upstream `gen`,
+`eval`, and `print` APIs for `1+1`, factorization, differentiation, and
+integration. It links with `phase3_link_stubs.cc`, whose CE display, key,
+clock, and AppVar functions deliberately do nothing. The ELF is a **link and
+size probe**: those four calculations have not run on the Evo guest, and the
+stubs are not an acceptable runtime service layer.
+
+## ABI differences discovered
+
+| CE source assumption | ARM overlay in `prepare_phase3.py` | Further work |
+| --- | --- | --- |
+| `config.h` declares a 3-byte `int`; uSTL declares 3-byte pointers and `size_t`. | Sets each to 4 bytes in the copied headers. | Audit every hard-coded 24-bit range and serialized type, including Giac integer sentinels. |
+| CE function pointers use bit 23 (`0x800000`) as a quoted flag and mask addresses to 23 bits. | Uses bit 31 in the ARM copy and preserves the lower 31 address bits. | Run parser/evaluator cases to validate every quoting path and Thumb pointer. |
+| CE/uSTL declares `off_t`, `size_t`, `ssize_t`, `mode_t` itself. | Uses newlib's system types in the ARM copy. | Replace newlib file and heap assumptions with Evo services. |
+| CE headers supply `pid_t`, `M_PI`, and no POSIX `LINE_MAX` collision. | Adjusts the copied headers; supplies a local `strdup` equivalent. | Confirm behavior as well as compilation. |
+| CE source calls UI, keyboard, clock, file, and cancellation functions directly. | Link-only stubs show the unresolved interface. | Supply real Evo adapters, preserving cancellation and error behavior. |
+
+This overlay is intentionally narrow. It does **not** establish that 32-bit
+integer behavior is correct throughout Giac. For example, the pinned code
+still contains `1<<23` immediate sentinels and 24-bit limb manipulations in
+`kgen.cc`; each needs an arithmetic and serialization audit before claiming
+FlowCE parity.
+
+## Size and loader implications
+
+With `--gc-sections`, the four-expression link uses **1,051,960 bytes** of
+`.text`, **109,192 bytes** of `.rodata`, **2,036 bytes** of `.data`, **3,412
+bytes** of `.bss`, and **16 bytes** of constructor pointers. The code plus
+read-only data is **1,161,152 bytes**; data plus `.bss` is **5,448 bytes**
+before any heap or stack. These are sections of a bare-metal link with
+placeholder services, not measured peak memory on the Evo.
+
+The [Phase 2 image prototype](../building/archive-image.md) accepts at most
+262,144 code bytes and a guarded 4 KiB SRAM arena. Giac already exceeds both.
+It also needs a general relocation table, archive-friendly code placement,
+more constructors, a real allocator, and stack/heap capacity measurements.
+Mapped flash is 16 MiB in the emulator, but that is **not** a measured free
+Archive budget on physical hardware.
+
+## Path to guest execution
+
+1. Extend the Phase 2 image format and loader for multiple large XIP code and
+   read-only sections, RAM sections, relocation records, and constructor lists.
+   Keep installed archive addresses discoverable on the guest.
+2. Add an app-owned RAM allocation strategy and measure startup, parsing,
+   factorization, differentiation, and integration peaks. Reject or recover
+   cleanly when space is unavailable.
+3. Replace the link-only functions with the Evo runtime service ABI. Validate
+   ON cancellation, time, files, event delivery, display ownership, and
+   launcher return independently.
+4. Run the four expressions **inside the Evo guest**, compare their exact
+   strings with [the pinned corpus](../../demo/flowce/phase0_math.tsv), and
+   capture instruction, memory, and clean-exit evidence. Only then mark Phase
+   3 emulator validated.
