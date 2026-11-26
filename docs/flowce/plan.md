@@ -149,6 +149,12 @@ hardware status pending if the device is unavailable.
 
 ## Phase 4 — Replace CE device services
 
+**Current result (2026-11-26):** A [native service slice](phase-4.md) passed
+guest USB install, SmartPad drawing, three key events, and cleanup in the
+emulator. The [service guide](../porting/evo-services.md) documents its
+display/input contract. Full keyboard, persistent storage, clock/status,
+FlowCE fonts, physical behavior, and the emulator exit remain pending.
+
 **Work**
 
 1. Port FlowCE's palette, drawing bands, fonts, text/math glyphs, graph

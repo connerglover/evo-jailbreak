@@ -65,6 +65,10 @@ The fixed SRAM arena and firmware addresses are candidates, not OS-provided
 allocations. Do not use it to port arbitrary CE binaries. The full runtime
 service table and asset/section format remain Phase 2 work.
 
+The [Phase 4 service sample](../flowce/phase-4.md) reuses this format with
+PC-relative read-only tables in its service object and mutable text in fixed
+SRAM. The loader still does not relocate arbitrary pointers into flash.
+
 ## Emulator validation
 
 ```powershell

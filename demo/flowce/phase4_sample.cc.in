@@ -1,0 +1,68 @@
+#include <stddef.h>
+#include <stdint.h>
+#include "phase4_services.h"
+
+extern "C" {
+uint32_t initial_value = 7;
+uint32_t zero_value = 0;
+void (*relocated_action)() = nullptr;
+uint32_t phase4_key_count;
+uint32_t phase4_last_key;
+uint32_t phase4_selection;
+char phase4_title[] = "EVO SERVICES";
+char phase4_subtitle[] = "FLOWCE PAPER";
+char phase4_input[] = "INPUT";
+char phase4_keys[] = "UP DOWN ENTER";
+char phase4_last[] = "LAST:";
+char phase4_count[] = "COUNT:";
+char phase4_down[] = "DOWN SELECTED";
+char phase4_up[] = "UP SELECTED";
+char phase4_quit[] = "Y QUIT";
+}
+
+struct Constructed {
+    uint32_t value;
+    Constructed() : value(initial_value + 5u) {}
+};
+static Constructed constructed;
+
+extern "C" void phase2_action() {
+    *reinterpret_cast<volatile uint32_t *>(0x2009c798u) = 42;
+}
+
+static void render() {
+    const uint16_t bg = evo4_rgb555_to_rgb565(__PAPER_BG__);
+    const uint16_t ink = evo4_rgb555_to_rgb565(__PAPER_INK__);
+    const uint16_t accent = evo4_rgb555_to_rgb565(__PAPER_ACC__);
+    const uint16_t card = evo4_rgb555_to_rgb565(__PAPER_CARD__);
+    evo4_fill(0, 0, 320, 240, bg);
+    evo4_fill(0, 0, 320, 31, accent);
+    evo4_text(10, 8, phase4_title, bg);
+    evo4_fill(8, 42, 304, 132, card);
+    evo4_text(19, 51, phase4_subtitle, ink);
+    evo4_line(19, 73, 300, 73, accent);
+    evo4_text(19, 88, phase4_input, ink);
+    evo4_text(19, 119, phase4_keys, ink);
+    evo4_text(19, 148, phase4_last, ink);
+    evo4_number(91, 148, phase4_last_key, accent);
+    evo4_text(184, 148, phase4_count, ink);
+    evo4_number(256, 148, phase4_key_count, accent);
+    evo4_fill(10, 184, 300, 33, accent);
+    evo4_text(20, 193, phase4_selection ? phase4_down : phase4_up, bg);
+    evo4_text(10, 224, phase4_quit, ink);
+}
+
+extern "C" void evo_app_main(uint8_t *event, void *context) {
+    (void)context;
+    if (initial_value != 7 || zero_value != 0 ||
+        constructed.value != 12 || !relocated_action) return;
+    uint16_t key = evo4_event_key(event);
+    if (key) {
+        phase4_last_key = key;
+        ++phase4_key_count;
+        if (key == EVO4_KEY_DOWN) phase4_selection = 1;
+        if (key == EVO4_KEY_UP) phase4_selection = 0;
+    }
+    relocated_action();
+    render();
+}

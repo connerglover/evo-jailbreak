@@ -10,6 +10,10 @@ The [Phase 0 baseline](../../docs/flowce/phase-0.md),
 port. The [native app SDK](../../docs/building/native-apps.md) covers the
 currently runnable small-app format.
 
+The [Phase 4 service probe](../../docs/flowce/phase-4.md) adds a native
+Paper-theme screen and tested Up/Down/Enter handling through the archive
+loader; storage, full keyboard, and hardware checks remain open.
+
 **Result:** `deliver/FLOWDEMO.py` installs an interactive native graph screen
 behind the Evo's SmartPad tile. It uses FlowCE's unmodified `mix16` graphics
 routine and colors extracted from FlowCE's Paper theme. The graphing, Evo

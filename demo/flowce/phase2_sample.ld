@@ -11,6 +11,7 @@ SECTIONS {
   .data 0x200ab000 : AT (LOADADDR(.text) + SIZEOF(.text)) {
     __data_start = .;
     *(.data*)
+    *(.got*)
     __data_end = .;
   }
   .bss (NOLOAD) : {

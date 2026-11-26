@@ -38,12 +38,15 @@ def symbols(elf: pathlib.Path) -> dict[str, int]:
         r"^([0-9a-f]+)\s+([A-Za-z])\s+(\S+)$", run("arm-none-eabi-nm", "-n", elf), re.M)}
 
 
-def build_obj(source: pathlib.Path, obj: pathlib.Path, cxx: bool = False) -> None:
+def build_obj(source: pathlib.Path, obj: pathlib.Path, cxx: bool = False,
+              pic: bool = False) -> None:
     flags = ["-mcpu=cortex-m33", "-mthumb", "-Os", "-ffreestanding", "-fno-builtin",
              "-fno-stack-protector", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
-             "-ffunction-sections", "-fdata-sections"]
+             "-ffunction-sections", "-fdata-sections", "-I", str(DEMO)]
     if cxx:
         flags += ["-std=c++14", "-fno-exceptions", "-fno-rtti", "-fno-threadsafe-statics"]
+    if pic:
+        flags += ["-fpic"]
     run("arm-none-eabi-g++" if cxx else "arm-none-eabi-gcc", *flags, "-c", source, "-o", obj)
 
 
@@ -57,16 +60,29 @@ def main() -> None:
     parser.add_argument("--output", type=pathlib.Path,
                         default=ROOT / ".build/flowce/phase2")
     parser.add_argument("--mpy-cross", type=pathlib.Path, default=DEFAULT_MPY)
+    parser.add_argument("--sample-source", type=pathlib.Path,
+                        default=DEMO / "phase2_sample.cc")
+    parser.add_argument("--entry-source", type=pathlib.Path,
+                        default=DEMO / "phase2_entry.S")
+    parser.add_argument("--extra-source", type=pathlib.Path, action="append", default=[])
+    parser.add_argument("--pic", action="store_true",
+                        help="use PC-relative references in extra service sources")
     args = parser.parse_args()
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=True)
     sample_o = out / "sample.o"
     entry_o = out / "sample_entry.o"
-    build_obj(DEMO / "phase2_sample.cc", sample_o, cxx=True)
-    build_obj(DEMO / "phase2_entry.S", entry_o)
+    build_obj(args.sample_source.resolve(), sample_o, cxx=True)
+    build_obj(args.entry_source.resolve(), entry_o)
+    extras = []
+    for index, source in enumerate(args.extra_source):
+        obj = out / f"extra-{index}.o"
+        build_obj(source.resolve(), obj, cxx=source.suffix.lower() in (".cc", ".cpp"),
+                  pic=args.pic)
+        extras.append(obj)
     elf = out / "sample.elf"
     run("arm-none-eabi-g++", "-nostdlib", f"-Wl,-T,{DEMO / 'phase2_sample.ld'}",
-        entry_o, sample_o, "-o", elf)
+        entry_o, sample_o, *extras, "-o", elf)
     sym = symbols(elf)
     code = section(elf, ".text", out / "sample.text")
     data = section(elf, ".data", out / "sample.data")

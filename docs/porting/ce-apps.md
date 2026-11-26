@@ -121,6 +121,11 @@ the emulator, or physical testing. Version-guard any discovered OS address.
 The present SmartPad path is a hijack of an existing tile, not installation
 of a new OS app tile.
 
+The [Evo service interface](evo-services.md) and
+[FlowCE Phase 4 evidence](../flowce/phase-4.md) show a tested RGB565
+display and three-key slice through the guest. They also identify the
+remaining input, storage, and power contracts.
+
 ## 6. Compare behavior in layers
 
 1. Run original host tests and targeted pure-logic cases against the pinned
