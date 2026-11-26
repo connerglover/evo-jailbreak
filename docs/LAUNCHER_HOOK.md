@@ -236,8 +236,7 @@ reboot. `HOOK.py` is
 intentionally generated under `.build/` and is **not** a hardware installation
 artifact.
 
-The next engineering step is to identify a reliable storage and loading path
-for larger native code and build a shell UI behind the SmartPad event callback.
-A distinct tile
-or persistent app would require additional registration or firmware changes;
-neither is demonstrated here.
+The later [native menu](NATIVE_HOME_SHELL.md) uses the SmartPad event callback,
+and the [modular shell](MODULE_SHELL.md) stages independently archived native
+apps in the emulator. Neither demonstrates automatic cold-boot installation,
+a distinct tile, or a supported storage path for larger native programs.

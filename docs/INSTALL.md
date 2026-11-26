@@ -1,5 +1,9 @@
 # Install and run on a TI-84 Evo
 
+For the native SmartPad menu with separately downloadable C/ASM apps, follow
+the [modular shell installation guide](MODULE_SHELL.md). The procedure below
+covers the older bundled `EVOSHELL.py` Python launcher.
+
 The ready-to-transfer graphical shell is
 [`deliver/EVOSHELL.py`](../deliver/EVOSHELL.py). It bundles the three example
 C/ASM apps listed in [`apps.json`](../apps.json). This procedure targets

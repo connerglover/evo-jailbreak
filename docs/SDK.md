@@ -144,7 +144,7 @@ adding one requires rebuilding and resending the shell.
   artificial. The current shell does not create a home-screen app tile or
   stream unlimited code from storage.
 
-## Native SmartPad menu SDK (hardware candidate)
+## Native SmartPad menu SDK
 
 The newer [native SmartPad menu](NATIVE_HOME_SHELL.md) compiles the menu and
 each manifest source into a single Thumb image. It accepts the same
@@ -165,6 +165,19 @@ limits the complete menu and app image to the currently tested 4 KiB arena.
 Apps may use ordinary C calls and constant data resolved at link time, but
 there is no libc, dynamic allocation, file API, or documented OS service
 table. The combined sample image is 1,100 bytes. The menu and multi-app calls
-passed in the emulator; the 4 KiB arena and full menu still need a physical
-hardware test. The older `build_shell.py` above builds a Python UI and has
-different size and runtime constraints.
+passed in the emulator, and the owner reported that the menu worked on
+physical OS 7.1.0.4421. The [hardware report](../evidence/hardware-home-shell-report.md)
+does not include individual app outputs or a cold-boot check. The older
+`build_shell.py` above builds a Python UI and has different size and runtime
+constraints.
+
+## Separately transferable native apps
+
+The [modular SmartPad shell](MODULE_SHELL.md) accepts archived `EVAPP1` through
+`EVAPP9` packages without rebuilding its `MODSHEL.py` installer. Compile a
+freestanding `evo_entry` C or Thumb assembly source on the computer and use
+`tools/pack_native_app.py` to create one `.8mp2` package. The
+[carrier specification](APP_FORMAT.md) defines the metadata, tagged return
+value, bounds, and future converter target. Its transfer, native dispatch,
+and app rediscovery have passed in the emulator; this version has not yet run
+on physical hardware.

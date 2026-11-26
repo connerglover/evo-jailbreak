@@ -6,9 +6,9 @@ its sample apps are compiled from C and assembly on the computer. Python is
 used only to deliver the bytes and trigger the already demonstrated native
 call redirection. The calculator does not run a C compiler or Rust program.
 
-This is an **emulator-validated hardware candidate**, not a completed hardware
-result. The owner has confirmed native SmartPad callbacks and drawing on a
-physical Evo with OS 7.1.0.4421, but has not yet run this 4 KiB menu. The menu
+The owner reported that this menu works on a physical Evo with OS 7.1.0.4421.
+The [hardware report](../evidence/hardware-home-shell-report.md) records the
+scope of that report and the unresolved longer power-off case. The menu
 uses `0x200ab000..0x200abfff`, which was zero and survived the tested app
 sequence in the emulator. No OS allocation or reservation for this region has
 been found. The installer's zero guard avoids overwriting an already occupied
@@ -33,8 +33,9 @@ Back up calculator files and use only OS **7.1.0.4421**. Finish any previous
 If the first run returns `NATIVE 0`, the installer guard rejected the current
 RAM state. Reboot before retrying. If the menu freezes, resets, displays
 incorrectly, or the second run returns `NATIVE 0`, reboot; do not keep opening
-SmartPad with a possibly damaged callback. A normal reboot also removes this
-RAM-only hook. Report exact outputs and whether all three apps ran.
+SmartPad with a possibly damaged callback. A fresh boot removes this RAM-only
+hook in the emulator; its behavior after the calculator's longer loading-screen
+boot is unknown.
 
 ## Build a bundled C/ASM app set
 
@@ -65,7 +66,9 @@ The [emulator record](../evidence/native-home-shell.md) includes guest
 instruction addresses, rendered screen, app results and cleanup assertions.
 The original SmartPad callback and drawing path are supported by the owner's
 [launcher](../evidence/hardware-smartpad-report.md) and
-[drawing](../evidence/hardware-smartpad-draw-report.md) reports. The full menu,
-candidate RAM arena, multi-app dispatch, and subsequent RAM lifetime have not
-been checked on physical hardware. This is a temporary hijack of SmartPad,
-not a new OS application tile or an OS-supported install format.
+[drawing](../evidence/hardware-smartpad-draw-report.md) reports. The owner also
+reported the full menu working, without individual result values, a hardware
+trace, or a cold-boot check. The RAM region has no documented reservation.
+This is a temporary hijack of SmartPad, not a new OS application tile or an
+OS-supported install format. For separately transferred apps, see the
+[modular shell](MODULE_SHELL.md).

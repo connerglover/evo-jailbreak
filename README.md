@@ -7,7 +7,9 @@ Guides: [exploit and evidence](docs/EXPLOIT.md) ·
 [launcher dispatch investigation](docs/LAUNCHER_HOOK.md) ·
 [physical SmartPad hook test](docs/HARDWARE_LAUNCH_TEST.md) ·
 [physical SmartPad drawing test](docs/HARDWARE_DRAW_TEST.md) ·
-[native SmartPad app shell](docs/NATIVE_HOME_SHELL.md).
+[native SmartPad app shell](docs/NATIVE_HOME_SHELL.md) ·
+[modular app shell](docs/MODULE_SHELL.md) ·
+[native app carrier](docs/APP_FORMAT.md).
 
 The [FlowCE porting probe](demo/flowce/README.md) runs one upstream graphics
 routine as native Thumb in the emulated Evo and records why the complete CE
@@ -32,10 +34,18 @@ calculator owner reported `NATIVE 42` on physical OS 7.1.0.4421 on
 [`deliver/HOMESH.py`](deliver/HOMESH.py) is a newer native C menu installed
 through the SmartPad home-grid entry. Unlike `EVOSHELL.py`, its menu and app
 dispatch execute as ARM Thumb code after Python exits. The bundled C/ASM apps
-run directly from that menu in the emulator. Its 4 KiB SRAM code area is an
-unreserved candidate; the [hardware test procedure](docs/NATIVE_HOME_SHELL.md)
-and [emulator evidence](evidence/native-home-shell.md) distinguish what is
-verified from what still needs a physical run.
+run directly from that menu in the emulator, and the owner reported that the
+menu worked on physical OS 7.1.0.4421. The [hardware report](evidence/hardware-home-shell-report.md)
+records the limits of that report. Its 4 KiB SRAM code area remains an
+unreserved candidate.
+
+[`deliver/MODSHEL.py`](deliver/MODSHEL.py) builds a native SmartPad menu from
+separately transferred archived `EVAPP1` through `EVAPP9` packages. Four
+sample C/ASM packages are supplied. A complete [emulator run](evidence/module-shell.md)
+verified guest USB transfer, archive import, native app calls, UI, cleanup,
+and discovery of a newly transferred app after a fresh boot. This modular
+version still needs a physical test. See the [installation guide](docs/MODULE_SHELL.md)
+and [app format](docs/APP_FORMAT.md).
 
 The guarded [`SPHOOK.py`](deliver/SPHOOK.py) probe hijacks the existing
 SmartPad tile's entry callback. In the emulator, selecting SmartPad after
@@ -224,7 +234,9 @@ guest SRAM addresses. Inspect `evidence/check.png` for `NATIVE 42`.
 - The owner reported `NATIVE 42` for the minimal payload and `NATIVE 42` then
   `NATIVE 91` for the [SmartPad callback probe](docs/LAUNCHER_HOOK.md), and
   `NATIVE 42` then `NATIVE 93` plus a blue line for the SmartPad drawing probe
-  on physical OS 7.1.0.4421. Both graphical shells and the 32 KiB payload
+  on physical OS 7.1.0.4421. The owner also reported that `HOMESH` worked on
+  hardware and survived a short off/on cycle; its state after the longer
+  loading-screen boot is unknown. `EVOSHELL`, `MODSHEL`, and the 32 KiB payload
   remain emulator-only.
 - The observed heap reuse is specific to the tested firmware and program
   shape. `LAYOUT MISMATCH` stops this script safely for a different layout;
