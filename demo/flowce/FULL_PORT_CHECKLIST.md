@@ -1,5 +1,8 @@
 # Full FlowCE-to-Evo port checklist
 
+The [phased plan](FULL_PORT_PLAN.md) schedules this inventory and suggests an
+optional hardware check after each emulator milestone.
+
 ## Target and evidence boundary
 
 The target is the **standard FlowCE application** represented by the pinned

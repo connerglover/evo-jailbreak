@@ -2,6 +2,8 @@
 
 The [full-port checklist](FULL_PORT_CHECKLIST.md) maps the remaining loader,
 runtime, platform, feature, and validation work for 1:1 FlowCE behavior.
+The [phased plan](FULL_PORT_PLAN.md) sequences it with optional hardware
+checks after each phase.
 
 **Result:** `deliver/FLOWDEMO.py` installs an interactive native graph screen
 behind the Evo's SmartPad tile. It uses FlowCE's unmodified `mix16` graphics

@@ -1,0 +1,200 @@
+# Phased plan: FlowCE on the TI-84 Evo
+
+This plan turns the [full-port checklist](FULL_PORT_CHECKLIST.md) into working
+milestones. The target is the standard, steps-enabled FlowCE release from the
+pinned upstream commit on Evo OS **7.1.0.4421**. KhiCAS + Flow and optional
+build variants are separate follow-on targets. The first phases can change
+once we measure what the Evo can actually store and execute.
+
+## How phase completion works
+
+Each phase ends with a reproducible **host/emulator result** and a **suggested
+physical test**. The physical test is intentionally **not a gate** for starting
+the next phase. If the calculator is unavailable, record the phase as
+`emulator validated / hardware pending`, keep its transfer files and test
+instructions, and continue work that does not depend on the hardware result.
+When the calculator is available, run pending tests in phase order. A hardware
+failure can reopen an earlier phase. Only the final 1:1-on-hardware claim
+requires all relevant physical checks to pass.
+
+Each phase should leave one short evidence note with the upstream revision,
+build commands, hashes, emulator observations, pending hardware procedure,
+and known limits. No phase should treat an emulator trace as physical proof.
+
+## Phase 0 — Freeze the target and make parity measurable
+
+**Work**
+
+1. Pin FlowCE, `src/giac`, toolchain versions, and the published standard
+   `FlowCE.b84` that serves as the reference. Record its actual release flags;
+   the makefile's default `STEPS=0` does not match the steps-enabled product.
+2. Turn the upstream feature list into a screen/key/math/file parity matrix.
+   Capture reference behavior for representative calculations and UI flows
+   in the CE emulator or upstream host tools.
+3. Keep the existing Evo graph demo as a narrow baseline for SmartPad entry,
+   screen drawing, native instruction tracing, and cleanup.
+
+**Emulator exit:** A pinned baseline, comparison corpus, and repeatable Evo
+`FLOWDEMO` run are documented. No full CAS claim is made.
+
+**Suggested hardware test:** Run `FLOWDEMO.py`: first `NATIVE 42`, graph and
+controls in SmartPad, then cleanup `NATIVE 95`. If travel prevents this, leave
+it pending and continue.
+
+## Phase 1 — Prove a usable code and memory strategy
+
+**Work**
+
+1. Map free and reserved Evo RAM, archived storage, stack, framebuffer, and
+   execution permissions under OS 7.1.0.4421. Distinguish a short standby
+   cycle from the longer loading-screen boot.
+2. Test code execution from mapped storage versus copying from Archive to
+   RAM. Measure cache behavior and survival across Python exit and SmartPad
+   events. Avoid treating the current 4 KiB arena or the 32 KiB jump probe as
+   an application-capacity measurement.
+3. Compare peak code, data, heap, stack, and display needs with the measured
+   Evo budget. Select direct execution, full relocation, or bounded overlays.
+   If no design fits safely, revise the architecture before promising a native
+   1:1 port.
+
+**Emulator exit:** A memory map, capacity measurements, and a traced prototype
+for the chosen execution model. Unknown physical properties are marked.
+
+**Suggested hardware test:** A reversible storage/execution probe with
+before/after memory checks, normal quit, and long-off observation. A pending
+result does not block host build and emulator work, but hardware-dependent
+load addresses remain provisional.
+
+## Phase 2 — Build the Evo application loader and ARM runtime
+
+**Work**
+
+1. Define a versioned image format for multiple code/data sections, `.bss`,
+   relocations, assets, OS requirement, and integrity metadata; replace the
+   current result-only `EVAPP` contract for large applications.
+2. Build a host packer and an on-calculator loader for archived parts. Handle
+   missing/corrupt parts, partial transfer, relocation, static constructors,
+   owned stack/heap, entry, exit, and rollback.
+3. Provide narrow native calls for display, events, time, files, allocation,
+   cancellation, and launcher return. Keep SmartPad's original callbacks and
+   restoration path under explicit ownership.
+
+**Emulator exit:** A multi-section ARM C++ sample with initialized data,
+zeroed data, a constructor, allocation, and more than one archived part runs
+through guest USB and exits cleanly. A bad package is rejected without
+executing it.
+
+**Suggested hardware test:** Install, run, quit, and uninstall that sample;
+repeat after standby and a longer boot if convenient. This can be queued
+while Phase 3's host build proceeds.
+
+## Phase 3 — Cross-build Giac and prove exact math
+
+**Work**
+
+1. Replace CEdev/eZ80 startup and linker assumptions with a reproducible ARM
+   C/C++14 build. Port the pinned Giac, tommath, and uSTL dependencies.
+2. Audit 24-bit types, pointer/size assumptions, inline eZ80 assembly,
+   hard-coded CE addresses, CE custom allocator, stack reservation, static
+   initialization, math and formatting runtime, and cancellation hooks.
+3. Connect the smallest useful Giac entry to the new loader. Compare exact
+   arithmetic, factorization, derivative, and integral outputs with upstream.
+   Record memory peaks and failure behavior.
+
+**Emulator exit:** Real upstream Giac code, compiled for ARM, evaluates those
+cases inside the Evo guest and returns structured exact results. A host-only
+build is progress but does not complete this phase.
+
+**Suggested hardware test:** Run the same small corpus on the calculator,
+including one long calculation cancelled with ON and one clean exit. Keep
+hardware status pending if the device is unavailable.
+
+## Phase 4 — Replace CE device services
+
+**Work**
+
+1. Port FlowCE's palette, drawing bands, fonts, text/math glyphs, graph
+   primitives, and redraw timing to the Evo display contract. Verify colors
+   and screen ownership rather than assuming the CE 8 bpp layout.
+2. Map the full keyboard, 2nd/alpha/lock, held/repeat keys, F-key menus, ON,
+   quit, idle wake, and buffered input onto Evo events.
+3. Add a persistent file/variable adapter for sessions, history, settings,
+   lists, matrices, equations, and the browser. Add clock, angle, battery,
+   exam/status, and power services where FlowCE uses them.
+
+**Emulator exit:** A service-conformance app exercises every adapter,
+round-trips saved data through a fresh boot, and restores SmartPad after
+normal quit and handled errors. Missing OS services remain explicit gaps.
+
+**Suggested hardware test:** Keys, redraw, a saved file after reboot,
+idle/wake, and cleanup. This can be done as several short sessions later.
+
+## Phase 5 — Bring up FlowCE's main workflow
+
+**Work**
+
+1. Connect the actual `main.cc`/`focus.cc` lifecycle to Giac and Evo
+services: start screen, 2D expression entry, evaluation, exact answer plus
+decimal line, history, settings, and session restore.
+2. Port the menu/catalog/search flows, math templates, Ans/ENTRY/store,
+cursor selection, output layout, themes, and responsive cancellation.
+3. Compare every key and screenshot in a representative end-to-end route
+against standard FlowCE, including malformed input and low-memory behavior.
+
+**Emulator exit:** A user can type a nontrivial symbolic expression on the Evo
+guest, evaluate it with upstream Giac, inspect the result, save the session,
+quit, and restore it. This is an integrated beta, not 1:1 parity yet.
+
+**Suggested hardware test:** Repeat that single end-to-end route and record
+screen photos, exact output, restart behavior, and any key differences.
+
+## Phase 6 — Complete the standard release's feature set
+
+**Work**
+
+1. Port answers and worked steps, F4 forms, suggestions, analysis, and all
+standard release calculus/algebra cases.
+2. Port the real graph engine: equations, parametric/polar curves, conics,
+slope fields, pan/zoom/trace, key points, table, tangent/normal/osculating
+circle, and areas. The present three-curve demo is not this engine.
+3. Port calculus application forms, statistics, probability, all nine themes,
+supported languages, history/search, and interoperability that the standard
+release exposes.
+
+**Emulator exit:** Every row in the parity matrix has a result against the
+pinned CE reference. Any missing or changed behavior is listed openly; phase
+completion requires the standard release's intended features to pass in the
+emulator or have an agreed Evo-specific equivalent.
+
+**Suggested hardware test:** Run a compact representative suite for each
+new subsystem after it lands. These checks may be batched by subsystem when
+the calculator is available.
+
+## Phase 7 — Harden, validate, and package the full port
+
+**Work**
+
+1. Run upstream host tests and differential CE/Evo cases for exact results,
+formatting, steps, graph output, and failure paths. Add guest USB install,
+archive reload, long-boot, corruption, memory-pressure, and rollback tests.
+2. Stress long calculations, ON cancellation, repeated entry/exit, storage
+capacity, and power transitions. Measure responsiveness and memory use on
+hardware when available; fix regressions found by deferred phase tests.
+3. Publish reproducible builds, source and GPL notices, install/update/remove
+instructions, checksums, compatibility limits, and the final parity matrix.
+
+**Emulator exit:** A release candidate passes all automated parity and
+recovery checks with no undisclosed standard-release feature gaps.
+
+**Suggested hardware test:** Full installation and acceptance pass on OS
+7.1.0.4421, including the deferred phase checks. The project may have a
+release candidate while this is pending; it cannot be called a verified 1:1
+hardware port until it passes.
+
+## Scope after the standard release
+
+Port **KhiCAS + Flow** separately if desired: its arrangement, spreadsheet,
+program editor/debugger, and extra build switches are not part of the
+standard FlowCE target. French, units, TI-look, and L2 variants also need
+their own parity runs. The [checklist](FULL_PORT_CHECKLIST.md) remains the
+detailed inventory behind these phases.
