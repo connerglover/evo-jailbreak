@@ -1,10 +1,74 @@
-# FlowCE on the TI-84 Evo: porting probe
+# FlowCE on the TI-84 Evo: native graph demo and porting probe
 
-**Result:** I ran one original FlowCE graphics routine, `mix16`, as native
-Thumb code through the Evo Python exploit in the emulator. I did **not** run
-the FlowCE CAS application. The published FlowCE package targets the
-TI-84 Plus CE's eZ80 environment and cannot be passed to the current Evo
-loader unchanged. No physical TI-84 Evo was connected.
+**Result:** `deliver/FLOWDEMO.py` installs an interactive native graph screen
+behind the Evo's SmartPad tile. It uses FlowCE's unmodified `mix16` graphics
+routine and colors extracted from FlowCE's Paper theme. The graphing, Evo
+framebuffer adapter, font, and key handling are new porting glue. The emulator
+ran this screen through SmartPad and captured the original FlowCE routine's
+ARM Thumb instructions. The calculator owner has not yet tested this demo on
+physical hardware. This is a graph-screen slice, **not the FlowCE CAS**.
+
+## Try the native graph demo on OS 7.1.0.4421
+
+The loader uses the archived module layout already verified for the modular
+shell. Leave the four sample `EVAPP1.8mp2` through `EVAPP4.8mp2` modules in
+Archive; transfer them from `deliver/` if absent. They are required by this
+demo's installer, although the graph does not execute those example apps.
+If `MODSHEL` or `HOMESH` currently owns SmartPad, run that program's second
+cleanup pass first and confirm `NATIVE 95`.
+
+1. Send [`deliver/FLOWDEMO.py`](../../deliver/FLOWDEMO.py) to calculator RAM
+   as a Python program using TI Connect Evo.
+2. Run **FLOWDEMO** in Python. Expected `NATIVE 42`. `LAYOUT MISMATCH` or
+   `NATIVE 0` means installation did not complete.
+3. Quit Python and open **SmartPad**. The `FLOWCE GRAPH` screen should show a
+   parabola. Up/Down chooses `X2`, `X3`, or `ABS X`; Enter advances the trace
+   cursor. The `X` and `Y` numbers change with the cursor.
+4. Leave using SmartPad's **Y= / QUIT** softkey. Run **FLOWDEMO** a second time
+   from Python for `NATIVE 95`, which restores SmartPad's original callback.
+
+This is a hardware candidate. The callback addresses and 4 KiB RAM arena are
+specific to the tested OS. A short power off retains the earlier native shell
+on the owner's device; what happens after a longer loading-screen boot remains
+unknown. The graph demo itself has not been physically checked.
+
+## Build and emulator validation
+
+From the repository root, with Python 3, Arm GNU Toolchain, Rust/Cargo, the
+supplied OS bundle, and sibling `../ti84evo-emu` checkout:
+
+```powershell
+python demo/flowce/build_graph_demo.py
+python demo/flowce/validate_graph_demo.py
+```
+
+The build fetches the pinned FlowCE source, extracts its original `mix16` and
+Paper theme RGB values, compiles the 1,561-byte native event callback, and
+creates the transfer-ready `FLOWDEMO.py`. The validator sends all four
+archived modules and the demo through guest USB, installs it, opens SmartPad,
+changes curves, moves the trace cursor, and checks the second-run cleanup.
+The [evidence record](evidence/native-graph-report.md) includes screenshots,
+trace locations, and the transfer-file checksum. This derivative demo includes
+FlowCE's [GPL-3.0 license](LICENSE.FlowCE); the original source remains at
+the pinned [upstream commit](https://github.com/tommyb3ll/FlowCE/tree/68cddf63227fac3e17b571a43ff8aa2b22cc1839).
+
+## What a full FlowCE port still needs
+
+FlowCE's Giac-based CAS, math editor, menu system, step-by-step solutions,
+storage, and CE-specific platform code are not in this demo. The published
+CE application is measured in megabytes, while the current SmartPad shell
+has a 4 KiB native arena. A full port needs a larger executable/data loader,
+ARM builds of the Giac dependencies, replacements for CE OS and GraphX calls,
+input and persistence work, and physical validation. The graph screen tests
+only the display and event seam, plus one genuine upstream graphics routine.
+
+## Earlier isolated graphics routine probe
+
+Before this graph screen, I ran one original FlowCE graphics routine,
+`mix16`, as native Thumb code through the Evo Python exploit in the emulator.
+That earlier probe did **not** run the FlowCE application. The published
+package targets the TI-84 Plus CE's eZ80 environment and cannot be passed to
+the current Evo loader unchanged.
 
 ## Reproduce the probe
 

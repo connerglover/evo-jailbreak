@@ -11,9 +11,9 @@ Guides: [exploit and evidence](docs/EXPLOIT.md) ·
 [modular app shell](docs/MODULE_SHELL.md) ·
 [native app carrier](docs/APP_FORMAT.md).
 
-The [FlowCE porting probe](demo/flowce/README.md) runs one upstream graphics
-routine as native Thumb in the emulated Evo and records why the complete CE
-application does not yet run.
+The [FlowCE graph demo](demo/flowce/README.md) runs an interactive native
+SmartPad screen using an upstream FlowCE graphics routine and theme colors.
+Its emulator trace proves native execution; the full CE CAS does not yet run.
 
 `deliver/EVOSHELL.py` is a graphical on-calculator launcher for bundled native
 C and ASM apps. `deliver/NATIVE.py` is the smaller single-payload experiment.

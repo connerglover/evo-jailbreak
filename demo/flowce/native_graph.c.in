@@ -1,0 +1,154 @@
+/* FlowCE graph-screen compatibility demo for Evo OS 7.1.0.4421.
+ * __MIX16__ is replaced with the unmodified function from FlowCE ui_gfx.c.
+ * The graph, font, input adapter and RGB565 rendering below are Evo code.
+ */
+#include <stdint.h>
+
+#define DRAW ((volatile uint16_t *)0x2006d800u)
+#define CURVE (*(volatile uint32_t *)0x2009c7b4u)
+#define CURSOR (*(volatile uint32_t *)0x2009c7b8u)
+#define MARKER (*(volatile uint32_t *)0x2009c798u)
+
+__MIX16__
+
+static const uint8_t letters[26][5] = {
+    {0x7e,0x11,0x11,0x11,0x7e}, {0x7f,0x49,0x49,0x49,0x36},
+    {0x3e,0x41,0x41,0x41,0x22}, {0x7f,0x41,0x41,0x22,0x1c},
+    {0x7f,0x49,0x49,0x49,0x41}, {0x7f,0x09,0x09,0x09,0x01},
+    {0x3e,0x41,0x49,0x49,0x7a}, {0x7f,0x08,0x08,0x08,0x7f},
+    {0x41,0x41,0x7f,0x41,0x41}, {0x20,0x40,0x41,0x3f,0x01},
+    {0x7f,0x08,0x14,0x22,0x41}, {0x7f,0x40,0x40,0x40,0x40},
+    {0x7f,0x02,0x0c,0x02,0x7f}, {0x7f,0x04,0x08,0x10,0x7f},
+    {0x3e,0x41,0x41,0x41,0x3e}, {0x7f,0x09,0x09,0x09,0x06},
+    {0x3e,0x41,0x51,0x21,0x5e}, {0x7f,0x09,0x19,0x29,0x46},
+    {0x46,0x49,0x49,0x49,0x31}, {0x01,0x01,0x7f,0x01,0x01},
+    {0x3f,0x40,0x40,0x40,0x3f}, {0x1f,0x20,0x40,0x20,0x1f},
+    {0x7f,0x20,0x18,0x20,0x7f}, {0x63,0x14,0x08,0x14,0x63},
+    {0x03,0x04,0x78,0x04,0x03}, {0x61,0x51,0x49,0x45,0x43},
+};
+static const uint8_t digits[10][5] = {
+    {0x3e,0x51,0x49,0x45,0x3e}, {0x00,0x42,0x7f,0x40,0x00},
+    {0x42,0x61,0x51,0x49,0x46}, {0x21,0x41,0x45,0x4b,0x31},
+    {0x18,0x14,0x12,0x7f,0x10}, {0x27,0x45,0x45,0x45,0x39},
+    {0x3c,0x4a,0x49,0x49,0x30}, {0x01,0x71,0x09,0x05,0x03},
+    {0x36,0x49,0x49,0x49,0x36}, {0x06,0x49,0x49,0x29,0x1e},
+};
+
+static uint16_t evo_color(uint16_t c) {
+    uint32_t r = (c >> 10) & 31u, g = (c >> 5) & 31u, b = c & 31u;
+    return (uint16_t)((r << 11) | (((g << 1) | (g >> 4)) << 5) | b);
+}
+
+static void fill(int x, int y, int w, int h, uint16_t color) {
+    for (int row = y; row < y + h; ++row) {
+        volatile uint16_t *p = DRAW + row * 320 + x;
+        for (int col = 0; col < w; ++col) p[col] = color;
+    }
+}
+
+static void pixel(int x, int y, uint16_t color) {
+    if (x >= 10 && x < 310 && y >= 67 && y < 183) DRAW[y * 320 + x] = color;
+}
+
+static void line(int x0, int y0, int x1, int y1, uint16_t color) {
+    int dx = x1 - x0, dy = y1 - y0;
+    int sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1;
+    if (dx < 0) dx = -dx;
+    if (dy < 0) dy = -dy;
+    int err = dx - dy;
+    for (;;) {
+        pixel(x0, y0, color);
+        pixel(x0 + 1, y0, color);
+        if (x0 == x1 && y0 == y1) break;
+        int e = err * 2;
+        if (e > -dy) { err -= dy; x0 += sx; }
+        if (e < dx) { err += dx; y0 += sy; }
+    }
+}
+
+static void glyph(int x, int y, char ch, uint16_t color) {
+    const uint8_t *cols = 0;
+    if (ch >= 'A' && ch <= 'Z') cols = letters[ch - 'A'];
+    if (ch >= '0' && ch <= '9') cols = digits[ch - '0'];
+    for (int cx = 0; cx < 5; ++cx) {
+        uint8_t bits = cols ? cols[cx] : (ch == ':' ? 0x24 : (ch == '-' ? 0x08 : 0));
+        for (int cy = 0; cy < 7; ++cy)
+            if ((bits >> cy) & 1) fill(x + cx * 2, y + cy * 2, 2, 2, color);
+    }
+}
+
+static void label(int x, int y, const char *s, uint16_t color) {
+    while (*s) { glyph(x, y, *s++, color); x += 12; }
+}
+
+static int value(int x) {
+    if (CURVE == 1) return x * x * x / 64;
+    if (CURVE == 2) return x < 0 ? -x : x;
+    return x * x / 8;
+}
+
+static void number(int x, int y, int v, uint16_t color) {
+    if (v < 0) { glyph(x, y, '-', color); x += 12; v = -v; }
+    if (v >= 10) { glyph(x, y, (char)('0' + v / 10), color); x += 12; }
+    glyph(x, y, (char)('0' + v % 10), color);
+}
+
+static void render(void) {
+    const uint16_t bg = evo_color(__PAPER_BG__);
+    const uint16_t ink = evo_color(__PAPER_INK__);
+    /* This call is FlowCE's original mix16, adapted from 1555 to Evo RGB565. */
+    volatile uint16_t flow_accent = __PAPER_ACC__;
+    volatile int fade = 224;
+    const uint16_t blue = evo_color(mix16(0x7fffu, flow_accent, fade));
+    fade = 40;
+    const uint16_t pale = evo_color(mix16(0x7fffu, flow_accent, fade));
+    fill(0, 30, 320, 210, bg);
+    label(8, 38, "FLOWCE GRAPH", ink);
+    label(215, 38, "EVO DEMO", blue);
+    fill(0, 59, 320, 1, pale);
+    fill(9, 66, 302, 118, evo_color(__PAPER_CARD__));
+    for (int x = 32; x <= 288; x += 32) line(x, 67, x, 182, pale);
+    for (int y = 82; y <= 178; y += 16) line(10, y, 309, y, pale);
+    line(160, 67, 160, 182, ink);
+    line(10, 130, 309, 130, ink);
+    int prev_x = 32, prev_y = 130 - value(-8) * 5;
+    for (int x = -7; x <= 8; ++x) {
+        int px = 160 + x * 16, py = 130 - value(x) * 5;
+        line(prev_x, prev_y, px, py, blue);
+        prev_x = px; prev_y = py;
+    }
+    int x = (int)CURSOR - 8, px = 160 + x * 16, py = 130 - value(x) * 5;
+    line(px, 68, px, 182, blue);
+    fill(px - 3, py - 3, 7, 7, ink);
+    fill(0, 190, 320, 1, pale);
+    label(8, 196, CURVE == 0 ? "Y X2" : (CURVE == 1 ? "Y X3" : "Y ABS X"), ink);
+    label(145, 196, "X:", ink);
+    number(170, 196, x, blue);
+    label(223, 196, "Y:", ink);
+    number(248, 196, value(x), blue);
+    fill(0, 215, 320, 1, pale);
+    label(8, 221, "UP DOWN CURVE  ENTER TRACE", blue);
+}
+
+typedef int (*event_callback)(void *, void *);
+__attribute__((section(".text.shell_event")))
+int shell_event(uint8_t *event, void *out) {
+    event_callback original = (event_callback)0x006743ddu;
+    if (CURVE > 2) CURVE = 0;
+    if (CURSOR > 16) CURSOR = 8;
+    if (!event) return original(event, out);
+    if (event[0]) {
+        int result = original(event, out);
+        render();
+        MARKER = 95;
+        return result;
+    }
+    uint16_t key = (uint16_t)event[2] | ((uint16_t)event[3] << 8);
+    if (key == 0xe0c8u) return original(event, out);
+    if (key == 0xe004u) CURVE = (CURVE + 2u) % 3u;
+    if (key == 0xe005u) CURVE = (CURVE + 1u) % 3u;
+    if (key == 0xe41cu) CURSOR = (CURSOR + 1u) % 17u;
+    render();
+    MARKER = 95;
+    return 0;
+}
