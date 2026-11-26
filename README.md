@@ -4,6 +4,10 @@ Guides: [exploit and evidence](docs/EXPLOIT.md) ·
 [install on a calculator](docs/INSTALL.md) ·
 [native app SDK](docs/SDK.md).
 
+The [FlowCE porting probe](demo/flowce/README.md) runs one upstream graphics
+routine as native Thumb in the emulated Evo and records why the complete CE
+application does not yet run.
+
 `deliver/EVOSHELL.py` is a graphical on-calculator launcher for bundled native
 C and ASM apps. `deliver/NATIVE.py` is the smaller single-payload experiment.
 Both target a TI-84 Evo running OS **7.1.0.4421**. The latter carries a

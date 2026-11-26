@@ -1,0 +1,80 @@
+# FlowCE on the TI-84 Evo: porting probe
+
+**Result:** I ran one original FlowCE graphics routine, `mix16`, as native
+Thumb code through the Evo Python exploit in the emulator. I did **not** run
+the FlowCE CAS application. The published FlowCE package targets the
+TI-84 Plus CE's eZ80 environment and cannot be passed to the current Evo
+loader unchanged. No physical TI-84 Evo was connected.
+
+## Reproduce the probe
+
+Requirements: Python 3, Arm GNU Toolchain (`arm-none-eabi-gcc` and binutils),
+Rust/Cargo, the OS 7.1.0.4421 bundle in this repository, and a sibling
+`../ti84evo-emu` checkout. From the repository root:
+
+```powershell
+python demo/flowce/inspect.py
+python demo/flowce/build.py
+python demo/flowce/validate.py
+```
+
+`inspect.py` downloads the published `FlowCE.b84` into ignored `.build/flowce`
+and checks its SHA-256. `build.py` fetches
+[FlowCE source](https://github.com/tommyb3ll/FlowCE) at commit
+`68cddf63227fac3e17b571a43ff8aa2b22cc1839`, extracts its unmodified
+`mix16` function from `src/ui_gfx.c`, wraps it in this project's `evo_entry`
+contract, and creates `.build/flowce/FLOWMIX.py`. The source and generated
+binary stay in `.build/`, outside the committed demo. FlowCE is GPL-3.0-or-later;
+see its [license](https://github.com/tommyb3ll/FlowCE/blob/68cddf63227fac3e17b571a43ff8aa2b22cc1839/LICENSE).
+
+`validate.py` provisions a fresh emulated Evo, sends `FLOWMIX.py` through
+guest USB as a RAM Python program, runs it through the Python app, and saves
+the screenshot and nonsecure SRAM trace in a new `.build/flowce/run-*` folder.
+The wrapper passes volatile colors `0x0000` and `0x7fff` with fade factor
+`128` to FlowCE's routine, so the compiler cannot replace the calculation
+with a constant. FlowCE's routine computes `0x3def`, or `15855`. The
+[captured screen](evidence/mix16-screen.png) shows `NATIVE 15855`; the
+[trace excerpt](evidence/mix16-trace.md) records its Thumb bit extraction and
+multiplication instructions executing in guest SRAM. This is a native ARM
+port of a **single FlowCE function**, not an emulator of eZ80 instructions.
+
+## Why the complete app did not run
+
+The published package at the time of this probe had SHA-256
+`29742c781b3a4b0add5fb1bd575c2cecd33a1f7d12aadf3aae907eba30557d20`.
+Its `METADATA` declares `bundle_target_device:84CE`; the ZIP contains 43
+`AppIns*.8xv` chunks totaling **2,801,838 uncompressed bytes** and a CE
+installer. The first chunk has the `**TI83F*` signature. The Evo loader
+accepts relocation-free **ARM Thumb** `.text` up to 4096 bytes per app and
+does not provide CE app installation or eZ80 execution. Renaming the package
+or putting its bytes into `bytearray` would not change their instruction set.
+
+I also tried compiling upstream code for ARM. `src/main.cc` stopped at the
+CEdev-only `debug.h` include. Compiling `src/ui_gfx.c` in its host mode did
+produce an ARM object, but `arm-none-eabi-size` reported **5369 bytes of
+`.text`, 30 bytes of `.data`, and 78,572 bytes of `.bss`**; `readelf` reported
+84 `.text` relocations, including calls to `memcpy`, `malloc`, and `free`.
+That object does not meet the present loader's single-section, no-relocation
+contract. FlowCE also uses Giac, CEdev/GraphX, CE filesystem and keypad APIs,
+and CE-specific hardware addresses. A full port needs an ARM build, runtime
+and graphics/file/input replacements, a larger code/data loader, and
+hardware testing. This demo establishes none of those full-app pieces.
+
+The compile checks above can be repeated after `build.py` fetches the pinned
+source (the main file also needs its pinned Giac submodule):
+
+```powershell
+git -C .build/FlowCE submodule update --init --depth 1
+Push-Location .build/FlowCE
+arm-none-eabi-g++ -std=c++14 -mcpu=cortex-m33 -mthumb -Os -fno-rtti -fno-exceptions -DTICE -DFLOWCE -DMP_16BIT -I src -I ustl -I src/tommath -c src/main.cc -o ../flowce/flowce-main-arm.o
+arm-none-eabi-gcc -mcpu=cortex-m33 -mthumb -Os -ffreestanding -I src -c src/ui_gfx.c -o ../flowce/flowce-ui-gfx-arm.o
+arm-none-eabi-size ../flowce/flowce-ui-gfx-arm.o
+arm-none-eabi-readelf -r ../flowce/flowce-ui-gfx-arm.o
+Pop-Location
+```
+
+If you want to try the **routine probe** on an OS 7.1.0.4421 calculator,
+transfer the generated `.build/flowce/FLOWMIX.py` to RAM and run `FLOWMIX`
+from the Python app. The expected result is `NATIVE 15855`, but physical
+execution remains unverified. See the main [installation guide](../../docs/INSTALL.md)
+for the experimental loader's precautions.
