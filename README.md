@@ -2,7 +2,8 @@
 
 Guides: [exploit and evidence](docs/EXPLOIT.md) ·
 [install on a calculator](docs/INSTALL.md) ·
-[native app SDK](docs/SDK.md).
+[native app SDK](docs/SDK.md) ·
+[native size and home-menu findings](docs/LARGE_NATIVE.md).
 
 The [FlowCE porting probe](demo/flowce/README.md) runs one upstream graphics
 routine as native Thumb in the emulated Evo and records why the complete CE
@@ -108,7 +109,9 @@ python tools/build.py payload/sum.c --output deliver/SUM.py
 
 The builder compiles one freestanding Thumb source to a raw `.text` section,
 rejects relocations, requires `evo_entry` at offset zero, limits `.text` to
-4096 bytes, and embeds it in a normal `.py` program. For a third-party source,
+32 KiB in the current emulator-validated builder, and embeds it in a normal
+`.py` program. The former 4 KiB check was only a builder policy, not a guest
+execution boundary. For a third-party source,
 export `uint32_t evo_entry(void *self, uint32_t nargs, uint32_t nkw)` from C or
 `evo_entry` from assembly. The entry gets `r0=self`, `r1=nargs`, `r2=nkw`;
 `r3` is scratch. Return a MicroPython object, not a plain C integer. On this

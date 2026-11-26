@@ -117,8 +117,8 @@ python tools/build_shell.py my-apps.json --output deliver/MYAPPS.py
 Transfer `deliver/MYAPPS.py` to RAM and run **MYAPPS** in the Python app as
 described in the [installation guide](INSTALL.md). Source paths are relative
 to the manifest. The builder permits 1–9 apps, display names of 1–20
-printable ASCII characters, at most 4096 `.text` bytes per app, and at most
-12 KiB of combined payload bytes. Those are build limits, **not** proof that
+printable ASCII characters, at most 32 KiB of `.text` per app, and at most
+32 KiB of combined payload bytes. Those are build limits, **not** proof that
 every size works on the calculator. The list displays three apps per page;
 Up/Down and Enter select and run them. Apps are embedded in the `.py`, so
 adding one requires rebuilding and resending the shell.
@@ -137,3 +137,6 @@ adding one requires rebuilding and resending the shell.
   examples. The latter validator always uses `apps.json`.
 - The exploit assumes the tested OS layout and executable SRAM. Its
   [mechanism and evidence](EXPLOIT.md) do not yet establish hardware success.
+- The [large-payload probe](LARGE_NATIVE.md) shows that the old 4 KiB cap was
+  artificial. The current shell does not create a home-screen app tile or
+  stream unlimited code from storage.

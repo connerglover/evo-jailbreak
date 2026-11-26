@@ -45,7 +45,7 @@ The published package at the time of this probe had SHA-256
 Its `METADATA` declares `bundle_target_device:84CE`; the ZIP contains 43
 `AppIns*.8xv` chunks totaling **2,801,838 uncompressed bytes** and a CE
 installer. The first chunk has the `**TI83F*` signature. The Evo loader
-accepts relocation-free **ARM Thumb** `.text` up to 4096 bytes per app and
+accepts relocation-free **ARM Thumb** `.text` up to 32 KiB per app and
 does not provide CE app installation or eZ80 execution. Renaming the package
 or putting its bytes into `bytearray` would not change their instruction set.
 

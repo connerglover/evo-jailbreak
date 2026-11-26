@@ -10,6 +10,7 @@ import subprocess
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+MAX_PAYLOAD_BYTES = 32 * 1024  # Emulator-validated contiguous Thumb allocation.
 
 
 def run(*args: str) -> str:
@@ -42,8 +43,8 @@ def compile_payload(source: pathlib.Path, scratch: pathlib.Path) -> tuple[bytes,
         raise ValueError("evo_entry must be the first function in .text")
     run("arm-none-eabi-objcopy", "-j", ".text", "-O", "binary", str(obj), str(binary))
     payload = binary.read_bytes()
-    if not payload or len(payload) > 4096:
-        raise ValueError(".text must be 1..4096 bytes")
+    if not payload or len(payload) > MAX_PAYLOAD_BYTES:
+        raise ValueError(f".text must be 1..{MAX_PAYLOAD_BYTES} bytes")
     return payload, run("arm-none-eabi-objdump", "-d", str(obj))
 
 

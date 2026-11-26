@@ -6,7 +6,7 @@ import argparse
 import json
 import pathlib
 
-from build import ROOT, bytes_literal, compile_payload
+from build import MAX_PAYLOAD_BYTES, ROOT, bytes_literal, compile_payload
 
 
 def main() -> None:
@@ -42,8 +42,8 @@ def main() -> None:
         literals.append(f"bytearray({bytes_literal(payload)})")
         total += len(payload)
         print(f"{index}. {name}: {len(payload)} Thumb bytes from {path}")
-    if total > 12_288:
-        parser.error("combined payloads exceed 12 KiB")
+    if total > MAX_PAYLOAD_BYTES:
+        parser.error(f"combined payloads exceed {MAX_PAYLOAD_BYTES // 1024} KiB")
     template = (ROOT / "loader" / "shell_template.py").read_text(encoding="utf-8")
     names_text = "(" + ", ".join(repr(name) for name in names) + ",)"
     apps_text = "(" + ", ".join(literals) + ",)"
