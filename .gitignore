@@ -3,8 +3,10 @@
 /evidence/*.state
 /evidence/*.png
 /evidence/*.txt
+/evidence/shell-run-*/
 /img*.bin
 /dist/
+/.build/
 /deliver/*.o
 /deliver/*.bin
 __pycache__/

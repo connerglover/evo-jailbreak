@@ -1,0 +1,7 @@
+{
+  "apps": [
+    {"name": "Answer C", "source": "payload/answer.c"},
+    {"name": "Ninety Nine ASM", "source": "payload/ninety_nine.S"},
+    {"name": "Sum C", "source": "payload/sum.c"}
+  ]
+}

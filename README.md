@@ -1,10 +1,63 @@
 # TI-84 Evo native payload experiment
 
-`deliver/NATIVE.py` is a ready-to-send Python program for a TI-84 Evo running OS
-**7.1.0.4421**. It carries a four-byte native Thumb payload compiled from
+`deliver/EVOSHELL.py` is a graphical on-calculator launcher for bundled native
+C and ASM apps. `deliver/NATIVE.py` is the smaller single-payload experiment.
+Both target a TI-84 Evo running OS **7.1.0.4421**. The latter carries a
+four-byte native Thumb payload compiled from
 `payload/answer.c`. The expected result in the calculator's Python shell is
 `NATIVE 42`. The Rust executable in this repository is only an emulator test
 transport; it is not part of the on-calculator loader.
+
+## Graphical native app shell
+
+`EVOSHELL.py` bundles three example apps: Answer C, Ninety Nine ASM, and Sum C.
+It draws an app list, moves the highlight with **Up/Down**, launches with
+**Enter**, shows the native return value on screen, and exits with **Clear**.
+The shell uses `ti_draw` when that add-on is installed. A fresh provision of
+OS 7.1.0.4421 in the emulator reports `ImportError` for `ti_draw`, so the
+single-file program uses the firmware's built-in `ti_graphics` calls as its
+drawing fallback. The fallback was exercised in the emulator; the `ti_draw`
+branch and physical hardware have not been tested.
+
+To try the shell on a calculator with OS 7.1.0.4421, send
+[`deliver/EVOSHELL.py`](deliver/EVOSHELL.py) to **RAM** using TI Connect Evo's
+[SEND FILES flow](https://education.ti.com/en/product-resources/eguides/eguide-84-evo/evo-connect-user-guide).
+Open the Python app, select **EVOSHELL**, and run it. No Rust emulator code is
+needed on the calculator. This uses the same memory corruption path as the
+single-payload experiment, so back up calculator files first. A hardware run
+is still required before calling the shell hardware-verified.
+
+To bundle your own freestanding C or Thumb assembly apps, edit `apps.json` or
+make a JSON manifest with 1–9 entries. Each entry has a display `name` and a
+`source` path relative to the manifest. Then rebuild and resend the generated
+program:
+
+```powershell
+python tools/build_shell.py apps.json
+# Or: python tools/build_shell.py path/to/apps.json --output deliver/MYAPPS.py
+```
+
+The same `evo_entry` calling contract and build restrictions described below
+apply to every app. The launcher pages the list three apps at a time. Apps are
+embedded in the generated Python file; adding one requires rebuilding and
+resending that file. Only the three bundled examples were executed here.
+
+Run the full emulator validation with:
+
+```powershell
+python tools/validate_shell.py
+```
+
+This provisions a fresh emulated calculator from the supplied 7.1 bundle,
+sends the generated shell through guest USB, runs the three apps with guest
+keypad input, and saves screens, states, and SRAM instruction traces under a
+new `evidence/shell-run-*` directory. The recorded [menu](evidence/shell-menu.png),
+[C result](evidence/shell-answer.png), [ASM result](evidence/shell-asm.png),
+and [second C result](evidence/shell-sum.png) show the UI and return values.
+The [trace excerpt](evidence/shell-trace-excerpt.md) identifies the native
+instructions reached for each app. In the guest, `ti_system.wait_key()`
+reported **25 Up**, **34 Down**, **105 Enter**, and **45 Clear**; the emulator
+keypad runs matched those values.
 
 ## Try the supplied program on a calculator
 
