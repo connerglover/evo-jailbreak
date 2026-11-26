@@ -50,5 +50,8 @@ the OS constructs and dispatches home tiles, installing a version-specific
 runtime hook without damaging the Python session, and deciding how that hook
 survives a return to the launcher or a reboot. The signed OS bundle and the
 current Python-variable transfer do not supply a validated persistent app
-installer. No home-menu hook has been implemented or tested here, and no
-physical TI-84 Evo has run this exploit.
+installer. A later [launcher dispatch probe](LAUNCHER_HOOK.md) demonstrated a
+volatile redirect of an existing tile in the emulator; it did not add a tile
+or install a separate app. The owner has reported the minimal `NATIVE 42`
+payload running on physical OS 7.1.0.4421, but no launcher hook or large
+payload has been tested on that hardware.

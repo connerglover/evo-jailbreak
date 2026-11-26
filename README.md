@@ -3,7 +3,8 @@
 Guides: [exploit and evidence](docs/EXPLOIT.md) ·
 [install on a calculator](docs/INSTALL.md) ·
 [native app SDK](docs/SDK.md) ·
-[native size and home-menu findings](docs/LARGE_NATIVE.md).
+[native size findings](docs/LARGE_NATIVE.md) ·
+[launcher dispatch investigation](docs/LAUNCHER_HOOK.md).
 
 The [FlowCE porting probe](demo/flowce/README.md) runs one upstream graphics
 routine as native Thumb in the emulated Evo and records why the complete CE
@@ -21,8 +22,10 @@ The C/ASM compiler runs on the computer. The transferred Python program
 stages precompiled Thumb bytes and triggers a memory corruption exploit: it
 redirects a function call into those bytes in SRAM. In the emulator, the guest
 CPU then executes native instructions directly. The [exploit guide](docs/EXPLOIT.md)
-shows the call redirection and the recorded guest instruction trace. This is
-an emulator-proven code-execution path, not a hardware-verified exploit yet.
+shows the call redirection and the recorded guest instruction trace. The
+calculator owner reported `NATIVE 42` on physical OS 7.1.0.4421 on
+2026-11-26. That is a hardware smoke test of the minimal payload; the shell
+and launcher hook have only been exercised in the emulator.
 
 ## Graphical native app shell
 
@@ -93,8 +96,8 @@ keypad runs matched those values.
 
 This delivery path uses the calculator's normal Python variable transfer and
 Python app. No patched OS image, emulator binary, or debugger is required on
-the device. **No physical calculator was connected during this work, so the
-hardware outcome remains unverified.**
+the device. The owner reported `NATIVE 42` on physical OS 7.1.0.4421; no
+photo, hardware trace, or independent memory inspection was supplied.
 
 ## Build a C or ASM payload
 
@@ -189,10 +192,9 @@ guest SRAM addresses. Inspect `evidence/check.png` for `NATIVE 42`.
 
 ## Limits
 
-- Real hardware execution has not been tested. The emulator may differ from
-  silicon in SRAM execute permissions, cache synchronization, allocator state,
-  or the Python app's timing. A physical `NATIVE 42` run is still required to
-  claim hardware success.
+- The owner reported `NATIVE 42` on physical OS 7.1.0.4421. This supports the
+  minimal payload path, but the graphical shell, 32 KiB payload, and
+  [launcher dispatch probe](docs/LAUNCHER_HOOK.md) remain emulator-only.
 - The observed heap reuse is specific to the tested firmware and program
   shape. `LAYOUT MISMATCH` stops this script safely for a different layout;
   it is not an automatic exploit adaptation.

@@ -3,8 +3,9 @@
 This is the **small, tested contract** for building apps that the graphical
 shell can call. It consists of [`sdk/evo_native.h`](../sdk/evo_native.h), a
 [C example](../sdk/example.c), the existing C/ASM builders, and the manifest
-format. It targets the emulated TI-84 Evo guest running OS **7.1.0.4421**;
-physical hardware execution has not been confirmed.
+format. It targets TI-84 Evo OS **7.1.0.4421**. The owner reported the
+minimal `NATIVE.py` payload running on physical hardware; this SDK example
+and graphical shell have only been tested in the emulator.
 
 The Arm GNU compiler runs **on the computer**. The resulting `.text` bytes
 are copied into the generated calculator Python file without translation.
@@ -135,8 +136,10 @@ adding one requires rebuilding and resending the shell.
   `python tools/build.py ...`, then run the resulting loader in an emulator
   or bundle it and run `python tools/validate_shell.py` for the supplied
   examples. The latter validator always uses `apps.json`.
-- The exploit assumes the tested OS layout and executable SRAM. Its
-  [mechanism and evidence](EXPLOIT.md) do not yet establish hardware success.
+- The exploit assumes the tested OS layout and executable SRAM. The owner's
+  physical `NATIVE 42` report supports the minimal payload path; the
+  [mechanism and evidence](EXPLOIT.md) do not establish hardware success for
+  arbitrary SDK apps.
 - The [large-payload probe](LARGE_NATIVE.md) shows that the old 4 KiB cap was
   artificial. The current shell does not create a home-screen app tile or
   stream unlimited code from storage.
