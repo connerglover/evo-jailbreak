@@ -1,10 +1,19 @@
+---
+title: Full port plan
+sidebar_position: 3
+---
+
 # Phased plan: FlowCE on the TI-84 Evo
 
-This plan turns the [full-port checklist](FULL_PORT_CHECKLIST.md) into working
-milestones. The target is the standard, steps-enabled FlowCE release from the
-pinned upstream commit on Evo OS **7.1.0.4421**. KhiCAS + Flow and optional
+This plan turns the [full-port checklist](full-port-checklist.md) into working
+milestones. The target is the standard, steps-enabled FlowCE v2.4 release from
+commit `e84a621858cbcefb2637d165f119f9157f02df24` on Evo OS
+**7.1.0.4421**. KhiCAS + Flow and optional
 build variants are separate follow-on targets. The first phases can change
 once we measure what the Evo can actually store and execute.
+
+Phase 0 evidence: [pinned release and host/Evo baseline](phase-0.md)
+and [parity matrix](parity-matrix.md).
 
 ## How phase completion works
 
@@ -23,11 +32,18 @@ and known limits. No phase should treat an emulator trace as physical proof.
 
 ## Phase 0 — Freeze the target and make parity measurable
 
+**Recorded result (2026-11-26):** Pinned v2.4 release and Giac submodule,
+captured a host math corpus and test results, and repeated the native Evo
+graph emulator run. See [baseline](phase-0.md) and [matrix](parity-matrix.md).
+Status: **emulator validated / hardware pending**. The upstream math layout
+host suite has one recorded failing case; it remains visible in the baseline.
+
 **Work**
 
 1. Pin FlowCE, `src/giac`, toolchain versions, and the published standard
-   `FlowCE.b84` that serves as the reference. Record its actual release flags;
-   the makefile's default `STEPS=0` does not match the steps-enabled product.
+   `FlowCE.b84` that serves as the reference. Record the source-documented
+   steps profile and what the package cannot attest; the makefile's default
+   `STEPS=0` does not match the steps-enabled product.
 2. Turn the upstream feature list into a screen/key/math/file parity matrix.
    Capture reference behavior for representative calculations and UI flows
    in the CE emulator or upstream host tools.
@@ -196,5 +212,5 @@ hardware port until it passes.
 Port **KhiCAS + Flow** separately if desired: its arrangement, spreadsheet,
 program editor/debugger, and extra build switches are not part of the
 standard FlowCE target. French, units, TI-look, and L2 variants also need
-their own parity runs. The [checklist](FULL_PORT_CHECKLIST.md) remains the
+their own parity runs. The [checklist](full-port-checklist.md) remains the
 detailed inventory behind these phases.

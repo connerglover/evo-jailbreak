@@ -1,8 +1,9 @@
 # TI-84 Evo native payload experiment
 
-Guides: [exploit and evidence](docs/EXPLOIT.md) ·
-[install on a calculator](docs/INSTALL.md) ·
-[native app SDK](docs/SDK.md) ·
+Guides: [documentation hub](docs/index.md) ·
+[exploit and evidence](docs/EXPLOIT.md) ·
+[build and install native apps](docs/building/native-apps.md) ·
+[port CE apps](docs/porting/ce-apps.md) ·
 [native size findings](docs/LARGE_NATIVE.md) ·
 [launcher dispatch investigation](docs/LAUNCHER_HOOK.md) ·
 [physical SmartPad hook test](docs/HARDWARE_LAUNCH_TEST.md) ·
@@ -14,10 +15,13 @@ Guides: [exploit and evidence](docs/EXPLOIT.md) ·
 The [FlowCE graph demo](demo/flowce/README.md) runs an interactive native
 SmartPad screen using an upstream FlowCE graphics routine and theme colors.
 Its emulator trace proves native execution; the full CE CAS does not yet run.
-The [full-port checklist](demo/flowce/FULL_PORT_CHECKLIST.md) tracks the
+The [full-port checklist](docs/flowce/full-port-checklist.md) tracks the
 remaining work and the memory/loader feasibility gates.
-The [phased FlowCE plan](demo/flowce/FULL_PORT_PLAN.md) includes optional
+The [phased FlowCE plan](docs/flowce/plan.md) includes optional
 physical checks after each emulator milestone.
+The [Phase 0 baseline](docs/flowce/phase-0.md) pins the v2.4 release,
+captures upstream host results, and records a fresh Evo graph emulator run.
+Its [parity matrix](docs/flowce/parity-matrix.md) is the comparison target.
 
 `deliver/EVOSHELL.py` is a graphical on-calculator launcher for bundled native
 C and ASM apps. `deliver/NATIVE.py` is the smaller single-payload experiment.

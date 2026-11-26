@@ -1,0 +1,10 @@
+expression	upstream_host_output	origin
+1+1	2	v2.4 Giac host driver
+factor(x^2-1)	(x-1)*(x+1)	v2.4 Giac host driver
+diff(x^3,x)	3*x^2	v2.4 Giac host driver
+integrate(x,x)	x^2/2	v2.4 Giac host driver
+integrate(1/(x+1),x)	ln(abs(x+1))	v2.4 Giac host driver
+partfrac(1/(x^2-1))	1/2/(x-1)-1/2/(x+1)	v2.4 Giac host driver
+solve(x^2=2,x)	list[-sqrt(2), sqrt(2)]	v2.4 Giac host driver
+normal((x^2-1)/(x-1))	x+1	v2.4 Giac host driver
+sin(pi/2)	1	v2.4 Giac host driver

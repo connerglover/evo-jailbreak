@@ -1,9 +1,14 @@
 # FlowCE on the TI-84 Evo: native graph demo and porting probe
 
-The [full-port checklist](FULL_PORT_CHECKLIST.md) maps the remaining loader,
+The [full-port checklist](../../docs/flowce/full-port-checklist.md) maps the remaining loader,
 runtime, platform, feature, and validation work for 1:1 FlowCE behavior.
-The [phased plan](FULL_PORT_PLAN.md) sequences it with optional hardware
+The [phased plan](../../docs/flowce/plan.md) sequences it with optional hardware
 checks after each phase.
+The [Phase 0 baseline](../../docs/flowce/phase-0.md),
+[parity matrix](../../docs/flowce/parity-matrix.md), and
+[CE-to-Evo porting guide](../../docs/porting/ce-apps.md) now anchor the full
+port. The [native app SDK](../../docs/building/native-apps.md) covers the
+currently runnable small-app format.
 
 **Result:** `deliver/FLOWDEMO.py` installs an interactive native graph screen
 behind the Evo's SmartPad tile. It uses FlowCE's unmodified `mix16` graphics
@@ -145,5 +150,5 @@ Pop-Location
 If you want to try the **routine probe** on an OS 7.1.0.4421 calculator,
 transfer the generated `.build/flowce/FLOWMIX.py` to RAM and run `FLOWMIX`
 from the Python app. The expected result is `NATIVE 15855`, but physical
-execution remains unverified. See the main [installation guide](../../docs/INSTALL.md)
+execution remains unverified. See the [native app install guide](../../docs/building/native-apps.md)
 for the experimental loader's precautions.

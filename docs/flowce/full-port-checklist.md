@@ -1,12 +1,17 @@
+---
+title: Full port checklist
+sidebar_position: 4
+---
+
 # Full FlowCE-to-Evo port checklist
 
-The [phased plan](FULL_PORT_PLAN.md) schedules this inventory and suggests an
+The [phased plan](plan.md) schedules this inventory and suggests an
 optional hardware check after each emulator milestone.
 
 ## Target and evidence boundary
 
 The target is the **standard FlowCE application** represented by the pinned
-[FlowCE source](https://github.com/tommyb3ll/FlowCE/tree/68cddf63227fac3e17b571a43ff8aa2b22cc1839)
+[v2.4 release source](https://github.com/tommyb3ll/FlowCE/tree/e84a621858cbcefb2637d165f119f9157f02df24)
 and its published `FlowCE.b84`, on a TI-84 Evo running OS **7.1.0.4421**.
 “1:1” means the same supported calculations, results, steps, editing,
 graphics, keys, settings, saved state, and user-visible failure behavior,
@@ -15,13 +20,15 @@ mean executing the CE `.b84` bytes. The separate **KhiCAS + Flow** application
 and build variants are called out below rather than silently included.
 The standard published FlowCE build includes steps; the makefile's default
 `STEPS=0` configuration is therefore not an adequate parity baseline. The
-exact release flags must be recorded from the published build before testing.
+[Phase 0 baseline](phase-0.md) records the source-documented steps profile
+and that the binary package does not independently attest its build flags.
 
-The remote `main` head was `68cddf63227fac3e17b571a43ff8aa2b22cc1839`
-when checked on 2026-11-26. The published package measured **1,193,507 bytes**
+The v2.4 release source is `e84a621858cbcefb2637d165f119f9157f02df24`
+with Giac submodule `054c86b4c7bd6b91993e096a57b17b389b50fcb5`.
+The published release asset measured **1,189,847 bytes**
 compressed and contained **43 `AppIns*.8xv` chunks totaling 2,801,838 bytes**
 as uncompressed ZIP entries. These are CE package sizes, **not**
-an ARM build-size estimate. [FlowCE's makefile](https://github.com/tommyb3ll/FlowCE/blob/68cddf63227fac3e17b571a43ff8aa2b22cc1839/makefile)
+an ARM build-size estimate. [FlowCE's makefile](https://github.com/tommyb3ll/FlowCE/blob/e84a621858cbcefb2637d165f119f9157f02df24/makefile)
 selects CEdev/eZ80, its custom allocator, a Giac submodule, GraphX, and CE
 app tooling. The existing Evo `MODSHEL` runs tiny Thumb apps from a guarded
 4 KiB RAM arena; `FLOWDEMO` proves one FlowCE graphics function and an Evo
@@ -154,7 +161,7 @@ does not establish a complete or stable public Evo OS API.
   document which CE file formats can be imported rather than assuming Evo
   storage names make them compatible.
 
-The upstream [feature table and key guide](https://github.com/tommyb3ll/FlowCE/blob/68cddf63227fac3e17b571a43ff8aa2b22cc1839/README.md)
+The upstream [feature table and key guide](https://github.com/tommyb3ll/FlowCE/blob/e84a621858cbcefb2637d165f119f9157f02df24/README.md)
 are the behavior checklist. **KhiCAS + Flow** adds its own arrangement,
 spreadsheet, program editor/debugger, and related build switches; porting
 that second app is additional scope. The makefile also exposes French,

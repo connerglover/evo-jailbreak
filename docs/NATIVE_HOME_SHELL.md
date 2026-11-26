@@ -41,7 +41,7 @@ boot is unknown.
 
 Install Python 3 and Arm GNU Toolchain on the computer. `apps.json` lists 1–9
 sources with display names. Source paths are relative to the manifest. Each
-source must export `evo_entry`, accept the signature in [the SDK](SDK.md), and
+source must export `evo_entry`, accept the signature in [the SDK](building/native-apps.md), and
 return a tagged nonnegative small integer (`(value << 1) | 1`). The builder
 renames each entry while linking; app sources can call their own internal
 functions and use constant data. The complete native menu plus all apps must
