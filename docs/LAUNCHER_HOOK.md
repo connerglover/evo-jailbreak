@@ -90,9 +90,14 @@ After a fresh boot, the Python slot is `0x00647e6c` again.
 next step: it places a record with three tiny Thumb callbacks at offsets
 `0x80` and `0x60` in its own Python `bytearray`, then redirects the Python
 slot to that record. The 160-byte payload returned `NATIVE 42`, and the guest
-instruction trace shows the table write. On confirming **Quit Python App?**,
-the emulator requested a system reset before any of the callback marker
-instructions ran. The independent reproduction command is:
+instruction trace shows the table write. At the **Quit Python App?** prompt,
+GDB showed the record and callbacks intact: the `+16` callback pointer was
+`0x200f33d9`. During exit, the record and callback bytes were overwritten.
+The same word became `0x00000003`. The firmware's callback dispatch at
+`0x003a2ef8` then branched through it, leaving a stacked PC of
+`0x00000002`. The CPU entered SecureFault (exception 7), and the secure
+handler requested a system reset. No callback marker instruction ran. The
+independent reproduction command is:
 
 ```powershell
 python tools/validate_ram_record.py
@@ -100,9 +105,68 @@ python tools/validate_ram_record.py
 
 The [reset evidence](../evidence/launcher-hook.md#ram-record-negative-probe)
 and [logo screenshot](../evidence/launcher-ram-reset.png) record the failure.
-It is not yet clear whether Python freed or reused the `bytearray`, the app
-framework rejected a RAM record, or an additional callback/metadata rule was
-violated. This probe is emulator-only and **must not be sent to hardware**.
+A guest-write watchpoint found the overwrite at OS address `0x0044a16e`, a
+word-copy routine called from `0x00392a35` during memory compaction. The
+watchpoint is reproducible with [`src/bin/watch_guest_write.rs`](../src/bin/watch_guest_write.rs)
+against the validator's saved pre-exit state. This establishes that a pointer
+into the Python-owned buffer is not stable after exit. This failed probe is
+emulator-only and **must not be sent to hardware**.
+
+## Guarded callback outside the moving Python heap
+
+The [next probe](../payload/launcher_static_probe.S) uses a 64-byte zeroed
+region at `0x2009c780..0x2009c7bf` inside the Python app's RAM metadata. It
+checks the original slot pointer and every candidate word before writing a
+record and a tiny Thumb callback. The callback stores marker 91, then branches
+to the original Python first callback. The record's other two callbacks are
+the original firmware functions. A second run of the same program checks the
+marker, restores the original table pointer, clears the 64-byte region, and
+returns `NATIVE 91`.
+
+The full emulator check is:
+
+```powershell
+python tools/validate_static_hook.py
+```
+
+It verified `NATIVE 42` on installation, no reset on Python exit, native
+instructions at `0x2009c780` when selecting the Python home tile, normal
+Python file-manager reentry, `NATIVE 91` on the second run, and restoration of
+the original table entry. The [trace and screenshots](../evidence/launcher-static-hook.md)
+record the sequence. The exact bytes are packaged as
+an emulator-generated `STHOOK.py` under `.build/`. This first probe used the
+Python tile.
+
+This is still a **probe**, not a supported allocation scheme. The zeroed
+region is within OS-owned metadata; the firmware has not identified it as a
+reserved extension area. The guard checks its initial contents, but does not
+prove that later OS behavior never uses it. No physical execution of this
+launcher hook has been reported yet.
+
+## SmartPad tile hook
+
+The owner approved hijacking SmartPad as an alternative to adding a new tile.
+The SmartPad record is `0x00674390` (ID `0xb8`, name pointer `0x005c64ba`),
+with callbacks `0x006743d1`, `0x006743dd`, and `0x00674485`. Its dispatch
+slot is `0x200a75e0` (index 8). The
+[`payload/smartpad_hook.S`](../payload/smartpad_hook.S) variant preserves
+SmartPad's second and third callbacks. Its first callback stores marker 91
+and branches to SmartPad's original first callback.
+
+`python tools/validate_smartpad_hook.py` passed with a fresh emulated guest:
+the installer returned `NATIVE 42`, quitting Python caused no reset,
+selecting SmartPad executed Thumb instructions at `0x2009c780`, and the
+normal SmartPad start screen opened. The on-screen **QUIT** key returned to
+the home grid. Reopening Python and rerunning the installer returned
+`NATIVE 91`, restored `0x200a75e0` to `0x00674390`, and cleared the marker.
+The [trace and screens](../evidence/smartpad-hook.md) record this. The exact
+hardware test file is [`deliver/SPHOOK.py`](../deliver/SPHOOK.py); see the
+[two-run test guide](HARDWARE_LAUNCH_TEST.md).
+
+This is a firmware-specific, volatile hijack of SmartPad's **entry callback**.
+It keeps SmartPad functional; it does not yet run a separate native shell UI
+or arbitrary app files. The 64-byte RAM area used for the trampoline remains
+an exploratory OS metadata space, not a documented extension slot.
 
 ## What this does not establish
 
@@ -123,8 +187,8 @@ address and can disrupt the Python tile until reboot. `HOOK.py` is
 intentionally generated under `.build/` and is **not** a hardware installation
 artifact.
 
-The next engineering step is to trace how home tiles are built and how their
-identity and callback state relate to this table, then find a supported
-memory lifetime for a record and payload outside the Python session. A
-distinct tile or persistent app would require additional registration or
-firmware changes; neither is demonstrated here.
+The next engineering step is to verify the SmartPad callback on physical
+7.1.0.4421 hardware, then identify a reliable storage and loading path for
+larger native code and build a shell UI behind that callback. A distinct tile
+or persistent app would require additional registration or firmware changes;
+neither is demonstrated here.

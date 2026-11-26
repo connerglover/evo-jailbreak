@@ -47,5 +47,18 @@ returned `NATIVE 42`, and the trace recorded `str r2, [r3]` into the Python
 slot. The first `on` key opened **Quit Python App?** with `resets: 0`. Pressing
 Enter to confirm produced `resets: 1`; the [screen](launcher-ram-reset.png)
 shows the TI startup logo. The SRAM trace contained none of the callback's
-`movs r0,#91`, `#92`, or `#93` markers before reset. The cause is unresolved;
-this record cannot be treated as a working app launcher.
+`movs r0,#91`, `#92`, or `#93` markers before reset.
+
+At the quit prompt, the slot pointed to `0x200f33f0`. That record still held
+`0x200f33d9` at `+16`, and the callback bytes at `0x200f33d0` were
+`205b 4770 205c 4770 205d 4770` (the three marker functions). A breakpoint
+at secure reset routine `0x100b2628` caught the failure before reset. The
+slot still pointed to `0x200f33f0`, but its `+16` word had become
+`0x00000003`, and the callback bytes were overwritten. The exception state
+showed SecureFault (`xPSR` exception number 7). Its nonsecure stack frame had
+`LR=0x003a2efb` (after the OS's `blx r0` at `0x003a2ef8`) and
+`PC=0x00000002` (the bad callback target). The buffer was overwritten during
+Python exit. A guest-write watchpoint on `0x200f3400` stopped at OS PC
+`0x0044a16e` with value `3`. Disassembly shows a word-copy loop, called from
+`0x00392a35` during a memory compaction path. The precise allocator policy
+remains to be mapped.

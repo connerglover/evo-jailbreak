@@ -4,7 +4,8 @@ Guides: [exploit and evidence](docs/EXPLOIT.md) ·
 [install on a calculator](docs/INSTALL.md) ·
 [native app SDK](docs/SDK.md) ·
 [native size findings](docs/LARGE_NATIVE.md) ·
-[launcher dispatch investigation](docs/LAUNCHER_HOOK.md).
+[launcher dispatch investigation](docs/LAUNCHER_HOOK.md) ·
+[physical SmartPad hook test](docs/HARDWARE_LAUNCH_TEST.md).
 
 The [FlowCE porting probe](demo/flowce/README.md) runs one upstream graphics
 routine as native Thumb in the emulated Evo and records why the complete CE
@@ -26,6 +27,13 @@ shows the call redirection and the recorded guest instruction trace. The
 calculator owner reported `NATIVE 42` on physical OS 7.1.0.4421 on
 2026-11-26. That is a hardware smoke test of the minimal payload; the shell
 and launcher hook have only been exercised in the emulator.
+
+The guarded [`SPHOOK.py`](deliver/SPHOOK.py) probe hijacks the existing
+SmartPad tile's entry callback. In the emulator, selecting SmartPad after
+leaving Python ran native Thumb instructions, then opened SmartPad normally.
+Running `SPHOOK` again from Python reported `NATIVE 91` and removed the hook.
+The [two-run hardware test](docs/HARDWARE_LAUNCH_TEST.md) is ready; this is
+not yet a separate native shell or a new tile.
 
 ## Graphical native app shell
 

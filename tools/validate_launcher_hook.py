@@ -28,10 +28,11 @@ def check_firmware(bundle: pathlib.Path) -> None:
         raise ValueError(f"launcher offsets require the supplied OS 7.1.0.4421 bundle, got {digest}")
     with zipfile.ZipFile(bundle) as archive:
         package = archive.read("TI84Evo_Package.84pk2")
-    # Image 7 is Python and image 8 is Conics in this exact signed bundle.
+    # Images 7, 8, and 9 are Python, Conics, and SmartPad in this bundle.
     for offset, expected_id, name, record in (
         (0x3C7E2C, 0xB6, b"Python\0", PYTHON_RECORD),
         (0x3F2BB4, 0xB1, b"Conics\0", CONICS_RECORD),
+        (0x3F4350, 0xB8, b"SmartPad\0", 0x00674390),
     ):
         assert int.from_bytes(package[offset:offset + 4], "little") == 0x96F3B83D
         header_size = int.from_bytes(package[offset + 8:offset + 10], "little")
@@ -42,10 +43,11 @@ def check_firmware(bundle: pathlib.Path) -> None:
         name_ptr = int.from_bytes(package[body + 4:body + 8], "little")
         assert package[0x100000 + name_ptr - 0x380000:].startswith(name)
     assert int.from_bytes(package[0x3F2BB4 + 0x48:0x3F2BB4 + 0x4C], "little") == CONICS_ENTRY | 1
+    assert int.from_bytes(package[0x3F4350 + 0x48:0x3F4350 + 0x4C], "little") == 0x006743D1
 
 
 def read_word(cli: str, bundle: pathlib.Path, flash: pathlib.Path,
-              state: pathlib.Path) -> tuple[int, str]:
+              state: pathlib.Path, address: int = PYTHON_SLOT) -> tuple[int, str]:
     process = subprocess.Popen(
         [cli, "run", str(bundle), "--flash-file", str(flash),
          "--load-state", str(state), "--gdb", "0"],
@@ -60,9 +62,9 @@ def read_word(cli: str, bundle: pathlib.Path, flash: pathlib.Path,
         report = checked([
             "arm-none-eabi-gdb", "-q", "-batch",
             "-ex", f"target remote 127.0.0.1:{port[1]}",
-            "-ex", f"x/wx 0x{PYTHON_SLOT:08x}", "-ex", "detach",
+            "-ex", f"x/wx 0x{address:08x}", "-ex", "detach",
         ], ROOT)
-        match = re.search(rf"0x{PYTHON_SLOT:08x}:\s+0x([0-9a-f]+)", report)
+        match = re.search(rf"0x{address:08x}:\s+0x([0-9a-f]+)", report)
         if not match:
             raise RuntimeError(f"could not read launcher slot: {report}")
         return int(match[1], 16), report
