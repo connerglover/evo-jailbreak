@@ -6,7 +6,8 @@ Guides: [exploit and evidence](docs/EXPLOIT.md) ·
 [native size findings](docs/LARGE_NATIVE.md) ·
 [launcher dispatch investigation](docs/LAUNCHER_HOOK.md) ·
 [physical SmartPad hook test](docs/HARDWARE_LAUNCH_TEST.md) ·
-[physical SmartPad drawing test](docs/HARDWARE_DRAW_TEST.md).
+[physical SmartPad drawing test](docs/HARDWARE_DRAW_TEST.md) ·
+[native SmartPad app shell](docs/NATIVE_HOME_SHELL.md).
 
 The [FlowCE porting probe](demo/flowce/README.md) runs one upstream graphics
 routine as native Thumb in the emulated Evo and records why the complete CE
@@ -28,6 +29,14 @@ shows the call redirection and the recorded guest instruction trace. The
 calculator owner reported `NATIVE 42` on physical OS 7.1.0.4421 on
 2026-11-26. That is a hardware smoke test of the minimal payload.
 
+[`deliver/HOMESH.py`](deliver/HOMESH.py) is a newer native C menu installed
+through the SmartPad home-grid entry. Unlike `EVOSHELL.py`, its menu and app
+dispatch execute as ARM Thumb code after Python exits. The bundled C/ASM apps
+run directly from that menu in the emulator. Its 4 KiB SRAM code area is an
+unreserved candidate; the [hardware test procedure](docs/NATIVE_HOME_SHELL.md)
+and [emulator evidence](evidence/native-home-shell.md) distinguish what is
+verified from what still needs a physical run.
+
 The guarded [`SPHOOK.py`](deliver/SPHOOK.py) probe hijacks the existing
 SmartPad tile's entry callback. In the emulator, selecting SmartPad after
 leaving Python ran native Thumb instructions, then opened SmartPad normally.
@@ -40,8 +49,12 @@ not yet a separate native shell or a new tile.
 
 The [next candidate](deliver/SPTDRAW.py) wraps SmartPad's native event
 callback and draws a short blue line through the OS drawing buffer. Its
-[emulator validation](evidence/smartpad-draw.md) passed; the
-[physical test instructions](docs/HARDWARE_DRAW_TEST.md) are ready.
+[emulator validation](evidence/smartpad-draw.md) passed. The owner reported
+`NATIVE 42`, a visible blue line on the normal SmartPad screen, normal quit,
+and `NATIVE 93` on physical OS 7.1.0.4421. The
+[hardware report](evidence/hardware-smartpad-draw-report.md) records the
+observations and limits. This verifies a small native drawing path, not a
+larger native shell.
 
 ## Graphical native app shell
 
@@ -209,9 +222,10 @@ guest SRAM addresses. Inspect `evidence/check.png` for `NATIVE 42`.
 ## Limits
 
 - The owner reported `NATIVE 42` for the minimal payload and `NATIVE 42` then
-  `NATIVE 91` for the [SmartPad callback probe](docs/LAUNCHER_HOOK.md) on
-  physical OS 7.1.0.4421. The graphical shell and 32 KiB payload remain
-  emulator-only.
+  `NATIVE 91` for the [SmartPad callback probe](docs/LAUNCHER_HOOK.md), and
+  `NATIVE 42` then `NATIVE 93` plus a blue line for the SmartPad drawing probe
+  on physical OS 7.1.0.4421. Both graphical shells and the 32 KiB payload
+  remain emulator-only.
 - The observed heap reuse is specific to the tested firmware and program
   shape. `LAYOUT MISMATCH` stops this script safely for a different layout;
   it is not an automatic exploit adaptation.

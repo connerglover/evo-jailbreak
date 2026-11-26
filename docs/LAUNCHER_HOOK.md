@@ -209,11 +209,12 @@ was later overwritten by the firmware's display copy at `0x00154f50`.
 Writing the OS drawing buffer at `0x20073c14` instead produced a visible line
 on the normal SmartPad screen in the emulator. The validator checks the source
 buffer, first and last LCD pixels, `NATIVE 93` on cleanup, and the restored
-slot. See the [drawing evidence](../evidence/smartpad-draw.md). This confirms
-a native rendering path for the prospective shell, but does not establish
-that these display addresses behave identically on physical hardware. The
-exact [physical drawing test](HARDWARE_DRAW_TEST.md) uses
-[`deliver/SPTDRAW.py`](../deliver/SPTDRAW.py); no result has been reported yet.
+slot. See the [drawing evidence](../evidence/smartpad-draw.md). The owner then
+reported the expected [physical drawing test](HARDWARE_DRAW_TEST.md)
+result: `NATIVE 42`, a blue line on the normal SmartPad screen, normal quit,
+and `NATIVE 93`. This supports the drawing-buffer path on the tested device;
+the [hardware report](../evidence/hardware-smartpad-draw-report.md) distinguishes
+those observations from the emulator's instruction and memory traces.
 
 ## What this does not establish
 

@@ -143,3 +143,28 @@ adding one requires rebuilding and resending the shell.
 - The [large-payload probe](LARGE_NATIVE.md) shows that the old 4 KiB cap was
   artificial. The current shell does not create a home-screen app tile or
   stream unlimited code from storage.
+
+## Native SmartPad menu SDK (hardware candidate)
+
+The newer [native SmartPad menu](NATIVE_HOME_SHELL.md) compiles the menu and
+each manifest source into a single Thumb image. It accepts the same
+`evo_entry(void *self, uint32_t nargs, uint32_t nkw)` symbol in each `.c` or
+`.S` source, and calls it with three zero arguments. Return a tagged
+**nonnegative** small integer using `EVO_INT(value)`; the menu decodes and
+prints the number. The on-device menu does not execute Python between key
+presses. Source files may include `evo_native.h` from `sdk/`.
+
+```powershell
+python tools/build_home_shell.py apps.json --output deliver/HOMESH.py
+python tools/validate_home_shell.py
+```
+
+For this menu, display names must use 1–20 ASCII letters, digits or spaces.
+The builder links 1–9 source files, rejects extra allocated sections, and
+limits the complete menu and app image to the currently tested 4 KiB arena.
+Apps may use ordinary C calls and constant data resolved at link time, but
+there is no libc, dynamic allocation, file API, or documented OS service
+table. The combined sample image is 1,100 bytes. The menu and multi-app calls
+passed in the emulator; the 4 KiB arena and full menu still need a physical
+hardware test. The older `build_shell.py` above builds a Python UI and has
+different size and runtime constraints.

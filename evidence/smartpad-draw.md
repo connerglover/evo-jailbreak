@@ -32,5 +32,7 @@ After quitting SmartPad and reopening Python, the second run displayed
 SmartPad launcher slot returned to `0x00674390` and the marker was zeroed.
 
 This is a native drawing primitive reached through SmartPad's event path in
-the emulator. It is **not yet a menu or a third-party app loader**, and this
-event/drawing probe has not been tested on physical hardware.
+the emulator. The owner subsequently reported the same outputs, visible blue
+line, and normal SmartPad quit on physical OS 7.1.0.4421; see the
+[hardware report](hardware-smartpad-draw-report.md). It is **not yet a menu
+or a third-party app loader**.
