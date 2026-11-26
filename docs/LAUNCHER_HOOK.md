@@ -211,7 +211,9 @@ on the normal SmartPad screen in the emulator. The validator checks the source
 buffer, first and last LCD pixels, `NATIVE 93` on cleanup, and the restored
 slot. See the [drawing evidence](../evidence/smartpad-draw.md). This confirms
 a native rendering path for the prospective shell, but does not establish
-that these display addresses behave identically on physical hardware.
+that these display addresses behave identically on physical hardware. The
+exact [physical drawing test](HARDWARE_DRAW_TEST.md) uses
+[`deliver/SPTDRAW.py`](../deliver/SPTDRAW.py); no result has been reported yet.
 
 ## What this does not establish
 

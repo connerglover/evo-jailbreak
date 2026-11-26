@@ -5,7 +5,8 @@ Guides: [exploit and evidence](docs/EXPLOIT.md) ·
 [native app SDK](docs/SDK.md) ·
 [native size findings](docs/LARGE_NATIVE.md) ·
 [launcher dispatch investigation](docs/LAUNCHER_HOOK.md) ·
-[physical SmartPad hook test](docs/HARDWARE_LAUNCH_TEST.md).
+[physical SmartPad hook test](docs/HARDWARE_LAUNCH_TEST.md) ·
+[physical SmartPad drawing test](docs/HARDWARE_DRAW_TEST.md).
 
 The [FlowCE porting probe](demo/flowce/README.md) runs one upstream graphics
 routine as native Thumb in the emulated Evo and records why the complete CE
@@ -36,6 +37,11 @@ confirmed quitting Python, opening and normally quitting SmartPad between
 runs. This is [user-reported hardware evidence](evidence/hardware-smartpad-report.md)
 for the SmartPad callback path, without a hardware trace or memory dump. It is
 not yet a separate native shell or a new tile.
+
+The [next candidate](deliver/SPTDRAW.py) wraps SmartPad's native event
+callback and draws a short blue line through the OS drawing buffer. Its
+[emulator validation](evidence/smartpad-draw.md) passed; the
+[physical test instructions](docs/HARDWARE_DRAW_TEST.md) are ready.
 
 ## Graphical native app shell
 
