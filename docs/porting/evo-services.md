@@ -17,7 +17,10 @@ records the guest test and optional physical procedure.
 | `evo4_fill` | Fill an axis-aligned rectangle after clipping to 320×240; width or height at most zero draws nothing. |
 | `evo4_line` | Draw integer endpoints with repeated clipped pixel writes. |
 | `evo4_text`, `evo4_number` | Render a limited doubled 5×7 uppercase/digit font. This cannot render FlowCE's math notation or full text. |
+| `evo4_flowce_text` | Render the pinned upstream `ui_tr12` bitmap face, including its UTF-8 math symbols, from packed two-bit pixels into four RGB565 shades. Other FlowCE faces and math layout remain to port. |
 | `evo4_event_key` | Return bytes 2–3 of a SmartPad event when byte 0 is zero; otherwise return zero. |
+| `evo4_rtc_seconds` | Read the firmware-identified RTC time-of-day register as seconds since midnight. |
+| `evo4_ticks_32768` | Read the BSP's running 32,768 Hz down-counter as wrapping monotonic ticks. Subtract two unsigned results to measure elapsed time. |
 
 The service writes the OS drawing buffer at `0x2006d800`, rather than the
 portrait LCD controller's raw framebuffer. The existing physical blue-line
@@ -30,19 +33,23 @@ may repaint over the app between key events.
 
 For ports, keep CE palette data and Evo pixel output as separate types. Do
 not reuse CE `lcd_Ram`, GraphX, keypad register, or fileioc addresses. Keep
-application state behind a platform boundary; this service's three tested key
-constants do not define the rest of the Evo keyboard. The emulator keypad
-documentation and firmware disassembly are useful for candidate mappings,
-but each key and modifier still needs a guest event test and later a physical
-test. In particular, F-key menus, 2nd/alpha/lock, held/repeat, ON cancellation,
-and idle/wake remain unspecified here.
+application state behind a platform boundary. The validator now sends every
+ordinary matrix key except Y= through the guest, with Y= tested separately
+as Quit and as shifted menu keys. It also checks ON and held Down. These are
+OS-processed tokens, not the raw keypad's GetCSC scan numbers. `2nd` and
+`alpha` do not themselves reach the callback; the OS applies them to later
+tokens. Lock, lowercase, exact modifier flags, and idle/wake need more work.
+All of these emulator mappings need physical confirmation.
 
-There is currently **no persistent storage or clock API** in this adapter.
+There is currently **no persistent storage API** in this adapter.
 FlowCE's sessions, history, settings, lists, matrices, equations, and file
 browser require a versioned guest file/variable interface with integrity and
-fresh-boot checks. Battery/exam/status and power also require explicit
-firmware-backed contracts. Do not implement these by writing guessed OS RAM
-structures or by treating an emulator flash file as an on-calculator API.
+fresh-boot checks. The archived code and data modules survive a fresh guest
+boot, but that does not save mutable state. Battery/exam/status and power also
+require explicit firmware-backed contracts. Do not implement these by writing
+guessed OS RAM or flash structures or by treating an emulator flash file as an
+on-calculator API. See the [storage boundary](../flowce/phase-4-storage-audit.md)
+for the evidence and required native round-trip test.
 
 The image linker places code and read-only glyph tables together in archived
 flash, but initialized state and mutable demo strings in fixed SRAM. Service
@@ -51,3 +58,8 @@ relative to the code location. The application object is compiled normally
 for fixed SRAM addresses. The current `EVO2` header only relocates **one**
 function pointer; a real SDK needs explicit relocation records for arbitrary
 data pointers, assets, and multiple sections.
+
+The build extracts `ui_tr12` from the pinned FlowCE source rather than
+copying CE OS font addresses. Its bitmap originated in FlowCE's generated
+font data; see the upstream font/source notices and the bundled FlowCE
+license in `demo/flowce/` when redistributing a package.

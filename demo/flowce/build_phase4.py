@@ -15,6 +15,7 @@ import subprocess
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DEMO = pathlib.Path(__file__).resolve().parent
 SOURCE = ROOT / ".build/flowce/release-src/src/ui_gfx.c"
+FONT_SOURCE = SOURCE.with_name("ui_fontdata.c")
 OUT = ROOT / ".build/flowce/phase4"
 FLOW_COMMIT = "e84a621858cbcefb2637d165f119f9157f02df24"
 
@@ -42,15 +43,46 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     generated = OUT / "phase4_sample.cc"
     generated.write_text(template, encoding="ascii")
+    font_text = FONT_SOURCE.read_text(encoding="ascii")
+    bit_match = re.search(r"static const unsigned char ui_tr12_bits\[(\d+)\] = \{(.*?)\};",
+                          font_text, re.S)
+    glyph_match = re.search(r"static const ui_glyph ui_tr12_glyphs\[(\d+)\] = \{(.*?)\};",
+                            font_text, re.S)
+    if not bit_match or not glyph_match:
+        raise RuntimeError("pinned FlowCE ui_tr12 font missing")
+    bits = [int(value) for value in re.findall(r"\d+", bit_match[2])]
+    glyphs = [[int(value) for value in re.findall(r"-?\d+", record)]
+              for record in re.findall(r"\{([^{}]+)\}", glyph_match[2])]
+    if (len(bits) != int(bit_match[1]) or len(glyphs) != int(glyph_match[1]) or
+            any(len(glyph) != 7 or glyph[1] + (glyph[3] * glyph[4] + 3) // 4 > len(bits)
+                for glyph in glyphs)):
+        raise RuntimeError("pinned FlowCE font record count changed")
+    font_source = OUT / "phase4_font.c"
+    header = ('#include "phase4_services.h"\n'
+              'typedef struct { uint8_t code; uint16_t off; uint8_t adv,w,h; '
+              'int8_t ox,oy; } evo4_glyph;\n')
+    bit_lines = [",".join(map(str, bits[i:i + 24])) for i in range(0, len(bits), 24)]
+    glyph_lines = ["{" + ",".join(map(str, glyph)) + "}" for glyph in glyphs]
+    font_source.write_text(
+        header + "static const uint8_t bits[] = {\n" +
+        ",\n".join(bit_lines) + "\n};\n" +
+        "static const evo4_glyph glyphs[] = {\n" +
+        ",\n".join(glyph_lines) + "\n};\n" +
+        (DEMO / "phase4_font_impl.inc").read_text(encoding="ascii"),
+        encoding="ascii")
     subprocess.run([sys.executable, str(DEMO / "build_phase2.py"),
                     "--output", str(OUT),
                     "--pic",
                     "--sample-source", str(generated),
                     "--entry-source", str(DEMO / "phase4_entry.S"),
-                    "--extra-source", str(DEMO / "phase4_services.c")], cwd=ROOT, check=True)
+                    "--extra-source", str(DEMO / "phase4_services.c"),
+                    "--extra-source", str(font_source)], cwd=ROOT, check=True)
     report = {"flowce_commit": revision, "source": "src/ui_gfx.c:ui_theme_paper",
               "rgb555_colors": {name: f"0x{value:04x}" for name, value in colors.items()},
               "generated_sha256": hashlib.sha256(generated.read_bytes()).hexdigest()}
+    report["font"] = {"face": "ui_tr12", "source": "src/ui_fontdata.c",
+                      "bits": len(bits), "glyphs": len(glyphs),
+                      "generated_sha256": hashlib.sha256(font_source.read_bytes()).hexdigest()}
     (OUT / "palette.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
 

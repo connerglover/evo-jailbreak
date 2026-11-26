@@ -14,6 +14,18 @@ uint16_t evo4_event_key(const uint8_t *event) {
         (uint16_t)event[2] | ((uint16_t)event[3] << 8) : 0;
 }
 
+uint32_t evo4_rtc_seconds(void) {
+    // NS RTC TIME: sec[5:0], min[11:6], hour[16:12] on OS 7.1.0.4421.
+    uint32_t raw = *(volatile const uint32_t *)0x40102044u;
+    return (raw & 63u) + (((raw >> 6) & 63u) * 60u) +
+           (((raw >> 12) & 31u) * 3600u);
+}
+
+uint32_t evo4_ticks_32768(void) {
+    // BSP timer channel 0 is an always-running 32,768 Hz down-counter.
+    return ~*(volatile const uint32_t *)0x40101000u;
+}
+
 void evo4_fill(int x, int y, int width, int height, uint16_t c) {
     if (width <= 0 || height <= 0) return;
     int x1 = x + width, y1 = y + height;

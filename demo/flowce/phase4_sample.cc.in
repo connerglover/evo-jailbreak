@@ -9,6 +9,10 @@ void (*relocated_action)() = nullptr;
 uint32_t phase4_key_count;
 uint32_t phase4_last_key;
 uint32_t phase4_selection;
+uint32_t phase4_event_count;
+uint32_t phase4_event_log[64];
+uint32_t phase4_rtc_seconds;
+uint32_t phase4_ticks;
 char phase4_title[] = "EVO SERVICES";
 char phase4_subtitle[] = "FLOWCE PAPER";
 char phase4_input[] = "INPUT";
@@ -18,6 +22,7 @@ char phase4_count[] = "COUNT:";
 char phase4_down[] = "DOWN SELECTED";
 char phase4_up[] = "UP SELECTED";
 char phase4_quit[] = "Y QUIT";
+char phase4_math[] = "\xcf\x80";
 }
 
 struct Constructed {
@@ -39,9 +44,10 @@ static void render() {
     evo4_fill(0, 0, 320, 31, accent);
     evo4_text(10, 8, phase4_title, bg);
     evo4_fill(8, 42, 304, 132, card);
-    evo4_text(19, 51, phase4_subtitle, ink);
+    evo4_flowce_text(19, 61, phase4_subtitle, card, ink);
     evo4_line(19, 73, 300, 73, accent);
     evo4_text(19, 88, phase4_input, ink);
+    evo4_flowce_text(280, 109, phase4_math, card, accent);
     evo4_text(19, 119, phase4_keys, ink);
     evo4_text(19, 148, phase4_last, ink);
     evo4_number(91, 148, phase4_last_key, accent);
@@ -57,6 +63,13 @@ extern "C" void evo_app_main(uint8_t *event, void *context) {
     if (initial_value != 7 || zero_value != 0 ||
         constructed.value != 12 || !relocated_action) return;
     uint16_t key = evo4_event_key(event);
+    phase4_rtc_seconds = evo4_rtc_seconds();
+    phase4_ticks = evo4_ticks_32768();
+    if (event && (key || event[0] == 5) && phase4_event_count < 64) {
+        phase4_event_log[phase4_event_count++] = (uint32_t)event[0] |
+            ((uint32_t)event[1] << 8) | ((uint32_t)event[2] << 16) |
+            ((uint32_t)event[3] << 24);
+    }
     if (key) {
         phase4_last_key = key;
         ++phase4_key_count;
