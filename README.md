@@ -12,6 +12,13 @@ four-byte native Thumb payload compiled from
 `NATIVE 42`. The Rust executable in this repository is only an emulator test
 transport; it is not part of the on-calculator loader.
 
+The C/ASM compiler runs on the computer. The transferred Python program
+stages precompiled Thumb bytes and triggers a memory corruption exploit: it
+redirects a function call into those bytes in SRAM. In the emulator, the guest
+CPU then executes native instructions directly. The [exploit guide](docs/EXPLOIT.md)
+shows the call redirection and the recorded guest instruction trace. This is
+an emulator-proven code-execution path, not a hardware-verified exploit yet.
+
 ## Graphical native app shell
 
 `EVOSHELL.py` bundles three example apps: Answer C, Ninety Nine ASM, and Sum C.

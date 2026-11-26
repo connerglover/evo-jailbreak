@@ -1,10 +1,20 @@
-# Native app SDK
+# Minimal native payload SDK
 
 This is the **small, tested contract** for building apps that the graphical
 shell can call. It consists of [`sdk/evo_native.h`](../sdk/evo_native.h), a
 [C example](../sdk/example.c), the existing C/ASM builders, and the manifest
 format. It targets the emulated TI-84 Evo guest running OS **7.1.0.4421**;
 physical hardware execution has not been confirmed.
+
+The Arm GNU compiler runs **on the computer**. The resulting `.text` bytes
+are copied into the generated calculator Python file without translation.
+At runtime, the Python loader stages those bytes, corrupts a function call
+target, and branches into the native payload. The emulated guest CPU executes
+the compiled Thumb instructions directly. `evo_native.h` describes the entry
+signature and observed return-value representation; it is not a MicroPython
+execution layer or a wrapper around TI OS services. The current SDK is
+deliberately narrow: it gives an emulator-verified native entry point and
+tagged integer return, not a general OS API or a proven hardware app format.
 
 ## Build one app
 
