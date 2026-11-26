@@ -1,0 +1,10 @@
+   853120241 N 200f3288: ldr r3, [r0, #12]
+   853120242 N 200f328a: ldr r3, [r3, #12]
+   853120243 N 200f328c: adds r3, #1
+   853120244 N 200f328e: bx r3
+   853120246 N 200f32c0: movs r0, #85
+   853120247 N 200f32c2: bx lr
+stop: cycle-limit pc=0x00160b8a cycles=1275268042
+asleep: the CPU is in WFI/WFE, waiting for an interrupt or event
+resets: 0 (system resets the guest requested through AIRCR.SYSRESETREQ)
+unmapped: 11 distinct accesses logged

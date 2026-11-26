@@ -1,0 +1,8 @@
+[package]
+name = "evo-jailbreak"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+evo-core = { path = "../ti84evo-emu/crates/evo-core" }
+evo-image = { path = "../ti84evo-emu/crates/evo-image" }

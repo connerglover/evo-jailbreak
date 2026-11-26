@@ -1,0 +1,131 @@
+# TI-84 Evo native payload experiment
+
+`deliver/NATIVE.py` is a ready-to-send Python program for a TI-84 Evo running OS
+**7.1.0.4421**. It carries a four-byte native Thumb payload compiled from
+`payload/answer.c`. The expected result in the calculator's Python shell is
+`NATIVE 42`. The Rust executable in this repository is only an emulator test
+transport; it is not part of the on-calculator loader.
+
+## Try the supplied program on a calculator
+
+1. Check **Settings → About** for OS 7.1.0.4421. This is the only OS build
+   validated here. Keep a backup of calculator files before trying a heap
+   corruption experiment.
+2. Connect the calculator by USB-C and use [TI Connect Evo's **SEND FILES →
+   SEND TO CALCULATOR** flow](https://education.ti.com/en/product-resources/eguides/eguide-84-evo/evo-connect-user-guide)
+   to send `deliver/NATIVE.py` as a Python program. Choose **RAM** as the
+   destination. The Python app cannot run archived programs until they are
+   moved to RAM. If the site requires an OS update first, stop: this method
+   has not been validated on a newer OS.
+3. On the calculator, open the **Python** app, select **NATIVE**, then **RUN**.
+   `LAYOUT MISMATCH` means the reclaimed block was not reused as expected; the
+   script stops before changing the function's type pointer. `NATIVE 42` is the
+   expected result. A reset or other error is a failed hardware test.
+
+This delivery path uses the calculator's normal Python variable transfer and
+Python app. No patched OS image, emulator binary, or debugger is required on
+the device. **No physical calculator was connected during this work, so the
+hardware outcome remains unverified.**
+
+## Build a C or ASM payload
+
+Prerequisites: Python 3 and Arm GNU Toolchain (`arm-none-eabi-gcc`, `readelf`,
+`nm`, and `objcopy` on `PATH`). From this repository:
+
+```powershell
+python tools/build.py payload/answer.c
+python tools/build.py payload/answer.S --output deliver/ASM.py
+python tools/build.py payload/sum.c --output deliver/SUM.py
+```
+
+The builder compiles one freestanding Thumb source to a raw `.text` section,
+rejects relocations, requires `evo_entry` at offset zero, limits `.text` to
+4096 bytes, and embeds it in a normal `.py` program. For a third-party source,
+export `uint32_t evo_entry(void *self, uint32_t nargs, uint32_t nkw)` from C or
+`evo_entry` from assembly. The entry gets `r0=self`, `r1=nargs`, `r2=nkw`;
+`r3` is scratch. Return a MicroPython object, not a plain C integer. On this
+32-bit runtime, small integer `n` is `(n << 1) | 1`. The sample returns `85`,
+which Python displays as `42`. Code must be position independent, use no
+unresolved symbols, and supply any runtime support it needs. The generated
+program is the deliverable for TI Connect Evo; the `.o` and `.bin` files are
+build intermediates.
+
+## Method and evidence
+
+The program creates a `memoryview` over a 32-byte `bytearray`, then grows the
+array. On this guest runtime the view continues to address the old buffer.
+After `gc.collect()`, a newly allocated Python function occupies that buffer.
+The script verifies the overlap by comparing the first word of the stale view
+with `id(type(entry))`. It then uses the view to change the function's type
+pointer to itself, place a Thumb trampoline in the same 32 bytes, and set the
+fake type's `call` field to that trampoline. The trampoline reads the payload
+bytearray's data pointer and tail-calls its Thumb code. The payload stays
+reachable as a Python global.
+
+This is an Artifice-inspired guest-file-to-native-code chain. The entry is a
+Python program sent through the normal variable path; the memory safety error
+is in the guest's MicroPython runtime. It does not rely on the emulator's GDB
+write-memory function. [MicroPython 1.13's array object layout](https://raw.githubusercontent.com/micropython/micropython/v1.13/py/objarray.h)
+and [function/type layouts](https://raw.githubusercontent.com/micropython/micropython/v1.13/py/objfun.c)
+explain the offsets; observed guest behavior and the instruction trace are
+the check that these layouts apply to this build. The native `.mpy` route was
+not used: the guest reports `sys.implementation.mpy=773`, and ordinary imports
+of `machine`, `uctypes`, `os`, `io`, and `micropython` failed in the Python app.
+
+On a fresh emulated OS 7.1.0.4421, the generated C program was sent by the
+emulator's native USB CDC/Kermit transport to the **guest firmware**, selected
+in the Python app with keypad events, and run there. The [saved trace](evidence/answer-trace.txt)
+records nonsecure guest instructions at `0x200f3288..0x200f328e` jumping to
+`0x200f32c0: movs r0,#85; bx lr`. The [screen capture](evidence/answer-screen.png)
+shows `NATIVE 42`. A separate 38-byte C payload with a loop and stack frame
+also ran through the same path; its [trace](evidence/sum-trace.txt) and
+[screen](evidence/sum-screen.png) were captured. The assembly source emitted
+the same four bytes and its guest run also reached the two payload instructions.
+
+The supplied `info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2` has SHA-256
+`86fe1b026bbea4538511f6b3241b19c77361dfb95259d0105c941a2459953a96`.
+The emulator checkout used for the run was `ti84evo-emu` commit `4955752`.
+The hardware report saved under `info/tiplanet-docs/` (episode 2) photographs
+the Evo-T board and identifies the Q21A-007-AE ASIC and 25Q128JVSQ flash;
+it infers a 32-bit ARM processor and at least 1 MiB of RAM from the board and
+free-memory readout. The supplied firmware and emulator's hardware notes
+support an ARM/Thumb guest image and USB/Python paths. The board report does
+not establish executable SRAM, cache behavior, or this exploit on silicon.
+
+## Repeat the emulator validation
+
+Place the `ti84evo-emu` checkout next to this repository, and use its supplied
+OS bundle from `info/`. These commands use PowerShell:
+
+```powershell
+$emu = (Resolve-Path ../ti84evo-emu).Path
+$env:CARGO_TARGET_DIR = Join-Path $emu 'target'
+Push-Location $emu
+cargo build --release -p evo-cli
+Pop-Location
+cargo build --release
+python tools/build.py payload/answer.c
+New-Item -ItemType Directory evidence -Force | Out-Null
+& "$emu/target/release/evo-cli.exe" provision info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2 --flash-file evidence/check.flash
+& "$emu/target/release/evo-jailbreak.exe" info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2 evidence/check.flash deliver/NATIVE.py NATIVE evidence/check.state
+& "$emu/target/release/evo-cli.exe" run info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2 --flash-file evidence/check.flash --load-state evidence/check.state --keys 'on wait=300 right right right down down enter wait=300 enter wait=900' --max-cycles 650000000 --trace-range '20000000..20180000' --screenshot evidence/check.png
+```
+
+The `on` key returns from the calculator screen to the launcher after USB
+transfer; the remaining keys select the Python app and run its first program.
+The trace should show the trampoline followed by `movs r0,#85` and `bx lr` at
+guest SRAM addresses. Inspect `evidence/check.png` for `NATIVE 42`.
+
+## Limits
+
+- Real hardware execution has not been tested. The emulator may differ from
+  silicon in SRAM execute permissions, cache synchronization, allocator state,
+  or the Python app's timing. A physical `NATIVE 42` run is still required to
+  claim hardware success.
+- The observed heap reuse is specific to the tested firmware and program
+  shape. `LAYOUT MISMATCH` stops this script safely for a different layout;
+  it is not an automatic exploit adaptation.
+- This runs in the guest's nonsecure Python context. It does not bypass the
+  secure world, install persistent native code, or claim support for OS 7.0.
+- A C payload must follow the small MicroPython calling contract above. It
+  cannot directly call libc or assume fixed RAM addresses.

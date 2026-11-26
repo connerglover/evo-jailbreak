@@ -1,0 +1,10 @@
+/target/
+/evidence/*.flash
+/evidence/*.state
+/evidence/*.png
+/evidence/*.txt
+/img*.bin
+/dist/
+/deliver/*.o
+/deliver/*.bin
+__pycache__/
