@@ -32,7 +32,9 @@ void sync_screen() {}
 #endif
 void set_time(int, int) {}
 double millis() { return 0; }
+#ifndef EVO_MAIN_INPUT
 void GetKey(int *key) { *key = 0; }
+#endif
 int iskeydown(int) { return 0; }
 int ctrl_c_interrupted(int exception) { return exception; }
 volatile uint8_t hostgiac_kb_Data[8];

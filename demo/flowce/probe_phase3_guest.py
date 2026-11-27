@@ -50,6 +50,8 @@ def main() -> None:
                         help="edit a fraction with pinned FlowCE structural key code")
     parser.add_argument("--main-display", action="store_true",
                         help="exercise the Evo adapter for FlowCE legacy screen calls")
+    parser.add_argument("--ce-input", action="store_true",
+                        help="exercise FlowCE GetKey codes through SmartPad fiber events")
     parser.add_argument("--fiber", action="store_true",
                         help="exercise a blocking input loop across SmartPad callbacks")
     args = parser.parse_args()
@@ -59,12 +61,16 @@ def main() -> None:
         args.flowce_math = True
     if args.main_display:
         args.flowce_math = True
+    if args.ce_input and (args.fiber or args.flowce_math or args.flowce_splash):
+        parser.error("CE key adapter is a separate guest probe")
+    if args.ce_input:
+        args.flowce_answer = True
     if args.flowce_math:
         if args.fiber:
             parser.error("math renderer and fiber are separate guest probes")
         args.flowce_splash = True
         args.flowce_answer = True
-    if args.flowce_splash or args.flowce_answer or args.fiber:
+    if args.flowce_splash or args.flowce_answer or args.fiber or args.ce_input:
         args.ui = True
     check_firmware(BUNDLE)
     if not (OUT / "obj/phase3_eval.o").is_file() or not MPY.is_file():
@@ -91,10 +97,11 @@ def main() -> None:
              *(["-DEVO_FLOWCE_ANSWER"] if args.flowce_answer else []),
              "-c", str(DEMO / "phase3_guest_eval.cc"), "-o", str(evaluator)], ROOT)
     link_stubs = OUT / "obj/phase3_link_stubs.o"
-    if args.main_display:
+    if args.main_display or args.ce_input:
         link_stubs = out / "link_stubs.o"
         checked([CXX[0], "-I", str(OUT), *CXX[1:],
-                 "-DEVO_MAIN_DISPLAY", "-c",
+                 *(["-DEVO_MAIN_DISPLAY"] if args.main_display else []),
+                 *(["-DEVO_MAIN_INPUT"] if args.ce_input else []), "-c",
                  str(DEMO / "phase3_link_stubs.cc"),
                  "-o", str(link_stubs)], ROOT)
     ui_objects = []
@@ -103,7 +110,9 @@ def main() -> None:
         if not font_source.is_file():
             checked([sys.executable, str(DEMO / "build_phase4.py")], ROOT)
         ui = out / "ui.o"
-        ui_source = DEMO / ("phase3_fiber_ui.cc" if args.fiber else "phase3_guest_ui.cc")
+        ui_source = DEMO / ("phase3_ce_input_ui.cc" if args.ce_input else
+                            "phase3_fiber_ui.cc" if args.fiber else
+                            "phase3_guest_ui.cc")
         checked([*CXX, "-I", str(DEMO),
                  *(["-DEVO_FLOWCE_SPLASH"] if args.flowce_splash else []),
                  *(["-DEVO_FLOWCE_MATH"] if args.flowce_math else []),
@@ -111,12 +120,20 @@ def main() -> None:
                  "-c", str(ui_source),
                  "-o", str(ui)], ROOT)
         ui_objects.append(ui)
-        if args.fiber:
+        if args.fiber or args.ce_input:
             fiber_entry = out / "fiber_entry.o"
             checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
                      "-c", str(DEMO / "phase3_fiber_entry.S"),
                      "-o", str(fiber_entry)], ROOT)
             ui_objects.append(fiber_entry)
+        if args.ce_input:
+            ce_input = out / "main_input.o"
+            checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
+                     "-ffreestanding", "-fno-builtin", "-ffunction-sections",
+                     "-fdata-sections", "-I", str(OUT / "src"),
+                     "-c", str(DEMO / "phase3_main_input.c"),
+                     "-o", str(ce_input)], ROOT)
+            ui_objects.append(ce_input)
         for source in (DEMO / "phase4_services.c", font_source):
             target = out / (source.stem + ".o")
             checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
@@ -185,7 +202,9 @@ def main() -> None:
     objects += sorted((OUT / "obj/ustl").glob("*.o"))
     objects += sorted((OUT / "obj/tommath").glob("*.o"))
     expected_objects = (174 + (3 if args.ui else 0) + (5 if args.flowce_splash else 0) +
-                        (4 if args.flowce_answer else 0) + (1 if args.fiber else 0) +
+                        (4 if args.flowce_answer else 0) +
+                        (1 if args.fiber or args.ce_input else 0) +
+                        (1 if args.ce_input else 0) +
                         (3 if args.flowce_math else 0) + (1 if args.flowce_edit else 0) +
                         (1 if args.main_display else 0))
     if len(objects) != expected_objects:
@@ -392,6 +411,32 @@ def main() -> None:
                 raise RuntimeError("blocking key fiber entry not traced")
             fiber_counts = {"yields": yields, "resumes": resumes,
                             "frame_errors": frame_errors, "destructed": destructed}
+        ce_input_counts = None
+        if args.ce_input:
+            def input_word(name: str) -> int:
+                return read_word(cli, BUNDLE, flash, submitted, symbol(name))[0]
+
+            ce_input_counts = {
+                "waits": input_word("evo_input_waits"),
+                "returns": input_word("evo_input_returns"),
+                "dropped": input_word("evo_input_dropped"),
+                "unmapped": input_word("evo_input_unmapped"),
+                "last_code": input_word("evo_input_last_code"),
+                "yields": input_word("evo_ce_input_yields"),
+                "resumes": input_word("evo_ce_input_resumes"),
+                "frame_errors": input_word("evo_ce_input_frame_errors"),
+            }
+            if (ce_input_counts["returns"] != 4 or
+                    ce_input_counts["last_code"] != 30201 or
+                    ce_input_counts["waits"] < 5 or
+                    ce_input_counts["resumes"] < 4 or
+                    ce_input_counts["dropped"] or
+                    ce_input_counts["unmapped"] or
+                    ce_input_counts["frame_errors"]):
+                raise RuntimeError(f"FlowCE GetKey event bridge failed: {ce_input_counts}")
+            for name in ("GetKey", "getkey", "evo_input_yield"):
+                if f"N {symbol(name):08x}:" not in report:
+                    raise RuntimeError(f"FlowCE keyboard service not traced: {name}")
         screenshots = [hashlib.sha256((out / f"{name}.png").read_bytes()).digest()
                        for name in ("smartpad", "typed", "submitted")]
         if len(set(screenshots)) != 3:
@@ -413,6 +458,8 @@ def main() -> None:
                   "fraction_bars": fraction_bars,
                   "blocking_key_fiber": bool(args.fiber),
                   "fiber_counts": fiber_counts,
+                  "flowce_getkey_adapter": bool(args.ce_input),
+                  "ce_input_counts": ce_input_counts,
                   "smartpad_restored": True,
                   "physical_hardware": "untested", "evidence_dir": str(out)}
         (out / "summary.json").write_text(json.dumps(result, indent=2) + "\n")

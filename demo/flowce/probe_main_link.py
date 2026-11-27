@@ -52,9 +52,15 @@ def main() -> None:
              "-fdata-sections", "-I", str(OUT / "src"), "-c",
              str(DEMO / "phase3_main_display.c"), "-o", str(display)])
     sources.append(display)
+    keyboard = AUDIT / "phase3_main_input.o"
+    checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
+             "-ffreestanding", "-fno-builtin", "-ffunction-sections",
+             "-fdata-sections", "-I", str(OUT / "src"), "-c",
+             str(DEMO / "phase3_main_input.c"), "-o", str(keyboard)])
+    sources.append(keyboard)
     for group in ("giac", "ustl", "tommath"):
         sources.extend(sorted((OUT / "obj" / group).glob("*.o")))
-    if len(sources) != 196:
+    if len(sources) != 197:
         raise RuntimeError(f"incomplete FlowCE object set: {len(sources)}")
     elf = AUDIT / "flowevo-main1.elf"
     command = ["arm-none-eabi-g++", "-mcpu=cortex-m33", "-mthumb", "-nostartfiles",

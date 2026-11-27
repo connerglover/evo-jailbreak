@@ -207,8 +207,10 @@ for this scaffold; the planned Phase 5 emulator exit remains **pending**.
 
 The [main-loop link audit](main-link-audit.md) now includes all 22 FlowCE
 C++ units and the Giac support objects. A guest-tested legacy display adapter
-removed ten missing link symbols; 39 service symbols remain. `main1()` is not
-yet linked or executed.
+removed ten missing link symbols. A guest-tested
+[keyboard bridge](keyboard-adapter.md) now supplies `GetKey()` across
+SmartPad callbacks; 34 service symbols remain. `main1()` is not yet linked
+or executed.
 
 **Work**
 
