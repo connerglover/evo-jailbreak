@@ -29,6 +29,9 @@ two Archive slots and returns cleanly to the original SmartPad in the
 emulator. [Fresh-boot and corrupt-slot evidence](docs/flowce/session-archive-transport.md#live-upstream-sessionxw-save-and-fresh-boot-restore)
 is reproducible. Its unowned trial RAM, remaining placeholder services and
 absent hardware validation mean it is not a transferable full port.
+The [upstream steps diagnostic](docs/flowce/steps-diagnostic.md) also reaches
+the original Power-rule view through the Evo keypad, navigates to its answer,
+and returns to the calculation in the emulator.
 The [main-loop link audit](docs/flowce/main-link-audit.md) tracks the remaining
 Evo services required to run the original FlowCE loop.
 The [full-port checklist](docs/flowce/full-port-checklist.md) tracks the

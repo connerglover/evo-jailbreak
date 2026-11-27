@@ -26,6 +26,9 @@ boot, and falls back to the older valid slot when the newest record is
 corrupted. This remains an address-fixed emulator experiment with unowned
 trial RAM and placeholder services. It is not the hardware installation
 package or a 1:1 release.
+The [upstream steps diagnostic](../../docs/flowce/steps-diagnostic.md) reaches
+the original Power-rule view for `d/dX X²` through the guest keypad and
+verifies answer navigation and return in the emulator.
 
 The [Phase 4 service probe](../../docs/flowce/phase-4.md) adds a native
 Paper-theme screen and tested Up/Down/Enter handling through the archive

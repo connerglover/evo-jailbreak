@@ -17,7 +17,7 @@ and theme slices are recorded [separately](hardware-results-2026-11-26.md).
 | --- | --- | --- | --- | --- |
 | M01 | `1+1` exact result | Giac host: `2` | Native Giac returned `2`; the direct-keypad diagnostic also ran upstream `main1()` and displayed `1+1 → 2`. Full app parity remains open. | 3 passed, 5 pending |
 | M02 | `factor(x^2-1)` | Giac host: `(x-1)*(x+1)` | Native Giac diagnostic returned exact match; full UI absent | 3 passed, 5 pending |
-| M03 | `diff(x^3,x)` | Giac host: `3*x^2`; one Power rule step captured | Native Giac diagnostic returned `3*x^2`; steps and full UI absent | 3 passed, 5 and 6 pending |
+| M03 | `diff(x^3,x)` | Giac host: `3*x^2`; one Power rule step captured | Native Giac diagnostic returned `3*x^2`. A separate [upstream guest steps run](steps-diagnostic.md) evaluated `diff(ans(),X)` for `X²` to `2X` and displayed its Power rule. The exact `x³` steps case and broader UI parity remain open. | 3 passed, 5 and 6 pending |
 | M04 | `integrate(x,x)` | Giac host: `x^2/2` | Native Giac diagnostic returned `x^2/2`; full UI absent | 3 passed, 5 pending |
 | M05 | `integrate(1/(x+1),x)` | Giac host: `ln(abs(x+1))` | Native Giac diagnostic returned exact match; full UI absent | 3 passed, 5 pending |
 | M06 | `partfrac(1/(x^2-1))` | Giac host: `1/2/(x-1)-1/2/(x+1)` | Native Giac diagnostic returned exact match; full UI absent | 3 passed, 5 pending |
@@ -30,7 +30,7 @@ and theme slices are recorded [separately](hardware-results-2026-11-26.md).
 | U01 | App launch from home grid | Source has CE app startup; CE UI not run in this baseline | SmartPad tile opens native demo in guest | 2, 5 |
 | U02 | Standard FlowCE start screen | Source implements `focus.cc` / `main.cc`; CE screen not captured | Diagnostic `main1()` renders the branded start screen; callback-driven mode loses its hook after a key, while direct-keypad mode continues in the emulator. | 5 |
 | U03 | Expression entry and exact/decimal answer | Source in `focus_edit.cc`, `answer.cc`; CE screen not captured | Direct-keypad `main1()` diagnostic accepted `1+1`, `2+3`, `(2+3)*2`, and `X^(2)+1`; displayed `2`, `5`, `10`, and `X^2+1`; and retained all expressions and answers in upstream console RAM. The tested key subset works; broader 2D editing, decimal line, and full integration remain open. | 5 |
-| U04 | Step-by-step view | Steps-enabled source profile; host Power rule step captured | Absent | 6 |
+| U04 | Step-by-step view | Steps-enabled source profile; host Power rule step captured | The [main-loop guest diagnostic](steps-diagnostic.md) traced original `focus_steps()` Thumb instructions, rendered the Power rule for `d/dX X²`, navigated Right to its answer panel, and returned to the calculation. Other methods, alternatives, cancellation and CE visual comparison remain open. | 6 |
 | U05 | F-key menus, catalog, search | Present in source; no CE key route captured | Direct-keypad `main1()` opened the upstream algebra popover through F1, selected Factor, inserted `factor(Ans)`, and evaluated it to `10`. Other F-keys, catalog, search, and full menu behavior remain open. | 5, 6 |
 | U06 | Themes, font and status bar | All nine themes and `ui_tr12` face pinned in source; CE screens not captured | Phase 6 carries all 24 slots per theme, uses eight, and checks four display pixels after each MODE event. One font face works. Ramps, settings, and other screens remain open. | 4, 6 |
 | G01 | FlowCE `mix16` color blend | Original `src/ui_gfx.c` function pinned | Original function's ARM instructions traced in guest | 0 done |

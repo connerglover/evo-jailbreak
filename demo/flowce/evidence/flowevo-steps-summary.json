@@ -1,0 +1,18 @@
+{
+  "diagnostic_only": true,
+  "os_version": "7.1.0.4421",
+  "upstream_derivative_history": [
+    "X^(2)",
+    "X^2",
+    "diff(ans(),X)",
+    "2*X"
+  ],
+  "native_focus_steps_traced": true,
+  "power_rule_screen_matches": true,
+  "answer_part_matches": true,
+  "enter_returned_to_answer": true,
+  "smartpad_hook_survived": true,
+  "aircr_resets": 0,
+  "hardware_ready": false,
+  "evidence_dir": ".build/flowce/giac-guest-h3bvtyt_"
+}
