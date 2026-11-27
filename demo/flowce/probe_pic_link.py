@@ -66,7 +66,8 @@ def main() -> None:
     command = ["arm-none-eabi-g++", "-mcpu=cortex-m33", "-mthumb", "-nostartfiles",
                "-specs=nosys.specs", f"-Wl,-T,{linker}",
                "-Wl,--defsym=__image_base=0x00e00000", "-Wl,--gc-sections",
-               "-Wl,-pie", "-Wl,-e,evo_entry", "-o", str(elf),
+               "-Wl,-pie", "-Wl,-e,evo_entry",
+               f"-Wl,-Map,{BUILD / f'pic-link{suffix}.map'}", "-o", str(elf),
                *map(str, objects), "-Wl,--start-group", "-lc", "-lm", "-lgcc",
                "-lnosys", "-Wl,--end-group"]
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
