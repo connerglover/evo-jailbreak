@@ -14,9 +14,17 @@ The [Phase 0 baseline](../../docs/flowce/phase-0.md),
 port. The [native app SDK](../../docs/building/native-apps.md) covers the
 currently runnable small-app format.
 
+The [upstream main-loop diagnostic](../../docs/flowce/main-direct-diagnostic.md)
+now runs original FlowCE `main1()` through the guest SmartPad tile in the
+emulator. It has evaluated arithmetic and symbolic expressions, used the
+original Factor menu action, and drawn `X^2+1` through upstream graph code.
+This is an address-fixed emulator experiment with placeholder storage and
+settings. It is not the hardware installation package or a 1:1 release.
+
 The [Phase 4 service probe](../../docs/flowce/phase-4.md) adds a native
 Paper-theme screen and tested Up/Down/Enter handling through the archive
-loader; storage, full keyboard, and hardware checks remain open.
+loader; storage and full keyboard remain open. The owner later reported its
+physical checklist passing.
 The [Phase 5 workflow probe](../../docs/flowce/phase-5.md) adds native
 expression editing and in-RAM history. It visibly reports that Giac is not
 linked, so it does not evaluate expressions or save sessions.
@@ -58,7 +66,9 @@ cleanup pass first and confirm `NATIVE 95`.
 This is a hardware candidate. The callback addresses and 4 KiB RAM arena are
 specific to the tested OS. A short power off retains the earlier native shell
 on the owner's device; what happens after a longer loading-screen boot remains
-unknown. The graph demo itself has not been physically checked.
+unknown. The owner later reported the graph demo's [physical checklist
+passing](../../docs/flowce/hardware-results-2026-11-26.md); that report does
+not cover the larger upstream `main1()` diagnostic.
 
 ## Build and emulator validation
 
@@ -87,9 +97,10 @@ the full FlowCE app. Later [large guest probes](../../docs/flowce/upstream-integ
 run native Giac, answer code, the splash, and a
 [2D renderer/editor slice](../../docs/flowce/math-renderer.md). All 22
 top-level C++ units now [cross-compile](../../docs/flowce/startup-storage-seams.md),
-but the ordinary `main1()`/console lifecycle, durable sessions, and full
-feature parity remain absent. The large image is address-fixed in emulator
-Archive and is not a tested hardware installer.
+and a diagnostic `main1()` loop now runs in the emulator. Durable sessions,
+safe lifecycle and memory ownership, and full feature parity remain open.
+The large image is address-fixed in emulator Archive and is not a tested
+hardware installer.
 
 ## Earlier isolated graphics routine probe
 

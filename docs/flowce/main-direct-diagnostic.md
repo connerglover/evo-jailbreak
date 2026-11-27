@@ -28,13 +28,13 @@ guest USB storage, installs the SmartPad hook through guest Python, launches
 SmartPad from Home, then sends three calculator-key expressions. It checks the
 upstream console's RAM history rather than inferring an answer from a screen
 capture. The recorded run is in ignored
-`.build/flowce/giac-guest-4hv444lg/`; its machine-readable
+`.build/flowce/giac-guest-2tewptp_/`; its machine-readable
 `startup-summary.json` and `direct-summary.json`, saved states, native trace,
 and screenshots are retained there.
 
 ## Observed result
 
-The 1,682,448-byte image executed `_Z5main1v` from Archive at `0x00e653c0`.
+The 1,682,520-byte image executed `_Z5main1v` from Archive at `0x00e65378`.
 After the SmartPad launch key dismissed the splash, the direct keypad path
 accepted `1 + 1 Enter`, `2 + 3 Enter`, and `(2 + 3) * 2 Enter`. Upstream
 `Line` held six records: `1+1`, `2`, `2+3`, `5`, `(2+3)*2`, `10`. The
@@ -62,7 +62,13 @@ Graph action. Enter reached upstream `focus_graph_input()` and drew the
 [parabola](evidence/flowevo-parabola.png), including a checked RGB565 blue
 pixel `0x22d9` at `(160,106)`, with the SmartPad hook intact. This proves one
 native graph route; graph controls, additional graph types, and fidelity to
-the CE screen still need comparison.
+the CE screen still need comparison. A short held Right press then invoked
+the upstream graph's pan loop: its `vx0` window value moved from `-10.0` to
+`-9.4357367`, and the curve's blue pixel moved from `(160,106)` to
+`(150,106)` in the [panned screen](evidence/flowevo-parabola-pan.png). The
+adapter reads the hardware rows and paces scans with the guest 32,768 Hz
+timer. This validates one pan step in the emulator; zoom, trace, and pan
+speed relative to the CE release remain unmeasured.
 
 The [callback-driven diagnostic](main-startup-diagnostic.md) loses its hook
 after the first key because an OS resource reload overwrites the callback
@@ -78,18 +84,19 @@ the OS 7.1.0.4421 BSP's IRQ 13 scanner, as summarized in the
 [Evo keypad guide](../porting/evo-keypad.md). The current
 `EVO_MAIN_DIRECT_POLL` branch contains 47 candidate ordinary positions,
 derived from the 46 OS callback token checks and the separately handled Y=
-position, plus 2nd and alpha positions. The three calculations
+position, plus 2nd and alpha positions. The calculations and menu/graph run
 above validate digits `1`–`3`, `+`, parentheses, `*`, Enter, X, square,
 Right, Down, and the diagnostic F1 mapping through direct polling. The adapter
 detects a new press only after release, translates
 the position to a FlowCE code, and presents the indexed FlowCE frame before
 each input wait. Y= currently uses the observed F1 token; its ordinary Quit
 behavior is not reproduced. The firmware evidence supports the register
-layout; this poll
-inside a hijacked SmartPad callback has **not** been tested on a calculator.
+layout; this poll inside a hijacked SmartPad callback has **not** been tested
+on a calculator.
 
-The image still links 30 diagnostic service placeholders. Six file writes
-were attempted during the three calculations but did **not** persist data.
+The image still links a diagnostic shim for 30 originally unresolved service
+symbols. Most remain placeholders. Six file writes were attempted during the
+first three calculations but did **not** persist data.
 Settings, power, equations, matrices, the file browser, complete key behavior,
 ON cancellation, normal quit, history restore, and all other parity cases
 remain unresolved. Its fixed Archive position and SRAM regions are not

@@ -20,6 +20,7 @@ import re
 import subprocess
 import tempfile
 import shutil
+import struct
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DEMO = pathlib.Path(__file__).resolve().parent
@@ -537,10 +538,35 @@ def main() -> None:
                     graph_pixel != 0x22d9 or graph_slot != 0x2009c7a0):
                 raise RuntimeError(f"upstream graph failed: pixel={graph_pixel:#x}, "
                                    f"slot={graph_slot:#x}")
+            graph_vx0 = address("_ZL3vx0")
+            window_before = struct.unpack("<f", read_word(cli, BUNDLE, flash,
+                                                            graph, graph_vx0)[0]
+                                          .to_bytes(4, "little"))[0]
+            panned_pixel_address = 0x2006d800 + 2 * (106 * 320 + 150)
+            panned_pixel_before = (read_word(cli, BUNDLE, flash, graph,
+                                              panned_pixel_address)[0] & 0xffff)
+            panned, _ = step("main-direct-graph-pan", graph,
+                             "+right wait=80 -right wait=300", 450_000_000)
+            window_after = struct.unpack("<f", read_word(cli, BUNDLE, flash,
+                                                           panned, graph_vx0)[0]
+                                         .to_bytes(4, "little"))[0]
+            panned_pixel_after = (read_word(cli, BUNDLE, flash, panned,
+                                             panned_pixel_address)[0] & 0xffff)
+            pan_slot = read_word(cli, BUNDLE, flash, panned, 0x200a75e0)[0]
+            if (not 0.4 < window_after - window_before < 0.8 or
+                    panned_pixel_before == 0x22d9 or
+                    panned_pixel_after != 0x22d9 or pan_slot != 0x2009c7a0):
+                raise RuntimeError(f"upstream graph pan failed: "
+                                   f"{window_before}->{window_after}, pixels "
+                                   f"{panned_pixel_before:#x}->{panned_pixel_after:#x}, "
+                                   f"slot={pan_slot:#x}")
             direct_summary["f1_factor_menu"] = True
             direct_summary["menu_console_lines"] = menu_lines
             direct_summary["symbolic_console_lines"] = symbolic_lines
             direct_summary["upstream_graph_parabola"] = True
+            direct_summary["upstream_graph_pan"] = True
+            direct_summary["graph_window_x0_before"] = window_before
+            direct_summary["graph_window_x0_after"] = window_after
             (out / "direct-summary.json").write_text(
                 json.dumps(direct_summary, indent=2) + "\n")
             print(json.dumps(direct_summary, indent=2))

@@ -21,6 +21,8 @@ currently require a Docusaurus installation to read or build its software.
    [parity matrix](flowce/parity-matrix.md) to see how a large port is measured.
 4. [See the Phase 1 memory and XIP probe](flowce/phase-1.md) for the current
    large-code execution result and its limits.
+5. [Reproduce the upstream FlowEVO main-loop diagnostic](flowce/main-direct-diagnostic.md)
+   for emulator-only calculations, menu action, and graph evidence.
 
 ## Reference and evidence
 
@@ -35,9 +37,9 @@ currently require a Docusaurus installation to read or build its software.
 
 ### Evidence boundary
 
-The owner reported the minimal native payload and earlier SmartPad hooks
-working on physical OS 7.1.0.4421. The modular shell and FlowCE graph have
-emulator traces; `FLOWDEMO` has **no reported hardware result yet**. The
-current app ABI is limited to small, self-contained ARM Thumb code. Later
-phases must establish a larger loader and stable device services before a
-full FlowCE or other large CE app can run.
+The owner reported the minimal native payload, earlier SmartPad hooks,
+`FLOWDEMO`, and the Phase 4–7 smaller slices working on physical OS
+7.1.0.4421; the [hardware record](flowce/hardware-results-2026-11-26.md)
+states each observed result. The larger upstream `main1()` diagnostic has
+emulator traces only. Its fixed memory, placeholder services, and unfinished
+exit path preclude a hardware-ready or 1:1 FlowEVO claim.

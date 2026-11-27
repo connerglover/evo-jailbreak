@@ -43,6 +43,13 @@ current callback hook is overwritten by an OS resource reload after the
 first upstream `main1()` key. Direct mode stays inside the callback to keep
 the native main loop running in the emulator.
 
+FlowCE's graph also reads key rows while an arrow or `+`/`-` is held. The
+diagnostic shim maps Evo row 7's four arrow bits directly and shifts row 6's
+`+`/`-` bits into FlowCE's expected positions. It paces the scan loop with
+the guest 32,768 Hz timer. A short Right press moved the upstream graph by
+one visible step in the emulator. This timing is a provisional adapter;
+physical responsiveness and CE parity are unmeasured.
+
 Applications must still validate all remaining keys, 2nd/alpha state, held
 keys, repeat, ON cancellation, standby, and normal exit. Polling the matrix
 does not supply those behaviors by itself. Do not infer that this matrix

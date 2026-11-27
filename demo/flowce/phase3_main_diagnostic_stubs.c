@@ -7,6 +7,9 @@
 extern void focus_status(void);
 extern void focus_status_msg(const char *);
 extern void evo_main_fiber_done(void) __attribute__((noreturn));
+#ifdef EVO_MAIN_DIRECT_POLL
+extern uint32_t evo4_ticks_32768(void);
+#endif
 
 void *_atexit_functions;
 volatile char oom_hit, oom_soft;
@@ -29,13 +32,40 @@ void lock_alpha(void) { ++evo_diagnostic_missing_calls; }
 void reset_kbd(void) { ++evo_diagnostic_missing_calls; }
 int handle_f5(void) { ++evo_diagnostic_missing_calls; return 0; }
 int iskeydown(int key) { (void)key; ++evo_diagnostic_missing_calls; return 0; }
-void evo_keyboard_scan(void) { ++evo_diagnostic_missing_calls; }
+void evo_keyboard_scan(void) {
+#ifndef EVO_MAIN_DIRECT_POLL
+    ++evo_diagnostic_missing_calls;
+#else
+    // The CE graph's hold loop repaints for every scan. Cap this diagnostic
+    // path at roughly 60 frames/s instead of running as fast as the emulator.
+    static uint32_t last_scan;
+    if (last_scan)
+        while ((uint32_t)(evo4_ticks_32768() - last_scan) < 546u) {}
+    last_scan = evo4_ticks_32768();
+#endif
+}
 unsigned evo_keyboard_row(int group) {
+#ifdef EVO_MAIN_DIRECT_POLL
+    volatile const uint16_t *rows = (volatile const uint16_t *)0x40103010u;
+    if (group == 7) return rows[7] & 15u; // Down, Left, Right, Up
+    if (group == 6) return (rows[6] >> 1) & 6u; // + and - for FlowCE zoom
+#else
     (void)group;
     ++evo_diagnostic_missing_calls;
-    return 0;
+#endif
+    return 0u;
 }
-void os_wait_1ms(int ms) { (void)ms; ++evo_diagnostic_missing_calls; }
+void os_wait_1ms(int ms) {
+#ifdef EVO_MAIN_DIRECT_POLL
+    if (ms <= 0) return;
+    uint32_t start = evo4_ticks_32768();
+    uint32_t duration = (uint32_t)ms * 32768u / 1000u;
+    while ((uint32_t)(evo4_ticks_32768() - start) < duration) {}
+#else
+    (void)ms;
+    ++evo_diagnostic_missing_calls;
+#endif
+}
 void set_time(int hour, int minute) {
     (void)hour; (void)minute; ++evo_diagnostic_missing_calls;
 }
