@@ -60,5 +60,6 @@ archive modules are in the [guide](hardware-test-guide.md). These deferred
 check is separate from the reported passes. The short off/on result shows
 retained in-memory hook/theme state during that standby interval; it does
 not demonstrate a saved theme or session across a loading-screen boot.
-There is no transferable
-Phase 1 physical package and no guest-running Phase 3 Giac image to test.
+There is no transferable Phase 1 physical package. The Phase 3 Giac guest
+diagnostic now runs in the emulator but has no hardware-safe memory layout
+or physical test package.

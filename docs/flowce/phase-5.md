@@ -70,13 +70,13 @@ into archived code or read-only data. The service objects continue to use
 PC-relative code references, while mutable data uses the fixed candidate
 `0x200ab000` arena.
 
-The decisive blockers for the planned Phase 5 emulator exit are upstream
-Giac execution and persistence. [Phase 3](phase-3.md) linked a roughly
-1.16 MiB ARM Giac evaluator with inert CE service placeholders, but it has
-not run in the guest and exceeds this prototype loader's code and RAM limits.
-[Phase 4's storage audit](phase-4-storage-audit.md) found no proven native
-OS call for saving a mutable session. Until those two dependencies are
-resolved, there can be no evidence-backed exact result or save/restore claim.
+The decisive blockers for the planned Phase 5 emulator exit are integrating
+the [nine-case guest Giac evaluator](phase-3-guest.md) with the real FlowCE
+editor and obtaining safe memory ownership and persistence. The evaluator
+exceeds this scaffold's prototype loader and uses an address-fixed emulator
+trial layout. [Phase 4's storage audit](phase-4-storage-audit.md) found no
+proven native OS call for saving a mutable session. The current scaffold
+therefore has no exact-result or save/restore claim.
 
 ## Optional physical check
 

@@ -15,15 +15,15 @@ and theme slices are recorded [separately](hardware-results-2026-11-26.md).
 
 | ID | Feature / comparison case | Reference available now | Evo observation / gap | Planned phase |
 | --- | --- | --- | --- | --- |
-| M01 | `1+1` exact result | Giac host: `2` | Full CAS absent | 3 |
-| M02 | `factor(x^2-1)` | Giac host: `(x-1)*(x+1)` | Full CAS absent | 3 |
-| M03 | `diff(x^3,x)` | Giac host: `3*x^2`; one Power rule step captured | Full CAS and steps absent | 3, 6 |
-| M04 | `integrate(x,x)` | Giac host: `x^2/2` | Full CAS absent | 3 |
-| M05 | `integrate(1/(x+1),x)` | Giac host: `ln(abs(x+1))` | Full CAS absent | 3 |
-| M06 | `partfrac(1/(x^2-1))` | Giac host: `1/2/(x-1)-1/2/(x+1)` | Full CAS absent | 3 |
-| M07 | `solve(x^2=2,x)` | Giac host: `list[-sqrt(2), sqrt(2)]` | Full CAS absent | 3 |
-| M08 | `normal((x^2-1)/(x-1))` | Giac host: `x+1` | Full CAS absent | 3 |
-| M09 | `sin(pi/2)` | Giac host: `1` | Full CAS absent | 3 |
+| M01 | `1+1` exact result | Giac host: `2` | Native Giac diagnostic returned `2`; full FlowCE UI absent | 3 passed, 5 pending |
+| M02 | `factor(x^2-1)` | Giac host: `(x-1)*(x+1)` | Native Giac diagnostic returned exact match; full UI absent | 3 passed, 5 pending |
+| M03 | `diff(x^3,x)` | Giac host: `3*x^2`; one Power rule step captured | Native Giac diagnostic returned `3*x^2`; steps and full UI absent | 3 passed, 5 and 6 pending |
+| M04 | `integrate(x,x)` | Giac host: `x^2/2` | Native Giac diagnostic returned `x^2/2`; full UI absent | 3 passed, 5 pending |
+| M05 | `integrate(1/(x+1),x)` | Giac host: `ln(abs(x+1))` | Native Giac diagnostic returned exact match; full UI absent | 3 passed, 5 pending |
+| M06 | `partfrac(1/(x^2-1))` | Giac host: `1/2/(x-1)-1/2/(x+1)` | Native Giac diagnostic returned exact match; full UI absent | 3 passed, 5 pending |
+| M07 | `solve(x^2=2,x)` | Giac host: `list[-sqrt(2), sqrt(2)]` | Native Giac diagnostic returned exact match; full UI absent | 3 passed, 5 pending |
+| M08 | `normal((x^2-1)/(x-1))` | Giac host: `x+1` | Native Giac diagnostic returned exact match; full UI absent | 3 passed, 5 pending |
+| M09 | `sin(pi/2)` | Giac host: `1` | Native Giac diagnostic returned exact match; full UI absent | 3 passed, 5 pending |
 | E01 | Key/token translation | Upstream `tiinput` host suite: 266 cases pass, 20k random lines | Phase 4 checked 46 ordinary Evo tokens; Phase 5 checked expression entry/editing, and Phase 6 MODE theme cycling. Full CE mapping remains open. | 4, 5 |
 | E02 | 2D math editing | Upstream `mathedit` host suite: 227 cases pass, 200k fuzz steps | Evo demo has no editor | 5 |
 | E03 | Math layout and cursor | Upstream `mathinput` host suite: 31/32 cases pass; 2/800 checks fail in spacing | Evo demo has no editor; reference failure tracked | 5 |

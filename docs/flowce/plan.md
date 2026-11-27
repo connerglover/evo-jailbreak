@@ -125,10 +125,12 @@ while Phase 3's host build proceeds.
 
 **Current result (2026-11-26):** All 170 pinned Giac/uSTL/tommath source
 units cross-compiled for ARM. The [guest investigation](phase-3-guest.md)
-archived the 1.16 MiB Giac image, traced a far native callback, and entered
-actual Giac evaluation through SmartPad. The direct run resets in the first
-expression. No ARM Giac result has been verified in the guest yet. Status:
-**native entry emulator validated / exact math and hardware pending**.
+archived the 1.16 MiB Giac image, traced a far native callback, and returned
+all nine pinned exact results from actual Giac execution through SmartPad.
+The emulator math exit passed, including clean uninstall. Address-
+fixed linking, experimental RAM ownership, broader math and memory tests,
+integration, and hardware remain pending. Status: **nine-case emulator proof
+validated / general loader and hardware pending**.
 
 **Work**
 
@@ -186,7 +188,7 @@ idle/wake behavior remains open.
 passed guest USB install, SmartPad key entry of `X^2-1`, cursor editing,
 history recall, native Thumb tracing, and cleanup in the emulator. It is a
 new small UI, not the upstream FlowCE lifecycle. Giac evaluation and session
-storage remain blocked by the open Phase 3 and Phase 4 work. The owner
+storage remain blocked by integration and the open Phase 4 work. The owner
 [reported test 05 passing, including ON CANCEL](hardware-results-2026-11-26.md),
 for this scaffold; the planned Phase 5 emulator exit remains **pending**.
 
@@ -249,7 +251,7 @@ and short off/on retention of the NIGHT theme. The longer loading-screen
 boot check remains pending on hardware. A [fresh-boot Phase 6 emulator
 check](phase-7.md#fresh-boot-emulator-recovery) retained the Archive carriers,
 restored the ordinary SmartPad slot, and reinstalled to PAPER with an empty
-editor. Full FlowCE feature parity, Giac execution, storage, and
+editor. Full FlowCE feature parity, Giac integration, storage, and
 release-candidate emulator exit are **pending**.
 
 **Work**

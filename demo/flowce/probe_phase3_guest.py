@@ -1,4 +1,4 @@
-"""Attempt the four-expression ARM Giac evaluator through guest SmartPad.
+"""Validate nine pinned ARM Giac expressions through guest SmartPad.
 
 This is an emulator-only, address-fixed experiment. It must not be transferred
 to physical hardware: the trial RAM/heap/stack regions are not OS reservations.
@@ -71,7 +71,7 @@ def main() -> None:
     objects += sorted((OUT / "obj/tommath").glob("*.o"))
     if len(objects) != 174:
         raise RuntimeError(f"incomplete object set: {len(objects)}")
-    base = 0x00ee3f28
+    base = 0x00ee3d88
     selected = None
     for attempt in range(4):
         elf = out / f"attempt-{attempt}.elf"
@@ -113,7 +113,8 @@ def main() -> None:
     actual, flash, sent, native, elf, image = selected
     hook = out / "hook.S"
     template = (DEMO / "xip_hook_template.S").read_text(encoding="ascii")
-    hook.write_text(template.replace("__CODE_BASE__", f"0x{actual:08x}")
+    hook.write_text(template.replace("cmp r2, #97", "cmp r2, #79")
+                    .replace("__CODE_BASE__", f"0x{actual:08x}")
                     .replace("__CODE_POINTER__", f"0x{actual | 1:08x}")
                     .replace("__FIRST_WORD__", f"0x{int.from_bytes(image[:4], 'little'):08x}"),
                     encoding="ascii")
@@ -176,7 +177,7 @@ def main() -> None:
         checked(["arm-none-eabi-gdb", "-q", "-batch",
                  "-ex", f"target remote 127.0.0.1:{port[1]}",
                  "-ex", f"dump binary memory {captured} 0x{result_address:08x} "
-                        f"0x{result_address + 640:08x}", "-ex", "detach"], ROOT)
+                        f"0x{result_address + 1440:08x}", "-ex", "detach"], ROOT)
     finally:
         try:
             process.wait(timeout=10)
@@ -185,11 +186,30 @@ def main() -> None:
             process.wait()
     raw = captured.read_bytes()
     outputs = [raw[i * 160:(i + 1) * 160].split(b"\0", 1)[0].decode("utf-8", "replace")
-               for i in range(4)]
+               for i in range(9)]
+    expected = ["2", "(x-1)*(x+1)", "3*x^2", "x^2/2",
+                "ln(abs(x+1))", "1/2/(x-1)-1/2/(x+1)",
+                "list[-sqrt(2), sqrt(2)]", "x+1", "1"]
+    mask_symbol = re.search(r"^([0-9a-f]+) B phase3_pass_mask$", symbols, re.M)
+    if not mask_symbol:
+        raise RuntimeError("guest pass mask not found")
+    pass_mask = read_word(cli, BUNDLE, flash, pad, int(mask_symbol[1], 16))[0]
+    main_symbol = re.search(r"^([0-9a-f]+) T main$", symbols, re.M)
+    main_traced = bool(main_symbol and f"N {int(main_symbol[1], 16):08x}:" in trace)
+    if marker != 0x4f or pass_mask != 511 or outputs != expected or not main_traced:
+        raise RuntimeError(f"Giac guest mismatch: marker={marker:#x}, mask={pass_mask:#x}, outputs={outputs}, "
+                           f"main_traced={main_traced}; evidence: {out}")
+    left, _ = step("leave", pad, "yequ wait=300", 120_000_000)
+    again, _ = step("listing-again", left,
+                    "right right right down down enter wait=300", 300_000_000)
+    cleanup, _ = step("cleanup", again, "enter wait=500", 180_000_000)
+    restored = read_word(cli, BUNDLE, flash, cleanup, 0x200a75e0)[0] == 0x00674390
+    if not restored:
+        raise RuntimeError(f"SmartPad slot was not restored; evidence: {out}")
     result = {"linked_address": f"0x{actual:08x}", "image_bytes": len(image),
-              "marker": f"0x{marker:08x}", "outputs": outputs,
-              "giac_instructions_seen": bool(re.search(
-                  rf"N {actual + 0x20:08x}:", trace)),
+              "marker": f"0x{marker:08x}", "pass_mask": f"0x{pass_mask:08x}",
+              "outputs": outputs,
+              "giac_main_traced": main_traced, "smartpad_restored": restored,
               "trace_file": str(out / "smartpad.txt"), "evidence_dir": str(out)}
     (out / "summary.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2))

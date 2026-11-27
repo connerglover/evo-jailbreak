@@ -99,5 +99,6 @@ evidence confirm that Archive variables exist, but this work has not found a
 safe native OS call to create and update one from the SmartPad callback.
 Writing guessed QSPI locations would bypass the OS variable manager and is
 not an app storage adapter. The [storage audit](phase-4-storage-audit.md)
-records the current evidence and next proof. Phase 3 also remains open: the linked Giac image
-has not run in the guest. Neither phase is a 1:1 FlowCE port.
+records the current evidence and next proof. The Phase 3
+[guest diagnostic](phase-3-guest.md) now passes nine exact cases, but its
+experimental memory placement is not a storage adapter or a 1:1 FlowCE port.

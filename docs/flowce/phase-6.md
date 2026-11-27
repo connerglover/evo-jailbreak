@@ -69,10 +69,11 @@ coverage across every FlowCE screen remain open. This build does **not**
 port upstream `focus_graph.cc`, `focus_steps.cc`, `answer.cc`, statistics,
 probability, analysis, calculus forms, or the main `focus.cc` lifecycle.
 The graph demo elsewhere in this repository uses newly written curves and
-is not the standard FlowCE graph engine. [Phase 3](phase-3.md) still lacks
-guest-executed Giac, and [Phase 4](phase-4-storage-audit.md) still lacks a
-proven native session-storage API. Those dependencies block a truthful
-1:1 Phase 6 result.
+is not the standard FlowCE graph engine. The Phase 3
+[guest diagnostic](phase-3-guest.md) passes nine exact cases but is not yet
+integrated with this UI; [Phase 4](phase-4-storage-audit.md) still lacks a
+proven native session-storage API. Those gaps block a truthful 1:1 Phase 6
+result.
 
 | Remaining subsystem | Pinned source seam | Next guest proof |
 | --- | --- | --- |

@@ -7,12 +7,12 @@ sidebar_position: 7
 
 **Status (2026-11-26):** The OS 7.1.0.4421 emulator archives a contiguous
 1.16 MiB ARM Giac image and executes a far Thumb callback in the same carrier
-through SmartPad. A separate address-linked build also enters actual Giac
-evaluation code, but resets during the first expression. It has **not**
-produced an exact math result. These trials are emulator-only; their RAM and
-stack addresses are not hardware reservations.
+through SmartPad. A separate address-linked build runs upstream Giac and
+returns **all nine pinned exact results**, then restores the SmartPad slot.
+These trials are emulator-only; their RAM and stack addresses are not hardware
+reservations.
 
-## Reproduce the passing transport and XIP checks
+## Reproduce the transport and XIP checks
 
 From the repository root, with the pinned FlowCE checkout, OS bundle, sibling
 emulator, Arm GNU toolchain, and MPY v5 environment prepared as in
@@ -24,41 +24,62 @@ python demo/flowce/probe_giac_carrier.py
 python demo/flowce/validate_giac_xip.py
 ```
 
-The rebuilt cross-compile passed **170/170** source units. The `.text` plus
-`.rodata` binary was **1,161,120 bytes**, SHA-256
-`87fa3d3305b36547a5f8a89be2b4e09dcc6495a36e4a296858cdd9928bb84a6b`.
-The carrier probe archived that binary at `0x00ee4830` (four-byte aligned),
-found it once in flash, and found it unchanged and listed after a fresh boot.
-Its `.8mp2` is a storage carrier with native bytes appended to an MPY header;
-it is **not meant to be imported**. The emulator evidence is under the ignored
-`.build/flowce/giac-carrier-*/` directory, including `summary.json`.
+The cross-compile passed **170/170** source units. The `.text` plus `.rodata`
+binary was **1,161,480 bytes**, SHA-256
+`c69c6659e906d64b423dbe0da4904831e910037bd8e98f267eb21262cae89872`.
+The carrier probe archived it at `0x00ee46c8` (four-byte aligned), found it
+once in flash, and found it unchanged and listed after a fresh boot. Its
+`.8mp2` is a storage carrier with native bytes appended to an MPY header; it
+is **not meant to be imported**. Evidence is under ignored
+`.build/flowce/giac-carrier-*/`, including `summary.json`.
 
 The XIP check enclosed the unchanged Giac bytes between a relative Thumb
-branch and a callback. SmartPad entered the envelope at `0x00ee4818`, branched
-across the 1.16 MiB image, and executed the callback at `0x00ffffbc`.
-The guest trace, marker **97**, and restored SmartPad slot establish native
+branch and a callback. SmartPad entered the envelope at `0x00ee46b0`, branched
+across the 1.16 MiB image, and executed the callback at `0x00ffffbc`. The
+guest trace, marker **97**, and restored SmartPad slot establish native
 instruction execution at the far end of the delivered carrier. **No Giac
 instructions execute in this passing XIP check.** Its `summary.json` and
 per-step traces are under `.build/flowce/giac-xip-*/`.
 
-## Direct Giac attempt and current failure
+## Direct Giac evaluation
 
 ```powershell
 python demo/flowce/probe_phase3_guest.py
 ```
 
-The diagnostic links the four-expression evaluator at its measured Archive
+The diagnostic links the nine-expression evaluator at its measured Archive
 address, copies initialized data to trial RAM, clears `.bss`, invokes static
-constructors, and calls Giac through SmartPad. Its full image is **1,163,428
-bytes** at `0x00ee3f28` in the recorded run. The emulator trace enters Giac's
-`eval_VECT` and uSTL `memblock::reserve` functions. Before the ARM overlay
-change, the guest completed the call but returned the same interruption error
-for all four expressions. The cause was a CE-specific ON-key poll of
-`0xF00020` in pinned `kglobal.cc`; the `EVO_ARM` overlay now consults only
-`control_c_hook` instead. After that correction, the guest resets during the
-first expression, before a result buffer is written. The probe intentionally
-exits with an error when this occurs. The recorded trace is in the ignored
-`.build/flowce/giac-guest-*/smartpad.txt` directory.
+constructors, seeds uSTL's fast-vector vtable as upstream `main1()` does,
+and calls Giac through SmartPad. Its full image is **1,164,100 bytes** at
+`0x00ee3c88` in the recorded run. The validator reads the guest RAM result
+buffer, requires the exact strings below, checks pass mask `0x1ff`, verifies a
+trace of Giac's `main`, and removes the SmartPad hook.
+
+| Guest expression | Guest output | Pinned host output |
+| --- | --- | --- |
+| `1+1` | `2` | `2` |
+| `factor(x^2-1)` | `(x-1)*(x+1)` | `(x-1)*(x+1)` |
+| `diff(x^3,x)` | `3*x^2` | `3*x^2` |
+| `integrate(x,x)` | `x^2/2` | `x^2/2` |
+| `integrate(1/(x+1),x)` | `ln(abs(x+1))` | `ln(abs(x+1))` |
+| `partfrac(1/(x^2-1))` | `1/2/(x-1)-1/2/(x+1)` | `1/2/(x-1)-1/2/(x+1)` |
+| `solve(x^2=2,x)` | `list[-sqrt(2), sqrt(2)]` | `list[-sqrt(2), sqrt(2)]` |
+| `normal((x^2-1)/(x-1))` | `x+1` | `x+1` |
+| `sin(pi/2)` | `1` | `1` |
+
+The final run's `summary.json`, `results.bin`, per-step states, and native
+trace are under ignored `.build/flowce/giac-guest-*/`. This establishes the
+Phase 3 emulator math proof across all nine pinned cases, not an integrated
+FlowCE session.
+
+Three bring-up failures preceded the passing run. A CE-specific ON-key poll of
+`0xF00020` caused a false interruption; the `EVO_ARM` overlay now consults
+only `control_c_hook`. Omitting upstream `main1()`'s `ustl_vecteur_prolog`
+initialization caused a null vtable and a guest reset in the first expression.
+Finally, one side of a function-pointer equality still masked to 24 bits;
+correcting it to the 31-bit Evo mask made factorization, differentiation, and
+integration match the pinned host outputs. The earlier failed traces remain
+in their ignored run directories for diagnosis.
 
 The attempted RAM layout is hard-coded only for this emulator investigation:
 initialized data at `0x200ab000`, heap beginning at `0x200b2000`, heap limit
@@ -69,25 +90,20 @@ carrier to a physical calculator.** The earlier small SmartPad demos have
 separate owner-reported physical results; they do not validate this Giac
 memory layout.
 
-For a bounded emulator stop before a suspected instruction, the diagnostic
-accepts `--break-at HEXADDRESS`, writes a state file, and reports its paths:
+For a bounded emulator stop, the diagnostic accepts `--break-at HEXADDRESS`
+and reports the state and flash paths. The address below belongs to an older
+failed image and is illustrative:
 
 ```powershell
 python demo/flowce/probe_phase3_guest.py --break-at fd109c
 ```
 
-At that first uSTL stop, GDB showed a valid flash vtable pointer and a valid
-Thumb method address. It is **not yet identified as the faulting instruction**.
-The reset occurs later in the first evaluation; the last traced code line
-alone does not establish the cause.
-
 ## Remaining requirements
 
-1. Capture the actual fault and correct the ARM data-layout, runtime, or
-   allocator issue; obtain `2`, `(x-1)*(x+1)`, `3*x^2`, and `x^2/2` from
-   Giac in the guest before closing Phase 3.
-2. Replace address-fixed Archive linking with a relocatable or placement-safe
+1. Replace address-fixed Archive linking with a relocatable or placement-safe
    image, and obtain OS-backed memory ownership before hardware transfer.
+2. Measure guest heap and stack peaks for longer CAS workloads and test
+   cancellation and low-memory recovery.
 3. Integrate the real FlowCE lifecycle and service adapters, then run the
-   [parity matrix](parity-matrix.md). The four-expression diagnostic is not a
+   [parity matrix](parity-matrix.md). The nine-expression diagnostic is not a
    1:1 FlowCE interface.

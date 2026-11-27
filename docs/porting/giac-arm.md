@@ -33,9 +33,9 @@ The original upstream worktree stays pinned and unmodified.
 `eval`, and `print` APIs for `1+1`, factorization, differentiation, and
 integration. It links with `phase3_link_stubs.cc`, whose CE display, key,
 clock, and AppVar functions deliberately do nothing. The ELF is a **link and
-size probe**: the separate [guest experiment](../flowce/phase-3-guest.md)
-entered Giac evaluation but reset before a result; the stubs are not an
-acceptable runtime service layer.
+size probe**. The separate [guest experiment](../flowce/phase-3-guest.md)
+returned nine exact results, but the stubs are not an acceptable runtime
+service layer for a full app.
 
 ## ABI differences discovered
 
@@ -60,10 +60,10 @@ FlowCE parity.
 
 ## Size and loader implications
 
-With `--gc-sections`, the four-expression link uses **1,051,928 bytes** of
+With `--gc-sections`, the four-expression link uses **1,052,288 bytes** of
 `.text`, **109,192 bytes** of `.rodata`, **2,036 bytes** of `.data`, **3,404
 bytes** of `.bss`, and **16 bytes** of constructor pointers. The code plus
-read-only data is **1,161,120 bytes**; data plus `.bss` is **5,440 bytes**
+read-only data is **1,161,480 bytes**; data plus `.bss` is **5,440 bytes**
 before any heap or stack. These are sections of a bare-metal link with
 placeholder services, not measured peak memory on the Evo.
 
@@ -85,7 +85,7 @@ Archive budget on physical hardware.
 3. Replace the link-only functions with the Evo runtime service ABI. Validate
    ON cancellation, time, files, event delivery, display ownership, and
    launcher return independently.
-4. Run the four expressions **inside the Evo guest**, compare their exact
-   strings with [the pinned corpus](../../demo/flowce/phase0_math.tsv), and
-   capture instruction, memory, and clean-exit evidence. Only then mark Phase
-   3 emulator validated.
+4. The nine-expression [guest diagnostic](../flowce/phase-3-guest.md) now
+   matches [the pinned corpus](../../demo/flowce/phase0_math.tsv), traces
+   native Giac entry, and cleans up SmartPad. Extend the corpus, measure peak
+   memory, and test cancellation and recovery before integrating the full app.

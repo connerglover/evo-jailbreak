@@ -147,8 +147,9 @@ chosen theme was saved. Send me the observation before deleting files or
 reinstalling after this boot.
 
 There is **no physical Phase 1 package**: its flash address was found by a
-host emulator search. Phase 3's ARM Giac build has not run in the guest, so
-there is **no Phase 3 calculation test** yet. Do not expect exact answers,
+host emulator search. The new Phase 3 ARM Giac diagnostic passes nine cases
+in the emulator but uses unverified memory addresses, so there is **no safe
+Phase 3 physical calculation test** yet. Do not expect exact answers,
 worked steps, graphs from user expressions, or saved sessions from tests
 04–06.
 

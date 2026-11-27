@@ -69,7 +69,8 @@ def prepare(out: pathlib.Path) -> pathlib.Path:
     replace(giac / "gen.h", "#if defined(TICE) && !defined(HOSTGIAC)\n      return u && *this==*u;",
             "#if defined(TICE) && !defined(HOSTGIAC) && !defined(EVO_ARM)\n      return u && *this==*u;")
     for literal in ("((ulonglong)(_ptr) & 0x7fffff )", "((ulonglong)( u._ptr) & 0x7fffff )",
-                    "((ulonglong)(u->_ptr) & 0x7fffff )"):
+                    "((ulonglong)(u->_ptr) & 0x7fffff )",
+                    "((ulonglong)(u->_ptr) & 0x7fffff)"):
         # The explicit 24-bit comparison is a CE optimization. Replace only
         # the active expressions; comments remain as a useful audit trail.
         count = (giac / "gen.h").read_text().count(literal)

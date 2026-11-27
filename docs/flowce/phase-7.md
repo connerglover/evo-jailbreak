@@ -13,8 +13,9 @@ including **ON CANCEL** in test 05. The owner also reported passes for the
 invalid image, repeated install/removal, and short off/on with **NIGHT**
 retained. Only the longer loading-screen boot check remains pending among
 the kit's physical checks. This is
-**not a FlowCE release candidate**: Phase 3 Giac execution, Phase 4 storage,
-and most Phase 5–6 parity are still open.
+**not a FlowCE release candidate**: the new nine-case Giac guest diagnostic
+is not integrated into the app, while Phase 4 storage and most Phase 5–6
+parity are still open.
 
 ## Rebuild the kit
 
