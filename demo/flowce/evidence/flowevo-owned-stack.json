@@ -1,0 +1,28 @@
+{
+  "os_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "firmware_allocation_traced": true,
+  "firmware_release_traced": true,
+  "active_stack": {
+    "sp": "0x200f9e50",
+    "handle": "0x2017d124",
+    "data_start": "0x200f21f0",
+    "data_end": "0x200fa1f0",
+    "category0_slot": "0x200f21e8"
+  },
+  "descriptor_before": {
+    "category0_slot": "0x00000000",
+    "handle_count": 694
+  },
+  "descriptor_after_quit": {
+    "category0_slot": "0x00000000",
+    "handle_count": 694
+  },
+  "upstream_quit_passed": true,
+  "derivative_and_integral_steps_passed": true,
+  "graph_quit_passed": true,
+  "aircr_resets": 0,
+  "hardware_ready": false,
+  "bundle_sha256": "86fe1b026bbea4538511f6b3241b19c77361dfb95259d0105c941a2459953a96",
+  "image_elf_sha256": "4fe897875579eec25c9e3c91d93d10b33de983aaa2583dcabcf8097deecaa54a"
+}

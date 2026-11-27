@@ -48,6 +48,9 @@ remains a candidate, pending handle lifetime and pinning evidence.
 The same audit also catches the current fixed `.bss` clearing a **live OS
 object** after SmartPad launch. This layout is demonstrably unsafe in the
 emulator even though selected FlowEVO paths visibly work.
+An [opt-in OS-allocated stack trial](os-owned-stack-trial.md) replaces just
+the callback stack in the emulator and passes steps, graph, and Quit.
+It does not resolve the fixed data, heap, framebuffer, or scratch ranges.
 
 ## 0. Feasibility gates — resolve before promising a full on-device port
 

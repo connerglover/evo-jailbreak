@@ -92,6 +92,8 @@ raw pointer would give a misleading result.
 The handle's indirection means FlowEVO cannot hold its data pointer as an
 unmanaged permanent address. A real loader needs a proven pinning or
 relocation-aware scheme and OS-granted memory for **all** mutable ranges.
+The [category 0 callback stack trial](os-owned-stack-trial.md) uses a
+separate one-block arena in the emulator and tests its release on Quit.
 This probe does not establish a release function, a lock operation,
 memory permissions, maximum sustained allocation, or a hardware ABI. No
 physical calculator test has called this allocator. The existing fixed

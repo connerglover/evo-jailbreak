@@ -46,12 +46,15 @@ def main() -> None:
     restore_trial = os.environ.get("EVO_MAIN_RAM_RESTORE_TRIAL") == "1"
     ram_file_trial = os.environ.get("EVO_MAIN_RAM_FILE_TRIAL") == "1"
     archive_file_trial = os.environ.get("EVO_MAIN_ARCHIVE_FILE_TRIAL") == "1"
+    os_stack_trial = os.environ.get("EVO_MAIN_OS_STACK_TRIAL") == "1"
     if restore_trial and not args.direct_poll:
         raise RuntimeError("RAM restore trial requires --direct-poll")
     if ram_file_trial and not restore_trial:
         raise RuntimeError("RAM file trial requires EVO_MAIN_RAM_RESTORE_TRIAL=1")
     if archive_file_trial and not ram_file_trial:
         raise RuntimeError("Archive file trial requires EVO_MAIN_RAM_FILE_TRIAL=1")
+    if os_stack_trial and not (args.direct_poll and restore_trial):
+        raise RuntimeError("OS stack trial requires direct poll and RAM restore trial")
     DIAG.mkdir(parents=True, exist_ok=True)
     checked([sys.executable, str(DEMO / "probe_main_link.py")])
     report = json.loads((AUDIT / "report.json").read_text(encoding="utf-8"))
@@ -131,6 +134,38 @@ def main() -> None:
             "    bne 1b\n"
             "2:\n"
             "    mov r0, r5")
+    if os_stack_trial:
+        old_call = ("    ldr r0, [r4]\n"
+                    "    ldr r1, [r4, #4]\n"
+                    "    ldr sp, =0x2016fff0\n"
+                    "    bl evo_app_main\n"
+                    "    mov r5, r0\n"
+                    "    mov sp, r4")
+        if entry_text.count(old_call) != 1:
+            raise RuntimeError("OS stack trial entry site changed")
+        owned_call = ("    movs r0, #0\n"
+                      "    ldr r1, =0x8000\n"
+                      "    ldr r12, =0x00451021\n"
+                      "    blx r12\n"
+                      "    mov r6, r0\n"
+                      "    cbz r6, 9f\n"
+                      "    ldr r3, [r6]\n"
+                      "    ldr r2, =0x8000\n"
+                      "    add r3, r2\n"
+                      "    bic r3, r3, #7\n"
+                      "    mov sp, r3\n"
+                      "    ldr r0, [r4]\n"
+                      "    ldr r1, [r4, #4]\n"
+                      "    bl evo_app_main\n"
+                      "    mov r5, r0\n"
+                      "    mov sp, r4\n"
+                      "    mov r0, r6\n"
+                      "    ldr r12, =0x0044ec6d\n"
+                      "    blx r12\n"
+                      "    b 8f\n"
+                      "9:  bkpt #0\n"
+                      "8:")
+        entry_text = entry_text.replace(old_call, owned_call)
     entry_source.write_text(entry_text, encoding="ascii")
     entry = DIAG / "entry.o"
     checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
@@ -167,6 +202,7 @@ def main() -> None:
                  *(["-DEVO_MAIN_RAM_RESTORE_TRIAL"] if restore_trial else []),
                  *(["-DEVO_MAIN_RAM_FILE_TRIAL"] if ram_file_trial else []),
                  *(["-DEVO_MAIN_ARCHIVE_FILE_TRIAL"] if archive_file_trial else []),
+                 *(["-DEVO_MAIN_OS_STACK_TRIAL"] if os_stack_trial else []),
                  "-I", str(DEMO), "-c", str(DEMO / f"{stem}.c"),
                  "-o", str(target)])
         objects.append(target)
@@ -202,6 +238,7 @@ def main() -> None:
     summary = {"diagnostic_only": True, "upstream_main1_linked": True,
                "direct_poll": args.direct_poll,
                "ram_restore_trial": restore_trial,
+               "os_stack_trial": os_stack_trial,
                "ram_file_trial": ram_file_trial,
                "archive_file_trial": archive_file_trial,
                "linked_address": f"0x{args.base:08x}",

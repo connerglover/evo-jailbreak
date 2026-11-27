@@ -34,6 +34,7 @@ currently require a Docusaurus installation to read or build its software.
 - [FlowEVO demo and source](../demo/flowce/README.md)
 - [Large FlowEVO RAM ownership audit](flowce/main-memory-ownership.md)
 - [Evo OS handle arena audit](flowce/os-arena-audit.md)
+- [FlowEVO OS allocated callback stack trial](flowce/os-owned-stack-trial.md)
 - [Full FlowEVO phased plan](flowce/plan.md)
 - [Publish this documentation in Docusaurus](site-migration.md)
 
