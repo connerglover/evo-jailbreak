@@ -390,10 +390,12 @@ def main() -> None:
         if not main_traced or phase < 2 or not waits:
             raise RuntimeError("upstream main1 did not reach GetKey; inspect startup state")
         if args.main_key:
-            offered, _ = step("main-key-offered", progress, "1 wait=300", 100_000_000,
-                              break_at=f"0x{address('evo_main_fiber_resume'):08x}")
-            console, _ = step("main-key-console", offered, "wait=300", 200_000_000,
-                              break_at=f"0x{address('_Z15Console_GetLinev'):08x}")
+            offered, offer_report = step("main-key-offered", progress, "1 wait=300",
+                                         100_000_000,
+                                         break_at=f"0x{address('evo_main_fiber_resume'):08x}")
+            console, console_report = step("main-key-console", offered, "wait=300",
+                                           200_000_000,
+                                           break_at=f"0x{address('_Z15Console_GetLinev'):08x}")
             resumed, _ = step("main-key-getkey", console, "wait=300", 10_000_000,
                               break_at=f"0x{address('GetKey'):08x}")
             returns = read_word(cli, BUNDLE, flash, resumed,
@@ -405,9 +407,17 @@ def main() -> None:
             finished, _ = step("main-key-after", resumed, "wait=300", 200_000_000)
             slot = read_word(cli, BUNDLE, flash, finished, 0x200a75e0)[0]
             guard = read_word(cli, BUNDLE, flash, finished, 0x2009c7b8)[0]
+            def stop_cycles(report: str) -> int:
+                match = re.search(r"stop: breakpoint pc=0x[0-9a-f]+ cycles=(\d+)", report)
+                if not match:
+                    raise RuntimeError("breakpoint report has no cycle count")
+                return int(match[1])
+
             key_summary = {"diagnostic_only": True,
                            "upstream_console_getline_reached": True,
                            "upstream_getkey_reached_again": True,
+                           "cycles_resume_to_console": (stop_cycles(console_report) -
+                                                        stop_cycles(offer_report)),
                            "input_returns": returns, "key_events": key_events,
                            "post_key_smartpad_slot": f"0x{slot:08x}",
                            "post_key_guard": f"0x{guard:08x}",

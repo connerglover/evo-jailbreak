@@ -35,12 +35,12 @@ The audited link contains 201 upstream and support objects, including all 22
 top-level C++ units, pinned Giac/uSTL/tommath objects, and the original
 `main1()` entry. Three additional objects supply the guest entry, trial
 runtime, and diagnostic service placeholders. The linked image is
-1,683,112 bytes at `0x00e65128` in the recorded run. A native instruction
+1,682,560 bytes at `0x00e65350` in the recorded run. A native instruction
 trace reaches `_Z5main1v`; its fiber then reaches the blocking `GetKey()`
 wait. One calculator key reaches the guest callback, resumes that fiber,
 returns from `GetKey()`, and enters the upstream `Console_GetLine()` before
 waiting for another key. The recorded run in
-`.build/flowce/giac-guest-1zavvj4o/` has one returned key and one guest key
+`.build/flowce/giac-guest-6t1ezcnz/` has one returned key and one guest key
 event. The initial [splash image](evidence/flowevo-splash.png) is visible in
 the emulator, with FlowEVO's name and credits.
 
@@ -49,24 +49,34 @@ guest-facing delivery path. The 30 previously unresolved platform/runtime
 symbols are supplied by `phase3_main_diagnostic_stubs.c`. In particular,
 settings, power, file, matrix, and equation operations are placeholders.
 Two file reads returned “not found” during startup. The diagnostic build
-also uses a fast splash path and a guest timer replacement for `clock()`;
-those changes make the startup trace finite in the emulator.
+also uses a fast splash path for the entrance, exit, and fade animations,
+plus a guest timer replacement for `clock()`; those changes make the startup
+trace finite and shorten the first-key transition. With the animations
+enabled, the first resume took about 138 million guest cycles to reach
+`Console_GetLine()`. With the fast path, the recorded transition took
+855,536 cycles. Skipping these animations is a diagnostic adaptation,
+not 1:1 visual behavior.
 
 ## Observed lifecycle failure
 
 After the first key, the current image does not remain an interactive app.
 The OS clears the screen, later restores SmartPad's original callback slot
 to `0x00674390`, and clears the trial RAM marker. `key-summary.json` records
-`lifecycle_survived: false`. A separate trial returning `1` rather than `0`
-from the callback produced the same outcome; changing that single return
-value is not a fix. The callback's original OS stack was restored correctly
+`lifecycle_survived: false`. Trials returning `1`, returning `2`, and calling
+SmartPad's original handler before the port produced the same outcome. A
+control that offered the first key but returned before resuming `main1()`
+kept the hook and the splash for 300 million cycles. This implicates work
+after key delivery but does not isolate the failing operation. The callback's
+original OS stack was restored correctly
 before returning, and the fiber stack was not near exhaustion in the saved
 state. The exact OS action that removes the hook is still unidentified.
 
 The image uses trial SRAM for `.data`/`.bss` at `0x20100000`, an indexed
 framebuffer at `0x200b2000`, heap up to `0x200f0000`, a fiber stack ending
 at `0x20160000`, and a callback stack at `0x2017fff0`. These are **not
-OS-granted allocations**. A memory collision remains possible. The emulator
+OS-granted allocations**. A relocation trial at `0x200f0000` failed during
+startup, while one at `0x20110000` still lost the hook after the key. Neither
+trial establishes safe ownership; a memory collision remains possible. The emulator
 trace proves native execution of this diagnostic image; it does not establish
 safe RAM ownership, persistent storage, full input/display behavior, or
 physical hardware compatibility. No diagnostic package should be transferred

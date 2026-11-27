@@ -82,6 +82,24 @@ def main() -> None:
             "  int skip = animated && first != 2, drawn = 0, t = 0;\n"
             "#endif")
     replace(splash,
+            "for (int t = 0; t < T;) {\n"
+            "    t = (int)(((long)evo4_ticks_32768() - t0) * 1000 / 32768);",
+            "for (int t = 0; t < T;) {\n"
+            "#ifdef EVO_MAIN_FAST_SPLASH\n"
+            "    t = T;\n"
+            "#else\n"
+            "    t = (int)(((long)evo4_ticks_32768() - t0) * 1000 / 32768);\n"
+            "#endif")
+    replace(splash,
+            "for (bool last = false; !last;) {\n"
+            "    int t = (int)(((long)evo4_ticks_32768() - t0) * 1000 / 32768);",
+            "for (bool last = false; !last;) {\n"
+            "#ifdef EVO_MAIN_FAST_SPLASH\n"
+            "    int t = T;\n"
+            "#else\n"
+            "    int t = (int)(((long)evo4_ticks_32768() - t0) * 1000 / 32768);\n"
+            "#endif")
+    replace(splash,
             'static const char * const cr[] = {"by Tommy Bell, based on KhiCAS by Bernard Parisse",\n'
             '                                    "version " FLOWCE_VERSION " \\xc2\\xb7 free software, GNU GPL v3"};',
             'static const char * const cr[] = {"FlowCE by Tommy Bell; KhiCAS by Bernard Parisse",\n'
