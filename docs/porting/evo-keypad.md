@@ -25,12 +25,15 @@ verified on physical hardware.
 | `(` | 4 | 4 | Grouping |
 | `)` | 5 | 4 | Grouping |
 | `*` | 6 | 4 | Multiply |
+| X,T,θ,n | 3 | 7 | Insert symbolic X |
+| x² | 2 | 4 | Square an expression |
 
 The [direct-keypad diagnostic](../flowce/main-direct-diagnostic.md) reads
 47 candidate ordinary matrix positions based on 46 OS event checks and the
 separately handled Y= position, plus the 2nd and alpha positions. The three
-end-to-end calculations confirm only the subset
-above. It detects a new press after release and maps the position into
+end-to-end calculations and symbolic case confirm only the subset
+above, along with Right and Down for the menu/graph action. It detects a new
+press after release and maps the position into
 FlowCE's `GetKey()` codes. The Y= position currently maps to the observed F1
 token, while the OS normally treats unshifted Y= as Quit. Its source is
 [phase3_main_input.c](../../demo/flowce/phase3_main_input.c). For ordinary

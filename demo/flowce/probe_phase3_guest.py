@@ -472,12 +472,78 @@ def main() -> None:
                               "lifecycle_survived": (slot == 0x2009c7a0 and
                                                      guard == 0x4d41494e),
                               "physical_hardware": "untested", "evidence_dir": str(out)}
-            (out / "direct-summary.json").write_text(
-                json.dumps(direct_summary, indent=2) + "\n")
-            print(json.dumps(direct_summary, indent=2))
             if (lines != ["1+1", "2", "2+3", "5", "(2+3)*2", "10"] or
                     returns < 17 or not direct_summary["lifecycle_survived"]):
                 raise RuntimeError("direct upstream main1 calculation or lifecycle failed")
+            popover = address("_Z13focus_popoveriPPKcPi")
+            menu, menu_trace = step("main-direct-f1-menu", third,
+                                    "yequ wait=300", 300_000_000,
+                                    f"{popover:08x}..{popover + 4:08x}")
+            selected, _ = step("main-direct-factor-selected", menu,
+                               "down down enter wait=300", 300_000_000)
+            evaluated, _ = step("main-direct-factor-answer", selected,
+                                "enter wait=300", 400_000_000)
+            final_count = read_word(cli, BUNDLE, flash, evaluated,
+                                    address("Last_Line"))[0]
+            final_base = read_word(cli, BUNDLE, flash, evaluated,
+                                   address("Line"))[0]
+            menu_lines = []
+            if final_count == 8 and 0x200c4c00 <= final_base < 0x200f0000:
+                for index in (6, 7):
+                    pointer = read_word(cli, BUNDLE, flash, evaluated,
+                                        final_base + 16 * index)[0]
+                    if not 0x200c4c00 <= pointer < 0x200f0000:
+                        raise RuntimeError("menu result points outside diagnostic heap")
+                    raw = b"".join(read_word(cli, BUNDLE, flash, evaluated,
+                                             pointer + offset)[0].to_bytes(4, "little")
+                                   for offset in range(0, 32, 4))
+                    menu_lines.append(raw.split(b"\0", 1)[0].decode("ascii"))
+            final_slot = read_word(cli, BUNDLE, flash, evaluated, 0x200a75e0)[0]
+            if (f"N {popover:08x}:" not in menu_trace or
+                    menu_lines != ["factor(ans())", "10"] or
+                    final_slot != 0x2009c7a0):
+                raise RuntimeError(f"upstream F1 menu/action failed: {menu_lines}, "
+                                   f"slot={final_slot:#x}")
+            symbolic, _ = step("main-direct-symbolic", evaluated,
+                               "xton square add 1 enter wait=300", 600_000_000)
+            symbolic_count = read_word(cli, BUNDLE, flash, symbolic,
+                                       address("Last_Line"))[0]
+            symbolic_base = read_word(cli, BUNDLE, flash, symbolic,
+                                      address("Line"))[0]
+            symbolic_lines = []
+            if symbolic_count == 10 and 0x200c4c00 <= symbolic_base < 0x200f0000:
+                for index in (8, 9):
+                    pointer = read_word(cli, BUNDLE, flash, symbolic,
+                                        symbolic_base + 16 * index)[0]
+                    if not 0x200c4c00 <= pointer < 0x200f0000:
+                        raise RuntimeError("symbolic result points outside diagnostic heap")
+                    raw = b"".join(read_word(cli, BUNDLE, flash, symbolic,
+                                             pointer + offset)[0].to_bytes(4, "little")
+                                   for offset in range(0, 32, 4))
+                    symbolic_lines.append(raw.split(b"\0", 1)[0].decode("ascii"))
+            symbolic_slot = read_word(cli, BUNDLE, flash, symbolic, 0x200a75e0)[0]
+            if (symbolic_lines != ["X^(2)+1", "X^2+1"] or
+                    symbolic_slot != 0x2009c7a0):
+                raise RuntimeError(f"symbolic keypad calculation failed: "
+                                   f"{symbolic_lines}, slot={symbolic_slot:#x}")
+            graph_entry = address("_Z17focus_graph_inputPKc")
+            graph, graph_trace = step("main-direct-graph", symbolic,
+                                      "right right right enter wait=300", 500_000_000,
+                                      f"{graph_entry:08x}..{graph_entry + 4:08x}")
+            graph_pixel = read_word(cli, BUNDLE, flash, graph,
+                                    0x2006d800 + 2 * (106 * 320 + 160))[0] & 0xffff
+            graph_slot = read_word(cli, BUNDLE, flash, graph, 0x200a75e0)[0]
+            if (f"N {graph_entry:08x}:" not in graph_trace or
+                    graph_pixel != 0x22d9 or graph_slot != 0x2009c7a0):
+                raise RuntimeError(f"upstream graph failed: pixel={graph_pixel:#x}, "
+                                   f"slot={graph_slot:#x}")
+            direct_summary["f1_factor_menu"] = True
+            direct_summary["menu_console_lines"] = menu_lines
+            direct_summary["symbolic_console_lines"] = symbolic_lines
+            direct_summary["upstream_graph_parabola"] = True
+            (out / "direct-summary.json").write_text(
+                json.dumps(direct_summary, indent=2) + "\n")
+            print(json.dumps(direct_summary, indent=2))
         return
     if args.ui:
         symbols = checked(["arm-none-eabi-nm", str(elf)], ROOT)

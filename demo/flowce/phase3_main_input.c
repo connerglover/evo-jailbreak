@@ -73,6 +73,7 @@ int evo_input_map(uint16_t raw) {
     switch (raw) {
     case 0xe41cu: return KEY_CTRL_EXE;
     case 0xe104u: return KEY_CTRL_FRACCNVRT;
+    case 0xe817u: return KEY_CTRL_XTT;
     case 0xe00eu: return KEY_CTRL_DEL;
     case 0xe00bu: return KEY_CTRL_AC;
     case 0xe003u: return KEY_CTRL_LEFT;

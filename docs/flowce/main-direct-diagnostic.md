@@ -28,7 +28,7 @@ guest USB storage, installs the SmartPad hook through guest Python, launches
 SmartPad from Home, then sends three calculator-key expressions. It checks the
 upstream console's RAM history rather than inferring an answer from a screen
 capture. The recorded run is in ignored
-`.build/flowce/giac-guest-x2hdn_s5/`; its machine-readable
+`.build/flowce/giac-guest-4hv444lg/`; its machine-readable
 `startup-summary.json` and `direct-summary.json`, saved states, native trace,
 and screenshots are retained there.
 
@@ -45,6 +45,25 @@ emulated LCD. The input adapter counted 17 returned keys, including the
 launch key. The SmartPad callback slot remained `0x2009c7a0`, its trial
 marker remained set, and the emulator recorded zero AIRCR system resets.
 
+The extended probe then pressed Y= in this diagnostic's F1 mapping. It
+traced upstream `focus_popover()`, displayed the
+[algebra menu](evidence/flowevo-f1-menu.png), selected its Factor row with
+Down, Down, Enter, and showed [factor(Ans) in the editor](evidence/flowevo-factor-selected.png).
+Enter evaluated it; upstream console history appended `factor(ans())` and
+`10`, and the [answer screen](evidence/flowevo-factor-answer.png) showed
+`10`. The callback slot still held `0x2009c7a0`. This verifies one original
+menu action in the emulator, not complete F-key or menu parity.
+
+The same run mapped the Evo X,T,θ,n key to FlowCE's `KEY_CTRL_XTT`, then
+entered X, square, `+`, `1`, Enter. The upstream console retained `X^(2)+1`
+and exact result `X^2+1`; the [symbolic answer](evidence/flowevo-symbolic.png)
+used FlowCE's 2D renderer. Three Right presses selected the answer row's
+Graph action. Enter reached upstream `focus_graph_input()` and drew the
+[parabola](evidence/flowevo-parabola.png), including a checked RGB565 blue
+pixel `0x22d9` at `(160,106)`, with the SmartPad hook intact. This proves one
+native graph route; graph controls, additional graph types, and fidelity to
+the CE screen still need comparison.
+
 The [callback-driven diagnostic](main-startup-diagnostic.md) loses its hook
 after the first key because an OS resource reload overwrites the callback
 slot. Direct mode stays inside the native callback and polls the keypad
@@ -60,8 +79,9 @@ the OS 7.1.0.4421 BSP's IRQ 13 scanner, as summarized in the
 `EVO_MAIN_DIRECT_POLL` branch contains 47 candidate ordinary positions,
 derived from the 46 OS callback token checks and the separately handled Y=
 position, plus 2nd and alpha positions. The three calculations
-above validate only digits `1`–`3`, `+`, parentheses, `*`, and Enter through
-direct polling. The adapter detects a new press only after release, translates
+above validate digits `1`–`3`, `+`, parentheses, `*`, Enter, X, square,
+Right, Down, and the diagnostic F1 mapping through direct polling. The adapter
+detects a new press only after release, translates
 the position to a FlowCE code, and presents the indexed FlowCE frame before
 each input wait. Y= currently uses the observed F1 token; its ordinary Quit
 behavior is not reproduced. The firmware evidence supports the register
@@ -76,6 +96,12 @@ remain unresolved. Its fixed Archive position and SRAM regions are not
 OS-granted. An indefinite callback also needs a tested suspend, cancellation,
 and cleanup policy before hardware use. Do not transfer this diagnostic image
 to physical hardware.
+
+A separate attempt to enter graphing with the physical TRACE key from the
+symbolic answer caused an emulator AIRCR reset before `focus_popover()` or
+`focus_graph_input()` was reached. Its cause is unproven. The answer-row Graph
+action above is the validated route. A trial remap of Y= to upstream Quit
+showed the OS's `RAM Cleared` screen, so that change was reverted.
 
 ## Next work
 
