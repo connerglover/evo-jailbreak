@@ -560,6 +560,34 @@ def main() -> None:
                                    f"{window_before}->{window_after}, pixels "
                                    f"{panned_pixel_before:#x}->{panned_pixel_after:#x}, "
                                    f"slot={pan_slot:#x}")
+            def graph_float(state: pathlib.Path, name: str) -> float:
+                bits = read_word(cli, BUNDLE, flash, state, address(name))[0]
+                return struct.unpack("<f", bits.to_bytes(4, "little"))[0]
+
+            zoomed, _ = step("main-direct-graph-zoom", graph,
+                             "+add wait=80 -add wait=300", 450_000_000)
+            width_before = (graph_float(graph, "_ZL3vx1") -
+                            graph_float(graph, "_ZL3vx0"))
+            width_after = (graph_float(zoomed, "_ZL3vx1") -
+                           graph_float(zoomed, "_ZL3vx0"))
+            zoom_slot = read_word(cli, BUNDLE, flash, zoomed, 0x200a75e0)[0]
+            if not 0.879 < width_after / width_before < 0.881 or zoom_slot != 0x2009c7a0:
+                raise RuntimeError(f"upstream graph zoom failed: "
+                                   f"{width_before}->{width_after}, slot={zoom_slot:#x}")
+            trace_mode, _ = step("main-direct-graph-trace", graph,
+                                  "yequ wait=300", 300_000_000)
+            mode_address = address("_ZL4mode")
+            mode = read_word(cli, BUNDLE, flash, trace_mode, mode_address)[0]
+            trace_x_before = graph_float(trace_mode, "_ZL2tx")
+            trace_right, _ = step("main-direct-graph-trace-right", trace_mode,
+                                  "+right wait=80 -right wait=300", 450_000_000)
+            trace_x_after = graph_float(trace_right, "_ZL2tx")
+            trace_slot = read_word(cli, BUNDLE, flash, trace_right, 0x200a75e0)[0]
+            if (mode != 1 or trace_x_before != 0.0 or
+                    not 0.04 < trace_x_after < 0.08 or trace_slot != 0x2009c7a0):
+                raise RuntimeError(f"upstream graph trace failed: "
+                                   f"mode={mode}, x={trace_x_before}->{trace_x_after}, "
+                                   f"slot={trace_slot:#x}")
             direct_summary["f1_factor_menu"] = True
             direct_summary["menu_console_lines"] = menu_lines
             direct_summary["symbolic_console_lines"] = symbolic_lines
@@ -567,6 +595,8 @@ def main() -> None:
             direct_summary["upstream_graph_pan"] = True
             direct_summary["graph_window_x0_before"] = window_before
             direct_summary["graph_window_x0_after"] = window_after
+            direct_summary["graph_zoom_widths"] = [width_before, width_after]
+            direct_summary["graph_trace_x"] = [trace_x_before, trace_x_after]
             (out / "direct-summary.json").write_text(
                 json.dumps(direct_summary, indent=2) + "\n")
             print(json.dumps(direct_summary, indent=2))

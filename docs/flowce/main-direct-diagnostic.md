@@ -28,7 +28,7 @@ guest USB storage, installs the SmartPad hook through guest Python, launches
 SmartPad from Home, then sends three calculator-key expressions. It checks the
 upstream console's RAM history rather than inferring an answer from a screen
 capture. The recorded run is in ignored
-`.build/flowce/giac-guest-2tewptp_/`; its machine-readable
+`.build/flowce/giac-guest-yz46np9s/`; its machine-readable
 `startup-summary.json` and `direct-summary.json`, saved states, native trace,
 and screenshots are retained there.
 
@@ -67,8 +67,18 @@ the upstream graph's pan loop: its `vx0` window value moved from `-10.0` to
 `-9.4357367`, and the curve's blue pixel moved from `(160,106)` to
 `(150,106)` in the [panned screen](evidence/flowevo-parabola-pan.png). The
 adapter reads the hardware rows and paces scans with the guest 32,768 Hz
-timer. This validates one pan step in the emulator; zoom, trace, and pan
-speed relative to the CE release remain unmeasured.
+timer. This validates one pan step in the emulator; pan speed relative to the
+CE release remains unmeasured.
+
+From the same graph state, a short held `+` press changed the upstream
+horizontal window from width `20.0` to `17.6`, the graph's `0.88` zoom factor;
+the [zoomed screen](evidence/flowevo-parabola-zoom.png) shows the larger
+curve. F1 switched to the [Trace view](evidence/flowevo-parabola-trace.png)
+with `x=0, y=1`. A short held Right press moved upstream trace `tx` from
+`0.0` to `0.0626959`; the [trace readout](evidence/flowevo-parabola-trace-right.png)
+changed to `x=0.06`. These are emulator checks of one original function's
+pan, zoom, and trace paths. Other graph types and CE visual/speed comparison
+remain open.
 
 The [callback-driven diagnostic](main-startup-diagnostic.md) loses its hook
 after the first key because an OS resource reload overwrites the callback
