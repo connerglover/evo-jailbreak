@@ -16,7 +16,7 @@ uint32_t phase5_history_count;
 uint32_t phase5_evaluation_requests;
 uint32_t phase5_last_key;
 uint32_t phase5_status;
-char phase5_title[] = "FLOWCE EVO";
+char phase5_title[] = "FLOWEVO";
 char phase5_recent[] = "RECENT";
 char phase5_empty[] = "NO HISTORY";
 char phase5_prompt[] = "EXPRESSION";

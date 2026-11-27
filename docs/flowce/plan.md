@@ -3,7 +3,7 @@ title: Full port plan
 sidebar_position: 4
 ---
 
-# Phased plan: FlowCE on the TI-84 Evo
+# Phased plan: FlowEVO on the TI-84 Evo
 
 This plan turns the [full-port checklist](full-port-checklist.md) into working
 milestones. The target is the standard, steps-enabled FlowCE v2.4 release from
@@ -191,7 +191,10 @@ history recall, native Thumb tracing, and cleanup in the emulator. A separate
 now evaluates `1+1` and displays `2`. The [upstream integration run](upstream-integration.md)
 also draws the real FlowCE splash and executes the pinned answer pipeline, but
 expression entry remains a small Evo UI. Integration with the upstream
-`main.cc`/`console.cc` lifecycle and session storage remains open. The owner
+`main.cc`/`console.cc` lifecycle and session storage remains open. A separate
+[event bridge](../porting/flowce-event-model.md) now proves that a blocking
+native input loop can yield and resume across SmartPad callbacks in the
+emulator; the real FlowCE lifecycle has not used it. The owner
 [reported test 05 passing, including ON CANCEL](hardware-results-2026-11-26.md),
 for this scaffold; the planned Phase 5 emulator exit remains **pending**.
 

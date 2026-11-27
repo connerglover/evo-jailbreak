@@ -1,0 +1,54 @@
+---
+title: Bridging FlowEVO's blocking keys
+sidebar_position: 5
+---
+
+# Bridging FlowEVO's blocking keys
+
+Standard FlowCE calls `Console_GetLine()` inside `main1()` and waits for keys
+through CE services. The Evo SmartPad hook instead receives an event, returns
+to the OS, and receives the next event in a later callback. A direct call to
+upstream `main1()` would block the OS event path at the first key wait.
+
+## Emulator proof
+
+```powershell
+python demo/flowce/link_phase3.py --compile-all
+python demo/flowce/probe_phase3_guest.py --fiber --flowce-answer
+```
+
+The test starts a blocking loop on a separate ARM stack, suspends it at an
+empty key wait, and resumes it when a later SmartPad callback receives a key.
+An assembly context switch saves and restores `r4`–`r11`, `sp`, and the return
+PC according to the ARM calling convention. The separate stack starts at
+trial address `0x20160000`; the callback stack starts at `0x2017fff0`.
+The test uses four calculator keys (`1`, `add`, `1`, `Enter`) across callbacks.
+The recorded guest run linked a **1,259,548-byte** image at `0x00ecc7b0`,
+counted **five yields and four resumes**, traced the ARM fiber entry and all
+four pinned FlowCE answer stages, kept a C++ frame intact across the resumes,
+displayed `2` from native Giac, and restored
+SmartPad after leaving. Evidence is in ignored
+`.build/flowce/giac-guest-akvo_ybc/` and its `summary.json`.
+
+The probe intentionally has a tiny input loop. It has not started FlowCE's
+actual `main1()` or reused its `GetKey` implementation. This verifies the
+event bridge mechanism and calculation together; it does not verify the full
+editor or session lifecycle.
+
+## Requirements before using the real lifecycle
+
+1. Extend the assembly context switch only after testing deeper C++ call
+   stacks, stack alignment, cancellation, and any floating-point state used
+   by the final compiler target. The current toolchain uses a no-FPU ABI.
+2. Map the complete Evo event set to FlowCE's CE key codes, including 2nd,
+   alpha, held keys, ON cancellation, idle wake, and quit. The probe only
+   handles digits, `+`, and `Enter`.
+3. Establish OS-owned memory for the stack, indexed framebuffer, Giac heap,
+   and initialized data. The addresses above are emulator trial locations.
+4. Port the CE startup and services used by `main1()`: `k_csdk.c`, `main.cc`,
+   `file.cc`, palette/status, variable storage, and session save/restore.
+   The [storage boundary](../flowce/phase-4-storage-audit.md) explains why
+   archive retention is not an app save API.
+5. Test repeated resume, nested calls, cancellation during CAS work, cold
+   boot, and cleanup in the emulator, then validate the resulting loader on
+   physical hardware. The fiber image must not be transferred to hardware.

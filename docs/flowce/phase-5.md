@@ -85,9 +85,12 @@ therefore has no exact-result or save/restore claim.
 When the calculator is available, transfer the three files in
 `.build/flowce/phase5/` to OS **7.1.0.4421** using TI Connect Evo. Run
 `EV2LOAD` from Python and expect `NATIVE 42`. Quit Python and open SmartPad.
-The `FLOWCE EVO` screen should appear. Type `X^2-1`, press Enter, and expect
+The `FLOWEVO` screen should appear. Type `X^2-1`, press Enter, and expect
 the expression in **RECENT** with `GIAC NOT LINKED` below. Press Up to recall
 it. Leave with **Y= / Quit**, then run `EV2LOAD` again for `NATIVE 95` to
 restore SmartPad. The owner reported this checklist passing, including
 **ON CANCEL**; see the [hardware results](hardware-results-2026-11-26.md).
-That result does not establish CAS or session persistence.
+That hardware result predates the title change from **FLOWCE EVO** to
+**FLOWEVO**. The renamed image passed the emulator validator; the new title
+has not been checked on hardware. The earlier hardware result does not
+establish CAS or session persistence.

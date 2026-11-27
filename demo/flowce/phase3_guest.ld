@@ -13,6 +13,11 @@ SECTIONS {
     KEEP(*(.init_array*))
     __init_array_end = .;
   } > FLASH
+  .ARM.exidx : {
+    __exidx_start = .;
+    *(.ARM.exidx*)
+    __exidx_end = .;
+  } > FLASH
   .data : {
     __data_start = .;
     *(.data*) *(.got*)
@@ -24,5 +29,5 @@ SECTIONS {
     *(.bss*) *(COMMON)
     __bss_end = .;
   } > RAM
-  /DISCARD/ : { *(.comment*) *(.note*) *(.ARM.exidx*) *(.eh_frame*) }
+  /DISCARD/ : { *(.comment*) *(.note*) *(.eh_frame*) }
 }

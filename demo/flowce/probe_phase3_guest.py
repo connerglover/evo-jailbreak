@@ -44,8 +44,12 @@ def main() -> None:
                         help="also execute pinned FlowCE's real splash renderer on first entry")
     parser.add_argument("--flowce-answer", action="store_true",
                         help="run calculator input through pinned FlowCE answer logic")
+    parser.add_argument("--fiber", action="store_true",
+                        help="exercise a blocking input loop across SmartPad callbacks")
     args = parser.parse_args()
-    if args.flowce_splash or args.flowce_answer:
+    if args.fiber and args.flowce_splash:
+        parser.error("fiber and splash are separate guest probes")
+    if args.flowce_splash or args.flowce_answer or args.fiber:
         args.ui = True
     check_firmware(BUNDLE)
     if not (OUT / "obj/phase3_eval.o").is_file() or not MPY.is_file():
@@ -77,11 +81,18 @@ def main() -> None:
         if not font_source.is_file():
             checked([sys.executable, str(DEMO / "build_phase4.py")], ROOT)
         ui = out / "ui.o"
+        ui_source = DEMO / ("phase3_fiber_ui.cc" if args.fiber else "phase3_guest_ui.cc")
         checked([*CXX, "-I", str(DEMO),
                  *(["-DEVO_FLOWCE_SPLASH"] if args.flowce_splash else []),
-                 "-c", str(DEMO / "phase3_guest_ui.cc"),
+                 "-c", str(ui_source),
                  "-o", str(ui)], ROOT)
         ui_objects.append(ui)
+        if args.fiber:
+            fiber_entry = out / "fiber_entry.o"
+            checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
+                     "-c", str(DEMO / "phase3_fiber_entry.S"),
+                     "-o", str(fiber_entry)], ROOT)
+            ui_objects.append(fiber_entry)
         for source in (DEMO / "phase4_services.c", font_source):
             target = out / (source.stem + ".o")
             checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
@@ -128,20 +139,29 @@ def main() -> None:
     objects += sorted((OUT / "obj/giac").glob("*.o"))
     objects += sorted((OUT / "obj/ustl").glob("*.o"))
     objects += sorted((OUT / "obj/tommath").glob("*.o"))
-    expected_objects = 174 + (3 if args.ui else 0) + (5 if args.flowce_splash else 0) + (4 if args.flowce_answer else 0)
+    expected_objects = (174 + (3 if args.ui else 0) + (5 if args.flowce_splash else 0) +
+                        (4 if args.flowce_answer else 0) + (1 if args.fiber else 0))
     if len(objects) != expected_objects:
         raise RuntimeError(f"incomplete object set: {len(objects)}")
     base = 0x00ee2f60 if args.ui else 0x00ee3c60
     selected = None
     for attempt in range(4):
         elf = out / f"attempt-{attempt}.elf"
-        checked(["arm-none-eabi-g++", "-mcpu=cortex-m33", "-mthumb",
+        link_command = ["arm-none-eabi-g++", "-mcpu=cortex-m33", "-mthumb",
                  "-nostartfiles", "-specs=nosys.specs",
                  f"-Wl,-T,{DEMO / 'phase3_guest.ld'}",
                  f"-Wl,--defsym=__image_base=0x{base:x}", "-Wl,--gc-sections",
                  f"-Wl,-Map,{out / f'attempt-{attempt}.map'}", "-o", str(elf),
                  *map(str, objects), "-Wl,--start-group", "-lc", "-lm", "-lgcc",
-                 "-lnosys", "-Wl,--end-group"], ROOT)
+                 "-lnosys", "-Wl,--end-group"]
+        linked = subprocess.run(link_command, cwd=ROOT, capture_output=True, text=True)
+        (out / f"attempt-{attempt}-link.log").write_text(linked.stdout + linked.stderr)
+        if linked.returncode:
+            errors = [line for line in linked.stderr.splitlines()
+                      if "undefined reference" in line or "multiple definition" in line or
+                      "overflowed" in line or "region" in line]
+            raise RuntimeError(f"guest link failed: {errors[:20]}; "
+                               f"full log: {out / f'attempt-{attempt}-link.log'}")
         binary = out / f"attempt-{attempt}.bin"
         checked(["arm-none-eabi-objcopy", "-O", "binary", str(elf), str(binary)], ROOT)
         image = binary.read_bytes()
@@ -246,11 +266,11 @@ def main() -> None:
                               symbol("evo_flowce_splash_calls"))[0]
             if calls != 1 or f"N {symbol('_Z12focus_splashi'):08x}:" not in trace:
                 raise RuntimeError(f"upstream FlowCE splash did not run: calls={calls}")
-            # Blue C in the FlowCE wordmark, in SmartPad's RGB565 draw buffer.
-            pixel_address = 0x2006d800 + 2 * (201 + 86 * 320)
+            # The blue wave is unchanged by the FlowEVO wordmark overlay.
+            pixel_address = 0x2006d800 + 2 * (161 + 152 * 320)
             accent = read_word(cli, BUNDLE, flash, pad, pixel_address & ~3)[0] >> 16
             if accent != 0x22d9:
-                raise RuntimeError(f"FlowCE splash pixel missing: {accent:#06x}")
+                raise RuntimeError(f"FlowEVO splash pixel missing: {accent:#06x}")
         typed, _ = step("typed", pad, "1 add 1 wait=300", 180_000_000)
         if ram_text(typed, "evo_giac_input", 64) != "1+1":
             raise RuntimeError("calculator keys did not enter 1+1")
@@ -267,6 +287,24 @@ def main() -> None:
                          "_Z12answer_printRKN4giac3genES2_RK10answer_ctx"):
                 if f"N {symbol(name):08x}:" not in report:
                     raise RuntimeError(f"upstream FlowCE answer stage not traced: {name}")
+        fiber_counts = None
+        if args.fiber:
+            yields = read_word(cli, BUNDLE, flash, submitted,
+                               symbol("evo_fiber_yields"))[0]
+            resumes = read_word(cli, BUNDLE, flash, submitted,
+                                symbol("evo_fiber_resumes"))[0]
+            frame_errors = read_word(cli, BUNDLE, flash, submitted,
+                                     symbol("evo_fiber_frame_errors"))[0]
+            destructed = read_word(cli, BUNDLE, flash, submitted,
+                                   symbol("evo_fiber_destructed"))[0]
+            if resumes < 4 or yields <= resumes or frame_errors or destructed:
+                raise RuntimeError(f"blocking key fiber state invalid: "
+                                   f"{yields}/{resumes}, frame={frame_errors}, "
+                                   f"destructed={destructed}")
+            if f"N {symbol('evo_fiber_enter'):08x}:" not in trace:
+                raise RuntimeError("blocking key fiber entry not traced")
+            fiber_counts = {"yields": yields, "resumes": resumes,
+                            "frame_errors": frame_errors, "destructed": destructed}
         screenshots = [hashlib.sha256((out / f"{name}.png").read_bytes()).digest()
                        for name in ("smartpad", "typed", "submitted")]
         if len(set(screenshots)) != 3:
@@ -282,6 +320,8 @@ def main() -> None:
                   "evaluations": count, "screen_redraws": True,
                   "upstream_flowce_splash": bool(args.flowce_splash),
                   "upstream_flowce_answer": bool(args.flowce_answer),
+                  "blocking_key_fiber": bool(args.fiber),
+                  "fiber_counts": fiber_counts,
                   "smartpad_restored": True,
                   "physical_hardware": "untested", "evidence_dir": str(out)}
         (out / "summary.json").write_text(json.dumps(result, indent=2) + "\n")

@@ -17,7 +17,7 @@ currently require a Docusaurus installation to read or build its software.
    SmartPad shell on OS 7.1.0.4421.
 2. [Port a CE app from source](porting/ce-apps.md) and identify architecture,
    graphics, input, file, and runtime replacements.
-3. [Read the FlowCE Phase 0 baseline](flowce/phase-0.md) and its
+3. [Read the FlowEVO Phase 0 baseline](flowce/phase-0.md) and its
    [parity matrix](flowce/parity-matrix.md) to see how a large port is measured.
 4. [See the Phase 1 memory and XIP probe](flowce/phase-1.md) for the current
    large-code execution result and its limits.
@@ -29,8 +29,8 @@ currently require a Docusaurus installation to read or build its software.
 - [Modular SmartPad shell installation](MODULE_SHELL.md)
 - [SmartPad launcher hook](LAUNCHER_HOOK.md)
 - [Native size findings](LARGE_NATIVE.md)
-- [FlowCE demo and source](../demo/flowce/README.md)
-- [Full FlowCE phased plan](flowce/plan.md)
+- [FlowEVO demo and source](../demo/flowce/README.md)
+- [Full FlowEVO phased plan](flowce/plan.md)
 - [Publish this documentation in Docusaurus](site-migration.md)
 
 ### Evidence boundary

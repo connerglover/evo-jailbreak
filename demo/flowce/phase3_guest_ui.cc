@@ -78,7 +78,7 @@ static void draw(void) {
     const uint16_t pale = 0xe73cu;
     evo4_fill(0, 0, 320, 240, bg);
     evo4_fill(0, 0, 320, 32, blue);
-    evo4_text(9, 8, "FLOWCE EVO", bg);
+    evo4_text(9, 8, "FLOWEVO", bg);
     evo4_fill(8, 42, 304, 65, pale);
     evo4_text(18, 48, "EXPRESSION", ink);
     evo4_flowce_text(18, 88, evo_giac_input, pale, ink);

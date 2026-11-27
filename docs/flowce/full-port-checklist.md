@@ -3,7 +3,7 @@ title: Full port checklist
 sidebar_position: 5
 ---
 
-# Full FlowCE-to-Evo port checklist
+# Full FlowEVO port checklist
 
 The [phased plan](plan.md) schedules this inventory and suggests an
 optional hardware check after each emulator milestone.
@@ -36,7 +36,11 @@ app tooling. The existing Evo `MODSHEL` runs tiny Thumb apps from a guarded
 4 KiB RAM arena; `FLOWDEMO` proves one FlowCE graphics function and an Evo
 input/display adapter, **not CAS execution**. The older 32 KiB jump probe
 only proved that one ephemeral Python allocation was executable in the
-emulator. There is no verified megabyte-scale executable storage path yet.
+emulator. Later [guest Giac evidence](phase-3-guest.md) verifies a
+megabyte-scale Archive execution path in the emulator, and the
+[upstream integration run](upstream-integration.md) executes FlowCE splash and
+answer code. OS-backed RAM ownership, relocation-safe loading, and physical
+execution of that large image remain open.
 
 ## 0. Feasibility gates — resolve before promising a full on-device port
 
@@ -131,7 +135,7 @@ does not establish a complete or stable public Evo OS API.
 ## 4. Restore standard FlowCE feature and interaction parity
 
 - [ ] **Expression entry:** `mathinput*`, `mathedit*`, `tiinput*`, and
-  `focus_edit.cc`: 2D fractions, exponents, roots, integrals, sums, limits,
+  `console.cc`: 2D fractions, exponents, roots, integrals, sums, limits,
   templates, caret/selection movement, implicit multiplication, Ans, ENTRY,
   store, negative sign, and typed-command rewrites.
 - [ ] **Core CAS:** Giac plus `main.cc`: exact arithmetic, symbolic algebra,

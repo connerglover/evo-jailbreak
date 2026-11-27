@@ -12,12 +12,17 @@ Guides: [documentation hub](docs/index.md) ·
 [modular app shell](docs/MODULE_SHELL.md) ·
 [native app carrier](docs/APP_FORMAT.md).
 
-The [FlowCE graph demo](demo/flowce/README.md) runs an interactive native
-SmartPad screen using an upstream FlowCE graphics routine and theme colors.
-Its emulator trace proves native execution; the full CE CAS does not yet run.
+The [FlowEVO port](demo/flowce/README.md) is a TI-84 Evo port of Tommy Bell's
+FlowCE, written by Codex under Conner Glover's supervision. Its graph demo
+runs an interactive native SmartPad screen using an upstream FlowCE graphics
+routine and theme colors.
+Its emulator trace proves native execution. A later
+[upstream integration run](docs/flowce/upstream-integration.md) executes the
+FlowEVO splash, Tommy Bell's answer stages, and native Giac in the emulator;
+the full application lifecycle does not yet run.
 The [full-port checklist](docs/flowce/full-port-checklist.md) tracks the
 remaining work and the memory/loader feasibility gates.
-The [phased FlowCE plan](docs/flowce/plan.md) includes optional
+The [phased FlowEVO plan](docs/flowce/plan.md) includes optional
 physical checks after each emulator milestone.
 The [Phase 0 baseline](docs/flowce/phase-0.md) pins the v2.4 release,
 captures upstream host results, and records a fresh Evo graph emulator run.

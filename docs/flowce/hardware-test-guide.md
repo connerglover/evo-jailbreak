@@ -3,12 +3,15 @@ title: Calculator test guide
 sidebar_position: 11
 ---
 
-# Test the current FlowCE Evo work on your calculator
+# Test the current FlowEVO work on your calculator
 
 The owner [reported tests 00, 02, 04, 05, 06, and 07 passing, along with
 repeat install/removal and a short off/on retaining NIGHT](hardware-results-2026-11-26.md)
 on 2026-11-26. They do not need repeating unless a regression appears. The
 longer loading-screen boot check remains open.
+Those hardware reports used the earlier **FLOWCE EVO** title. Current
+rebuilds show **FLOWEVO**; the renamed Phase 5 and 6 images have been
+revalidated in the emulator, not rerun on hardware.
 
 This guide is for your **TI-84 Evo running OS 7.1.0.4421**. The tests check
 native SmartPad execution and the features currently built. They do not test
@@ -32,7 +35,7 @@ tests. The kit was built for OS **7.1.0.4421**; stop if About shows a
 different version.
 
 Before starting, open SmartPad and confirm it is the **usual SmartPad**.
-If it still shows NATIVE APPS, FLOWCE EVO, or another hijacked screen, use
+If it still shows NATIVE APPS, FLOWEVO, or another hijacked screen, use
 the **same installer that created that hook** to remove it first (normally
 `NATIVE 95`). Confirm usual SmartPad afterward. If you cannot identify the
 active installer, stop and tell me what SmartPad shows.
@@ -87,7 +90,7 @@ confirm usual SmartPad.
 ### 05 — Expression editing and RAM history
 
 Replace the 04 files with the three files from `05-workflow`. Run
-**EV2LOAD** for **`NATIVE 42`**, then open SmartPad. Expect **FLOWCE EVO**.
+**EV2LOAD** for **`NATIVE 42`**, then open SmartPad. Expect **FLOWEVO**.
 
 1. Type `X^2-1` using `X,T,θ,n`, `x²`, minus, and `1`. It should appear in
    the expression box. Press Left then DEL; expect `X^21`. Press CLEAR to
@@ -104,7 +107,7 @@ Replace the 04 files with the three files from `05-workflow`. Run
 ### 06 — Nine FlowCE themes
 
 Replace the 05 files with the three files from `06-themes`. Run **EV2LOAD**
-for **`NATIVE 42`** and open SmartPad. Expect **FLOWCE EVO** with **PAPER**
+for **`NATIVE 42`** and open SmartPad. Expect **FLOWEVO** with **PAPER**
 at the top. Type `X^2-1` and leave it in the editor. Press MODE nine times;
 the top-right name should go through:
 

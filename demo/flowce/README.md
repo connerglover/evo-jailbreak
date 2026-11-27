@@ -1,4 +1,8 @@
-# FlowCE on the TI-84 Evo: native graph demo and porting probe
+# FlowEVO: native FlowCE port for the TI-84 Evo
+
+FlowEVO is a TI-84 Evo port of Tommy Bell's FlowCE, written by Codex under
+the supervision of Conner Glover. FlowCE itself is based on Bernard Parisse's
+KhiCAS. The pinned upstream code and its GPL license remain identified below.
 
 The [full-port checklist](../../docs/flowce/full-port-checklist.md) maps the remaining loader,
 runtime, platform, feature, and validation work for 1:1 FlowCE behavior.

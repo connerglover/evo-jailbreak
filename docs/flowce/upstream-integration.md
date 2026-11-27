@@ -1,9 +1,13 @@
 ---
-title: Upstream FlowCE in the Evo guest
+title: FlowEVO upstream integration
 sidebar_position: 16
 ---
 
-# Upstream FlowCE in the Evo guest
+# FlowEVO upstream integration
+
+FlowEVO is a TI-84 Evo port of Tommy Bell's FlowCE, written by Codex under
+the supervision of Conner Glover. FlowCE's underlying KhiCAS work by Bernard
+Parisse and the upstream GPL notice remain credited in the port.
 
 This record covers the first **upstream FlowCE UI and answer code** executed
 through the Evo guest on OS 7.1.0.4421. It is an emulator result, not a full
@@ -39,17 +43,19 @@ uses the pinned `ui_gfx.c`, `ui_font.c`, `ui_fontdata.c`, `focus_menu.cc`,
 
 ## Observed guest run
 
-The combined image was **1,286,336 bytes**, linked and found at
-`0x00ec5f10` in the emulator Archive. Guest USB delivered its carrier; the
+The branded combined image was **1,288,048 bytes**, linked and found at
+`0x00ec5860` in the emulator Archive. Guest USB delivered its carrier; the
 SmartPad hook entered the image. The native trace reached upstream
 `focus_splash(int)` and all four answer stages: `answer_prepass`,
 `answer_before`, `answer_after`, and `answer_print`. The splash call counter
-was one, and the expected blue wordmark pixel was present in SmartPad's draw
-buffer. [The captured splash](evidence/flowce-upstream-splash.png) shows the
-pinned FlowCE fonts, theme, wave, and v2.4 text rendered through the Evo
-RGB565 display adapter.
+was one, and a blue wave pixel was present in SmartPad's draw
+buffer. [The captured FlowEVO splash](evidence/flowevo-splash.png) uses the
+pinned FlowCE fonts, theme, wave, and `focus_splash` drawing function. A
+disposable source overlay changes the wordmark, Evo subtitle, and credit
+lines; the pinned upstream checkout remains unchanged. The frame is rendered
+through the Evo RGB565 display adapter.
 The tracked PNG has SHA-256
-`6659ca4d61c44a5553ed12025adfbebe649534b6ba4dc82610ad7baf6ec09c5e`.
+`defc96a7d69926af4f946416ee22793cb7fdf3852d99c00d26c5a7dc2289dd9d`.
 
 The same session accepted calculator keys `1`, `add`, `1`, `Enter`, returned
 FlowCE-formatted result `2` from native Giac, redrew the answer, and restored
@@ -57,7 +63,7 @@ the original SmartPad slot on exit. The validator requires zero guest resets,
 the native traces, exact RAM output, distinct screen captures, and restoration.
 The ignored `.build/flowce/giac-guest-*/summary.json`, states, PNGs, and
 traces retain the repeatable evidence. The recorded passing directory is
-`giac-guest-od7drbx4`.
+`giac-guest-no2bbu71`.
 
 The first splash attempt reset because upstream `ui_font.c` selected its
 TI-84 Plus CE **eZ80 blitter** under `TICE`. The guest trace showed a branch
@@ -74,6 +80,11 @@ steps screens, graph views, file browser, settings, and persistent sessions
 are **not** running together. `file.cc` and `main.cc` still need CE variable,
 OS startup, and storage replacements. The complete [parity matrix](parity-matrix.md)
 has not passed.
+
+A separate [blocking-key event bridge](../porting/flowce-event-model.md)
+has now resumed a small native calculation loop across four SmartPad key
+callbacks while also running FlowCE's answer stages. It does not yet run
+the upstream lifecycle.
 
 The indexed FlowCE framebuffer is placed in trial RAM
 `[0x200b2000, 0x200c4c00)` and the trial heap starts at `0x200c4c00`.

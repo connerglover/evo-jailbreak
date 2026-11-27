@@ -64,6 +64,23 @@ def main() -> None:
             'extern "C" unsigned evo_keyboard_row(int group);\n'
             'static NOINL void kb_scan() { evo_keyboard_scan(); }\n'
             'static inline unsigned kb_row(int g) { return evo_keyboard_row(g); }')
+    splash = OUT / "src/focus_menu.cc"
+    replace(splash,
+            'static const char * const cr[] = {"by Tommy Bell, based on KhiCAS by Bernard Parisse",\n'
+            '                                    "version " FLOWCE_VERSION " \\xc2\\xb7 free software, GNU GPL v3"};',
+            'static const char * const cr[] = {"FlowCE by Tommy Bell; KhiCAS by Bernard Parisse",\n'
+            '                                    "FlowEVO port by Codex, supervised by Conner Glover",\n'
+            '                                    "based on v" FLOWCE_VERSION " \\xc2\\xb7 free software, GNU GPL v3"};')
+    replace(splash, "for (int k = 0; k < 2; ++k)\n    ui_draw_text(&ui_tr10, cr[k]",
+            "for (int k = 0; k < 3; ++k)\n    ui_draw_text(&ui_tr10, cr[k]")
+    replace(splash, "UI_H - 24 + 16 * k", "UI_H - 40 + 16 * k")
+    replace(splash, 'static const char name[] = "FlowCE";',
+            'static const char name[] = "FlowEVO";')
+    replace(splash, "enum { NL = 6 };", "enum { NL = 7 };")
+    replace(splash, "{UC_INK, UC_INK, UC_INK, UC_INK, UC_ACC, UC_ACC};",
+            "{UC_INK, UC_INK, UC_INK, UC_INK, UC_ACC, UC_ACC, UC_ACC};")
+    replace(splash, 'const char * tag = "calculus on your TI-84 Plus CE";',
+            'const char * tag = "calculus on your TI-84 Evo";')
     replace(OUT / "src/textGUI.cc", '#include "textGUI.h"',
             '#include "textGUI.h"\n#ifdef EVO_ARM\n#include <strings.h>\n#endif')
     console = OUT / "src/console.cc"
@@ -74,6 +91,8 @@ def main() -> None:
     replace(console, "#include <sys/lcd.h>",
             "#ifndef EVO_ARM\n#include <sys/lcd.h>\n#endif")
     replace(console, "lcd_Ram", "evo_ui_indexed_framebuffer()", 7)
+    replace(OUT / "src/main.cc", "#include <ti/info.h>",
+            "#ifndef EVO_ARM\n#include <ti/info.h>\n#endif")
     for stem in ("ui_gfx", "ui_font", "ui_fontdata", "ui_font_ti"):
         shutil.copy2(UPSTREAM / "src" / f"{stem}.c", OUT / "src" / f"{stem}.c")
     gfx = OUT / "src/ui_gfx.c"
