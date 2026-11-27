@@ -98,9 +98,9 @@ preserves two more trial RAM intervals:
 
 | Region | Use | Restore point |
 | --- | --- | --- |
-| `0x20100000..0x20104988` | FlowEVO `.data`/`.bss` | Before native callback return |
+| `0x20100000..0x2010c0dc` | Full-double FlowEVO `.data`/`.bss` in the current linked diagnostic | Before native callback return |
 | `0x200c4c00..0x200d5000` | Trial heap through the observed graph `_sbrk` cursor | Before native callback return |
-| `0x2017d000..0x20180000` | Top 12 KiB of trial callback stack | In assembly, after switching back to the OS stack |
+| `0x2016d000..0x20170000` | Top 12 KiB of the relocated trial callback stack | In assembly, after switching back to the OS stack |
 
 Saved-state intervention in `.build/flowce/giac-guest-kf62sqxc/` first
 isolated this combination: restoring the stack alone still displayed
@@ -112,6 +112,11 @@ the scratch, restores the SmartPad
 callback slot, and sends any later cached calls directly to the original
 handler. The scratch ranges are checked for nonzero bytes before use. This
 check is **not** proof that the OS has granted those addresses.
+The earlier saved-state interventions on this page used the old stack at
+`0x2017d000..0x20180000`. A later write watchpoint proved that the OS writes
+into that interval during integral steps, corrupting a return address. The
+[full-double investigation](full-double-integration.md) records the newer
+emulator-only placement and its evidence boundary.
 
 ### Reproduce the emulator result
 

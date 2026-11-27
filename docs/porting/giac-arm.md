@@ -42,7 +42,7 @@ service layer for a full app.
 | CE source assumption | ARM overlay in `prepare_phase3.py` | Further work |
 | --- | --- | --- |
 | `config.h` declares a 3-byte `int`; uSTL declares 3-byte pointers and `size_t`. | Sets each to 4 bytes in the copied headers. | Audit every hard-coded 24-bit range and serialized type, including Giac integer sentinels. |
-| CE function pointers use bit 23 (`0x800000`) as a quoted flag and mask addresses to 23 bits. | Uses bit 31 in the ARM copy and preserves the lower 31 address bits. | Run parser/evaluator cases to validate every quoting path and Thumb pointer. |
+| CE function pointers use bit 23 (`0x800000`) as a quoted flag and mask addresses to 23 bits. | Uses bit 31 in the ARM copy and clears the low two tag bits before dereference. | Run parser/evaluator cases to validate every quoting path and Thumb pointer. |
 | CE/uSTL declares `off_t`, `size_t`, `ssize_t`, `mode_t` itself. | Uses newlib's system types in the ARM copy. | Replace newlib file and heap assumptions with Evo services. |
 | CE headers supply `pid_t`, `M_PI`, and no POSIX `LINE_MAX` collision. | Adjusts the copied headers; supplies a local `strdup` equivalent. | Confirm behavior as well as compilation. |
 | CE source calls UI, keyboard, clock, file, and cancellation functions directly. | Link-only stubs show the unresolved interface. | Supply real Evo adapters, preserving cancellation and error behavior. |
@@ -51,6 +51,16 @@ The ARM overlay also removes a CE-specific ON-key poll of `0xF00020` from
 Giac's `control_c()` path. In the Evo guest that address produced a false
 interruption for every expression; the overlay now uses only the optional
 `control_c_hook`. See the [guest investigation](../flowce/phase-3-guest.md).
+
+The [full-double investigation](../flowce/full-double-integration.md)
+records a second ABI issue: compact `gen` overwrote part of an Arm `double`,
+so the build now defines `DOUBLEVAL` and aligns alias and lexer layouts to
+its larger value type. A compile-time check guards the symbolic alias's
+member offsets; without its two padding words, `solve` called an invalid
+address in the guest. A separate low-bit function tag caused the integral
+parser to dereference an unaligned function object; the Evo mask now clears
+both low tag bits and the high quoted bit. The original integral and steps
+path passes in the guest emulator with that overlay.
 
 This overlay is intentionally narrow. It does **not** establish that 32-bit
 integer behavior is correct throughout Giac. For example, the pinned code
@@ -81,11 +91,12 @@ hardware-ready.
 
 ## Size and loader implications
 
-With `--gc-sections`, the four-expression link uses **1,052,288 bytes** of
-`.text`, **109,192 bytes** of `.rodata`, **2,036 bytes** of `.data`, **3,404
-bytes** of `.bss`, and **16 bytes** of constructor pointers. The code plus
-read-only data is **1,161,480 bytes**; data plus `.bss` is **5,440 bytes**
-before any heap or stack. These are sections of a bare-metal link with
+The full-double four-expression link, with `--gc-sections`, uses
+**1,128,744 bytes** of `.text`, **118,640 bytes** of `.rodata`,
+**4,836 bytes** of `.data`, **6,260 bytes** of `.bss`, and **108 bytes** of
+constructor pointers. The code plus read-only data is **1,247,384 bytes**;
+data plus `.bss` is **11,096 bytes** before any heap or stack. These are
+sections of a bare-metal link with
 placeholder services, not measured peak memory on the Evo.
 
 The [Phase 2 image prototype](../building/archive-image.md) accepts at most

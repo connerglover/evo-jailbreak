@@ -52,7 +52,7 @@ static void initialize_image(void) {
 #define TRIAL_HEAP_START ((uint8_t *)0x200c4c00u)
 // The graph path advanced _sbrk to 0x200d5000; preserve that whole interval.
 #define TRIAL_HEAP_BYTES 0x10400u
-#define TRIAL_STACK_START ((uint8_t *)0x2017d000u)
+#define TRIAL_STACK_START ((uint8_t *)0x2016d000u)
 #define TRIAL_STACK_BYTES 0x3000u
 
 static void trial_copy_work(int restore) {
@@ -74,9 +74,11 @@ static void trial_copy_work(int restore) {
 
 static void trial_copy_ram(int restore) {
     // Diagnostic only: refuse to use scratch RAM already populated before
-    // startup. Zero bytes are still not an OS-backed reservation.
+    // startup. Full-double gen expands this image past the observed data at
+    // 0x2011ad20; the next measured empty span starts at 0x20122000.
+    // Zero bytes are still not an OS-backed reservation.
     uint8_t *image = &__data_start;
-    uint8_t *scratch = (uint8_t *)0x20110000u;
+    uint8_t *scratch = (uint8_t *)0x20122000u;
     size_t length = (size_t)((uintptr_t)&__bss_end - (uintptr_t)image);
     if (length > 0x10000u) __asm volatile("bkpt #0");
     if (!restore)
@@ -117,7 +119,7 @@ int evo_app_main(uint8_t *event, void *context) {
         evo_flowce_display_init();
 #ifdef EVO_MAIN_DIRECT_POLL
         evo_main_startup_phase = 2;
-        evo_flowce_stack_bounds(0x20160000u, 0x20180000u);
+        evo_flowce_stack_bounds(0x20160000u, 0x20170000u);
         evo_main_return_code = flowce_main1();
         evo_main_startup_phase = 3;
 #ifdef EVO_MAIN_RAM_RESTORE_TRIAL

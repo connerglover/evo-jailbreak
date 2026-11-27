@@ -55,7 +55,7 @@ def main() -> None:
     DIAG.mkdir(parents=True, exist_ok=True)
     checked([sys.executable, str(DEMO / "probe_main_link.py")])
     report = json.loads((AUDIT / "report.json").read_text(encoding="utf-8"))
-    if report["linked"] or report["missing_count"] != 30:
+    if report["linked"] or report["missing_count"] != 35:
         raise RuntimeError("main-loop service inventory changed; review diagnostic stubs")
 
     units = json.loads((UI / "report.json").read_text(encoding="utf-8"))
@@ -68,6 +68,10 @@ def main() -> None:
              "-DFLOWCE_PYTHON=0", "-DEVO_MAIN_FAST_SPLASH", "-c",
              str(OUT / "src/focus_menu.cc"), "-o", str(fast_splash)])
     objects = [fast_splash if path.name == "focus_menu.o" else path for path in objects]
+    disabled = DIAG / "phase3_disabled_features.o"
+    checked([CXX[0], "-I", str(OUT), "-I", str(DEMO), *CXX[1:],
+             "-c", str(DEMO / "phase3_disabled_features.cc"), "-o", str(disabled)])
+    objects.append(disabled)
     objects += sorted(path for path in AUDIT.glob("*.o")
                       if not args.direct_poll or path.name != "phase3_main_input.o")
     if args.direct_poll:
@@ -81,12 +85,12 @@ def main() -> None:
         objects.append(direct_input)
     for group in ("giac", "ustl", "tommath"):
         objects += sorted((OUT / "obj" / group).glob("*.o"))
-    if len(objects) != 201:
-        raise RuntimeError(f"expected 201 audited objects, found {len(objects)}")
+    if len(objects) != 202:
+        raise RuntimeError(f"expected 202 audited objects, found {len(objects)}")
 
     entry_source = DIAG / "entry.S"
     entry_text = (DEMO / "phase4_entry.S").read_text(encoding="ascii")
-    entry_text = entry_text.replace("0x200abef0", "0x2017fff0")
+    entry_text = entry_text.replace("0x200abef0", "0x2016fff0")
     if restore_trial:
         guard_site = "    mov r4, sp\n    cmp r0, #0"
         if guard_site not in entry_text:
@@ -113,9 +117,9 @@ def main() -> None:
             "    ldr r2, =0x52535452\n"
             "    cmp r3, r2\n"
             "    bne 2f\n"
-            "    ldr r0, =0x2017d000\n"
+            "    ldr r0, =0x2016d000\n"
             "    ldr r1, =0x20140400\n"
-            "    ldr r2, =0x20180000\n"
+            "    ldr r2, =0x20170000\n"
             "1:\n"
             "    ldrb r3, [r1]\n"
             "    strb r3, [r0]\n"
@@ -204,6 +208,8 @@ def main() -> None:
                "object_count": len(objects), "image_bytes": binary.stat().st_size,
                "size": size,
                "missing_services_replaced_by_placeholders": 26 if ram_file_trial else 30,
+               "disabled_giac_functions_trapped": 4,
+               "disabled_giac_sheetptr_null": True,
                "diagnostic_ram_file_services": 4 if ram_file_trial else 0,
                "hardware_ready": False}
     (DIAG / "report.json").write_text(json.dumps(summary, indent=2) + "\n",

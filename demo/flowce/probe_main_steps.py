@@ -1,4 +1,4 @@
-"""Replay the pinned FlowCE Power-rule steps screen through guest SmartPad.
+"""Replay pinned FlowCE derivative and integral steps through guest SmartPad.
 
 Run after the guarded --main-direct probe. This is an emulator-only image with
 address-fixed code and unowned diagnostic RAM, not a hardware package.
@@ -116,11 +116,45 @@ def main() -> None:
             struct.unpack_from("<I", final_ram, 0x200a75e0 - 0x2009c7b8)[0] !=
             0x2009c7a0):
         raise RuntimeError("SmartPad hook/lifecycle did not survive steps navigation")
+
+    integral_flash = run / "steps-integral.flash"
+    shutil.copyfile(source_flash, integral_flash)
+    integral_form = guest(run, integral_flash, "integral-form", source_state,
+                          "xton square enter wait=300 window enter wait=300",
+                          800_000_000)
+    integral_answer = guest(run, integral_flash, "integral-answer", integral_form,
+                            "enter wait=300", 800_000_000)
+    integral_rule = guest(run, integral_flash, "integral-power-rule",
+                          integral_answer, "enter wait=300", 800_000_000,
+                          f"{entry:08x}..{entry + 4:08x}")
+    if f"N {entry:08x}:" not in (run / "steps-integral-power-rule.log").read_text():
+        raise RuntimeError("original focus_steps() did not run for the integral")
+    integral_final = guest(run, integral_flash, "integral-final", integral_rule,
+                           "right wait=300", 400_000_000)
+    integral_return = guest(run, integral_flash, "integral-return", integral_final,
+                            "enter wait=300", 400_000_000)
+    for label, reference in (("integral-answer", "flowevo-integral-answer.png"),
+                             ("integral-power-rule", "flowevo-integral-power-rule.png"),
+                             ("integral-final", "flowevo-integral-final.png"),
+                             ("integral-return", "flowevo-integral-return.png")):
+        if sha256(run / f"steps-{label}.png") != sha256(EVIDENCE / reference):
+            raise RuntimeError(f"{label} screenshot differs from the checked guest reference")
+    integral_ram = dump_state(integral_return, integral_flash, 0x2009c7b8,
+                              0x200a75e4, run / "steps-integral-return-hook.bin")
+    if (struct.unpack_from("<I", integral_ram, 0)[0] != 0x4d41494e or
+            struct.unpack_from("<I", integral_ram,
+                               0x200a75e0 - 0x2009c7b8)[0] != 0x2009c7a0):
+        raise RuntimeError("SmartPad hook did not survive integral steps")
     report = {"diagnostic_only": True, "os_version": "7.1.0.4421",
               "upstream_derivative_history": rows[-4:],
               "native_focus_steps_traced": True,
               "power_rule_screen_matches": True, "answer_part_matches": True,
               "enter_returned_to_answer": True, "smartpad_hook_survived": True,
+              "integral_answer_matches": True,
+              "integral_power_rule_traced": True,
+              "integral_final_matches": True,
+              "integral_returned_to_answer": True,
+              "integral_hook_survived": True,
               "aircr_resets": 0, "hardware_ready": False,
               "evidence_dir": str(run)}
     (run / "steps-summary.json").write_text(json.dumps(report, indent=2) + "\n",

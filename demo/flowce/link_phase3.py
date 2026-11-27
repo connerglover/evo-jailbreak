@@ -24,7 +24,7 @@ def main() -> None:
         subprocess.run([sys.executable, str(DEMO / "probe_phase3.py"),
                         "--scope", "all", "--jobs", "4"], cwd=ROOT, check=True)
     extras = []
-    for stem in ("phase3_eval", "phase3_link_stubs"):
+    for stem in ("phase3_eval", "phase3_link_stubs", "phase3_disabled_features"):
         obj = OUT / "obj" / f"{stem}.o"
         command = CXX + ["-c", str(DEMO / f"{stem}.cc"), "-o", str(obj)]
         result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
@@ -37,8 +37,8 @@ def main() -> None:
     objects = extras + sorted((OUT / "obj/giac").glob("*.o"))
     objects += sorted((OUT / "obj/ustl").glob("*.o"))
     objects += sorted((OUT / "obj/tommath").glob("*.o"))
-    if len(objects) != 172:
-        raise RuntimeError(f"incomplete object set: expected 172, found {len(objects)}")
+    if len(objects) != 173:
+        raise RuntimeError(f"incomplete object set: expected 173, found {len(objects)}")
     elf = OUT / "phase3_eval.elf"
     command = ["arm-none-eabi-g++", "-mcpu=cortex-m33", "-mthumb", "-nostartfiles",
                "-specs=nosys.specs", "-Wl,-e,main", "-Wl,--gc-sections",

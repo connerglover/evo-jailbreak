@@ -45,14 +45,22 @@ def main() -> None:
     parser.add_argument("evidence_dir", type=pathlib.Path)
     args = parser.parse_args()
     run = args.evidence_dir.resolve()
-    source_flash = list(run.glob("attempt-1-pad-*.flash"))
-    if len(source_flash) != 1:
-        raise RuntimeError("expected one final main-loop flash snapshot")
+    candidates = list(run.glob("attempt-1-pad-*.flash"))
     prelaunch_flash = run / "main-direct-before-first.flash"
     prelaunch = run / "home.state"
     graph = run / "main-direct-graph.state"
     if not all(path.is_file() for path in (prelaunch_flash, prelaunch, graph)):
         raise RuntimeError("missing matching prelaunch and graph states")
+    source_flash = []
+    for candidate in candidates:
+        try:
+            dump_state(graph, candidate, HEAP_START, HEAP_START + 4,
+                       run / "graph-flash-match.bin")
+        except RuntimeError:
+            continue
+        source_flash.append(candidate)
+    if len(source_flash) != 1:
+        raise RuntimeError("expected one flash snapshot matching the graph state")
     flash = run / "graph-quit.flash"
     shutil.copyfile(source_flash[0], flash)
     nm = subprocess.run(["arm-none-eabi-nm", str(run / "attempt-1.elf")],

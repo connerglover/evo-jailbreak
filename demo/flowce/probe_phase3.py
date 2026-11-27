@@ -20,7 +20,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 DEMO = pathlib.Path(__file__).resolve().parent
 UPSTREAM = ROOT / ".build/flowce/release-src"
 OUT = ROOT / ".build/flowce/phase3"
-DEFINES = ["-DEVO_ARM", "-DTICE", "-DFLOWCE", "-DHAVE_CONFIG_H", "-DXLIGHT",
+DEFINES = ["-DEVO_ARM", "-DTICE", "-DDOUBLEVAL", "-DFLOWCE", "-DHAVE_CONFIG_H", "-DXLIGHT",
            "-DCOMPILE_FOR_STABILITY", "-DMP_16BIT", "-DWITH_LAPLACE",
            "-DWITH_DESOLVE", "-DWITH_EQW", "-DFLOWCE_STEPS", "-DWITH_STATS"]
 CXX = ["arm-none-eabi-g++", "-mcpu=cortex-m33", "-mthumb", "-std=c++14", "-Os",

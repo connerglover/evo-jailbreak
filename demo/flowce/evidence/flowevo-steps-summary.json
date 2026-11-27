@@ -12,7 +12,12 @@
   "answer_part_matches": true,
   "enter_returned_to_answer": true,
   "smartpad_hook_survived": true,
+  "integral_answer_matches": true,
+  "integral_power_rule_traced": true,
+  "integral_final_matches": true,
+  "integral_returned_to_answer": true,
+  "integral_hook_survived": true,
   "aircr_resets": 0,
   "hardware_ready": false,
-  "evidence_dir": ".build/flowce/giac-guest-h3bvtyt_"
+  "evidence_dir": ".build/flowce/giac-guest-0yd8sn8o"
 }

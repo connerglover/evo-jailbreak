@@ -100,7 +100,7 @@ def main() -> None:
     if args.ui:
         entry_source = out / "ui_entry.S"
         entry_source.write_text((DEMO / "phase4_entry.S").read_text(encoding="ascii")
-                                .replace("0x200abef0", "0x2017fff0"), encoding="ascii")
+                                .replace("0x200abef0", "0x2016fff0"), encoding="ascii")
     checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os", "-c",
              str(entry_source), "-o", str(entry)], ROOT)
     checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
@@ -229,11 +229,12 @@ def main() -> None:
     cli = str(EMU / "target/release/evo-cli.exe")
     native_sender = str(EMU / "target/release/send_native.exe")
     sender = str(EMU / "target/release/evo-jailbreak.exe")
-    objects = [entry, runtime, evaluator, link_stubs, *ui_objects]
+    objects = [entry, runtime, evaluator, link_stubs,
+               OUT / "obj/phase3_disabled_features.o", *ui_objects]
     objects += sorted((OUT / "obj/giac").glob("*.o"))
     objects += sorted((OUT / "obj/ustl").glob("*.o"))
     objects += sorted((OUT / "obj/tommath").glob("*.o"))
-    expected_objects = (174 + (3 if args.ui else 0) + (5 if args.flowce_splash else 0) +
+    expected_objects = (175 + (3 if args.ui else 0) + (5 if args.flowce_splash else 0) +
                         (4 if args.flowce_answer else 0) +
                         (1 if args.fiber or args.ce_input else 0) +
                         (3 if args.ce_input else 0) +

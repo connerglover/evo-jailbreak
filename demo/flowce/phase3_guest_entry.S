@@ -7,7 +7,7 @@
 evo_entry:
     push {r0-r7, lr}
     mov r7, sp
-    ldr sp, =0x2017fff0
+    ldr sp, =0x2016fff0
     bl evo_guest_run
     mov sp, r7
     pop {r0-r7, lr}
