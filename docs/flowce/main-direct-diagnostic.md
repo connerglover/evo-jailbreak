@@ -127,6 +127,13 @@ symbolic answer caused an emulator AIRCR reset before `focus_popover()` or
 `focus_graph_input()` was reached. Its cause is unproven. The answer-row Graph
 action above is the validated route. A trial remap of Y= to upstream Quit
 showed the OS's `RAM Cleared` screen, so that change was reverted.
+A second emulator trial mapped 2nd+Y= to upstream Quit and copied SmartPad's
+observed callback return contract: `main1()` returned `1`, the native
+callback wrote `0xec07` to the caller's context and returned `1`, then the
+OS again showed `RAM Cleared` without an AIRCR reset. The trial code was
+reverted. The saved pre-return and post-handoff states remain in ignored
+`.build/flowce/giac-guest-pgds1dmd/`; the reason for the OS recovery screen
+is not yet identified.
 
 ## Next work
 
