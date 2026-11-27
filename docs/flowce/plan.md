@@ -267,14 +267,16 @@ the calculator is available.
 
 ## Phase 7 — Harden, validate, and package the full port
 
-**Current result (2026-11-26):** A [reproducible transfer kit](phase-7.md)
+**Current result (updated 2026-11-27):** A [reproducible transfer kit](phase-7.md)
 and [simple calculator test guide](hardware-test-guide.md) now cover the
 five runnable guest slices plus a deliberately invalid image. The owner
 [reported all five positive hardware checks passing](hardware-results-2026-11-26.md).
 The owner also reported invalid-image rejection, repeated install/removal,
 and short off/on retention of the NIGHT theme. The longer loading-screen
-boot check remains pending on hardware. A [fresh-boot Phase 6 emulator
-check](phase-7.md#fresh-boot-emulator-recovery) retained the Archive carriers,
+boot physically cleared the hook and NIGHT theme; `EV2CODE` and `EV2DATA`
+remained listed in Archive. The owner reinstalled Phase 6 from those modules,
+observed PAPER/empty editor, and restored usual SmartPad. A [fresh-boot Phase 6 emulator check](phase-7.md#fresh-boot-emulator-recovery)
+retained the Archive carriers,
 restored the ordinary SmartPad slot, and reinstalled to PAPER with an empty
 editor. Full FlowCE feature parity, Giac integration, storage, and
 release-candidate emulator exit are **pending**.

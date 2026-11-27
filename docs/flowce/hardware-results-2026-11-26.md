@@ -18,7 +18,8 @@ identified as running OS **7.1.0.4421**:
 07 pass
 repeat install/removal: pass
 short off/on: pass; same theme (NIGHT)
-long off/loading-screen boot: pending
+long off/loading-screen boot: SmartPad hijack and theme gone; EV2CODE and EV2DATA retained in Archive (reported 2026-11-27)
+post-boot reinstall: NATIVE 42, PAPER/empty editor, NATIVE 95, usual SmartPad (reported 2026-11-27)
 ```
 
 | Test | Owner-reported result | What the checklist exercised |
@@ -31,6 +32,8 @@ long off/loading-screen boot: pending
 | 07 Invalid image | Pass | The deliberately damaged image was rejected and SmartPad stayed normal, as specified by the guide. |
 | Repeat install/removal | Pass | The Phase 6 image was installed and removed twice, with normal SmartPad after each removal. |
 | Short off/on | Pass; **NIGHT** remained | The Phase 6 hook and selected NIGHT theme were still visible after a brief off/on. |
+| Long off/loading-screen boot | SmartPad hijack and theme gone; `EV2CODE` and `EV2DATA` retained | The owner saw the loading screen after a full power-off, found no SmartPad hijack or retained theme, and then confirmed both carriers were still listed in Archive in TI Connect Evo. |
+| Post-boot reinstall | Pass | With the retained Phase 6 carriers, `EV2LOAD` showed `NATIVE 42`; SmartPad reopened with PAPER and an empty editor; after quitting, a second `EV2LOAD` showed `NATIVE 95` and restored usual SmartPad. |
 
 The word **pass** is the owner's result against the guide, which specified
 `NATIVE 42` on installation and `NATIVE 95` on removal for these five tests.
@@ -49,17 +52,27 @@ been ported, that user data persists, or that the OS-owned candidate memory
 is safe under every operation. The stated OS version came from the owner's
 earlier About report; it was not repeated alongside this test message.
 
-## Check still awaiting a physical result
+## Longer loading-screen boot result
 
-- Longer off period ending in a loading-screen boot: observe hook state and
-  whether `EV2CODE`/`EV2DATA` remain in Archive **before** rerunning the
-  installer.
+On 2026-11-27, the owner reported that a full power-off leading to a
+loading screen **removed the SmartPad hijack and its selected theme**. This
+is direct physical observation, not a trace. It contradicts persistence of
+the in-RAM callback and theme state across that boot path. A future release
+needs a reinstallation or recovery path after such a boot. The owner did not
+initially check the carrier modules. In a follow-up check before replacing
+them, the owner confirmed **both `EV2CODE` and `EV2DATA` remained listed in
+Archive** in TI Connect Evo. The owner then ran the Phase 6 `EV2LOAD`
+installer: **`NATIVE 42`**, SmartPad with **PAPER** and an **empty editor**,
+**`NATIVE 95`** on cleanup, and usual SmartPad again. This is physical
+evidence of carrier retention and reinstall through this boot path. It does
+not prove mutable session persistence, since the theme and editor contents
+reset, or establish the same behavior for the large FlowEVO image.
 
 The exact steps and the order for removing a hook before replacing its
-archive modules are in the [guide](hardware-test-guide.md). These deferred
-check is separate from the reported passes. The short off/on result shows
-retained in-memory hook/theme state during that standby interval; it does
-not demonstrate a saved theme or session across a loading-screen boot.
+archive modules are in the [guide](hardware-test-guide.md). The short off/on
+result shows retained in-memory hook/theme state during that standby
+interval; it does not demonstrate a saved theme or session across a
+loading-screen boot.
 There is no transferable Phase 1 physical package. The Phase 3 Giac guest
 diagnostic now runs in the emulator but has no hardware-safe memory layout
 or physical test package.

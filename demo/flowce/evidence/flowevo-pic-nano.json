@@ -1,0 +1,144 @@
+{
+  "source_objects": 206,
+  "all_flowce_objects_pic": true,
+  "all_support_objects_pic": false,
+  "pic_support_object_count": 11,
+  "linked": true,
+  "link_error_tail": "",
+  "guest_executed": false,
+  "hardware_ready": false,
+  "rodata_ram_trial": false,
+  "nano_libc_trial": true,
+  "dynamic_relocation_types": {
+    "R_ARM_RELATIVE": 7666,
+    "R_ARM_ABS32": 3,
+    "R_ARM_JUMP_SLOT": 1
+  },
+  "relocation_categories": {
+    "R_ARM_RELATIVE:.text:points_to_.text": 153,
+    "R_ARM_RELATIVE:.text:points_to_.data": 26,
+    "R_ARM_RELATIVE:.text:points_to_.bss": 34,
+    "R_ARM_RELATIVE:.data:points_to_.text": 5427,
+    "R_ARM_RELATIVE:.data:points_to_.bss": 605,
+    "R_ARM_RELATIVE:.data:points_to_.data": 1417,
+    "R_ARM_RELATIVE:.data:points_to_other": 3,
+    "R_ARM_RELATIVE:.data:points_to_.dynamic": 1,
+    "R_ARM_ABS32:.text": 3,
+    "R_ARM_JUMP_SLOT:.data": 1
+  },
+  "flash_to_ram_examples": [
+    {
+      "site": "0x00f8ebf4",
+      "pointer": "0x2010d01c",
+      "target": ".data",
+      "nearest_symbol": "__assert_func"
+    },
+    {
+      "site": "0x00f8ec24",
+      "pointer": "0x2010d01c",
+      "target": ".data",
+      "nearest_symbol": "calloc"
+    },
+    {
+      "site": "0x00f8ec70",
+      "pointer": "0x20118e94",
+      "target": ".bss",
+      "nearest_symbol": "exit"
+    },
+    {
+      "site": "0x00f8ec80",
+      "pointer": "0x2010d01c",
+      "target": ".data",
+      "nearest_symbol": "malloc"
+    },
+    {
+      "site": "0x00f8ec90",
+      "pointer": "0x2010d01c",
+      "target": ".data",
+      "nearest_symbol": "free"
+    },
+    {
+      "site": "0x00f8ecd4",
+      "pointer": "0x20118d54",
+      "target": ".bss",
+      "nearest_symbol": "sbrk_aligned"
+    },
+    {
+      "site": "0x00f8edd4",
+      "pointer": "0x20118d58",
+      "target": ".bss",
+      "nearest_symbol": "_malloc_r"
+    },
+    {
+      "site": "0x00f8ede0",
+      "pointer": "0x20118e9c",
+      "target": ".bss",
+      "nearest_symbol": "__malloc_lock"
+    },
+    {
+      "site": "0x00f8edec",
+      "pointer": "0x20118e9c",
+      "target": ".bss",
+      "nearest_symbol": "__malloc_unlock"
+    },
+    {
+      "site": "0x00f8ee4c",
+      "pointer": "0x2010d01c",
+      "target": ".data",
+      "nearest_symbol": "rand"
+    },
+    {
+      "site": "0x00f8ee78",
+      "pointer": "0x2010d01c",
+      "target": ".data",
+      "nearest_symbol": "realloc"
+    },
+    {
+      "site": "0x00f8fad8",
+      "pointer": "0x2010d01c",
+      "target": ".data",
+      "nearest_symbol": "strtod"
+    }
+  ],
+  "flash_to_ram_owners_top": {
+    "cleanup_stdio": 3,
+    "__register_exitproc": 3,
+    "strtod": 2,
+    "stdio_exit_handler": 2,
+    "global_stdio_init.part.0": 2,
+    "__srefill_r": 2,
+    "__call_exitprocs": 2,
+    "__assert_func": 1,
+    "calloc": 1,
+    "exit": 1,
+    "malloc": 1,
+    "free": 1,
+    "sbrk_aligned": 1,
+    "_malloc_r": 1,
+    "__malloc_lock": 1,
+    "__malloc_unlock": 1,
+    "rand": 1,
+    "realloc": 1,
+    "strtol": 1,
+    "clearerr": 1
+  },
+  "section_layouts": {
+    ".text": {
+      "base": "0x00e00000",
+      "bytes": 1836332
+    },
+    ".data": {
+      "base": "0x20100000",
+      "bytes": 58264
+    },
+    ".dynamic": {
+      "base": "0x2010e398",
+      "bytes": 176
+    },
+    ".bss": {
+      "base": "0x2010e448",
+      "bytes": 43752
+    }
+  },
+  "size": "text\t   data\t    bss\t    dec\t    hex\tfilename\n1897891\t  58440\t  43752\t2000083\t 1e84d3\tC:\\Users\\conner\\Documents\\Projects\\evo-jailbreak\\.build\\flowce\\pic-objects\\flowevo-main1-pic-nano.elf"
+}

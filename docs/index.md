@@ -36,6 +36,7 @@ currently require a Docusaurus installation to read or build its software.
 - [Evo OS handle arena audit](flowce/os-arena-audit.md)
 - [FlowEVO OS allocated callback stack trial](flowce/os-owned-stack-trial.md)
 - [FlowEVO position independent RAM audit](flowce/pic-relocation-audit.md)
+- [SmartPad OS memory hardware probe](flowce/hardware-owned-arena-probe.md)
 - [Full FlowEVO phased plan](flowce/plan.md)
 - [Publish this documentation in Docusaurus](site-migration.md)
 

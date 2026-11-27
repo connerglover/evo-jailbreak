@@ -75,9 +75,11 @@ in flash and lacks a guest-facing relocatable loader.
   a bigger `bytearray` solves it.
 - [ ] **Prove the launch lifecycle on hardware.** Map SmartPad's entry,
   event, redraw, suspend/resume, exit, error, and cleanup callbacks. Check the
-  longer loading-screen boot that remains unobserved. Decide whether the
-  installer must run after each cold boot; package persistence and hook
-  persistence are separate questions.
+  longer loading-screen boot that physically cleared the hook and theme.
+  Decide how the installer runs after each cold boot. The owner observed
+  `EV2CODE` and `EV2DATA` still listed in Archive and then successfully
+  reinstalled the Phase 6 callback. Large-image reinstall and session
+  persistence remain separate, unproven questions.
 
 ## 1. Replace the current tiny-app loader with an application runtime
 

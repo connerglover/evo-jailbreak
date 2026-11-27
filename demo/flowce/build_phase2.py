@@ -39,7 +39,8 @@ def symbols(elf: pathlib.Path) -> dict[str, int]:
 
 
 def build_obj(source: pathlib.Path, obj: pathlib.Path, cxx: bool = False,
-              pic: bool = False, no_jump_tables: bool = False) -> None:
+              pic: bool = False, no_jump_tables: bool = False,
+              owned_arena_probe: bool = False) -> None:
     flags = ["-mcpu=cortex-m33", "-mthumb", "-Os", "-ffreestanding", "-fno-builtin",
              "-fno-stack-protector", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
              "-ffunction-sections", "-fdata-sections", "-I", str(DEMO)]
@@ -49,6 +50,8 @@ def build_obj(source: pathlib.Path, obj: pathlib.Path, cxx: bool = False,
         flags += ["-fpic"]
     if no_jump_tables:
         flags += ["-fno-jump-tables", "-fno-tree-switch-conversion"]
+    if owned_arena_probe:
+        flags += ["-DEVO_OWNED_ARENA_PROBE"]
     run("arm-none-eabi-g++" if cxx else "arm-none-eabi-gcc", *flags, "-c", source, "-o", obj)
 
 
@@ -71,6 +74,8 @@ def main() -> None:
                         help="use PC-relative references in extra service sources")
     parser.add_argument("--no-sample-jump-tables", action="store_true",
                         help="avoid absolute jump/data tables in an XIP sample")
+    parser.add_argument("--owned-arena-probe", action="store_true",
+                        help="report SmartPad allocator probe result on loader cleanup")
     args = parser.parse_args()
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -119,7 +124,8 @@ def main() -> None:
 
     loader_o = out / "loader.o"
     loader_entry_o = out / "loader_entry.o"
-    build_obj(DEMO / "phase2_loader.c", loader_o)
+    build_obj(DEMO / "phase2_loader.c", loader_o,
+              owned_arena_probe=args.owned_arena_probe)
     build_obj(DEMO / "phase2_loader_entry.S", loader_entry_o)
     loader_elf = out / "loader.elf"
     run("arm-none-eabi-gcc", "-nostdlib", f"-Wl,-T,{DEMO / 'phase2_loader.ld'}",
@@ -132,6 +138,7 @@ def main() -> None:
                                      encoding="ascii")
     manifest = {
         "format": "EVO2", "version": 1, "os_build": 4421,
+        "owned_arena_probe": args.owned_arena_probe,
         "code_bytes": len(code), "code_sha256": hashlib.sha256(code).hexdigest(),
         "data_bytes": len(data), "bss_bytes": bss,
         "constructor_offset": ctor, "relocation": {"ram_offset": reloc_data,

@@ -46,10 +46,18 @@ int loader_main(void) {
         if (ARENA[(ARENA_BYTES / 4) - 1] != GUARD ||
             META[5] != GUARD || RECORD[3] != ARENA[(ARENA_BYTES / 4) - 2])
             return 1;
+#ifdef EVO_OWNED_ARENA_PROBE
+        uint32_t probe_result = *(volatile uint32_t *)0x2009c798u;
+        *(volatile uint32_t *)0x2009c798u = 0;
+#endif
         *SLOT = ORIGINAL;
         clear_words(META, 16);
         clear_words(ARENA, ARENA_BYTES / 4);
+#ifdef EVO_OWNED_ARENA_PROBE
+        return probe_result == 91u ? 183 : 1;
+#else
         return 191; // Python integer 95
+#endif
     }
     if (*SLOT != ORIGINAL) return 1;
     const uint8_t *part = find_part();
@@ -98,6 +106,9 @@ int loader_main(void) {
     RECORD[3] = found | 1u;
     RECORD[4] = 0x00674485u;
     META[5] = GUARD;
+#ifdef EVO_OWNED_ARENA_PROBE
+    *(volatile uint32_t *)0x2009c798u = 0;
+#endif
     *SLOT = (uint32_t)RECORD;
     return 85; // Python integer 42
 }

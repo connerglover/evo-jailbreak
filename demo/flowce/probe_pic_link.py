@@ -29,8 +29,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rodata-ram", action="store_true",
                         help="place all read-only data in the RAM initialization image")
+    parser.add_argument("--nano-libc", action="store_true",
+                        help="compare the toolchain's Newlib nano variant")
     args = parser.parse_args()
-    suffix = "-rodata-ram" if args.rodata_ram else ""
+    suffix = ("-rodata-ram" if args.rodata_ram else "") + ("-nano" if args.nano_libc else "")
     for name, count in (("giac", 40), ("ustl", 11), ("tommath", 119),
                         ("ui", 22)):
         actual = len(list((BUILD / name).glob("*.o")))
@@ -64,7 +66,8 @@ def main() -> None:
     linker.write_text(source, encoding="ascii")
     elf = BUILD / f"flowevo-main1-pic{suffix}.elf"
     command = ["arm-none-eabi-g++", "-mcpu=cortex-m33", "-mthumb", "-nostartfiles",
-               "-specs=nosys.specs", f"-Wl,-T,{linker}",
+               "-specs=nosys.specs", *(("-specs=nano.specs",) if args.nano_libc else ()),
+               f"-Wl,-T,{linker}",
                "-Wl,--defsym=__image_base=0x00e00000", "-Wl,--gc-sections",
                "-Wl,-pie", "-Wl,-e,evo_entry",
                f"-Wl,-Map,{BUILD / f'pic-link{suffix}.map'}", "-o", str(elf),
@@ -79,7 +82,8 @@ def main() -> None:
               "linked": result.returncode == 0,
               "link_error_tail": result.stderr[-2500:] if result.returncode else "",
               "guest_executed": False, "hardware_ready": False,
-              "rodata_ram_trial": args.rodata_ram}
+              "rodata_ram_trial": args.rodata_ram,
+              "nano_libc_trial": args.nano_libc}
     if result.returncode == 0:
         rel = subprocess.run(["arm-none-eabi-readelf", "-r", str(elf)], cwd=ROOT,
                              capture_output=True, text=True, check=True).stdout

@@ -49,6 +49,12 @@ point to `.text`; an Archive placement change also requires resolving those
 code pointers. The file format and launcher need a way to handle both
 classes before guest delivery.
 
+The toolchain's Newlib nano variant reduced the flash-to-RAM relative sites
+to **60** but left **3 absolute sites** and added one jump-slot relocation.
+It therefore does not solve the XIP relocation problem; its runtime behavior
+also needs separate parity checks. The [nano link report](../../demo/flowce/evidence/flowevo-pic-nano.json)
+records that trial.
+
 Moving every `.rodata` input section into RAM linked, but raised the
 initialized RAM image to 247,812 bytes plus 44,064 bytes of `.bss` and
 144 bytes of `.dynamic`. It still left **205** flash-to-RAM relative
@@ -69,6 +75,7 @@ root:
 python demo/flowce/probe_pic_compile.py --scope all --jobs 4
 python demo/flowce/probe_pic_support.py
 python demo/flowce/probe_pic_link.py
+python demo/flowce/probe_pic_link.py --nano-libc
 python demo/flowce/probe_pic_link.py --rodata-ram
 ```
 

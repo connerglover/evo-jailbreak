@@ -5,14 +5,16 @@ sidebar_position: 12
 
 # FlowCE Phase 7: hardware validation package
 
-**Status (2026-11-26):** A transfer-ready test kit and a single
+**Status (updated 2026-11-27):** A transfer-ready test kit and a single
 [calculator guide](hardware-test-guide.md) cover every current guest-runnable
 FlowCE Evo slice on OS 7.1.0.4421. The owner
 [reported passes for tests 00, 02, 04, 05, and 06](hardware-results-2026-11-26.md),
 including **ON CANCEL** in test 05. The owner also reported passes for the
 invalid image, repeated install/removal, and short off/on with **NIGHT**
-retained. Only the longer loading-screen boot check remains pending among
-the kit's physical checks. This is
+retained. On 2026-11-27 the owner reported that a longer loading-screen
+boot cleared the SmartPad hijack and theme, while `EV2CODE` and `EV2DATA`
+remained listed in Archive. Phase 6 reinstalled with `NATIVE 42`, PAPER/empty
+editor, then `NATIVE 95` restored usual SmartPad. This is
 **not a FlowCE release candidate**: the new nine-case Giac guest diagnostic
 is not integrated into the app, while Phase 4 storage and most Phase 5–6
 parity are still open.
@@ -72,7 +74,7 @@ ignored evidence directory with states, traces, screenshots, and a summary.
 
 ## Fresh-boot emulator recovery
 
-While the physical loading-screen boot is pending, run:
+To reproduce the emulator's fresh-boot recovery path, run:
 
 ```powershell
 python demo/flowce/validate_phase7_coldboot.py
@@ -94,8 +96,9 @@ so that particular address is not a hardware constant.
 This is an **emulator cold boot**, not the owner's longer physical off/on.
 It demonstrates Archive-carrier retention and guest reinstall in this
 emulator model. It also confirms that the chosen theme and editor contents
-were not saved by this prototype. Physical flash/cache behavior and the
-loading-screen boot result remain unproven.
+were not saved by this prototype. The owner confirmed physical retention of
+the two Archive carriers and successful Phase 6 reinstall. The
+owner's loading-screen boot did clear the physical hook and theme.
 
 The [calculator guide](hardware-test-guide.md) is the physical acceptance
 procedure. Record its results before changing compatibility claims. A short
@@ -106,5 +109,5 @@ are different properties. The current images save no session.
 The remaining Phase 7 release gates include the actual Giac-backed FlowCE
 workflow, all standard features against the pinned CE reference, a safe
 on-device storage API, memory and cancellation stress, long-boot recovery,
-and passing the longer-boot hardware check. None is implied by a successful
-theme or graph demo.
+and a tested large-image reinstall after the longer-boot hardware check. None is implied
+by a successful theme or graph demo.

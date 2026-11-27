@@ -7,8 +7,14 @@ sidebar_position: 11
 
 The owner [reported tests 00, 02, 04, 05, 06, and 07 passing, along with
 repeat install/removal and a short off/on retaining NIGHT](hardware-results-2026-11-26.md)
-on 2026-11-26. They do not need repeating unless a regression appears. The
-longer loading-screen boot check remains open.
+on 2026-11-26. The owner then reported that a longer loading-screen boot
+cleared the hijack and theme. Those tests do not need repeating unless a
+regression appears. Both `EV2CODE` and `EV2DATA` remained listed in Archive
+after that boot. Reinstall from those retained modules then showed
+`NATIVE 42`, PAPER/empty editor, `NATIVE 95`, and usual SmartPad.
+The [32 KiB OS memory probe](hardware-owned-arena-probe.md) is the next
+separate hardware test; it uses a new three-file kit and reports its result
+on the second `EV2LOAD` run.
 Those hardware reports used the earlier **FLOWCE EVO** title. Current
 rebuilds show **FLOWEVO**; the renamed Phase 5 and 6 images have been
 revalidated in the emulator, not rerun on hardware.
@@ -140,14 +146,12 @@ theme screen and which theme, or usual SmartPad. If the theme screen remains,
 leave it and run **EV2LOAD** for `NATIVE 95`. If SmartPad is usual instead,
 record that result and stop the power test before deleting the modules.
 
-**Long off/loading-screen boot.** For this separate test, install 06 again,
-choose NIGHT, and leave its hook active before the longer off period. When
-the calculator shows its loading screen on power-up, check SmartPad **before
-running EV2LOAD** and note whether the native screen or usual SmartPad
-appears. Check in TI Connect Evo whether `EV2CODE` and `EV2DATA` are still
-listed. A retained module is not evidence that the editable expression or
-chosen theme was saved. Send me the observation before deleting files or
-reinstalling after this boot.
+**Long off/loading-screen boot.** The owner reported that a full power-off
+ending in a loading screen removed the SmartPad hijack and NIGHT theme.
+The owner confirmed that `EV2CODE` and `EV2DATA` remained listed in Archive.
+Their presence does not prove that the editable expression or theme was
+saved. The callback needs reinstalling after this boot. The owner reported
+the Phase 6 reinstall and cleanup passing with the retained modules.
 
 There is **no physical Phase 1 package**: its flash address was found by a
 host emulator search. The new Phase 3 ARM Giac diagnostic passes nine cases
