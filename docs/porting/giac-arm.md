@@ -58,6 +58,25 @@ still contains `1<<23` immediate sentinels and 24-bit limb manipulations in
 `kgen.cc`; each needs an arithmetic and serialization audit before claiming
 FlowCE parity.
 
+## Guest evaluator seam
+
+The emulator-only [Phase 3 diagnostic](../flowce/phase-3-guest.md) now
+exposes two native C entry points in `phase3_guest_eval.cc`:
+
+```c
+void evo_giac_init(void);
+int evo_giac_eval(const char *input, char *output, unsigned capacity);
+```
+
+Initialize once after copying data, clearing `.bss`, and running static
+constructors. `evo_giac_eval` accepts a NUL-terminated expression, always
+NUL-terminates a nonempty output buffer, and returns its output byte count.
+It returns `-1` for an invalid argument or uninitialized context and `-2`
+when the output would be truncated. The nine-case guest harness exercises
+this function against the pinned host corpus. The ABI is a bridge for the
+editor integration; its current RAM placement and CE service stubs are not
+hardware-ready.
+
 ## Size and loader implications
 
 With `--gc-sections`, the four-expression link uses **1,052,288 bytes** of

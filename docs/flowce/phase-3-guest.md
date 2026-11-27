@@ -50,8 +50,11 @@ python demo/flowce/probe_phase3_guest.py
 The diagnostic links the nine-expression evaluator at its measured Archive
 address, copies initialized data to trial RAM, clears `.bss`, invokes static
 constructors, seeds uSTL's fast-vector vtable as upstream `main1()` does,
-and calls Giac through SmartPad. Its full image is **1,164,100 bytes** at
-`0x00ee3c88` in the recorded run. The validator reads the guest RAM result
+and calls Giac through SmartPad. Its full image is **1,164,148 bytes** at
+`0x00ee3c58` in the recorded run. The evaluator now exposes native
+`evo_giac_init()` and `evo_giac_eval(input, output, capacity)` calls; the
+nine-case harness uses the same function intended for a future editor. The
+validator reads the guest RAM result
 buffer, requires the exact strings below, checks pass mask `0x1ff`, verifies a
 trace of Giac's `main`, and removes the SmartPad hook.
 

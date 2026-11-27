@@ -10,29 +10,39 @@ volatile unsigned phase3_pass_mask = 0;
 volatile unsigned phase3_case_count = 0;
 char phase3_results[9][160];
 
-static void check(unsigned index, unsigned bit, const char *expression,
-                  const char *expected) {
-    giac::gen value(expression, contextptr);
-    value = giac::eval(value, giac::eval_level(contextptr), contextptr);
-    std::string output = value.print(contextptr);
-    const char *text = output.c_str();
-    unsigned i = 0;
-    while (i < 159 && text[i]) {
-        phase3_results[index][i] = text[i];
-        ++i;
-    }
-    phase3_results[index][i] = 0;
-    phase3_case_count = index + 1;
-    if (strcmp(text, expected) == 0) phase3_pass_mask |= bit;
-}
-
-extern "C" int main() {
+extern "C" void evo_giac_init() {
     // FlowCE main1() seeds this vtable word before Giac's fast vector path.
     std::vector<giac::gen> ustlv;
     giac::ustl_vecteur_prolog = *(const unsigned *)&ustlv;
     contextptr = new giac::context;
     giac::epsilon(contextptr) = 1e-5;
     giac::angle_radian(1, contextptr);
+}
+
+extern "C" int evo_giac_eval(const char *input, char *buffer, unsigned capacity) {
+    if (!contextptr || !input || !buffer || !capacity) return -1;
+    giac::gen value(input, contextptr);
+    value = giac::eval(value, giac::eval_level(contextptr), contextptr);
+    std::string output = value.print(contextptr);
+    const char *text = output.c_str();
+    unsigned i = 0;
+    while (i + 1 < capacity && text[i]) {
+        buffer[i] = text[i];
+        ++i;
+    }
+    buffer[i] = 0;
+    return text[i] ? -2 : (int)i;
+}
+
+static void check(unsigned index, unsigned bit, const char *expression,
+                  const char *expected) {
+    evo_giac_eval(expression, phase3_results[index], sizeof phase3_results[index]);
+    phase3_case_count = index + 1;
+    if (strcmp(phase3_results[index], expected) == 0) phase3_pass_mask |= bit;
+}
+
+extern "C" int main() {
+    evo_giac_init();
     check(0, 1, "1+1", "2");
     check(1, 2, "factor(x^2-1)", "(x-1)*(x+1)");
     check(2, 4, "diff(x^3,x)", "3*x^2");
