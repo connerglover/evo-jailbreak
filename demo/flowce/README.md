@@ -82,13 +82,14 @@ the pinned [upstream commit](https://github.com/tommyb3ll/FlowCE/tree/68cddf6322
 
 ## What a full FlowCE port still needs
 
-FlowCE's Giac-based CAS, math editor, menu system, step-by-step solutions,
-storage, and CE-specific platform code are not in this demo. The published
-CE application is measured in megabytes, while the current SmartPad shell
-has a 4 KiB native arena. A full port needs a larger executable/data loader,
-ARM builds of the Giac dependencies, replacements for CE OS and GraphX calls,
-input and persistence work, and physical validation. The graph screen tests
-only the display and event seam, plus one genuine upstream graphics routine.
+The `FLOWDEMO` graph screen below contains one upstream graphics routine, not
+the full FlowCE app. Later [large guest probes](../../docs/flowce/upstream-integration.md)
+run native Giac, answer code, the splash, and a
+[2D renderer/editor slice](../../docs/flowce/math-renderer.md). All 22
+top-level C++ units now [cross-compile](../../docs/flowce/startup-storage-seams.md),
+but the ordinary `main1()`/console lifecycle, durable sessions, and full
+feature parity remain absent. The large image is address-fixed in emulator
+Archive and is not a tested hardware installer.
 
 ## Earlier isolated graphics routine probe
 
@@ -130,39 +131,36 @@ with a constant. FlowCE's routine computes `0x3def`, or `15855`. The
 multiplication instructions executing in guest SRAM. This is a native ARM
 port of a **single FlowCE function**, not an emulator of eZ80 instructions.
 
-## Why the complete app did not run
+## Original single-routine probe boundary
 
 The published package at the time of this probe had SHA-256
 `29742c781b3a4b0add5fb1bd575c2cecd33a1f7d12aadf3aae907eba30557d20`.
 Its `METADATA` declares `bundle_target_device:84CE`; the ZIP contains 43
 `AppIns*.8xv` chunks totaling **2,801,838 uncompressed bytes** and a CE
-installer. The first chunk has the `**TI83F*` signature. The Evo loader
-accepts relocation-free **ARM Thumb** `.text` up to 32 KiB per app and
-does not provide CE app installation or eZ80 execution. Renaming the package
+installer. The first chunk has the `**TI83F*` signature. The earlier
+small-app Evo loader accepted relocation-free **ARM Thumb** `.text` up to
+32 KiB per app and did not provide CE app installation or eZ80 execution.
+Renaming the package
 or putting its bytes into `bytearray` would not change their instruction set.
 
-I also tried compiling upstream code for ARM. `src/main.cc` stopped at the
-CEdev-only `debug.h` include. Compiling `src/ui_gfx.c` in its host mode did
+The first ARM compile attempt stopped at a CEdev-only header. Later disposable
+overlays resolved that initial compile blocker and now build all 22 top-level
+units; see the [current audit](../../docs/flowce/startup-storage-seams.md).
+Compiling `src/ui_gfx.c` in its host mode during the first probe did
 produce an ARM object, but `arm-none-eabi-size` reported **5369 bytes of
 `.text`, 30 bytes of `.data`, and 78,572 bytes of `.bss`**; `readelf` reported
 84 `.text` relocations, including calls to `memcpy`, `malloc`, and `free`.
-That object does not meet the present loader's single-section, no-relocation
-contract. FlowCE also uses Giac, CEdev/GraphX, CE filesystem and keypad APIs,
-and CE-specific hardware addresses. A full port needs an ARM build, runtime
-and graphics/file/input replacements, a larger code/data loader, and
-hardware testing. This demo establishes none of those full-app pieces.
+That object did not meet the early loader's single-section, no-relocation
+contract. The newer emulator Archive image links Giac and selected FlowCE UI
+code, but its address-fixed code and trial RAM are not a general or physically
+validated large-app loader. A full port still needs real Evo keyboard,
+storage, lifecycle, and recovery services, full feature integration, and
+hardware testing.
 
-The compile checks above can be repeated after `build.py` fetches the pinned
-source (the main file also needs its pinned Giac submodule):
+Run the current pinned-source compile audit from the repository root:
 
 ```powershell
-git -C .build/FlowCE submodule update --init --depth 1
-Push-Location .build/FlowCE
-arm-none-eabi-g++ -std=c++14 -mcpu=cortex-m33 -mthumb -Os -fno-rtti -fno-exceptions -DTICE -DFLOWCE -DMP_16BIT -I src -I ustl -I src/tommath -c src/main.cc -o ../flowce/flowce-main-arm.o
-arm-none-eabi-gcc -mcpu=cortex-m33 -mthumb -Os -ffreestanding -I src -c src/ui_gfx.c -o ../flowce/flowce-ui-gfx-arm.o
-arm-none-eabi-size ../flowce/flowce-ui-gfx-arm.o
-arm-none-eabi-readelf -r ../flowce/flowce-ui-gfx-arm.o
-Pop-Location
+python demo/flowce/probe_upstream_ui.py --all
 ```
 
 If you want to try the **routine probe** on an OS 7.1.0.4421 calculator,

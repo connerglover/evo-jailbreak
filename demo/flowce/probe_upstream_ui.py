@@ -93,6 +93,64 @@ def main() -> None:
     replace(console, "lcd_Ram", "evo_ui_indexed_framebuffer()", 7)
     replace(OUT / "src/main.cc", "#include <ti/info.h>",
             "#ifndef EVO_ARM\n#include <ti/info.h>\n#endif")
+    main = OUT / "src/main.cc"
+    replace(main, "#define KHICAS_STACK 1", "#define KHICAS_STACK 0 // Evo stack belongs to the guest launcher")
+    replace(main, "static void stack_reserve(){",
+            "#ifndef EVO_ARM\nstatic void stack_reserve(){")
+    replace(main, "static void stack_floor(){",
+            "#else\nextern \"C\" void evo_flowce_stack_bounds(size_t bottom, size_t top) {\n"
+            "  stack_bottom=bottom; flowce_stack_top=top;\n}\n#endif\n"
+            "static void stack_floor(){")
+    replace(main, "#ifdef TICE\n// The installer's appvars",
+            "#if defined(TICE) && !defined(EVO_ARM)\n// The installer's appvars")
+    replace(main, "void ti_sprint_float(char * ch,float d){",
+            "#ifdef FAKE_GIAC\nvoid ti_sprint_float(char * ch,float d){")
+    replace(main, "void do_run(const char * s){",
+            "#endif // FAKE_GIAC: CE floating-point diagnostic only\n"
+            "void do_run(const char * s){")
+    replace(main, "int res=os_CreateEquation(buf,(equ_t *)&v.front());",
+            "int res=evo_equation_write(buf,&v.front(),v.size());")
+    replace(main, "int res = os_CreateEquation(equation_buf,(equ_t *)&v.front());",
+            "int res = evo_equation_write(equation_buf,&v.front(),v.size());")
+    replace(main, "  lcd_Control = 0b100100101101; // TI-OS default\n  exit(1);",
+            "#ifdef EVO_ARM\n  evo_flowce_stop(s);\n#else\n"
+            "  lcd_Control = 0b100100101101; // TI-OS default\n  exit(1);\n#endif")
+    replace(main, "int main(){", "#ifndef EVO_ARM\nint main(){")
+    replace(main, "void console_output(const char * s,int l){",
+            "#endif // !EVO_ARM CE startup\n"
+            "void console_output(const char * s,int l){")
+    replace(main, '#include "main.h"',
+            '#include "main.h"\n#ifdef EVO_ARM\n'
+            'extern "C" int evo_equation_write(const char *, const unsigned char *, unsigned);\n'
+            'extern "C" void evo_flowce_stop(const char *) __attribute__((noreturn));\n#endif')
+    file = OUT / "src/file.cc"
+    replace(file, '#include "main.h"',
+            '#include "main.h"\n#ifdef EVO_ARM\n'
+            'extern "C" int evo_equation_read(const char *, const unsigned char **, int *);\n'
+            'typedef double real_t;\n'
+            'static inline double os_RealToFloat(const real_t *x) { return *x; }\n'
+            'static inline real_t os_Int24ToReal(int x) { return x; }\n'
+            'static inline real_t os_FloatToReal(double x) { return x; }\n'
+            'static inline real_t os_RealSub(const real_t *a, const real_t *b) { return *a-*b; }\n'
+            'static inline real_t os_RealMul(const real_t *a, const real_t *b) { return (*a) * (*b); }\n'
+            'static inline real_t os_RealInv(const real_t *x) { return 1.0 / *x; }\n'
+            'extern "C" int evo_matrix_dims(const char *, int *, int *);\n'
+            'extern "C" int evo_matrix_element(const char *, int, int, real_t *);\n'
+            '#define os_GetMatrixDims evo_matrix_dims\n'
+            '#define os_GetMatrixElement evo_matrix_element\n'
+            '#define OS_VAR_MAT_A "A"\n#define OS_VAR_MAT_B "B"\n'
+            '#define OS_VAR_MAT_C "C"\n#define OS_VAR_MAT_D "D"\n'
+            '#define OS_VAR_MAT_E "E"\n#define OS_VAR_MAT_F "F"\n'
+            '#define OS_VAR_MAT_G "G"\n#define OS_VAR_MAT_H "H"\n'
+            '#define OS_VAR_MAT_I "I"\n#define OS_VAR_MAT_J "J"\n'
+            '#endif')
+    replace(file, "    const equ_t * eqptr=os_GetEquationData(varname,nullptr);",
+            "#ifdef EVO_ARM\n"
+            "    if (!evo_equation_read(varname,&ptr,&len)) return \"\";\n"
+            "#else\n"
+            "    const equ_t * eqptr=os_GetEquationData(varname,nullptr);")
+    replace(file, "    len=eqptr->len;",
+            "    len=eqptr->len;\n#endif")
     for stem in ("ui_gfx", "ui_font", "ui_fontdata", "ui_font_ti"):
         shutil.copy2(UPSTREAM / "src" / f"{stem}.c", OUT / "src" / f"{stem}.c")
     gfx = OUT / "src/ui_gfx.c"

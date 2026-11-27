@@ -198,7 +198,10 @@ loop. Integration with the upstream
 `main.cc`/`console.cc` lifecycle and session storage remains open. A separate
 [event bridge](../porting/flowce-event-model.md) now proves that a blocking
 native input loop can yield and resume across SmartPad callbacks in the
-emulator; the real FlowCE lifecycle has not used it. The owner
+emulator; the real FlowCE lifecycle has not used it. A
+[22-unit compile audit](startup-storage-seams.md) now includes `main.cc` and
+`file.cc` via Evo service seams, but those units have not been linked or run
+in the guest. The owner
 [reported test 05 passing, including ON CANCEL](hardware-results-2026-11-26.md),
 for this scaffold; the planned Phase 5 emulator exit remains **pending**.
 

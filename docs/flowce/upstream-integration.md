@@ -24,11 +24,12 @@ python demo/flowce/probe_upstream_ui.py --all
 python demo/flowce/probe_phase3_guest.py --flowce-splash --flowce-answer
 ```
 
-The second command is an ARM compile audit; it currently exits with status 1
-because `file.cc` and `main.cc` still depend on CE services. Inspect
-`.build/flowce/upstream-ui/report.json` and the per-unit logs. **20 of 22**
-top-level C++ units compile. That count includes optional KhiCAS + Flow code
-such as the program editor; it is a build audit, not a linked-feature count.
+The second command is an ARM compile audit. Inspect
+`.build/flowce/upstream-ui/report.json` and the per-unit logs. **22 of 22**
+top-level C++ units compile after the disposable
+[startup and storage seams](startup-storage-seams.md) are applied. That count
+includes optional KhiCAS + Flow code such as the program editor; it is a
+build audit, not a linked-feature count.
 The third command independently compiles the needed upstream units and validates
 their actual guest execution.
 
@@ -77,8 +78,9 @@ The splash and answer code are genuine upstream functions, but the active
 expression entry and result panels are still the small Evo integration UI.
 The normal `main.cc`/`console.cc` lifecycle, 2D math editor, history, menus,
 steps screens, graph views, file browser, settings, and persistent sessions
-are **not** running together. `file.cc` and `main.cc` still need CE variable,
-OS startup, and storage replacements. The complete [parity matrix](parity-matrix.md)
+are **not** running together. `file.cc` and `main.cc` now compile, but their
+Evo startup, variable, and storage services still need implementations and
+guest validation. The complete [parity matrix](parity-matrix.md)
 has not passed.
 
 A separate [blocking-key event bridge](../porting/flowce-event-model.md)
