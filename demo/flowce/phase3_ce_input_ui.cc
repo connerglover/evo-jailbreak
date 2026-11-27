@@ -5,14 +5,13 @@
 #include "phase4_services.h"
 
 extern "C" int evo_giac_eval(const char *, char *, unsigned);
-extern "C" void evo_fiber_enter(void);
 extern "C" void evo_input_offer(uint16_t);
+extern "C" unsigned evo_main_fiber_state(void);
+extern "C" void evo_main_fiber_start(void);
+extern "C" void evo_main_fiber_resume(void);
 extern "C" void GetKey(int *);
 extern "C" void get_time(int *, int *);
 extern "C" double millis(void);
-
-struct evo_context { uint32_t r4_r11[8], sp, pc; };
-extern "C" void evo_context_switch(evo_context *, const evo_context *);
 
 extern "C" {
 char evo_giac_input[64];
@@ -20,21 +19,10 @@ char evo_giac_output[160];
 unsigned evo_giac_input_length;
 unsigned evo_giac_evaluations;
 unsigned evo_giac_status;
-volatile unsigned evo_ce_input_yields;
-volatile unsigned evo_ce_input_resumes;
 volatile unsigned evo_ce_input_frame_errors;
 volatile unsigned evo_ce_clock_hour;
 volatile unsigned evo_ce_clock_minute;
 volatile unsigned evo_ce_clock_ticks_seen;
-}
-
-static evo_context callback_context, fiber_context;
-static unsigned started;
-
-extern "C" void evo_input_yield(void) {
-    ++evo_ce_input_yields;
-    evo_context_switch(&fiber_context, &callback_context);
-    ++evo_ce_input_resumes;
 }
 
 static void draw(void) {
@@ -66,6 +54,7 @@ extern "C" void evo_fiber_body(void) {
         int key;
         GetKey(&key);
         if (frame != 0x84e0ce42u) ++evo_ce_input_frame_errors;
+        if (key == KEY_CTRL_EXE && evo_giac_evaluations) return;
         if (key == KEY_CTRL_EXE && evo_giac_input_length) {
             int result = evo_giac_eval(evo_giac_input, evo_giac_output,
                                        sizeof evo_giac_output);
@@ -82,14 +71,11 @@ extern "C" void evo_fiber_body(void) {
 
 extern "C" void evo_giac_ui_event(uint8_t *event, void *) {
     uint16_t raw = evo4_event_key(event);
-    if (!started) {
-        started = 1;
-        fiber_context.sp = 0x20160000u;
-        fiber_context.pc = (uintptr_t)evo_fiber_enter;
-        evo_context_switch(&callback_context, &fiber_context);
+    if (!evo_main_fiber_state()) {
+        evo_main_fiber_start();
         return;
     }
     if (!raw) return;
     evo_input_offer(raw);
-    evo_context_switch(&callback_context, &fiber_context);
+    evo_main_fiber_resume();
 }

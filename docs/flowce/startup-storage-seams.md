@@ -24,7 +24,7 @@ Giac revisions before building a disposable source overlay at
 `.build/flowce/phase3/src`. The pinned checkout is left unchanged.
 `main.o` contains the `main1()` and `evo_flowce_stack_bounds()` symbols, and
 the symbol listings show the service calls that still need implementations.
-The [main-loop link audit](main-link-audit.md) now collects the 199-object
+The [main-loop link audit](main-link-audit.md) now collects the 201-object
 link attempt and its exact missing service list.
 
 ## What the overlay changes

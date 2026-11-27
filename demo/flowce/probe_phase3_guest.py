@@ -123,10 +123,17 @@ def main() -> None:
         if args.fiber or args.ce_input:
             fiber_entry = out / "fiber_entry.o"
             checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
-                     "-c", str(DEMO / "phase3_fiber_entry.S"),
+                     "-c", str(DEMO / ("phase3_main_fiber_entry.S" if args.ce_input
+                                       else "phase3_fiber_entry.S")),
                      "-o", str(fiber_entry)], ROOT)
             ui_objects.append(fiber_entry)
         if args.ce_input:
+            fiber_runtime = out / "main_fiber.o"
+            checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
+                     "-ffreestanding", "-fno-builtin", "-ffunction-sections",
+                     "-fdata-sections", "-c", str(DEMO / "phase3_main_fiber.c"),
+                     "-o", str(fiber_runtime)], ROOT)
+            ui_objects.append(fiber_runtime)
             ce_input = out / "main_input.o"
             checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
                      "-ffreestanding", "-fno-builtin", "-ffunction-sections",
@@ -211,7 +218,7 @@ def main() -> None:
     expected_objects = (174 + (3 if args.ui else 0) + (5 if args.flowce_splash else 0) +
                         (4 if args.flowce_answer else 0) +
                         (1 if args.fiber or args.ce_input else 0) +
-                        (2 if args.ce_input else 0) +
+                        (3 if args.ce_input else 0) +
                         (3 if args.flowce_math else 0) + (1 if args.flowce_edit else 0) +
                         (1 if args.main_display else 0))
     if len(objects) != expected_objects:
@@ -454,7 +461,29 @@ def main() -> None:
                        for name in ("smartpad", "typed", "submitted")]
         if len(set(screenshots)) != 3:
             raise RuntimeError("native Giac UI did not redraw for typing and answer")
-        left, _ = step("leave", submitted, "yequ wait=300", 120_000_000)
+        exit_state = submitted
+        ce_fiber_finished = None
+        if args.ce_input:
+            exit_state, _ = step("fiber-finished", submitted, "enter wait=300",
+                                 100_000_000)
+            ce_fiber_finished = {
+                "state": read_word(cli, BUNDLE, flash, exit_state,
+                                   symbol("evo_main_fiber_state_code"))[0],
+                "finishes": read_word(cli, BUNDLE, flash, exit_state,
+                                      symbol("evo_main_fiber_finishes"))[0],
+            }
+            if ce_fiber_finished != {"state": 2, "finishes": 1}:
+                raise RuntimeError(f"FlowCE fiber did not return: {ce_fiber_finished}")
+            returns_before = read_word(cli, BUNDLE, flash, exit_state,
+                                       symbol("evo_input_returns"))[0]
+            exit_state, _ = step("finished-key", exit_state, "1 wait=300",
+                                 100_000_000)
+            returns_after = read_word(cli, BUNDLE, flash, exit_state,
+                                      symbol("evo_input_returns"))[0]
+            if returns_after != returns_before or returns_before != 5:
+                raise RuntimeError("finished application fiber accepted another key")
+            ce_fiber_finished["ignored_later_key"] = True
+        left, _ = step("leave", exit_state, "yequ wait=300", 120_000_000)
         again, _ = step("listing-again", left,
                         "right right right down down enter wait=300", 300_000_000)
         cleanup, _ = step("cleanup", again, "enter wait=500", 180_000_000)
@@ -474,6 +503,7 @@ def main() -> None:
                   "flowce_getkey_adapter": bool(args.ce_input),
                   "ce_input_counts": ce_input_counts,
                   "ce_clock": ce_clock,
+                  "ce_fiber_finished": ce_fiber_finished,
                   "smartpad_restored": True,
                   "physical_hardware": "untested", "evidence_dir": str(out)}
         (out / "summary.json").write_text(json.dumps(result, indent=2) + "\n")

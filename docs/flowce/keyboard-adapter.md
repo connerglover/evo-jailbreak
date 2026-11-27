@@ -32,9 +32,10 @@ SmartPad callback slot was restored. The ignored evidence directory is
 
 The [main-loop link audit](main-link-audit.md) now includes this keyboard
 object. It reduced unique missing symbols from 39 to 34 at that stage; the
-[clock adapter](clock-adapter.md) subsequently reduced them to 31. The remaining
-`evo_input_yield` symbol is supplied by the event fiber in the guest probe;
-the actual `main1()` entry has not been wired to that scheduler.
+[clock adapter](clock-adapter.md) subsequently reduced them to 31. The
+[shared fiber service](main-fiber.md) now supplies `evo_input_yield`, leaving
+30 missing symbols. The actual `main1()` entry has not been wired to that
+scheduler.
 
 ## Current boundary
 

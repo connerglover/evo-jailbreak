@@ -30,10 +30,11 @@ displayed `2` from native Giac, and restored
 SmartPad after leaving. Evidence is in ignored
 `.build/flowce/giac-guest-akvo_ybc/` and its `summary.json`.
 
-The probe intentionally has a tiny input loop. It has not started FlowCE's
-actual `main1()` or reused its `GetKey` implementation. This verifies the
-event bridge mechanism and calculation together; it does not verify the full
-editor or session lifecycle.
+The newer [shared fiber service](../flowce/main-fiber.md) moves the yield and
+resume state out of the demo UI. Its guest probe uses FlowCE's `GetKey()`
+adapter, tests body return, and restores SmartPad. It still uses a tiny input
+loop and has not started FlowCE's actual `main1()`. Neither probe verifies the
+full editor or session lifecycle.
 
 ## Requirements before using the real lifecycle
 

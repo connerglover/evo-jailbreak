@@ -67,9 +67,20 @@ def main() -> None:
                  "-fdata-sections", "-I", str(DEMO), "-c", str(source),
                  "-o", str(target)])
         sources.append(target)
+    fiber_runtime = AUDIT / "phase3_main_fiber.o"
+    checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
+             "-ffreestanding", "-fno-builtin", "-ffunction-sections",
+             "-fdata-sections", "-c", str(DEMO / "phase3_main_fiber.c"),
+             "-o", str(fiber_runtime)])
+    sources.append(fiber_runtime)
+    fiber_entry = AUDIT / "phase3_main_fiber_entry.o"
+    checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
+             "-c", str(DEMO / "phase3_main_fiber_entry.S"),
+             "-o", str(fiber_entry)])
+    sources.append(fiber_entry)
     for group in ("giac", "ustl", "tommath"):
         sources.extend(sorted((OUT / "obj" / group).glob("*.o")))
-    if len(sources) != 199:
+    if len(sources) != 201:
         raise RuntimeError(f"incomplete FlowCE object set: {len(sources)}")
     elf = AUDIT / "flowevo-main1.elf"
     command = ["arm-none-eabi-g++", "-mcpu=cortex-m33", "-mthumb", "-nostartfiles",
