@@ -86,6 +86,11 @@ has now resumed a small native calculation loop across four SmartPad key
 callbacks while also running FlowCE's answer stages. It does not yet run
 the upstream lifecycle.
 
+The [2D math renderer run](math-renderer.md) also executes the pinned
+`mathinput.cc` and `ui_math.cc` on the guest, displaying `1/2` as stacked
+fractions for input and answer. Its keyboard editor is still the small Evo
+integration loop.
+
 The indexed FlowCE framebuffer is placed in trial RAM
 `[0x200b2000, 0x200c4c00)` and the trial heap starts at `0x200c4c00`.
 The launcher still links to an Archive address found by transfer and uses an

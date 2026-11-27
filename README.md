@@ -19,7 +19,9 @@ routine and theme colors.
 Its emulator trace proves native execution. A later
 [upstream integration run](docs/flowce/upstream-integration.md) executes the
 FlowEVO splash, Tommy Bell's answer stages, and native Giac in the emulator;
-the full application lifecycle does not yet run.
+the [2D math run](docs/flowce/math-renderer.md) also renders stacked fractions
+with FlowCE's original layout and drawing code. The full application
+lifecycle does not yet run.
 The [full-port checklist](docs/flowce/full-port-checklist.md) tracks the
 remaining work and the memory/loader feasibility gates.
 The [phased FlowEVO plan](docs/flowce/plan.md) includes optional

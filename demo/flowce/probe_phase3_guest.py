@@ -44,11 +44,18 @@ def main() -> None:
                         help="also execute pinned FlowCE's real splash renderer on first entry")
     parser.add_argument("--flowce-answer", action="store_true",
                         help="run calculator input through pinned FlowCE answer logic")
+    parser.add_argument("--flowce-math", action="store_true",
+                        help="draw input and answer with pinned FlowCE 2D math code")
     parser.add_argument("--fiber", action="store_true",
                         help="exercise a blocking input loop across SmartPad callbacks")
     args = parser.parse_args()
     if args.fiber and args.flowce_splash:
         parser.error("fiber and splash are separate guest probes")
+    if args.flowce_math:
+        if args.fiber:
+            parser.error("math renderer and fiber are separate guest probes")
+        args.flowce_splash = True
+        args.flowce_answer = True
     if args.flowce_splash or args.flowce_answer or args.fiber:
         args.ui = True
     check_firmware(BUNDLE)
@@ -84,6 +91,7 @@ def main() -> None:
         ui_source = DEMO / ("phase3_fiber_ui.cc" if args.fiber else "phase3_guest_ui.cc")
         checked([*CXX, "-I", str(DEMO),
                  *(["-DEVO_FLOWCE_SPLASH"] if args.flowce_splash else []),
+                 *(["-DEVO_FLOWCE_MATH"] if args.flowce_math else []),
                  "-c", str(ui_source),
                  "-o", str(ui)], ROOT)
         ui_objects.append(ui)
@@ -122,6 +130,16 @@ def main() -> None:
                  "--units", "answer,steps,tiinput_glue,tiinput"], ROOT)
         ui_objects.extend(ROOT / ".build/flowce/upstream-ui" / f"{stem}.o"
                           for stem in ("answer", "steps", "tiinput_glue", "tiinput"))
+    if args.flowce_math:
+        checked([sys.executable, str(DEMO / "probe_upstream_ui.py"),
+                 "--units", "mathinput,ui_math"], ROOT)
+        ui_objects.extend(ROOT / ".build/flowce/upstream-ui" / f"{stem}.o"
+                          for stem in ("mathinput", "ui_math"))
+        math = out / "flowce_math.o"
+        checked([CXX[0], "-I", str(OUT), "-I", str(DEMO), *CXX[1:],
+                 "-c", str(DEMO / "phase3_flowce_math.cc"),
+                 "-o", str(math)], ROOT)
+        ui_objects.append(math)
     source = out / "GIACTXT.py"
     source.write_text("# Native storage carrier; do not import.\n", encoding="ascii")
     mpy = out / "GIACTXT.mpy"
@@ -140,7 +158,8 @@ def main() -> None:
     objects += sorted((OUT / "obj/ustl").glob("*.o"))
     objects += sorted((OUT / "obj/tommath").glob("*.o"))
     expected_objects = (174 + (3 if args.ui else 0) + (5 if args.flowce_splash else 0) +
-                        (4 if args.flowce_answer else 0) + (1 if args.fiber else 0))
+                        (4 if args.flowce_answer else 0) + (1 if args.fiber else 0) +
+                        (3 if args.flowce_math else 0))
     if len(objects) != expected_objects:
         raise RuntimeError(f"incomplete object set: {len(objects)}")
     base = 0x00ee2f60 if args.ui else 0x00ee3c60
@@ -271,15 +290,18 @@ def main() -> None:
             accent = read_word(cli, BUNDLE, flash, pad, pixel_address & ~3)[0] >> 16
             if accent != 0x22d9:
                 raise RuntimeError(f"FlowEVO splash pixel missing: {accent:#06x}")
-        typed, _ = step("typed", pad, "1 add 1 wait=300", 180_000_000)
-        if ram_text(typed, "evo_giac_input", 64) != "1+1":
-            raise RuntimeError("calculator keys did not enter 1+1")
+        expression = "1/2" if args.flowce_math else "1+1"
+        keys = "1 div 2 wait=300" if args.flowce_math else "1 add 1 wait=300"
+        typed, _ = step("typed", pad, keys, 180_000_000)
+        if ram_text(typed, "evo_giac_input", 64) != expression:
+            raise RuntimeError(f"calculator keys did not enter {expression}")
         submitted, report = step("submitted", typed, "enter wait=300", 250_000_000,
                                  f"{actual:08x}..{actual + len(image):08x}")
         answer = ram_text(submitted, "evo_giac_output", 160)
         count = read_word(cli, BUNDLE, flash, submitted, symbol("evo_giac_evaluations"))[0]
-        if answer != "2" or count != 1 or f"N {symbol('evo_giac_eval'):08x}:" not in report:
-            raise RuntimeError(f"calculator UI did not evaluate 1+1: {answer!r}, count={count}")
+        expected_answer = "1/2" if args.flowce_math else "2"
+        if answer != expected_answer or count != 1 or f"N {symbol('evo_giac_eval'):08x}:" not in report:
+            raise RuntimeError(f"calculator UI did not evaluate {expression}: {answer!r}, count={count}")
         if args.flowce_answer:
             for name in ("_Z14answer_prepassPcib",
                          "_Z13answer_beforeRN4giac3genER10answer_ctxPKcb",
@@ -287,6 +309,19 @@ def main() -> None:
                          "_Z12answer_printRKN4giac3genES2_RK10answer_ctx"):
                 if f"N {symbol(name):08x}:" not in report:
                     raise RuntimeError(f"upstream FlowCE answer stage not traced: {name}")
+        fraction_bars = None
+        if args.flowce_math:
+            fraction_bars = read_word(cli, BUNDLE, flash, submitted,
+                                      symbol("evo_math_fraction_bars"))[0]
+            draws = read_word(cli, BUNDLE, flash, submitted,
+                              symbol("evo_math_draws"))[0]
+            if fraction_bars < 2 or draws < 2:
+                raise RuntimeError(f"upstream 2D math layout missing: "
+                                   f"bars={fraction_bars}, draws={draws}")
+            for name in ("_Z8mi_buildPKciiRK10mi_metricsR9mi_layout",
+                         "_Z12ui_math_drawRK9mi_layoutPKciiiiiii"):
+                if f"N {symbol(name):08x}:" not in report:
+                    raise RuntimeError(f"upstream math renderer not traced: {name}")
         fiber_counts = None
         if args.fiber:
             yields = read_word(cli, BUNDLE, flash, submitted,
@@ -316,10 +351,12 @@ def main() -> None:
         if read_word(cli, BUNDLE, flash, cleanup, 0x200a75e0)[0] != 0x00674390:
             raise RuntimeError("SmartPad slot was not restored")
         result = {"linked_address": f"0x{actual:08x}", "image_bytes": len(image),
-                  "typed_on_guest": "1+1", "native_giac_output": answer,
+                  "typed_on_guest": expression, "native_giac_output": answer,
                   "evaluations": count, "screen_redraws": True,
                   "upstream_flowce_splash": bool(args.flowce_splash),
                   "upstream_flowce_answer": bool(args.flowce_answer),
+                  "upstream_flowce_math": bool(args.flowce_math),
+                  "fraction_bars": fraction_bars,
                   "blocking_key_fiber": bool(args.fiber),
                   "fiber_counts": fiber_counts,
                   "smartpad_restored": True,

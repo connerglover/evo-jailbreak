@@ -7,6 +7,9 @@ extern "C" int evo_giac_eval(const char *, char *, unsigned);
 #ifdef EVO_FLOWCE_SPLASH
 extern "C" void evo_flowce_present(void);
 #endif
+#ifdef EVO_FLOWCE_MATH
+extern "C" void evo_flowce_math_draw(const char *, const char *, unsigned);
+#endif
 
 extern "C" {
 char evo_giac_input[64];
@@ -72,6 +75,9 @@ static void handle_key(uint16_t key) {
 }
 
 static void draw(void) {
+#ifdef EVO_FLOWCE_MATH
+    evo_flowce_math_draw(evo_giac_input, evo_giac_output, evo_giac_status);
+#else
     const uint16_t bg = 0xffffu;
     const uint16_t ink = 0x18c3u;
     const uint16_t blue = 0x19f5u;
@@ -90,6 +96,7 @@ static void draw(void) {
                          evo_giac_status == 3 ? "INPUT FULL" :
                          evo_giac_status == 4 ? "EVAL ERROR" : "TYPE AN EXPRESSION";
     evo4_text(10, 217, status, ink);
+#endif
 }
 
 extern "C" void evo_giac_ui_event(uint8_t *event, void *) {
