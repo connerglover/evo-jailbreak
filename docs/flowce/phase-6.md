@@ -7,7 +7,8 @@ sidebar_position: 10
 
 **Status (2026-11-26):** A nine-theme color slice passed guest USB install,
 SmartPad entry, native MODE events, pixel checks, and cleanup in the emulator
-on OS 7.1.0.4421. **Phase 6 is not complete.** Physical testing is pending.
+on OS 7.1.0.4421. The owner [reported `06 pass` on hardware](hardware-results-2026-11-26.md).
+**Phase 6 is not complete.**
 
 ## Reproduce the tested slice
 
@@ -89,4 +90,6 @@ Python and expect `NATIVE 42`. Quit Python, open SmartPad, and press MODE
 through the nine named colors, ending back at Paper. Type `X^2-1` and press
 Enter; it should still show `GIAC NOT LINKED`. Leave via **Y= / Quit** and
 run `EV2LOAD` again for `NATIVE 95`. Record screen photos and any difference
-from the emulator. This physical check would validate this theme slice only.
+from the emulator. The owner reported this checklist passing; see the
+[hardware results](hardware-results-2026-11-26.md). It validates this theme
+slice only.

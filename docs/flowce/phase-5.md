@@ -9,7 +9,8 @@ sidebar_position: 9
 passed a complete guest USB → Python installer → SmartPad → native Thumb →
 cleanup route in the emulator on OS 7.1.0.4421. **Phase 5 is still open.**
 It does not run Giac, render FlowCE's 2D math layout, or save a session.
-Physical hardware testing is pending.
+The owner [reported `05 pass` on hardware](hardware-results-2026-11-26.md)
+and explicitly saw **ON CANCEL**.
 
 ## Reproduce the result
 
@@ -85,5 +86,6 @@ When the calculator is available, transfer the three files in
 The `FLOWCE EVO` screen should appear. Type `X^2-1`, press Enter, and expect
 the expression in **RECENT** with `GIAC NOT LINKED` below. Press Up to recall
 it. Leave with **Y= / Quit**, then run `EV2LOAD` again for `NATIVE 95` to
-restore SmartPad. A physical pass would establish this workflow slice on the
-owner's calculator; it would still not establish CAS or session persistence.
+restore SmartPad. The owner reported this checklist passing, including
+**ON CANCEL**; see the [hardware results](hardware-results-2026-11-26.md).
+That result does not establish CAS or session persistence.

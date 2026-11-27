@@ -28,8 +28,9 @@ behind the Evo's SmartPad tile. It uses FlowCE's unmodified `mix16` graphics
 routine and colors extracted from FlowCE's Paper theme. The graphing, Evo
 framebuffer adapter, font, and key handling are new porting glue. The emulator
 ran this screen through SmartPad and captured the original FlowCE routine's
-ARM Thumb instructions. The calculator owner has not yet tested this demo on
-physical hardware. This is a graph-screen slice, **not the FlowCE CAS**.
+ARM Thumb instructions. The calculator owner later
+[reported the graph checklist passing on hardware](../../docs/flowce/hardware-results-2026-11-26.md).
+This is a graph-screen slice, **not the FlowCE CAS**.
 
 ## Try the native graph demo on OS 7.1.0.4421
 

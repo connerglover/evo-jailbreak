@@ -10,8 +10,9 @@ through the guest's SmartPad callback in the emulator with **131,062 bytes of
 native Thumb code**. A 32,758-byte version passed the same validator. The
 larger image is padding plus a far branch and a 22-byte callback, so this is
 a **code-addressing and storage test**, not a FlowCE app or a usable heap
-measurement. FlowCE's full code/data/heap/stack fit is still open. No new
-physical hardware test was requested or run while the owner is away.
+measurement. FlowCE's full code/data/heap/stack fit is still open. There is
+no transferable physical package for this host-addressed probe; the later
+Phase 2 small-image route has an [owner-reported hardware pass](hardware-results-2026-11-26.md).
 
 ## What the 7.1 firmware and emulator map
 
@@ -150,6 +151,8 @@ python demo/flowce/measure_phase1_memory.py .build/flowce/xip-phase1-<run-id>
 
 The inventory writes full RAM dumps and `ram-inventory.json` there. The
 tracked JSON and screenshots above are representative results of the
-128 KiB run. The physical execution check remains optional and pending;
-when the owner has the calculator again, the hardware candidate must use an
-on-device address discovery and cleanup design first.
+128 KiB run. A separate 128 KiB hardware check remains pending because this
+probe still relies on host-discovered flash placement. The later Phase 2
+small-image installer discovers its own address and has an
+[owner-reported hardware pass](hardware-results-2026-11-26.md); that does
+not establish the 128 KiB probe's physical behavior.

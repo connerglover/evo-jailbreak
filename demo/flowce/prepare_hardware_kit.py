@@ -33,8 +33,7 @@ def main() -> None:
     if not MPY.is_file():
         raise RuntimeError(f"MPY v5 compiler missing: {MPY}")
     OUT.mkdir(parents=True, exist_ok=True)
-    kit: dict[str, object] = {"os": "7.1.0.4421", "hardware_status": "pending",
-                              "sets": {}}
+    kit: dict[str, object] = {"os": "7.1.0.4421", "sets": {}}
 
     # The graph demo is the older 4 KiB SmartPad candidate and uses EVAPP1..4.
     run(sys.executable, DEMO / "build_graph_demo.py")
@@ -86,6 +85,8 @@ def main() -> None:
 
     guide = ROOT / "docs/flowce/hardware-test-guide.md"
     shutil.copy2(guide, OUT / "README.md")
+    results = ROOT / "docs/flowce/hardware-results-2026-11-26.md"
+    shutil.copy2(results, OUT / results.name)
     (OUT / "MANIFEST.json").write_text(json.dumps(kit, indent=2) + "\n")
     print(json.dumps({"kit": str(OUT), "sets": list(kit["sets"]),
                       "manifest": str(OUT / "MANIFEST.json")}, indent=2))

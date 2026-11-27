@@ -6,8 +6,9 @@ sidebar_position: 1
 # FlowCE Phase 0: pinned reference and repeatable baseline
 
 **Status (2026-11-26):** Phase 0 host and Evo emulator baseline captured.
-Physical `FLOWDEMO` test is pending and is not a gate for Phase 1. This is a
-reference for a future port, not a claim that FlowCE runs on the Evo.
+The owner [reported `00 pass` on hardware](hardware-results-2026-11-26.md)
+for the `FLOWDEMO` checklist. This is a reference for a future port, not a
+claim that full FlowCE runs on the Evo.
 
 ## Pinned inputs
 
@@ -83,7 +84,8 @@ validator's trace assertions and shows representative screens.
 This validates one original FlowCE blend function plus **new** Evo graph/UI
 glue. It does not execute the CE package, its Giac CAS, or its actual graph
 engine. The traced RAM addresses and RGB565 adapter are emulator observations
-for the supplied OS; the owner has not yet run `FLOWDEMO` on hardware.
+for the supplied OS. The owner subsequently reported the graph checklist
+passing on hardware; no on-device instruction trace or pixel dump was supplied.
 
 ## Reproduce
 
@@ -127,4 +129,6 @@ On OS 7.1.0.4421, follow [the graph demo install sequence](../../demo/flowce/REA
 Up/Down/Enter controls, leave normally, then run `FLOWDEMO` again for
 `NATIVE 95`. Record the exact results and whether the normal SmartPad tile
 works afterward. A long-off/loading-screen restart observation is useful
-but can be done later. **Hardware result: pending.**
+but can be done later. **Hardware result: owner-reported pass for test 00;**
+see the [results record](hardware-results-2026-11-26.md). Long-off behavior
+remains untested.

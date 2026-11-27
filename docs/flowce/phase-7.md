@@ -7,7 +7,10 @@ sidebar_position: 12
 
 **Status (2026-11-26):** A transfer-ready test kit and a single
 [calculator guide](hardware-test-guide.md) cover every current guest-runnable
-FlowCE Evo slice on OS 7.1.0.4421. Physical results are pending. This is
+FlowCE Evo slice on OS 7.1.0.4421. The owner
+[reported passes for tests 00, 02, 04, 05, and 06](hardware-results-2026-11-26.md),
+including **ON CANCEL** in test 05. The invalid-image, repeat-cycle, and
+power-off checks remain pending. This is
 **not a FlowCE release candidate**: Phase 3 Giac execution, Phase 4 storage,
 and most Phase 5–6 parity are still open.
 
@@ -20,8 +23,9 @@ Python, and MPY v5 compiler:
 python demo/flowce/prepare_hardware_kit.py
 ```
 
-The script rebuilds the graph and Phase 2/4/5/6 candidates, copies only
-the transfer files into `.build/flowce/hardware-kit/`, and writes
+The script rebuilds the graph and Phase 2/4/5/6 candidates, copies their
+transfer files into numbered folders under `.build/flowce/hardware-kit/`,
+includes the guide and hardware results at the kit root, and writes
 `MANIFEST.json` with OS version, code hashes, data sizes, and SHA-256 for
 every transfer file. It verifies each copied `EV2` file against its source
 build manifest. The kit has six isolated folders:
@@ -71,5 +75,5 @@ are different properties. The current images save no session.
 The remaining Phase 7 release gates include the actual Giac-backed FlowCE
 workflow, all standard features against the pinned CE reference, a safe
 on-device storage API, memory and cancellation stress, long-boot recovery,
-and passing hardware tests. None is implied by a successful theme or graph
-demo.
+and passing the remaining hardware tests. None is implied by a successful
+theme or graph demo.

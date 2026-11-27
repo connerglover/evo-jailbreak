@@ -7,8 +7,9 @@ sidebar_position: 7
 
 **Status (2026-11-26):** A native display, keypad, and clock slice passed
 through guest USB, Python installation, and the SmartPad tile in the emulator
-on OS 7.1.0.4421. The full Phase 4 service contract is **not complete**.
-Physical verification is pending while the calculator is unavailable.
+on OS 7.1.0.4421. The owner [reported `04 pass` on hardware](hardware-results-2026-11-26.md)
+for the display/font/key checklist. The full Phase 4 service contract is
+**not complete**.
 
 ## Reproduce the validated slice
 
@@ -83,8 +84,9 @@ should change. The `FLOWCE PAPER` title and small π on the card use the pinned
 FlowCE font face. Leave with **Y= / Quit**, run `EV2LOAD` again, and expect
 `NATIVE 95`; SmartPad should open normally afterward. Record any deviation
 before trying a longer off/boot cycle. The guest result does not establish
-physical framebuffer behavior, retention, or safety of the candidate RAM
-addresses.
+exact physical pixel values, retention, or safety of the candidate RAM
+addresses. The owner subsequently reported this checklist passing; see the
+[hardware results](hardware-results-2026-11-26.md).
 
 ## Work still required for Phase 4
 

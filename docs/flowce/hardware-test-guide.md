@@ -5,6 +5,10 @@ sidebar_position: 11
 
 # Test the current FlowCE Evo work on your calculator
 
+The owner [reported tests 00, 02, 04, 05, and 06 passing](hardware-results-2026-11-26.md)
+on 2026-11-26. They do not need repeating unless a regression appears. The
+extra checks below remain open.
+
 This guide is for your **TI-84 Evo running OS 7.1.0.4421**. The tests check
 native SmartPad execution and the features currently built. They do not test
 the full FlowCE CAS: Giac evaluation and saved sessions are not available in

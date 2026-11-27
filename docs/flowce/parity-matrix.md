@@ -10,6 +10,8 @@ OS 7.1.0.4421. `Reference` states what has actually been measured in the
 upstream host build or documented in pinned source; it does **not** imply the
 published CE UI was run locally. `Evo` states what this repository's guest
 emulator demonstrated. Blank full-app cells are work for later phases.
+Owner-reported physical results for the graph, runtime, service, workflow,
+and theme slices are recorded [separately](hardware-results-2026-11-26.md).
 
 | ID | Feature / comparison case | Reference available now | Evo observation / gap | Planned phase |
 | --- | --- | --- | --- | --- |

@@ -35,7 +35,8 @@ and known limits. No phase should treat an emulator trace as physical proof.
 **Recorded result (2026-11-26):** Pinned v2.4 release and Giac submodule,
 captured a host math corpus and test results, and repeated the native Evo
 graph emulator run. See [baseline](phase-0.md) and [matrix](parity-matrix.md).
-Status: **emulator validated / hardware pending**. The upstream math layout
+Status: **emulator validated / owner-reported graph hardware pass**
+([results](hardware-results-2026-11-26.md)). The upstream math layout
 host suite has one recorded failing case; it remains visible in the baseline.
 
 **Work**
@@ -54,8 +55,8 @@ host suite has one recorded failing case; it remains visible in the baseline.
 `FLOWDEMO` run are documented. No full CAS claim is made.
 
 **Suggested hardware test:** Run `FLOWDEMO.py`: first `NATIVE 42`, graph and
-controls in SmartPad, then cleanup `NATIVE 95`. If travel prevents this, leave
-it pending and continue.
+controls in SmartPad, then cleanup `NATIVE 95`. The owner reported test 00
+passing; long-off behavior remains separate.
 
 ## Phase 1 — Prove a usable code and memory strategy
 
@@ -96,7 +97,8 @@ native flash scanner, guarded SmartPad install/removal, and damaged-image
 rejection passed in the emulator. See [Phase 2 evidence](phase-2.md) and the
 [image format/build guide](../building/archive-image.md). The prototype is
 not yet a general section/asset format or complete native service runtime.
-Hardware check remains pending.
+The owner [reported test 02 passing on hardware](hardware-results-2026-11-26.md);
+broader recovery and power-cycle checks remain pending.
 
 **Work**
 
@@ -154,8 +156,10 @@ guest USB install, SmartPad drawing with one original FlowCE font face,
 ordinary-key mapping, shifted keys,
 held-key repeat, ON, clock readings, fresh-boot Archive-carrier retention,
 and cleanup in the emulator. The [service guide](../porting/evo-services.md)
-documents its contract. Persistent user-data storage, FlowCE fonts,
-lock/wake/status, physical behavior, and the emulator exit remain pending.
+documents its contract. The owner [reported the display/font/key test 04
+passing on hardware](hardware-results-2026-11-26.md). Persistent user-data
+storage, the remaining FlowCE fonts, lock/wake/status, and the emulator exit
+remain pending.
 
 **Work**
 
@@ -172,8 +176,9 @@ lock/wake/status, physical behavior, and the emulator exit remain pending.
 round-trips saved data through a fresh boot, and restores SmartPad after
 normal quit and handled errors. Missing OS services remain explicit gaps.
 
-**Suggested hardware test:** Keys, redraw, a saved file after reboot,
-idle/wake, and cleanup. This can be done as several short sessions later.
+**Suggested hardware test:** The owner reported the current keys, redraw,
+and cleanup slice passing. A saved-file reboot check awaits a storage adapter;
+idle/wake behavior remains open.
 
 ## Phase 5 — Bring up FlowCE's main workflow
 
@@ -181,8 +186,9 @@ idle/wake, and cleanup. This can be done as several short sessions later.
 passed guest USB install, SmartPad key entry of `X^2-1`, cursor editing,
 history recall, native Thumb tracing, and cleanup in the emulator. It is a
 new small UI, not the upstream FlowCE lifecycle. Giac evaluation and session
-storage remain blocked by the open Phase 3 and Phase 4 work, so the Phase 5
-emulator exit and physical check are **pending**.
+storage remain blocked by the open Phase 3 and Phase 4 work. The owner
+[reported test 05 passing, including ON CANCEL](hardware-results-2026-11-26.md),
+for this scaffold; the planned Phase 5 emulator exit remains **pending**.
 
 **Work**
 
@@ -209,7 +215,8 @@ It carries all 24 slots from each pinned FlowCE theme and applies eight to
 the Phase 5 scaffold.
 The full palette/ramp behavior, steps, graph engine, calculus applications,
 statistics, probability, and other standard features remain open. Status:
-**partial emulator result / hardware pending**.
+**partial emulator result / owner-reported theme hardware pass**
+([results](hardware-results-2026-11-26.md)).
 
 **Work**
 
@@ -235,9 +242,11 @@ the calculator is available.
 
 **Current result (2026-11-26):** A [reproducible transfer kit](phase-7.md)
 and [simple calculator test guide](hardware-test-guide.md) now cover the
-five runnable guest slices plus a deliberately invalid image. The actual
-hardware checks, full FlowCE feature parity, Giac execution, storage,
-and release-candidate emulator exit are **pending**.
+five runnable guest slices plus a deliberately invalid image. The owner
+[reported all five positive hardware checks passing](hardware-results-2026-11-26.md).
+The invalid-image, repeat-cycle, and power-off checks, full FlowCE feature
+parity, Giac execution, storage, and release-candidate emulator exit are
+**pending**.
 
 **Work**
 

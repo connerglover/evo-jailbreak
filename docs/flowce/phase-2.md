@@ -5,10 +5,10 @@ sidebar_position: 5
 
 # FlowCE Phase 2: application loader and ARM runtime
 
-**Status (2026-11-26):** First archive-backed ARM image **emulator validated**;
+**Status (2026-11-26):** The first archive-backed ARM image passed the
+emulator validator, and the owner [reported `02 pass` on hardware](hardware-results-2026-11-26.md).
 Phase 2 is still in progress. The [image guide](../building/archive-image.md)
-describes its format and build. Physical hardware validation is pending while
-the calculator is unavailable.
+describes its format and build.
 
 This slice adds a versioned header, checksums, guest-side flash discovery,
 initialized and zeroed data, one relocation, one C++ static constructor, a
@@ -60,11 +60,13 @@ The following remain for Phase 2 completion:
 3. A native service ABI for display, events, time, files, allocation,
    cancellation, and launcher return. The sample currently demonstrates
    allocation and SmartPad event forwarding only.
-4. More than one real application image, update behavior, and hardware tests.
+4. More than one real application image, update behavior, and broader
+   hardware recovery and power-cycle tests.
 
 The firmware bundle confirms OS 7.1.0.4421 launcher and SmartPad records.
 The emulator shows mapped-flash instruction fetch and callback dispatch.
-Neither establishes physical XIP cache behavior, flash placement, nor
-long-off survival. The guest scanner removes the earlier host-computed flash
-address from the installed launcher, but its scan range and candidate RAM
-addresses still need physical confirmation.
+The owner's pass supports the physical installer/SmartPad route for this
+small image, but it does not include a hardware instruction trace, flash
+placement dump, cache test, or long-off result. The guest scanner removes
+the earlier host-computed flash address from the installed launcher, but
+its scan range and candidate RAM addresses still need physical confirmation.
