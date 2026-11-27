@@ -34,8 +34,10 @@ The [main-loop link audit](main-link-audit.md) now includes this keyboard
 object. It reduced unique missing symbols from 39 to 34 at that stage; the
 [clock adapter](clock-adapter.md) subsequently reduced them to 31. The
 [shared fiber service](main-fiber.md) now supplies `evo_input_yield`, leaving
-30 missing symbols. The actual `main1()` entry has not been wired to that
-scheduler.
+30 missing symbols. The [diagnostic main-loop image](main-startup-diagnostic.md)
+now wires the actual `main1()` entry to that scheduler and confirms one
+returned key. Its host lifecycle does not survive that key, and it still has
+missing services.
 
 ## Current boundary
 

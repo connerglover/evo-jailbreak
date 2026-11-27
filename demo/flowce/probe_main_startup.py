@@ -1,0 +1,111 @@
+"""Link a diagnostic upstream FlowCE main1 image for emulator startup tracing.
+
+This image deliberately supplies placeholder OS settings and files. It is not
+an operational FlowEVO build or a hardware package.
+"""
+
+from __future__ import annotations
+
+import json
+import argparse
+import pathlib
+import subprocess
+import sys
+
+sys.path.append(str(pathlib.Path(__file__).resolve().parent))
+from probe_phase3 import CXX
+
+if sys.path and pathlib.Path(sys.path[0]).resolve() == pathlib.Path(__file__).resolve().parent:
+    sys.path.pop(0)
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+DEMO = pathlib.Path(__file__).resolve().parent
+BUILD = ROOT / ".build/flowce"
+OUT = BUILD / "phase3"
+UI = BUILD / "upstream-ui"
+AUDIT = BUILD / "main-link"
+DIAG = BUILD / "main-startup"
+
+
+def checked(command: list[str]) -> str:
+    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+    if result.returncode:
+        raise RuntimeError(f"command failed: {command[:5]}\n{result.stderr[-3000:]}")
+    return result.stdout
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--base", type=lambda value: int(value, 0), default=0x00e00000,
+                        help="address-fixed Archive base for emulator placement")
+    args = parser.parse_args()
+    DIAG.mkdir(parents=True, exist_ok=True)
+    checked([sys.executable, str(DEMO / "probe_main_link.py")])
+    report = json.loads((AUDIT / "report.json").read_text(encoding="utf-8"))
+    if report["linked"] or report["missing_count"] != 30:
+        raise RuntimeError("main-loop service inventory changed; review diagnostic stubs")
+
+    units = json.loads((UI / "report.json").read_text(encoding="utf-8"))
+    objects = [UI / f"{unit['unit']}.o" for unit in units]
+    if len(objects) != 22:
+        raise RuntimeError(f"expected 22 FlowCE C++ units, found {len(objects)}")
+    fast_splash = DIAG / "focus_menu_fast.o"
+    checked([CXX[0], "-I", str(OUT), "-I", str(DEMO), *CXX[1:],
+             "-D_POSIX_C_SOURCE=200809L", "-DM_PI=3.14159265358979323846",
+             "-DFLOWCE_PYTHON=0", "-DEVO_MAIN_FAST_SPLASH", "-c",
+             str(OUT / "src/focus_menu.cc"), "-o", str(fast_splash)])
+    objects = [fast_splash if path.name == "focus_menu.o" else path for path in objects]
+    objects += sorted(AUDIT.glob("*.o"))
+    for group in ("giac", "ustl", "tommath"):
+        objects += sorted((OUT / "obj" / group).glob("*.o"))
+    if len(objects) != 201:
+        raise RuntimeError(f"expected 201 audited objects, found {len(objects)}")
+
+    entry_source = DIAG / "entry.S"
+    entry_source.write_text((DEMO / "phase4_entry.S").read_text(encoding="ascii")
+                            .replace("0x200abef0", "0x2017fff0"), encoding="ascii")
+    entry = DIAG / "entry.o"
+    checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
+             "-c", str(entry_source), "-o", str(entry)])
+    objects.append(entry)
+    for stem in ("phase3_main_guest_runtime", "phase3_main_diagnostic_stubs"):
+        target = DIAG / f"{stem}.o"
+        checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
+                 "-ffreestanding", "-fno-builtin", "-ffunction-sections",
+                 "-fdata-sections", "-I", str(DEMO), "-c", str(DEMO / f"{stem}.c"),
+                 "-o", str(target)])
+        objects.append(target)
+
+    linker = DIAG / "main_guest.ld"
+    original_linker = (DEMO / "phase3_guest.ld").read_text(encoding="ascii")
+    old_ram = "ORIGIN = 0x200ab000, LENGTH = 0x6000"
+    if original_linker.count(old_ram) != 1:
+        raise RuntimeError("unexpected base linker RAM region")
+    linker.write_text(original_linker.replace(
+        old_ram, "ORIGIN = 0x20100000, LENGTH = 0x10000"), encoding="ascii")
+    elf = DIAG / "flowevo-main1-diagnostic.elf"
+    command = ["arm-none-eabi-g++", "-mcpu=cortex-m33", "-mthumb", "-nostartfiles",
+               "-specs=nosys.specs", f"-Wl,-T,{linker}",
+               f"-Wl,--defsym=__image_base=0x{args.base:08x}", "-Wl,--gc-sections",
+               "-Wl,-e,evo_entry", f"-Wl,-Map,{DIAG / 'flowevo-main1-diagnostic.map'}",
+               "-o", str(elf), *map(str, objects), "-Wl,--start-group",
+               "-lc", "-lm", "-lgcc", "-lnosys", "-Wl,--end-group"]
+    linked = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+    (DIAG / "link.log").write_text(linked.stdout + linked.stderr, encoding="utf-8")
+    if linked.returncode:
+        raise RuntimeError(f"diagnostic main1 link failed: {linked.stderr[-3500:]}")
+    binary = DIAG / "flowevo-main1-diagnostic.bin"
+    checked(["arm-none-eabi-objcopy", "-O", "binary", str(elf), str(binary)])
+    size = checked(["arm-none-eabi-size", str(elf)]).strip()
+    summary = {"diagnostic_only": True, "upstream_main1_linked": True,
+               "linked_address": f"0x{args.base:08x}",
+               "object_count": len(objects), "image_bytes": binary.stat().st_size,
+               "size": size, "missing_services_replaced_by_placeholders": 30,
+               "hardware_ready": False}
+    (DIAG / "report.json").write_text(json.dumps(summary, indent=2) + "\n",
+                                      encoding="utf-8")
+    print(json.dumps(summary, indent=2))
+
+
+if __name__ == "__main__":
+    main()

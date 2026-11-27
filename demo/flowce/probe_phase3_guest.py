@@ -19,6 +19,7 @@ import os
 import re
 import subprocess
 import tempfile
+import shutil
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DEMO = pathlib.Path(__file__).resolve().parent
@@ -52,9 +53,19 @@ def main() -> None:
                         help="exercise the Evo adapter for FlowCE legacy screen calls")
     parser.add_argument("--ce-input", action="store_true",
                         help="exercise FlowCE GetKey codes through SmartPad fiber events")
+    parser.add_argument("--main-startup", action="store_true",
+                        help="launch upstream main1 with diagnostic-only missing services")
+    parser.add_argument("--main-key", action="store_true",
+                        help="trace one key through upstream main1 and record the host lifecycle")
     parser.add_argument("--fiber", action="store_true",
                         help="exercise a blocking input loop across SmartPad callbacks")
     args = parser.parse_args()
+    if args.main_key:
+        args.main_startup = True
+    if args.main_startup:
+        if args.fiber or args.flowce_splash or args.flowce_math or args.flowce_edit or args.main_display or args.ce_input or args.flowce_answer:
+            parser.error("main startup is a separate diagnostic guest probe")
+        args.ui = True
     if args.fiber and args.flowce_splash:
         parser.error("fiber and splash are separate guest probes")
     if args.flowce_edit:
@@ -227,23 +238,29 @@ def main() -> None:
     selected = None
     for attempt in range(4):
         elf = out / f"attempt-{attempt}.elf"
-        link_command = ["arm-none-eabi-g++", "-mcpu=cortex-m33", "-mthumb",
-                 "-nostartfiles", "-specs=nosys.specs",
-                 f"-Wl,-T,{DEMO / 'phase3_guest.ld'}",
-                 f"-Wl,--defsym=__image_base=0x{base:x}", "-Wl,--gc-sections",
-                 f"-Wl,-Map,{out / f'attempt-{attempt}.map'}", "-o", str(elf),
-                 *map(str, objects), "-Wl,--start-group", "-lc", "-lm", "-lgcc",
-                 "-lnosys", "-Wl,--end-group"]
-        linked = subprocess.run(link_command, cwd=ROOT, capture_output=True, text=True)
-        (out / f"attempt-{attempt}-link.log").write_text(linked.stdout + linked.stderr)
-        if linked.returncode:
-            errors = [line for line in linked.stderr.splitlines()
-                      if "undefined reference" in line or "multiple definition" in line or
-                      "overflowed" in line or "region" in line]
-            raise RuntimeError(f"guest link failed: {errors[:20]}; "
-                               f"full log: {out / f'attempt-{attempt}-link.log'}")
         binary = out / f"attempt-{attempt}.bin"
-        checked(["arm-none-eabi-objcopy", "-O", "binary", str(elf), str(binary)], ROOT)
+        if args.main_startup:
+            checked([sys.executable, str(DEMO / "probe_main_startup.py"),
+                     "--base", f"0x{base:x}"], ROOT)
+            shutil.copy2(ROOT / ".build/flowce/main-startup/flowevo-main1-diagnostic.elf", elf)
+            shutil.copy2(ROOT / ".build/flowce/main-startup/flowevo-main1-diagnostic.bin", binary)
+        else:
+            link_command = ["arm-none-eabi-g++", "-mcpu=cortex-m33", "-mthumb",
+                     "-nostartfiles", "-specs=nosys.specs",
+                     f"-Wl,-T,{DEMO / 'phase3_guest.ld'}",
+                     f"-Wl,--defsym=__image_base=0x{base:x}", "-Wl,--gc-sections",
+                     f"-Wl,-Map,{out / f'attempt-{attempt}.map'}", "-o", str(elf),
+                     *map(str, objects), "-Wl,--start-group", "-lc", "-lm", "-lgcc",
+                     "-lnosys", "-Wl,--end-group"]
+            linked = subprocess.run(link_command, cwd=ROOT, capture_output=True, text=True)
+            (out / f"attempt-{attempt}-link.log").write_text(linked.stdout + linked.stderr)
+            if linked.returncode:
+                errors = [line for line in linked.stderr.splitlines()
+                          if "undefined reference" in line or "multiple definition" in line or
+                          "overflowed" in line or "region" in line]
+                raise RuntimeError(f"guest link failed: {errors[:20]}; "
+                                   f"full log: {out / f'attempt-{attempt}-link.log'}")
+            checked(["arm-none-eabi-objcopy", "-O", "binary", str(elf), str(binary)], ROOT)
         image = binary.read_bytes()
         if not (1_000_000 < len(image) < 2_000_000):
             raise RuntimeError(f"unexpected guest Giac image length: {len(image)}")
@@ -316,13 +333,88 @@ def main() -> None:
         raise RuntimeError("SmartPad hook did not install")
     prompt, _ = step("quit-prompt", installed, "on wait=300", 120_000_000)
     home, _ = step("home", prompt, "enter wait=300", 120_000_000)
+    startup_entry = None
+    startup_trace_range = None
+    if args.main_startup:
+        start_symbols = checked(["arm-none-eabi-nm", str(elf)], ROOT)
+        match = re.search(r"^([0-9a-f]+) T _Z5main1v$", start_symbols, re.M)
+        if not match:
+            raise RuntimeError("diagnostic image has no upstream main1 symbol")
+        startup_entry = int(match[1], 16)
+        startup_trace_range = f"{startup_entry:08x}..{startup_entry + 4:08x}"
     pad, trace = step("smartpad", home, "down down down right right enter wait=300",
-                      450_000_000, f"{actual:08x}..{actual + len(image):08x}",
+                      450_000_000,
+                      startup_trace_range if args.main_startup else
+                      f"{actual:08x}..{actual + len(image):08x}",
                       args.break_at)
     if args.break_at:
         print(json.dumps({"breakpoint": args.break_at, "state": str(pad),
                           "flash": str(flash), "elf": str(elf),
                           "evidence_dir": str(out)}, indent=2))
+        return
+    if args.main_startup:
+        symbols = checked(["arm-none-eabi-nm", str(elf)], ROOT)
+
+        def address(name: str) -> int:
+            match = re.search(rf"^([0-9a-f]+) [A-Za-z] {re.escape(name)}$", symbols, re.M)
+            if not match:
+                raise RuntimeError(f"missing diagnostic symbol {name}")
+            return int(match[1], 16)
+
+        progress = pad
+        waits = 0
+        for index in range(8):
+            progress, _ = step(f"startup-progress-{index}", progress,
+                               "wait=300", 100_000_000)
+            waits = read_word(cli, BUNDLE, flash, progress, address("evo_input_waits"))[0]
+            if waits:
+                break
+        phase = read_word(cli, BUNDLE, flash, progress, address("evo_main_startup_phase"))[0]
+        fiber = read_word(cli, BUNDLE, flash, progress, address("evo_main_fiber_state_code"))[0]
+        missing = read_word(cli, BUNDLE, flash, progress,
+                            address("evo_diagnostic_missing_calls"))[0]
+        reads = read_word(cli, BUNDLE, flash, progress,
+                          address("evo_diagnostic_file_reads"))[0]
+        stops = read_word(cli, BUNDLE, flash, progress,
+                          address("evo_diagnostic_stops"))[0]
+        main_traced = f"N {startup_entry:08x}:" in trace
+        summary = {"diagnostic_only": True, "linked_address": f"0x{actual:08x}",
+                   "image_bytes": len(image), "main1_traced": main_traced,
+                   "startup_phase": phase, "fiber_state": fiber,
+                   "key_waits": waits,
+                   "placeholder_calls": missing, "missing_file_reads": reads,
+                   "stops": stops, "physical_hardware": "untested",
+                   "evidence_dir": str(out)}
+        (out / "startup-summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+        print(json.dumps(summary, indent=2))
+        if not main_traced or phase < 2 or not waits:
+            raise RuntimeError("upstream main1 did not reach GetKey; inspect startup state")
+        if args.main_key:
+            offered, _ = step("main-key-offered", progress, "1 wait=300", 100_000_000,
+                              break_at=f"0x{address('evo_main_fiber_resume'):08x}")
+            console, _ = step("main-key-console", offered, "wait=300", 200_000_000,
+                              break_at=f"0x{address('_Z15Console_GetLinev'):08x}")
+            resumed, _ = step("main-key-getkey", console, "wait=300", 10_000_000,
+                              break_at=f"0x{address('GetKey'):08x}")
+            returns = read_word(cli, BUNDLE, flash, resumed,
+                                address("evo_input_returns"))[0]
+            key_events = read_word(cli, BUNDLE, flash, resumed,
+                                   address("evo_main_guest_key_events"))[0]
+            if returns < 1 or key_events < 1:
+                raise RuntimeError("key did not return through upstream console input")
+            finished, _ = step("main-key-after", resumed, "wait=300", 200_000_000)
+            slot = read_word(cli, BUNDLE, flash, finished, 0x200a75e0)[0]
+            guard = read_word(cli, BUNDLE, flash, finished, 0x2009c7b8)[0]
+            key_summary = {"diagnostic_only": True,
+                           "upstream_console_getline_reached": True,
+                           "upstream_getkey_reached_again": True,
+                           "input_returns": returns, "key_events": key_events,
+                           "post_key_smartpad_slot": f"0x{slot:08x}",
+                           "post_key_guard": f"0x{guard:08x}",
+                           "lifecycle_survived": slot == 0x2009c7a0 and guard == 0x4d41494e,
+                           "physical_hardware": "untested", "evidence_dir": str(out)}
+            (out / "key-summary.json").write_text(json.dumps(key_summary, indent=2) + "\n")
+            print(json.dumps(key_summary, indent=2))
         return
     if args.ui:
         symbols = checked(["arm-none-eabi-nm", str(elf)], ROOT)

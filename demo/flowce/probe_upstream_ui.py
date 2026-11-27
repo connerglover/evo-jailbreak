@@ -46,6 +46,9 @@ def main() -> None:
         if source.is_file() and source.suffix in (".cc", ".h") and source.name != "console.h":
             shutil.copy2(source, OUT / "src" / source.name)
     focus = OUT / "src/focus.cc"
+    focus.write_text('extern "C" unsigned evo4_ticks_32768(void);\n' +
+                     focus.read_text(encoding="utf-8"), encoding="utf-8")
+    replace(focus, "(clock)()", "evo4_ticks_32768()", 2)
     replace(focus, "#include <sys/power.h>\n#include <sys/lcd.h>             // (KhiCAS + Flow's thumbnails: the palette)\n#include <sys/rtc.h>",
             "#ifdef EVO_ARM\n"
             'extern "C" int evo_rtc_minutes();\n'
@@ -69,6 +72,15 @@ def main() -> None:
             'static NOINL void kb_scan() { evo_keyboard_scan(); }\n'
             'static inline unsigned kb_row(int g) { return evo_keyboard_row(g); }')
     splash = OUT / "src/focus_menu.cc"
+    splash.write_text('extern "C" unsigned evo4_ticks_32768(void);\n' +
+                      splash.read_text(encoding="utf-8"), encoding="utf-8")
+    replace(splash, "(clock)()", "evo4_ticks_32768()", 8)
+    replace(splash, "int skip = animated && first != 2, drawn = 0, t = 0;",
+            "#ifdef EVO_MAIN_FAST_SPLASH\n"
+            "  int skip = 1, drawn = 0, t = 0;\n"
+            "#else\n"
+            "  int skip = animated && first != 2, drawn = 0, t = 0;\n"
+            "#endif")
     replace(splash,
             'static const char * const cr[] = {"by Tommy Bell, based on KhiCAS by Bernard Parisse",\n'
             '                                    "version " FLOWCE_VERSION " \\xc2\\xb7 free software, GNU GPL v3"};',
@@ -165,6 +177,9 @@ def main() -> None:
     for stem in ("ui_gfx", "ui_font", "ui_fontdata", "ui_font_ti"):
         shutil.copy2(UPSTREAM / "src" / f"{stem}.c", OUT / "src" / f"{stem}.c")
     gfx = OUT / "src/ui_gfx.c"
+    gfx.write_text('extern unsigned evo4_ticks_32768(void);\n' +
+                   gfx.read_text(encoding="utf-8"), encoding="utf-8")
+    replace(gfx, "clock()", "evo4_ticks_32768()", 2)
     replace(gfx, "#ifdef TICE", "#if defined(TICE) && !defined(EVO_ARM)", 2)
     replace(gfx, "static unsigned char host_fb[UI_W * UI_H];",
             "// Emulator trial RAM; not an OS-reserved address. The heap starts after it.\n"

@@ -46,8 +46,9 @@ The overlay also names the upstream main screen and Focus status chip
 **FlowEVO**. Its About text identifies the Evo port, Tommy Bell's original
 FlowCE, Codex's implementation, and Conner Glover's supervision while keeping
 the upstream Giac, contributor, font, and GPL credits. All 22 units compile
-with these labels; the status chip and About screen have not yet been reached
-by a running `main1()` image.
+with these labels. A later [diagnostic run](main-startup-diagnostic.md) reached
+the upstream `main1()` and its initial screen; the About screen has not yet
+been exercised in that run.
 
 ## Observed guest run
 
@@ -85,15 +86,16 @@ The splash and answer code are genuine upstream functions, but the active
 expression entry and result panels are still the small Evo integration UI.
 The normal `main.cc`/`console.cc` lifecycle, 2D math editor, history, menus,
 steps screens, graph views, file browser, settings, and persistent sessions
-are **not** running together. `file.cc` and `main.cc` now compile, but their
-Evo startup, variable, and storage services still need implementations and
-guest validation. The complete [parity matrix](parity-matrix.md)
+are **not** running together. A separate diagnostic image has since reached
+`main1()` and one console key, but it does not survive as an interactive app.
+The Evo variable and storage services still need implementations and guest
+validation. The complete [parity matrix](parity-matrix.md)
 has not passed.
 
 A separate [blocking-key event bridge](../porting/flowce-event-model.md)
 has now resumed a small native calculation loop across four SmartPad key
-callbacks while also running FlowCE's answer stages. It does not yet run
-the upstream lifecycle.
+callbacks while also running FlowCE's answer stages. The later diagnostic
+main-loop run enters the upstream lifecycle but cannot sustain it.
 
 The [2D math renderer run](math-renderer.md) also executes the pinned
 `mathinput.cc` and `ui_math.cc` on the guest, displaying `1/2` as stacked

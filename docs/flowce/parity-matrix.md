@@ -1,9 +1,9 @@
 ---
-title: FlowCE parity matrix
+title: FlowEVO parity matrix
 sidebar_position: 2
 ---
 
-# FlowCE parity matrix
+# FlowEVO parity matrix
 
 This matrix targets the published standard FlowCE v2.4 steps release and Evo
 OS 7.1.0.4421. `Reference` states what has actually been measured in the
@@ -28,7 +28,7 @@ and theme slices are recorded [separately](hardware-results-2026-11-26.md).
 | E02 | 2D math editing | Upstream `mathedit` host suite: 227 cases pass, 200k fuzz steps | Pinned `me_key()` creates `(1)/(2)` from calculator keys and `mi_move()` moves its caret in the guest. The full editor, selection and templates remain open. | 5 |
 | E03 | Math layout and cursor | Upstream `mathinput` host suite: 31/32 cases pass; 2/800 checks fail in spacing | Pinned `mathinput.cc` and `ui_math.cc` drew stacked `1/2` in the guest; full cursor/editor behavior remains absent. Reference failure tracked. | 5 |
 | U01 | App launch from home grid | Source has CE app startup; CE UI not run in this baseline | SmartPad tile opens native demo in guest | 2, 5 |
-| U02 | Standard FlowCE start screen | Source implements `focus.cc` / `main.cc`; CE screen not captured | Absent | 5 |
+| U02 | Standard FlowCE start screen | Source implements `focus.cc` / `main.cc`; CE screen not captured | Diagnostic `main1()` renders the branded start screen; normal app lifecycle fails after a key. | 5 |
 | U03 | Expression entry and exact/decimal answer | Source in `focus_edit.cc`, `answer.cc`; CE screen not captured | Native ASCII `X^2-1` entry and RAM history work in one scaffold; a separate calculator-key UI evaluates with Giac and runs FlowCE answer stages. Pinned math layout and drawing render `1/2` as stacked fractions. FlowCE 2D editing, full integration, and decimal line remain absent. | 5 |
 | U04 | Step-by-step view | Steps-enabled source profile; host Power rule step captured | Absent | 6 |
 | U05 | F-key menus, catalog, search | Present in source; no CE key route captured | Absent | 5, 6 |
@@ -41,7 +41,7 @@ and theme slices are recorded [separately](hardware-results-2026-11-26.md).
 | F01 | History and session restore | Source storage code; CE file state not captured | Phase 5 has three RAM history slots; no saved session or fresh-boot restore. | 4, 5 |
 | F02 | Lists, matrices and variables | Source file/variable adapter; CE files not captured | Absent | 4, 6 |
 | F03 | Corrupt/missing file handling | No CE reference case captured | Absent | 4, 7 |
-| L01 | Normal quit restores launcher | CE app cleanup is in source; CE quit not observed | SmartPad slot restored after `NATIVE 95` in guest | 2, 7 |
+| L01 | Normal quit restores launcher | CE app cleanup is in source; CE quit not observed | SmartPad slot restored after `NATIVE 95` in the smaller shell; diagnostic `main1()` is removed after one key without a normal interactive exit. | 2, 7 |
 | L02 | Reopen after standby | No CE/Evo reference captured | Owner reported Phase 6 hook and NIGHT theme retained after short off/on; no fresh-boot save claim. | 4, 7 |
 | L03 | Reload after longer loading-screen boot | No hardware result | Phase 7 emulator fresh boot kept Phase 6 Archive carriers, restored SmartPad, and allowed reinstall with PAPER/empty state. Owner's longer loading-screen boot remains pending. | 4, 7 |
 | L04 | ON cancellation and memory pressure | Source has cancellation path; no controlled CE case captured | Phase 5 scaffold displayed ON CANCEL on hardware; Giac cancellation and memory pressure remain untested. | 3, 4, 7 |

@@ -1,0 +1,99 @@
+// Diagnostic-only unresolved services for reaching upstream main1() startup.
+// These do not provide persistence, OS settings, power, matrix, or graph keys.
+// Never put this object into a hardware package or call its link a full port.
+#include <stdint.h>
+#include <stddef.h>
+
+extern void focus_status(void);
+extern void focus_status_msg(const char *);
+extern void evo_main_fiber_done(void) __attribute__((noreturn));
+
+void *_atexit_functions;
+volatile char oom_hit, oom_soft;
+void *oom_reserve;
+char end;
+volatile unsigned evo_diagnostic_missing_calls;
+volatile unsigned evo_diagnostic_file_reads;
+volatile unsigned evo_diagnostic_file_writes;
+volatile unsigned evo_diagnostic_stops;
+char evo_diagnostic_stop_reason[64];
+static void (*quit_handler)(void);
+
+void _fini(void) {}
+void SetQuitHandler(void (*handler)(void)) { quit_handler = handler; }
+int GetSetupSetting(int setting) { (void)setting; ++evo_diagnostic_missing_calls; return 0; }
+int evo_battery_level(void) { ++evo_diagnostic_missing_calls; return 4; }
+int os_get_angle_unit(void) { ++evo_diagnostic_missing_calls; return 0; }
+int os_key_flags(void) { ++evo_diagnostic_missing_calls; return 0; }
+void lock_alpha(void) { ++evo_diagnostic_missing_calls; }
+void reset_kbd(void) { ++evo_diagnostic_missing_calls; }
+int handle_f5(void) { ++evo_diagnostic_missing_calls; return 0; }
+int iskeydown(int key) { (void)key; ++evo_diagnostic_missing_calls; return 0; }
+void evo_keyboard_scan(void) { ++evo_diagnostic_missing_calls; }
+unsigned evo_keyboard_row(int group) {
+    (void)group;
+    ++evo_diagnostic_missing_calls;
+    return 0;
+}
+void os_wait_1ms(int ms) { (void)ms; ++evo_diagnostic_missing_calls; }
+void set_time(int hour, int minute) {
+    (void)hour; (void)minute; ++evo_diagnostic_missing_calls;
+}
+void statusline(int mode) { (void)mode; focus_status(); }
+void statuslinemsg(const char *message, int color) {
+    (void)color;
+    focus_status_msg(message);
+}
+int file_exists(const char *name) { (void)name; ++evo_diagnostic_file_reads; return 0; }
+const char *read_file(const char *name) {
+    (void)name;
+    ++evo_diagnostic_file_reads;
+    return 0;
+}
+int write_file(const char *name, const char *data, int length) {
+    (void)name; (void)data; (void)length;
+    ++evo_diagnostic_file_writes;
+    return 0;
+}
+int os_file_browser(const char **names, int maximum, const char *extension, int storage) {
+    (void)names; (void)maximum; (void)extension; (void)storage;
+    ++evo_diagnostic_missing_calls;
+    return 0;
+}
+int evo_equation_read(const char *name, const unsigned char **data, int *length) {
+    (void)name;
+    if (data) *data = 0;
+    if (length) *length = 0;
+    ++evo_diagnostic_file_reads;
+    return 0;
+}
+int evo_equation_write(const char *name, const unsigned char *data, unsigned length) {
+    (void)name; (void)data; (void)length;
+    ++evo_diagnostic_file_writes;
+    return 0;
+}
+int evo_matrix_dims(const char *name, int *rows, int *columns) {
+    (void)name;
+    if (rows) *rows = 0;
+    if (columns) *columns = 0;
+    ++evo_diagnostic_file_reads;
+    return 0;
+}
+int evo_matrix_element(const char *name, int row, int column, double *value) {
+    (void)name; (void)row; (void)column;
+    if (value) *value = 0;
+    ++evo_diagnostic_file_reads;
+    return 0;
+}
+__attribute__((noreturn)) void evo_flowce_stop(const char *reason) {
+    unsigned i = 0;
+    if (reason) {
+        while (i + 1 < sizeof evo_diagnostic_stop_reason && reason[i]) {
+            evo_diagnostic_stop_reason[i] = reason[i];
+            ++i;
+        }
+    }
+    evo_diagnostic_stop_reason[i] = 0;
+    ++evo_diagnostic_stops;
+    evo_main_fiber_done();
+}

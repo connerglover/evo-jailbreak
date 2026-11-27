@@ -7,10 +7,11 @@ sidebar_position: 19
 
 The standard FlowCE `main1()` object now participates in an ARM link attempt
 with all 22 top-level C++ units, pinned Giac/uSTL/tommath objects, and the
-upstream font/palette C units. The image does **not** link yet: 30 unique
-platform or runtime symbols remain unresolved. This is a more specific gate
-than the [22-unit compile audit](startup-storage-seams.md), not guest execution
-of `main1()`.
+upstream font/palette C units. The production image does **not** link yet: 30
+unique platform or runtime symbols remain unresolved. A separate
+[diagnostic image](main-startup-diagnostic.md) supplies placeholders for those
+services and has executed `main1()` in the emulator. That diagnostic link is
+not a completed service implementation.
 
 ## Reproduce
 
@@ -51,8 +52,8 @@ native Giac, and restored the original SmartPad slot. Evidence is in ignored
 The keyboard adapter resolves six old symbols but introduces the explicit
 `evo_input_yield` scheduler hook, a net reduction of five missing symbols.
 The [shared fiber service](main-fiber.md) now supplies that hook and has
-resumed `GetKey()` across SmartPad callbacks. `main1()` still needs to be
-launched on that scheduler.
+resumed `GetKey()` across SmartPad callbacks. The diagnostic image now launches
+`main1()` on that scheduler, but its first-key lifecycle fails.
 
 The [clock adapter](clock-adapter.md) supplies `get_time`, `millis`, and the
 RTC minute/hour readers from guest-visible registers. It resolves three more
@@ -63,5 +64,5 @@ The adapter uses current FlowCE fonts for legacy CE text calls, so its
 metrics and appearance are not yet a pixel-identical replacement for CE OS
 fonts. The framebuffer, heap, and Archive addresses are emulator trial
 locations. The remaining services need real implementations and `main1()`
-must be linked, launched, and tested before this is an integrated app. Do
-not transfer the diagnostic image to physical hardware.
+must survive several keys before this is an integrated app. Do not transfer
+the diagnostic image to physical hardware.
