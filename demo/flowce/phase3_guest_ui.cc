@@ -1,6 +1,7 @@
 // Emulator-only calculator input loop for the native Giac evaluator.
 // This is an integration probe, not the upstream FlowCE editor.
 #include <stdint.h>
+#include <string.h>
 #include "phase4_services.h"
 
 extern "C" int evo_giac_eval(const char *, char *, unsigned);
@@ -8,7 +9,11 @@ extern "C" int evo_giac_eval(const char *, char *, unsigned);
 extern "C" void evo_flowce_present(void);
 #endif
 #ifdef EVO_FLOWCE_MATH
-extern "C" void evo_flowce_math_draw(const char *, const char *, unsigned);
+extern "C" void evo_flowce_math_draw(const char *, const char *, unsigned, int);
+#endif
+#ifdef EVO_FLOWCE_EDIT
+#include "mathedit.h"
+#include "ui_math.h"
 #endif
 
 extern "C" {
@@ -17,6 +22,7 @@ char evo_giac_output[160];
 unsigned evo_giac_input_length;
 unsigned evo_giac_evaluations;
 unsigned evo_giac_status;
+unsigned evo_giac_caret;
 }
 
 static void append(char c) {
@@ -24,12 +30,30 @@ static void append(char c) {
         evo_giac_status = 3;
         return;
     }
+#ifdef EVO_FLOWCE_EDIT
+    memmove(evo_giac_input + evo_giac_caret + 1,
+            evo_giac_input + evo_giac_caret,
+            evo_giac_input_length - evo_giac_caret + 1);
+    evo_giac_input[evo_giac_caret++] = c;
+    ++evo_giac_input_length;
+#else
     evo_giac_input[evo_giac_input_length++] = c;
+    evo_giac_caret = evo_giac_input_length;
+#endif
     evo_giac_input[evo_giac_input_length] = 0;
     evo_giac_status = 0;
 }
 
 static void handle_key(uint16_t key) {
+#ifdef EVO_FLOWCE_EDIT
+    if (key == 0xe003 || key == 0xe002) {
+        int position = mi_move(evo_giac_input, (int)evo_giac_input_length,
+                               (int)evo_giac_caret, key == 0xe003 ? 0 : 1,
+                               ui_math_metrics(4, MI_F_CALLBOX | MI_F_HINTS));
+        if (position >= 0) evo_giac_caret = (unsigned)position;
+        return;
+    }
+#endif
     if (key == EVO4_KEY_ENTER) {
         if (!evo_giac_input_length) {
             evo_giac_status = 2;
@@ -42,13 +66,29 @@ static void handle_key(uint16_t key) {
         return;
     }
     if (key == 0xe00e) {
+#ifdef EVO_FLOWCE_EDIT
+        int position = (int)evo_giac_caret;
+        if (me_backspace(evo_giac_input, &position)) {
+            evo_giac_caret = (unsigned)position;
+            evo_giac_input_length = (unsigned)strlen(evo_giac_input);
+        } else if (evo_giac_caret) {
+            memmove(evo_giac_input + evo_giac_caret - 1,
+                    evo_giac_input + evo_giac_caret,
+                    evo_giac_input_length - evo_giac_caret + 1);
+            --evo_giac_caret;
+            --evo_giac_input_length;
+        }
+#else
         if (evo_giac_input_length) evo_giac_input[--evo_giac_input_length] = 0;
+        evo_giac_caret = evo_giac_input_length;
+#endif
         evo_giac_status = 0;
         return;
     }
     if (key == 0xe00b) {
         evo_giac_input_length = 0;
         evo_giac_input[0] = 0;
+        evo_giac_caret = 0;
         evo_giac_status = 0;
         return;
     }
@@ -64,19 +104,61 @@ static void handle_key(uint16_t key) {
         case 0xe428: append('+'); break;
         case 0xe429: append('-'); break;
         case 0xe42a: append('*'); break;
-        case 0xe42b: case 0xe6c2: append('/'); break;
+        case 0xe42b: case 0xe6c2:
+#ifdef EVO_FLOWCE_EDIT
+            { int position = (int)evo_giac_caret;
+              if (me_key(evo_giac_input, sizeof evo_giac_input, &position, '/')) {
+                  evo_giac_caret = (unsigned)position;
+                  evo_giac_input_length = (unsigned)strlen(evo_giac_input);
+              } else append('/'); }
+#else
+            append('/');
+#endif
+            break;
         case 0xe42c: append('^'); break;
-        case 0xe410: append('('); break;
-        case 0xe411: append(')'); break;
+        case 0xe410:
+#ifdef EVO_FLOWCE_EDIT
+            { int position = (int)evo_giac_caret;
+              if (me_key(evo_giac_input, sizeof evo_giac_input, &position, '(')) {
+                  evo_giac_caret = (unsigned)position;
+                  evo_giac_input_length = (unsigned)strlen(evo_giac_input);
+              } else append('('); }
+#else
+            append('(');
+#endif
+            break;
+        case 0xe411:
+#ifdef EVO_FLOWCE_EDIT
+            { int position = (int)evo_giac_caret;
+              if (me_key(evo_giac_input, sizeof evo_giac_input, &position, ')')) {
+                  evo_giac_caret = (unsigned)position;
+                  evo_giac_input_length = (unsigned)strlen(evo_giac_input);
+              } else append(')'); }
+#else
+            append(')');
+#endif
+            break;
         case 0xe417: append(','); break;
-        case 0xe41f: append('^'); append('2'); break;
+        case 0xe41f:
+#ifdef EVO_FLOWCE_EDIT
+            { int position = (int)evo_giac_caret;
+              if (me_key(evo_giac_input, sizeof evo_giac_input, &position,
+                         ME_SQUARE)) {
+                  evo_giac_caret = (unsigned)position;
+                  evo_giac_input_length = (unsigned)strlen(evo_giac_input);
+              } }
+#else
+            append('^'); append('2');
+#endif
+            break;
         default: break;
     }
 }
 
 static void draw(void) {
 #ifdef EVO_FLOWCE_MATH
-    evo_flowce_math_draw(evo_giac_input, evo_giac_output, evo_giac_status);
+    evo_flowce_math_draw(evo_giac_input, evo_giac_output, evo_giac_status,
+                         (int)evo_giac_caret);
 #else
     const uint16_t bg = 0xffffu;
     const uint16_t ink = 0x18c3u;

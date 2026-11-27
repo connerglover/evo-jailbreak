@@ -30,7 +30,7 @@ static void expression(const char *text, int x, int baseline, int max_width,
 }
 
 extern "C" void evo_flowce_math_draw(const char *input, const char *answer,
-                                      unsigned status) {
+                                      unsigned status, int caret) {
     ui_noclip();
     ui_fill(0, 0, UI_W, UI_H, ui_col(0, UC_BG));
     ui_fill(0, 0, UI_W, 32, ui_col(0, UC_HEAD));
@@ -40,8 +40,7 @@ extern "C" void evo_flowce_math_draw(const char *input, const char *answer,
     ui_rrect(0, 8, 116, 304, 84, 5, UC_CARD, UC_BG);
     label("ANSWER", 18, 137, UC_SUB, UC_CARD);
     evo_math_fraction_bars = 0;
-    expression(input, 18, 90, 286, 36, MI_F_CALLBOX | MI_F_HINTS,
-               (int)strlen(input));
+    expression(input, 18, 90, 286, 36, MI_F_CALLBOX | MI_F_HINTS, caret);
     if (*answer) expression(answer, 18, 173, 286, 47,
                             MI_F_IMPLDOT | MI_F_TIDY, -1);
     label(status == 1 ? "GIAC READY" : "TYPE AN EXPRESSION",

@@ -191,8 +191,10 @@ history recall, native Thumb tracing, and cleanup in the emulator. A separate
 now evaluates `1+1` and displays `2`. The [upstream integration run](upstream-integration.md)
 also draws the real FlowCE splash and executes the pinned answer pipeline, but
 expression entry remains a small Evo UI. A [2D renderer run](math-renderer.md)
-now draws `1/2` using pinned FlowCE math layout and font code; its keyboard
-editing is still the small Evo loop. Integration with the upstream
+now draws `1/2` using pinned FlowCE math layout and font code. A separate
+editor probe uses pinned `mathedit.cc` for fraction structure and caret
+movement, while the remaining keyboard handling still uses the small Evo
+loop. Integration with the upstream
 `main.cc`/`console.cc` lifecycle and session storage remains open. A separate
 [event bridge](../porting/flowce-event-model.md) now proves that a blocking
 native input loop can yield and resume across SmartPad callbacks in the

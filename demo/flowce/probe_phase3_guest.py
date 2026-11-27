@@ -46,11 +46,15 @@ def main() -> None:
                         help="run calculator input through pinned FlowCE answer logic")
     parser.add_argument("--flowce-math", action="store_true",
                         help="draw input and answer with pinned FlowCE 2D math code")
+    parser.add_argument("--flowce-edit", action="store_true",
+                        help="edit a fraction with pinned FlowCE structural key code")
     parser.add_argument("--fiber", action="store_true",
                         help="exercise a blocking input loop across SmartPad callbacks")
     args = parser.parse_args()
     if args.fiber and args.flowce_splash:
         parser.error("fiber and splash are separate guest probes")
+    if args.flowce_edit:
+        args.flowce_math = True
     if args.flowce_math:
         if args.fiber:
             parser.error("math renderer and fiber are separate guest probes")
@@ -92,6 +96,7 @@ def main() -> None:
         checked([*CXX, "-I", str(DEMO),
                  *(["-DEVO_FLOWCE_SPLASH"] if args.flowce_splash else []),
                  *(["-DEVO_FLOWCE_MATH"] if args.flowce_math else []),
+                 *(["-DEVO_FLOWCE_EDIT"] if args.flowce_edit else []),
                  "-c", str(ui_source),
                  "-o", str(ui)], ROOT)
         ui_objects.append(ui)
@@ -132,9 +137,11 @@ def main() -> None:
                           for stem in ("answer", "steps", "tiinput_glue", "tiinput"))
     if args.flowce_math:
         checked([sys.executable, str(DEMO / "probe_upstream_ui.py"),
-                 "--units", "mathinput,ui_math"], ROOT)
+                 "--units", "mathinput,ui_math" + (",mathedit" if args.flowce_edit else "")], ROOT)
         ui_objects.extend(ROOT / ".build/flowce/upstream-ui" / f"{stem}.o"
                           for stem in ("mathinput", "ui_math"))
+        if args.flowce_edit:
+            ui_objects.append(ROOT / ".build/flowce/upstream-ui/mathedit.o")
         math = out / "flowce_math.o"
         checked([CXX[0], "-I", str(OUT), "-I", str(DEMO), *CXX[1:],
                  "-c", str(DEMO / "phase3_flowce_math.cc"),
@@ -159,7 +166,7 @@ def main() -> None:
     objects += sorted((OUT / "obj/tommath").glob("*.o"))
     expected_objects = (174 + (3 if args.ui else 0) + (5 if args.flowce_splash else 0) +
                         (4 if args.flowce_answer else 0) + (1 if args.fiber else 0) +
-                        (3 if args.flowce_math else 0))
+                        (3 if args.flowce_math else 0) + (1 if args.flowce_edit else 0))
     if len(objects) != expected_objects:
         raise RuntimeError(f"incomplete object set: {len(objects)}")
     base = 0x00ee2f60 if args.ui else 0x00ee3c60
@@ -290,11 +297,24 @@ def main() -> None:
             accent = read_word(cli, BUNDLE, flash, pad, pixel_address & ~3)[0] >> 16
             if accent != 0x22d9:
                 raise RuntimeError(f"FlowEVO splash pixel missing: {accent:#06x}")
-        expression = "1/2" if args.flowce_math else "1+1"
+        expression = "(1)/(2)" if args.flowce_edit else "1/2" if args.flowce_math else "1+1"
         keys = "1 div 2 wait=300" if args.flowce_math else "1 add 1 wait=300"
-        typed, _ = step("typed", pad, keys, 180_000_000)
+        typed, typed_trace = step("typed", pad, keys, 180_000_000,
+                                  f"{actual:08x}..{actual + len(image):08x}"
+                                  if args.flowce_edit else None)
         if ram_text(typed, "evo_giac_input", 64) != expression:
             raise RuntimeError(f"calculator keys did not enter {expression}")
+        if args.flowce_edit:
+            before = read_word(cli, BUNDLE, flash, typed, symbol("evo_giac_caret"))[0]
+            moved, move_trace = step("caret-left", typed, "left wait=300", 100_000_000,
+                                     f"{actual:08x}..{actual + len(image):08x}")
+            after = read_word(cli, BUNDLE, flash, moved, symbol("evo_giac_caret"))[0]
+            if (before != 6 or after >= before or
+                    f"N {symbol('_Z7mi_movePKciiiRK10mi_metrics'):08x}:" not in move_trace):
+                raise RuntimeError(f"FlowCE 2D caret did not move left: {before}->{after}")
+            typed, _ = step("caret-right", moved, "right wait=300", 100_000_000)
+            if read_word(cli, BUNDLE, flash, typed, symbol("evo_giac_caret"))[0] != before:
+                raise RuntimeError("FlowCE 2D caret did not move right")
         submitted, report = step("submitted", typed, "enter wait=300", 250_000_000,
                                  f"{actual:08x}..{actual + len(image):08x}")
         answer = ram_text(submitted, "evo_giac_output", 160)
@@ -322,6 +342,8 @@ def main() -> None:
                          "_Z12ui_math_drawRK9mi_layoutPKciiiiiii"):
                 if f"N {symbol(name):08x}:" not in report:
                     raise RuntimeError(f"upstream math renderer not traced: {name}")
+            if args.flowce_edit and f"N {symbol('_Z6me_keyPciPii'):08x}:" not in typed_trace:
+                raise RuntimeError("upstream structural editor not traced")
         fiber_counts = None
         if args.fiber:
             yields = read_word(cli, BUNDLE, flash, submitted,
@@ -356,6 +378,7 @@ def main() -> None:
                   "upstream_flowce_splash": bool(args.flowce_splash),
                   "upstream_flowce_answer": bool(args.flowce_answer),
                   "upstream_flowce_math": bool(args.flowce_math),
+                  "upstream_flowce_edit": bool(args.flowce_edit),
                   "fraction_bars": fraction_bars,
                   "blocking_key_fiber": bool(args.fiber),
                   "fiber_counts": fiber_counts,

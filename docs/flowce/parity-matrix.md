@@ -25,7 +25,7 @@ and theme slices are recorded [separately](hardware-results-2026-11-26.md).
 | M08 | `normal((x^2-1)/(x-1))` | Giac host: `x+1` | Native Giac diagnostic returned exact match; full UI absent | 3 passed, 5 pending |
 | M09 | `sin(pi/2)` | Giac host: `1` | Native Giac diagnostic returned exact match; full UI absent | 3 passed, 5 pending |
 | E01 | Key/token translation | Upstream `tiinput` host suite: 266 cases pass, 20k random lines | Phase 4 checked 46 ordinary Evo tokens; Phase 5 checked expression entry/editing, and Phase 6 MODE theme cycling. Full CE mapping remains open. | 4, 5 |
-| E02 | 2D math editing | Upstream `mathedit` host suite: 227 cases pass, 200k fuzz steps | Evo demo has no editor | 5 |
+| E02 | 2D math editing | Upstream `mathedit` host suite: 227 cases pass, 200k fuzz steps | Pinned `me_key()` creates `(1)/(2)` from calculator keys and `mi_move()` moves its caret in the guest. The full editor, selection and templates remain open. | 5 |
 | E03 | Math layout and cursor | Upstream `mathinput` host suite: 31/32 cases pass; 2/800 checks fail in spacing | Pinned `mathinput.cc` and `ui_math.cc` drew stacked `1/2` in the guest; full cursor/editor behavior remains absent. Reference failure tracked. | 5 |
 | U01 | App launch from home grid | Source has CE app startup; CE UI not run in this baseline | SmartPad tile opens native demo in guest | 2, 5 |
 | U02 | Standard FlowCE start screen | Source implements `focus.cc` / `main.cc`; CE screen not captured | Absent | 5 |
