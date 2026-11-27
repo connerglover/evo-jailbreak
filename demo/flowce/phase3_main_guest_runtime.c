@@ -62,7 +62,15 @@ void evo_app_main(uint8_t *event, void *context) {
         *guard = 0x4d41494eu;
         evo_main_startup_phase = 1;
         evo_flowce_display_init();
+#ifdef EVO_MAIN_DIRECT_POLL
+        evo_main_startup_phase = 2;
+        evo_flowce_stack_bounds(0x20160000u, 0x20180000u);
+        evo_main_return_code = flowce_main1();
+        evo_main_startup_phase = 3;
+#else
         evo_main_fiber_start();
+#endif
+#ifndef EVO_MAIN_DIRECT_POLL
     } else if (evo_main_fiber_state() == 1) {
         uint16_t raw = evo4_event_key(event);
         evo_main_last_raw_key = raw;
@@ -71,6 +79,7 @@ void evo_app_main(uint8_t *event, void *context) {
             evo_input_offer(raw);
             evo_main_fiber_resume();
         }
+#endif
     }
     sync_screen();
     MARKER = 0x4fu;

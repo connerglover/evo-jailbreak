@@ -57,11 +57,17 @@ def main() -> None:
                         help="launch upstream main1 with diagnostic-only missing services")
     parser.add_argument("--main-key", action="store_true",
                         help="trace one key through upstream main1 and record the host lifecycle")
+    parser.add_argument("--main-direct", action="store_true",
+                        help="diagnostic main1 takeover with direct keypad polling")
     parser.add_argument("--fiber", action="store_true",
                         help="exercise a blocking input loop across SmartPad callbacks")
     args = parser.parse_args()
     if args.main_key:
         args.main_startup = True
+    if args.main_direct:
+        args.main_startup = True
+    if args.main_key and args.main_direct:
+        parser.error("choose either callback-key or direct-poll diagnostic")
     if args.main_startup:
         if args.fiber or args.flowce_splash or args.flowce_math or args.flowce_edit or args.main_display or args.ce_input or args.flowce_answer:
             parser.error("main startup is a separate diagnostic guest probe")
@@ -241,7 +247,8 @@ def main() -> None:
         binary = out / f"attempt-{attempt}.bin"
         if args.main_startup:
             checked([sys.executable, str(DEMO / "probe_main_startup.py"),
-                     "--base", f"0x{base:x}"], ROOT)
+                     "--base", f"0x{base:x}",
+                     *(["--direct-poll"] if args.main_direct else [])], ROOT)
             shutil.copy2(ROOT / ".build/flowce/main-startup/flowevo-main1-diagnostic.elf", elf)
             shutil.copy2(ROOT / ".build/flowce/main-startup/flowevo-main1-diagnostic.bin", binary)
         else:
@@ -370,7 +377,8 @@ def main() -> None:
             if waits:
                 break
         phase = read_word(cli, BUNDLE, flash, progress, address("evo_main_startup_phase"))[0]
-        fiber = read_word(cli, BUNDLE, flash, progress, address("evo_main_fiber_state_code"))[0]
+        fiber = (0 if args.main_direct else read_word(
+            cli, BUNDLE, flash, progress, address("evo_main_fiber_state_code"))[0])
         missing = read_word(cli, BUNDLE, flash, progress,
                             address("evo_diagnostic_missing_calls"))[0]
         reads = read_word(cli, BUNDLE, flash, progress,
@@ -378,7 +386,8 @@ def main() -> None:
         stops = read_word(cli, BUNDLE, flash, progress,
                           address("evo_diagnostic_stops"))[0]
         main_traced = f"N {startup_entry:08x}:" in trace
-        summary = {"diagnostic_only": True, "linked_address": f"0x{actual:08x}",
+        summary = {"diagnostic_only": True, "direct_poll": args.main_direct,
+                   "linked_address": f"0x{actual:08x}",
                    "image_bytes": len(image), "main1_traced": main_traced,
                    "startup_phase": phase, "fiber_state": fiber,
                    "key_waits": waits,
@@ -429,6 +438,46 @@ def main() -> None:
                            "physical_hardware": "untested", "evidence_dir": str(out)}
             (out / "key-summary.json").write_text(json.dumps(key_summary, indent=2) + "\n")
             print(json.dumps(key_summary, indent=2))
+        if args.main_direct:
+            first, _ = step("main-direct-first", progress,
+                            "1 add 1 enter wait=300", 600_000_000)
+            second, _ = step("main-direct-second", first,
+                             "2 add 3 enter wait=300", 600_000_000)
+            third, _ = step("main-direct-third", second,
+                            "lparen 2 add 3 rparen mul 2 enter wait=300",
+                            800_000_000)
+            line_base = read_word(cli, BUNDLE, flash, third, address("Line"))[0]
+            line_count = read_word(cli, BUNDLE, flash, third, address("Last_Line"))[0]
+            if line_count != 6 or not (0x200c4c00 <= line_base < 0x200f0000):
+                raise RuntimeError(f"upstream console history invalid: {line_count}, {line_base:#x}")
+            lines = []
+            for index in range(line_count):
+                pointer = read_word(cli, BUNDLE, flash, third,
+                                    line_base + 16 * index)[0]
+                if not (0x200c4c00 <= pointer < 0x200f0000):
+                    raise RuntimeError(f"console line {index} points outside diagnostic heap")
+                raw = b"".join(read_word(cli, BUNDLE, flash, third, pointer + offset)[0]
+                               .to_bytes(4, "little") for offset in range(0, 16, 4))
+                lines.append(raw.split(b"\0", 1)[0].decode("ascii"))
+            slot = read_word(cli, BUNDLE, flash, third, 0x200a75e0)[0]
+            guard = read_word(cli, BUNDLE, flash, third, 0x2009c7b8)[0]
+            returns = read_word(cli, BUNDLE, flash, third,
+                                address("evo_input_returns"))[0]
+            writes = read_word(cli, BUNDLE, flash, third,
+                               address("evo_diagnostic_file_writes"))[0]
+            direct_summary = {"diagnostic_only": True, "direct_poll": True,
+                              "console_lines": lines, "input_returns": returns,
+                              "placeholder_file_writes": writes,
+                              "smartpad_slot": f"0x{slot:08x}",
+                              "lifecycle_survived": (slot == 0x2009c7a0 and
+                                                     guard == 0x4d41494e),
+                              "physical_hardware": "untested", "evidence_dir": str(out)}
+            (out / "direct-summary.json").write_text(
+                json.dumps(direct_summary, indent=2) + "\n")
+            print(json.dumps(direct_summary, indent=2))
+            if (lines != ["1+1", "2", "2+3", "5", "(2+3)*2", "10"] or
+                    returns < 17 or not direct_summary["lifecycle_survived"]):
+                raise RuntimeError("direct upstream main1 calculation or lifecycle failed")
         return
     if args.ui:
         symbols = checked(["arm-none-eabi-nm", str(elf)], ROOT)

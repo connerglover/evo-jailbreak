@@ -38,6 +38,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", type=lambda value: int(value, 0), default=0x00e00000,
                         help="address-fixed Archive base for emulator placement")
+    parser.add_argument("--direct-poll", action="store_true",
+                        help="diagnostic long-running main1 with keypad matrix polling")
     args = parser.parse_args()
     DIAG.mkdir(parents=True, exist_ok=True)
     checked([sys.executable, str(DEMO / "probe_main_link.py")])
@@ -55,7 +57,16 @@ def main() -> None:
              "-DFLOWCE_PYTHON=0", "-DEVO_MAIN_FAST_SPLASH", "-c",
              str(OUT / "src/focus_menu.cc"), "-o", str(fast_splash)])
     objects = [fast_splash if path.name == "focus_menu.o" else path for path in objects]
-    objects += sorted(AUDIT.glob("*.o"))
+    objects += sorted(path for path in AUDIT.glob("*.o")
+                      if not args.direct_poll or path.name != "phase3_main_input.o")
+    if args.direct_poll:
+        direct_input = DIAG / "phase3_main_direct_input.o"
+        checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
+                 "-ffreestanding", "-fno-builtin", "-ffunction-sections",
+                 "-fdata-sections", "-DEVO_MAIN_DIRECT_POLL", "-I",
+                 str(OUT / "src"), "-c", str(DEMO / "phase3_main_input.c"),
+                 "-o", str(direct_input)])
+        objects.append(direct_input)
     for group in ("giac", "ustl", "tommath"):
         objects += sorted((OUT / "obj" / group).glob("*.o"))
     if len(objects) != 201:
@@ -72,7 +83,8 @@ def main() -> None:
         target = DIAG / f"{stem}.o"
         checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
                  "-ffreestanding", "-fno-builtin", "-ffunction-sections",
-                 "-fdata-sections", "-I", str(DEMO), "-c", str(DEMO / f"{stem}.c"),
+                 "-fdata-sections", *(["-DEVO_MAIN_DIRECT_POLL"] if args.direct_poll else []),
+                 "-I", str(DEMO), "-c", str(DEMO / f"{stem}.c"),
                  "-o", str(target)])
         objects.append(target)
 
@@ -98,6 +110,7 @@ def main() -> None:
     checked(["arm-none-eabi-objcopy", "-O", "binary", str(elf), str(binary)])
     size = checked(["arm-none-eabi-size", str(elf)]).strip()
     summary = {"diagnostic_only": True, "upstream_main1_linked": True,
+               "direct_poll": args.direct_poll,
                "linked_address": f"0x{args.base:08x}",
                "object_count": len(objects), "image_bytes": binary.stat().st_size,
                "size": size, "missing_services_replaced_by_placeholders": 30,

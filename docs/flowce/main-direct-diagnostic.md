@@ -1,0 +1,89 @@
+---
+title: FlowEVO direct-keypad main loop
+sidebar_position: 23
+---
+
+# FlowEVO direct-keypad main loop
+
+FlowEVO is a TI-84 Evo port of Tommy Bell's FlowCE, written by Codex under
+Conner Glover's supervision. This page describes an **emulator-only
+diagnostic** that runs the pinned standard FlowCE v2.4 `main1()` continuously
+inside the SmartPad native callback. It is the first run of the upstream
+console and calculation path together, but it is not a 1:1 port or a physical
+hardware installer.
+
+## Reproduce
+
+From the repository root with the [Phase 3 build tools](phase-3.md) and the
+sibling `ti84evo-emu` checkout available:
+
+```powershell
+python demo/flowce/link_phase3.py --compile-all
+python demo/flowce/probe_main_startup.py --direct-poll
+python demo/flowce/probe_phase3_guest.py --main-direct
+```
+
+The last command builds an address-fixed diagnostic image, sends it through
+guest USB storage, installs the SmartPad hook through guest Python, launches
+SmartPad from Home, then sends three calculator-key expressions. It checks the
+upstream console's RAM history rather than inferring an answer from a screen
+capture. The recorded run is in ignored
+`.build/flowce/giac-guest-x2hdn_s5/`; its machine-readable
+`startup-summary.json` and `direct-summary.json`, saved states, native trace,
+and screenshots are retained there.
+
+## Observed result
+
+The 1,682,448-byte image executed `_Z5main1v` from Archive at `0x00e653c0`.
+After the SmartPad launch key dismissed the splash, the direct keypad path
+accepted `1 + 1 Enter`, `2 + 3 Enter`, and `(2 + 3) * 2 Enter`. Upstream
+`Line` held six records: `1+1`, `2`, `2+3`, `5`, `(2+3)*2`, `10`. The
+[first answer](evidence/flowevo-main1-first.png),
+[second answer](evidence/flowevo-main1-second.png), and
+[third answer](evidence/flowevo-main1-third.png) were visible on the
+emulated LCD. The input adapter counted 17 returned keys, including the
+launch key. The SmartPad callback slot remained `0x2009c7a0`, its trial
+marker remained set, and the emulator recorded zero AIRCR system resets.
+
+The [callback-driven diagnostic](main-startup-diagnostic.md) loses its hook
+after the first key because an OS resource reload overwrites the callback
+slot. Direct mode stays inside the native callback and polls the keypad
+controller's guest-visible row registers instead of returning to the OS
+between keys. This is an architectural experiment: the emulator result does
+not prove that monopolizing the callback is acceptable on physical hardware.
+
+## Implementation boundary
+
+The keypad rows at `0x40103010..0x4010301e` and their code formula come from
+the OS 7.1.0.4421 BSP's IRQ 13 scanner, as summarized in the
+[Evo keypad guide](../porting/evo-keypad.md). The current
+`EVO_MAIN_DIRECT_POLL` branch contains 47 candidate ordinary positions,
+derived from the 46 OS callback token checks and the separately handled Y=
+position, plus 2nd and alpha positions. The three calculations
+above validate only digits `1`–`3`, `+`, parentheses, `*`, and Enter through
+direct polling. The adapter detects a new press only after release, translates
+the position to a FlowCE code, and presents the indexed FlowCE frame before
+each input wait. Y= currently uses the observed F1 token; its ordinary Quit
+behavior is not reproduced. The firmware evidence supports the register
+layout; this poll
+inside a hijacked SmartPad callback has **not** been tested on a calculator.
+
+The image still links 30 diagnostic service placeholders. Six file writes
+were attempted during the three calculations but did **not** persist data.
+Settings, power, equations, matrices, the file browser, complete key behavior,
+ON cancellation, normal quit, history restore, and all other parity cases
+remain unresolved. Its fixed Archive position and SRAM regions are not
+OS-granted. An indefinite callback also needs a tested suspend, cancellation,
+and cleanup policy before hardware use. Do not transfer this diagnostic image
+to physical hardware.
+
+## Next work
+
+1. Validate the remaining mapped keys, 2nd and alpha semantics, ON, held keys,
+   repeat, and menu controls against the upstream behavior.
+2. Provide real Evo storage, settings, battery, time-setting, graph, equation,
+   matrix, and lifecycle services; remove every diagnostic placeholder.
+3. Establish a safe code, framebuffer, heap, and stack ownership strategy and
+   a controlled exit path, then test on hardware.
+4. Run the complete [parity matrix](parity-matrix.md) against the pinned
+   FlowCE release, including menus, editing, graphing, steps, and persistence.

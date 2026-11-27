@@ -1,0 +1,46 @@
+---
+title: Evo keypad for native apps
+sidebar_position: 6
+---
+
+# Evo keypad for native apps
+
+On OS 7.1.0.4421 the keypad controller is at `0x40103000`. The firmware's
+nonsecure IRQ 13 handler reads eight halfword rows at offsets
+`0x10, 0x12, ..., 0x1e`. Bit `c` of row `r` is set while that matrix key is
+held. The BSP converts a pressed position to a scan code with
+`(7 - r) * 8 + c + 1`. The ON key is a separate IRQ 0 source, not a row bit.
+These locations are supported by the supplied firmware and the sibling
+emulator's keypad model. Direct reads from a hijacked app have not been
+verified on physical hardware.
+
+| Key | Row | Column | FlowEVO diagnostic use |
+| --- | ---: | ---: | --- |
+| Enter | 6 | 0 | Submit an expression |
+| `+` | 6 | 2 | Add operator |
+| `0` | 3 | 0 | Digit |
+| `1` | 3 | 1 | Digit |
+| `2` | 4 | 1 | Digit |
+| `3` | 5 | 1 | Digit |
+| `(` | 4 | 4 | Grouping |
+| `)` | 5 | 4 | Grouping |
+| `*` | 6 | 4 | Multiply |
+
+The [direct-keypad diagnostic](../flowce/main-direct-diagnostic.md) reads
+47 candidate ordinary matrix positions based on 46 OS event checks and the
+separately handled Y= position, plus the 2nd and alpha positions. The three
+end-to-end calculations confirm only the subset
+above. It detects a new press after release and maps the position into
+FlowCE's `GetKey()` codes. The Y= position currently maps to the observed F1
+token, while the OS normally treats unshifted Y= as Quit. Its source is
+[phase3_main_input.c](../../demo/flowce/phase3_main_input.c). For ordinary
+SmartPad callbacks, the other branch of that file accepts OS key events
+instead. The event route respects the OS keyboard processing, but the
+current callback hook is overwritten by an OS resource reload after the
+first upstream `main1()` key. Direct mode stays inside the callback to keep
+the native main loop running in the emulator.
+
+Applications must still validate all remaining keys, 2nd/alpha state, held
+keys, repeat, ON cancellation, standby, and normal exit. Polling the matrix
+does not supply those behaviors by itself. Do not infer that this matrix
+mapping is a general keyboard SDK or safe hardware takeover.

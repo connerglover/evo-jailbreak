@@ -103,8 +103,10 @@ to a calculator.
 ## Next integration gates
 
 1. Determine what triggers the OS resource reload after the first upstream
-   key and find a callback registration that survives it. Keep the native
-   console responsive across several keys and a full calculation.
+   key and find a callback registration that survives it. The separate
+   [direct-keypad diagnostic](main-direct-diagnostic.md) has executed two
+   calculations while retaining the hook, but it has a different lifecycle
+   and a six-key input map.
 2. Replace every diagnostic placeholder with a real Evo service, especially
    persistent files/settings and the key state used by menus and graphing.
 3. Establish OS-backed memory ownership, relocation or a safe overlay

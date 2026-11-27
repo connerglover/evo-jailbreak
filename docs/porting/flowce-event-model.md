@@ -32,9 +32,13 @@ SmartPad after leaving. Evidence is in ignored
 
 The newer [shared fiber service](../flowce/main-fiber.md) moves the yield and
 resume state out of the demo UI. Its guest probe uses FlowCE's `GetKey()`
-adapter, tests body return, and restores SmartPad. It still uses a tiny input
-loop and has not started FlowCE's actual `main1()`. Neither probe verifies the
-full editor or session lifecycle.
+adapter, tests body return, and restores SmartPad. A later
+[diagnostic `main1()` run](../flowce/main-startup-diagnostic.md) reached the
+upstream console with that fiber, but an OS resource reload overwrote the
+SmartPad hook after its first key. A separate
+[direct-keypad experiment](../flowce/main-direct-diagnostic.md) kept
+`main1()` inside the callback and completed three calculations in the emulator.
+Neither path has a hardware-safe lifecycle or full editor parity.
 
 ## Requirements before using the real lifecycle
 

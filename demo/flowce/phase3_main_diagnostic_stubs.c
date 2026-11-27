@@ -95,5 +95,9 @@ __attribute__((noreturn)) void evo_flowce_stop(const char *reason) {
     }
     evo_diagnostic_stop_reason[i] = 0;
     ++evo_diagnostic_stops;
+#ifdef EVO_MAIN_DIRECT_POLL
+    for (;;) __asm volatile("bkpt #0");
+#else
     evo_main_fiber_done();
+#endif
 }
