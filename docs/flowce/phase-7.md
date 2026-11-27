@@ -1,0 +1,75 @@
+---
+title: Phase 7 validation package
+sidebar_position: 12
+---
+
+# FlowCE Phase 7: hardware validation package
+
+**Status (2026-11-26):** A transfer-ready test kit and a single
+[calculator guide](hardware-test-guide.md) cover every current guest-runnable
+FlowCE Evo slice on OS 7.1.0.4421. Physical results are pending. This is
+**not a FlowCE release candidate**: Phase 3 Giac execution, Phase 4 storage,
+and most Phase 5–6 parity are still open.
+
+## Rebuild the kit
+
+From the repository root with the pinned FlowCE source, Arm GNU toolchain,
+Python, and MPY v5 compiler:
+
+```powershell
+python demo/flowce/prepare_hardware_kit.py
+```
+
+The script rebuilds the graph and Phase 2/4/5/6 candidates, copies only
+the transfer files into `.build/flowce/hardware-kit/`, and writes
+`MANIFEST.json` with OS version, code hashes, data sizes, and SHA-256 for
+every transfer file. It verifies each copied `EV2` file against its source
+build manifest. The kit has six isolated folders:
+
+| Folder | Purpose | Expected installer result |
+| --- | --- | --- |
+| `00-graph` | Earlier FlowCE `mix16` graph demo and its four `EVAPP` carriers | `NATIVE 42`, then `NATIVE 95` on cleanup |
+| `02-runtime` | Archived native C++ loader and cleanup | `NATIVE 42`, then `NATIVE 95` |
+| `04-services` | Display, FlowCE font face, and key service slice | `NATIVE 42`, then `NATIVE 95` |
+| `05-workflow` | Native expression editing and RAM history | `NATIVE 42`, then `NATIVE 95` |
+| `06-themes` | Nine source-derived palettes in that workflow | `NATIVE 42`, then `NATIVE 95` |
+| `07-invalid-image` | Phase 2 package with a deliberately wrong claimed code digest | `NATIVE 0`; no hook installed |
+
+The invalid package uses the same mutation as
+`demo/flowce/validate_phase2.py`: one bit in the claimed code digest is
+flipped in every staggered data copy, while the module package stays valid.
+Its `EV2DATA.8mp2` SHA-256 matches the rejected emulator specimen from the
+Phase 2 validation. The guide requires removing a prior hook before any
+module replacement, because all four `EV2` candidates use the same
+calculator variable names and the native loader rejects ambiguous data
+parts.
+
+## Current evidence and remaining gates
+
+The guest validators establish native execution and the documented screens
+for the graph, Phase 2, Phase 4, Phase 5, and Phase 6 candidates. The Phase
+2 validator also rejects the deliberately damaged package without changing
+SmartPad. Run these commands to repeat those checks against fresh emulated
+guests:
+
+```powershell
+python demo/flowce/validate_graph_demo.py
+python demo/flowce/validate_phase2.py
+python demo/flowce/validate_phase4.py
+python demo/flowce/validate_phase5.py
+python demo/flowce/validate_phase6.py
+```
+
+These commands take longer than kit preparation; each creates its own
+ignored evidence directory with states, traces, screenshots, and a summary.
+The [calculator guide](hardware-test-guide.md) is the physical acceptance
+procedure. Record its results before changing compatibility claims. A short
+standby test and a later loading-screen boot are separate observations:
+Archive-carrier retention, hook retention, and mutable session persistence
+are different properties. The current images save no session.
+
+The remaining Phase 7 release gates include the actual Giac-backed FlowCE
+workflow, all standard features against the pinned CE reference, a safe
+on-device storage API, memory and cancellation stress, long-boot recovery,
+and passing hardware tests. None is implied by a successful theme or graph
+demo.

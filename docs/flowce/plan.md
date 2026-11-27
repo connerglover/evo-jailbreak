@@ -233,6 +233,12 @@ the calculator is available.
 
 ## Phase 7 — Harden, validate, and package the full port
 
+**Current result (2026-11-26):** A [reproducible transfer kit](phase-7.md)
+and [simple calculator test guide](hardware-test-guide.md) now cover the
+five runnable guest slices plus a deliberately invalid image. The actual
+hardware checks, full FlowCE feature parity, Giac execution, storage,
+and release-candidate emulator exit are **pending**.
+
 **Work**
 
 1. Run upstream host tests and differential CE/Evo cases for exact results,

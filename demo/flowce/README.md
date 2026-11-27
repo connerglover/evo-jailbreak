@@ -19,6 +19,9 @@ linked, so it does not evaluate expressions or save sessions.
 The [Phase 6 theme probe](../../docs/flowce/phase-6.md) carries all 24 color
 slots from each of the nine pinned FlowCE themes, applies eight to that
 native screen, and tests MODE cycling in the guest.
+The [calculator test guide](../../docs/flowce/hardware-test-guide.md) and
+`python demo/flowce/prepare_hardware_kit.py` package the current physical
+candidates by phase, with hashes and cleanup instructions.
 
 **Result:** `deliver/FLOWDEMO.py` installs an interactive native graph screen
 behind the Evo's SmartPad tile. It uses FlowCE's unmodified `mix16` graphics
