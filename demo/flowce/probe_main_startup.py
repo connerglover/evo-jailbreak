@@ -81,8 +81,45 @@ def main() -> None:
     entry_text = (DEMO / "phase4_entry.S").read_text(encoding="ascii")
     entry_text = entry_text.replace("0x200abef0", "0x2017fff0")
     if restore_trial:
-        entry_text = entry_text.replace("    bl evo_app_main\n    mov sp, r4",
-                                        "    bl evo_app_main\n    mov r5, r0\n    mov sp, r4")
+        guard_site = "    mov r4, sp\n    cmp r0, #0"
+        if guard_site not in entry_text:
+            raise RuntimeError("SmartPad entry guard site changed")
+        entry_text = entry_text.replace(
+            guard_site,
+            "    mov r4, sp\n"
+            "    ldr r3, =0x2009c7bc\n"
+            "    ldr r3, [r3]\n"
+            "    ldr r2, =0x52535452\n"
+            "    cmp r3, r2\n"
+            "    beq quit_original\n"
+            "    cmp r0, #0")
+        return_site = "    bl evo_app_main\n    mov sp, r4\n    mov r0, r5"
+        if return_site not in entry_text:
+            raise RuntimeError("SmartPad entry return site changed")
+        entry_text = entry_text.replace(
+            return_site,
+            "    bl evo_app_main\n"
+            "    mov r5, r0\n"
+            "    mov sp, r4\n"
+            "    ldr r3, =0x2009c7bc\n"
+            "    ldr r3, [r3]\n"
+            "    ldr r2, =0x52535452\n"
+            "    cmp r3, r2\n"
+            "    bne 2f\n"
+            "    ldr r0, =0x2017d000\n"
+            "    ldr r1, =0x2013b400\n"
+            "    ldr r2, =0x20180000\n"
+            "1:\n"
+            "    ldrb r3, [r1]\n"
+            "    strb r3, [r0]\n"
+            "    movs r3, #0\n"
+            "    strb r3, [r1]\n"
+            "    adds r0, #1\n"
+            "    adds r1, #1\n"
+            "    cmp r0, r2\n"
+            "    bne 1b\n"
+            "2:\n"
+            "    mov r0, r5")
     entry_source.write_text(entry_text, encoding="ascii")
     entry = DIAG / "entry.o"
     checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",

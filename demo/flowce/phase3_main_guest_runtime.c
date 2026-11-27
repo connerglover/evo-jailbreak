@@ -45,6 +45,31 @@ static void initialize_image(void) {
 }
 
 #ifdef EVO_MAIN_RAM_RESTORE_TRIAL
+// The trial's temporary copy must fit in this separate 64 KiB region.
+// Its zero guard is a diagnostic precondition, not OS ownership.
+#define TRIAL_WORK_SCRATCH ((uint8_t *)0x20130000u)
+#define TRIAL_HEAP_START ((uint8_t *)0x200c4c00u)
+#define TRIAL_HEAP_BYTES 0xb400u
+#define TRIAL_STACK_START ((uint8_t *)0x2017d000u)
+#define TRIAL_STACK_BYTES 0x3000u
+
+static void trial_copy_work(int restore) {
+    uint8_t *scratch = TRIAL_WORK_SCRATCH;
+    if (!restore)
+        for (size_t i = 0; i < TRIAL_HEAP_BYTES + TRIAL_STACK_BYTES; ++i)
+            if (scratch[i]) __asm volatile("bkpt #0");
+    for (size_t i = 0; i < TRIAL_HEAP_BYTES; ++i) {
+        if (restore) {
+            TRIAL_HEAP_START[i] = scratch[i];
+            scratch[i] = 0;
+        } else scratch[i] = TRIAL_HEAP_START[i];
+    }
+    if (!restore)
+        for (size_t i = 0; i < TRIAL_STACK_BYTES; ++i)
+            scratch[TRIAL_HEAP_BYTES + i] = TRIAL_STACK_START[i];
+    // The stack copy-back runs in evo_entry after SP returns to the OS stack.
+}
+
 static void trial_copy_ram(int restore) {
     // Diagnostic only: refuse to use scratch RAM already populated before
     // startup. Zero bytes are still not an OS-backed reservation.
@@ -73,7 +98,10 @@ void evo_fiber_body(void) {
 int evo_app_main(uint8_t *event, void *context) {
     volatile uint32_t *guard = (volatile uint32_t *)0x2009c7b8u;
 #ifdef EVO_MAIN_RAM_RESTORE_TRIAL
-    if (*guard != 0x4d41494eu) trial_copy_ram(0);
+    if (*guard != 0x4d41494eu) {
+        trial_copy_ram(0);
+        trial_copy_work(0);
+    }
 #else
     (void)context;
 #endif
@@ -91,8 +119,11 @@ int evo_app_main(uint8_t *event, void *context) {
         evo_main_return_code = flowce_main1();
         evo_main_startup_phase = 3;
 #ifdef EVO_MAIN_RAM_RESTORE_TRIAL
+        trial_copy_work(1);
         trial_copy_ram(1);
         *(volatile uint32_t *)0x2009c7bcu = 0x52535452u; // RSTR
+        volatile uint32_t *slot = (volatile uint32_t *)0x200a75e0u;
+        if (*slot == 0x2009c7a0u) *slot = 0x00674390u;
         if (context) *(volatile uint16_t *)context = 0xec07u;
         return 1;
 #endif

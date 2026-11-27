@@ -80,58 +80,72 @@ The watchpoint is a diagnostic aid, not a memory reservation. The previous
 section's overwrite evidence still prevents shipping this fixed-memory
 image to hardware.
 
-## Guarded section-restore experiment
+## Quit and RAM restore experiments
 
-An opt-in, emulator-only build tests whether restoring **only** the
-diagnostic's fixed `.data` and `.bss` bytes permits a clean SmartPad exit.
-It snapshots those bytes before the callback first touches its globals,
-refuses a scratch range that already contains nonzero bytes, and clears the
-scratch copy after restoration. Holding 2nd and Y= injects lowercase
-`kill` through the upstream input path. The original `main1()` Quit branch
-then returns. The trial also passes the original SmartPad callback's
-observed `0xec07` context value and a return value of `1` to its caller.
+The first guarded trial, at commit `5be5725`, restored only the diagnostic's
+fixed `.data` and `.bss` bytes. Holding 2nd and Y= injected lowercase
+`kill` through the upstream input path, and `main1()` returned. In the
+recorded `.build/flowce/giac-guest-hp9psr6y/` state, GDB dumps just before
+the callback returned matched all 18,824 prelaunch image bytes and all
+18,824 temporary-copy bytes exactly. The OS still requested an AIRCR reset.
+Tracing showed that a later event re-entered FlowEVO through a cached
+callback pointer after its data had been restored. Returning through that
+stale image caused a secure fault. Restoring only the callback slot did not
+prevent the cached call.
 
-This is a diagnostic, not a hardware loader: the scratch address is still
-unreserved, the indexed framebuffer, heap, and callback stack are not
-restored, and the file stubs still discard session writes. Enable it only
-for an emulator run:
+The current opt-in diagnostic addresses that callback re-entry and also
+preserves two more trial RAM intervals:
+
+| Region | Use | Restore point |
+| --- | --- | --- |
+| `0x20100000..0x20104988` | FlowEVO `.data`/`.bss` | Before native callback return |
+| `0x200c4c00..0x200d0000` | Lower part of trial heap | Before native callback return |
+| `0x2017d000..0x20180000` | Top 12 KiB of trial callback stack | In assembly, after switching back to the OS stack |
+
+Saved-state intervention in `.build/flowce/giac-guest-kf62sqxc/` first
+isolated this combination: restoring the stack alone still displayed
+`RAM Cleared`; restoring the lower heap interval and stack together displayed
+the normal SmartPad screen. A separate earlier heap-only intervention still
+reset through the stale callback. The current diagnostic copies the heap and
+stack bytes at the start of its first callback, restores them at Quit, clears
+the scratch, restores the SmartPad
+callback slot, and sends any later cached calls directly to the original
+handler. The scratch ranges are checked for nonzero bytes before use. This
+check is **not** proof that the OS has granted those addresses.
+
+### Reproduce the emulator result
+
+Build the [direct main-loop diagnostic](main-direct-diagnostic.md) first.
+Then, in PowerShell from the repository root:
 
 ```powershell
 $env:EVO_MAIN_RAM_RESTORE_TRIAL = '1'
 python demo/flowce/probe_phase3_guest.py --main-direct
 Remove-Item Env:EVO_MAIN_RAM_RESTORE_TRIAL
+python demo/flowce/probe_main_quit.py '.build/flowce/giac-guest-hrzeg58e'
 ```
 
-Set `$evidence` to the directory printed by the probe. Continue from its
-third-calculation state on a **copy** of its matching flash file:
+Substitute the `evidence_dir` printed by the first command in the last
+command. The Quit probe copies the matching flash file and uses saved guest
+states to press 2nd+Y= for upstream `kill`, press SmartPad's Y=/Quit key,
+and reopen SmartPad from Home. It checks zero AIRCR resets at each step,
+different SmartPad/Home screenshots, an **identical** SmartPad screenshot
+after reopening, and the original callback slot `0x00674390`. It writes
+`quit-summary.json`, three screenshots, logs, and saved states in the
+ignored evidence directory.
 
-```powershell
-$evidence = '.build/flowce/giac-guest-hp9psr6y'
-$flash = Join-Path $evidence 'restore-quit.flash'
-Copy-Item (Join-Path $evidence 'attempt-1-pad-4-2.flash') $flash
-..\ti84evo-emu\target\release\evo-cli.exe run `
-  info\os-archives\TI84Evo_Bundle_7.1.0.4421.84b2 `
-  --flash-file $flash `
-  --load-state (Join-Path $evidence 'main-direct-third.state') `
-  --keys '+r1c5 +r1c4 wait=150 -r1c4 -r1c5' `
-  --max-cycles 50000000 `
-  --save-state (Join-Path $evidence 'restore-quit.state') `
-  --screenshot (Join-Path $evidence 'restore-quit.png')
-```
+The recorded run `.build/flowce/giac-guest-hrzeg58e/` passed. Its
+[SmartPad screen after native Quit](evidence/flowevo-quit-smartpad.png)
+matches the reopened screen byte for byte; the
+[Home grid after Y=/Quit](evidence/flowevo-quit-home.png) is distinct.
+The callback slot was `0x00674390`, and the emulator recorded zero AIRCR
+resets. This establishes a repeatable emulator exit route for the tested
+three-expression diagnostic. It does **not** establish a 1:1 FlowEVO port,
+safe SRAM ownership, persistence, or physical-hardware operation.
 
-The recorded guarded run is `.build/flowce/giac-guest-hp9psr6y/`. A
-breakpoint just after the trial's copy-back at `0x00fb45ea` was reached at
-cycle `4052073505`, proving `main1()` returned. GDB dumps from that state
-and `home.state` differed in **zero** bytes across the image's 18,824-byte
-`.data`/`.bss` range and **zero** bytes in its 18,824-byte scratch range.
-Continuing the callback nevertheless produced one emulator-recorded
-`AIRCR.SYSRESETREQ` and the TI startup splash. Thus those section bytes
-alone do not explain the failed handoff. The trial leaves several other
-memory ranges and OS lifecycle effects unresolved; the reset's specific
-cause remains unproven.
-
-A broader, discarded experiment tried to save the indexed framebuffer and
-heap as well. Its larger scratch range contained 14,639 preexisting nonzero
-bytes in that run's Home state, so clearing it invalidated the test. This is
-why a zero check on a single state is only a guard for a diagnostic run, not
-proof of ownership or a substitute for an OS allocation.
+An earlier discarded broader backup overwrote 14,639 preexisting nonzero
+bytes in its proposed scratch range. The current scratch ranges likewise
+remain trial addresses; a zero guard in one boot is not an OS allocation.
+The indexed framebuffer, all other heap/stack addresses, session storage,
+and every untested app path still need lifecycle and pressure tests before
+any large image can be sent to a calculator.
