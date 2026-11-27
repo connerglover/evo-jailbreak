@@ -1,0 +1,22 @@
+/* Diagnostic scan of mapped Archive after a fresh guest boot.
+ * Uses a fixed sample checksum. A real file adapter needs OS record lookup,
+ * version selection, and corruption recovery. Do not transfer to hardware.
+ */
+#include <stdint.h>
+
+unsigned evo_entry(void) {
+    const uint8_t *base = (const uint8_t *)0x00680000u;
+    const uint8_t *limit = (const uint8_t *)0x01000000u;
+    unsigned found = 0;
+    for (const uint8_t *p = base; p + 44u + @SESSION_LEN@u <= limit; p += 4u) {
+        if (*(const uint32_t *)p != 0x53564546u) continue; /* FEVS */
+        if (*(const uint32_t *)(p + 4) != 1u ||
+            *(const uint32_t *)(p + 8) != @SESSION_LEN@u) continue;
+        const uint8_t *data = p + 44u;
+        uint32_t checksum = 2166136261u;
+        for (unsigned i = 0; i != @SESSION_LEN@u; ++i)
+            checksum = (checksum ^ data[i]) * 16777619u;
+        if (checksum == @FNV32@u) ++found;
+    }
+    return ((found == 1u ? @SESSION_LEN@u : 0u) << 1u) | 1u;
+}

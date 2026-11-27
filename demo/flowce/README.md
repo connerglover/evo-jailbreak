@@ -26,6 +26,9 @@ release.
 The [native Archive writer diagnostic](../../docs/flowce/archive-writer-diagnostic.md)
 retains a fixed list across a fresh emulator boot using firmware services;
 FlowEVO's session record is not yet connected to that path.
+The [session Archive transport test](../../docs/flowce/session-archive-transport.md)
+retains a sample of the upstream session format and reads it with native code
+after a fresh emulator boot. The actual File menu remains RAM backed.
 
 The [Phase 4 service probe](../../docs/flowce/phase-4.md) adds a native
 Paper-theme screen and tested Up/Down/Enter handling through the archive

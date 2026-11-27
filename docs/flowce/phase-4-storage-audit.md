@@ -51,12 +51,18 @@ selected in the original File menu, and read back by native
 guest UI route. The buffer is cleared during native Quit; it provides no
 Archive persistence or physical-hardware storage proof.
 
+A later [native Archive writer test](archive-writer-diagnostic.md) identified
+the OS service sequence and retained a fixed list across a fresh emulator
+boot. The [session transport test](session-archive-transport.md) then archived
+an upstream FlowCE session sample and read it natively after a fresh boot.
+Neither test connects the running FlowEVO File menu to durable storage or
+establishes hardware behavior.
+
 ## Required next proof
 
-1. Trace one guest-created scratch variable through the OS's own save path,
-   and identify its nonsecure entry point, call convention, ownership rules,
-   and error codes on OS 7.1.0.4421. If the OS has no stable callable service,
-   find another guest-owned storage mechanism that works without a host.
+1. Trace and validate the remaining ownership, error, and replacement
+   contracts of the OS 7.1.0.4421 Archive service. The nonsecure create/write
+   call sequence has now been observed and called in the emulator.
 2. Implement a versioned record with length and checksum, bounded reads and
    writes, and replacement that leaves the previous record recoverable on
    failure. Use a distinct scratch name and never touch user variables.

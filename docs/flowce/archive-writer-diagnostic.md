@@ -57,3 +57,8 @@ allocation rules, replacement and deletion behavior, interrupted-write
 recovery, and size limits remain to be established before using this path for
 FlowEVO sessions. The existing [session adapter](session-ram-diagnostic.md)
 still lives in RAM; this fixed list is separate from `session.xw`.
+
+A later [session Archive transport diagnostic](session-archive-transport.md)
+used the same service sequence to retain an actual upstream FlowCE session
+record inside a type-18 module and read it natively after a fresh emulator
+boot. The session File menu is still not connected to Archive.

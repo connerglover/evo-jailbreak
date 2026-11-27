@@ -81,3 +81,8 @@ versioned `session.xw` record with readback, replacement, and
 interrupted-write recovery. OS-owned RAM allocation also remains unresolved.
 This result does not claim FlowEVO session persistence, physical-hardware
 safety, or full FlowCE feature parity.
+
+The separate [session Archive transport diagnostic](session-archive-transport.md)
+now preserves a sample of this exact record across a fresh emulator boot and
+reads it from native code. That sample is embedded in the test writer, so it
+does not yet make File → Save persistent.
