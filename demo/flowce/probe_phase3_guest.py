@@ -404,6 +404,8 @@ def main() -> None:
                                    address("evo_main_guest_key_events"))[0]
             if returns < 1 or key_events < 1:
                 raise RuntimeError("key did not return through upstream console input")
+            pre_reload_flash = out / "main-key-pre-reload.flash"
+            shutil.copy2(flash, pre_reload_flash)
             finished, _ = step("main-key-after", resumed, "wait=300", 200_000_000)
             slot = read_word(cli, BUNDLE, flash, finished, 0x200a75e0)[0]
             guard = read_word(cli, BUNDLE, flash, finished, 0x2009c7b8)[0]
@@ -422,6 +424,8 @@ def main() -> None:
                            "post_key_smartpad_slot": f"0x{slot:08x}",
                            "post_key_guard": f"0x{guard:08x}",
                            "lifecycle_survived": slot == 0x2009c7a0 and guard == 0x4d41494e,
+                           "pre_reload_state": str(resumed),
+                           "pre_reload_flash": str(pre_reload_flash),
                            "physical_hardware": "untested", "evidence_dir": str(out)}
             (out / "key-summary.json").write_text(json.dumps(key_summary, indent=2) + "\n")
             print(json.dumps(key_summary, indent=2))

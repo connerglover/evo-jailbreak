@@ -40,7 +40,7 @@ trace reaches `_Z5main1v`; its fiber then reaches the blocking `GetKey()`
 wait. One calculator key reaches the guest callback, resumes that fiber,
 returns from `GetKey()`, and enters the upstream `Console_GetLine()` before
 waiting for another key. The recorded run in
-`.build/flowce/giac-guest-6t1ezcnz/` has one returned key and one guest key
+`.build/flowce/giac-guest-wz2tn36p/` has one returned key and one guest key
 event. The initial [splash image](evidence/flowevo-splash.png) is visible in
 the emulator, with FlowEVO's name and credits.
 
@@ -60,9 +60,27 @@ not 1:1 visual behavior.
 ## Observed lifecycle failure
 
 After the first key, the current image does not remain an interactive app.
-The OS clears the screen, later restores SmartPad's original callback slot
-to `0x00674390`, and clears the trial RAM marker. `key-summary.json` records
-`lifecycle_survived: false`. Trials returning `1`, returning `2`, and calling
+The screen clears, SmartPad's callback slot becomes its original
+`0x00674390`, and the trial RAM marker is cleared. `key-summary.json` records
+`lifecycle_survived: false`. A guest write watchpoint shows that OS code at
+`0x0047d112` writes the first byte of the callback slot while expanding a
+ROM resource. At the stop, the source cursor is `0x00613323`, the destination
+cursor is `0x200a75e1`, and the destination end is `0x200a7e30`. The
+instruction is `strb.w r6, [r1], #1`; it wrote byte `0x90`. This is a
+resource reload that overwrites the hook, not an explicit write by FlowEVO.
+The emulator reported zero AIRCR system resets. Why the OS reloads that
+resource after FlowEVO's key work is still unknown.
+
+To repeat the write observation after `--main-key`, use the evidence directory
+printed by that command:
+
+```powershell
+$e = ".build/flowce/giac-guest-<run-id>"
+Copy-Item "$e/main-key-pre-reload.flash" "$e/watch.flash"
+& ..\ti84evo-emu\target\release\evo-cli.exe run info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2 --flash-file "$e/watch.flash" --load-state "$e/main-key-getkey.state" --watch-write 0x200a75e0 --max-cycles 200000000
+```
+
+Trials returning `1`, returning `2`, and calling
 SmartPad's original handler before the port produced the same outcome. A
 control that offered the first key but returned before resuming `main1()`
 kept the hook and the splash for 300 million cycles. This implicates work
@@ -84,9 +102,9 @@ to a calculator.
 
 ## Next integration gates
 
-1. Identify the OS path that clears the SmartPad frame and uninstalls the
-   hook after the first upstream key; keep the native console responsive
-   across several keys and a full calculation.
+1. Determine what triggers the OS resource reload after the first upstream
+   key and find a callback registration that survives it. Keep the native
+   console responsive across several keys and a full calculation.
 2. Replace every diagnostic placeholder with a real Evo service, especially
    persistent files/settings and the key state used by menus and graphing.
 3. Establish OS-backed memory ownership, relocation or a safe overlay
