@@ -57,6 +57,10 @@ boot. The [session transport test](session-archive-transport.md) then archived
 an upstream FlowCE session sample and read it natively after a fresh boot.
 Neither test connects the running FlowEVO File menu to durable storage or
 establishes hardware behavior.
+An [isolated delete test](session-archive-transport.md#isolated-delete-service-test)
+also removed the scratch module through the native OS wrapper, then verified
+its absence after a fresh emulator boot. Safe two-slot replacement remains
+untested.
 
 ## Required next proof
 

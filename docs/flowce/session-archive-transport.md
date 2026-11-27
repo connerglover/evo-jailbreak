@@ -51,6 +51,25 @@ with zero resets. The validator checks both screenshots against the committed
 references and saves the trace, CBOR responses, flash, states, and
 `summary.json` under ignored `.build/flowce/session-archive-*/`.
 
+## Isolated delete service test
+
+Pass the printed session evidence directory to the next command:
+
+```powershell
+python demo/flowce/validate_archive_delete.py .build/flowce/session-archive-XXXX
+```
+
+It copies the flash before touching anything. The 40-byte
+[`probe_archive_delete.S`](../../demo/flowce/probe_archive_delete.S) calls OS
+wrapper `0x0044bcd0` for only the scratch `FESESS0` module. In the recorded
+run, the guest showed
+[`NATIVE 1`](../../demo/flowce/evidence/archive-delete-native.png), zero
+resets, and one traced delete call. `FESESS0` was absent from the directory
+after a fresh boot, and the source flash remained byte-for-byte unchanged.
+This establishes a native delete operation in the emulator. It does not
+establish safe replacement: deleting the only session before a new copy is
+verified would lose the save if the write fails.
+
 ## Boundary for the full port
 
 The session sample is embedded at build time. FlowEVO's File → Save still
