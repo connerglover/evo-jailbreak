@@ -23,6 +23,9 @@ also runs the original save/load functions through the guest File menu.
 This is an address-fixed emulator experiment with RAM-only storage and
 placeholder settings. It is not the hardware installation package or a 1:1
 release.
+The [native Archive writer diagnostic](../../docs/flowce/archive-writer-diagnostic.md)
+retains a fixed list across a fresh emulator boot using firmware services;
+FlowEVO's session record is not yet connected to that path.
 
 The [Phase 4 service probe](../../docs/flowce/phase-4.md) adds a native
 Paper-theme screen and tested Up/Down/Enter handling through the archive

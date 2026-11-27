@@ -39,6 +39,8 @@ types still have no implementation.
 
 The image uses address-fixed Archive code plus trial RAM whose ownership by
 the OS is unproven. The session buffer is erased during Quit restoration and
-does not survive a fresh guest boot. A native OS storage service, bounded
-file lifecycle, hardware memory grant, and the remaining compatibility
-services are prerequisites for a full port.
+does not survive a fresh guest boot. A [native OS Archive service
+diagnostic](archive-writer-diagnostic.md) now retains one fixed list across a
+fresh emulator boot, but a bounded session file lifecycle, hardware memory
+grant, and the remaining compatibility services are prerequisites for a full
+port.

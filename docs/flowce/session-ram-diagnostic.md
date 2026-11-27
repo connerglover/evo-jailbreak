@@ -72,8 +72,12 @@ slot `0x00674390` and zero AIRCR resets.
 
 The firmware contains a guest USB variable transfer path, and previous
 physical tests confirmed a desktop client can save a variable. That path is
-host initiated. No callable nonsecure native save API, error contract, or
-OS-owned RAM allocation has been established for a SmartPad app. The next
-storage milestone is an app-initiated, versioned Archive record that survives
-a fresh boot, including interrupted-write recovery. This result does not
-claim persistence, physical-hardware safety, or full FlowCE feature parity.
+host initiated. A separate [native Archive writer diagnostic](archive-writer-diagnostic.md)
+has now called the OS's storage service from guest native code and retained a
+**fixed list** across a fresh emulator boot. Its callable service path is
+evidence of a possible persistence adapter, but it has no general record
+lifecycle or physical test. The next storage milestone is an app-initiated,
+versioned `session.xw` record with readback, replacement, and
+interrupted-write recovery. OS-owned RAM allocation also remains unresolved.
+This result does not claim FlowEVO session persistence, physical-hardware
+safety, or full FlowCE feature parity.
