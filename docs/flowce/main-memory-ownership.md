@@ -99,7 +99,7 @@ preserves two more trial RAM intervals:
 | Region | Use | Restore point |
 | --- | --- | --- |
 | `0x20100000..0x20104988` | FlowEVO `.data`/`.bss` | Before native callback return |
-| `0x200c4c00..0x200d0000` | Lower part of trial heap | Before native callback return |
+| `0x200c4c00..0x200d5000` | Trial heap through the observed graph `_sbrk` cursor | Before native callback return |
 | `0x2017d000..0x20180000` | Top 12 KiB of trial callback stack | In assembly, after switching back to the OS stack |
 
 Saved-state intervention in `.build/flowce/giac-guest-kf62sqxc/` first
@@ -143,9 +143,36 @@ resets. This establishes a repeatable emulator exit route for the tested
 three-expression diagnostic. It does **not** establish a 1:1 FlowEVO port,
 safe SRAM ownership, persistence, or physical-hardware operation.
 
-An earlier discarded broader backup overwrote 14,639 preexisting nonzero
-bytes in its proposed scratch range. The current scratch ranges likewise
-remain trial addresses; a zero guard in one boot is not an OS allocation.
-The indexed framebuffer, all other heap/stack addresses, session storage,
-and every untested app path still need lifecycle and pressure tests before
-any large image can be sent to a calculator.
+### Graph heap boundary and Quit
+
+The original expanded backup stopped at `0x200d0000`. In the graph run,
+newlib's linked `_sbrk` cursor reached `0x200d5000`; 1,605 bytes in that
+upper 20 KiB were modified during graphing. The old Quit left 1,597 of those
+bytes changed even though SmartPad reopened without a reset. The newer trial
+backs up the full `0x200c4c00..0x200d5000` interval. Its scratch copy plus
+the 12 KiB callback stack copy occupies `0x20130000..0x20143400`.
+
+To reproduce after the [Archive-enabled main-loop replay](session-archive-transport.md#live-upstream-sessionxw-save-and-fresh-boot-restore), run:
+
+```powershell
+python demo/flowce/probe_main_graph_quit.py '.build/flowce/giac-guest-XXXX'
+```
+
+The validator checks matching guest flash/state pairs, leaves the graph with
+Clear, invokes upstream `kill`, returns through SmartPad to Home and reopens
+it. GDB compares the upper heap before launch and after Quit, verifies the
+scratch copy is zero at both points, and records the graph `_sbrk` cursor.
+The recorded [result](../../demo/flowce/evidence/flowevo-graph-quit-heap.json)
+restored all 20,480 upper-heap bytes with zero AIRCR resets. Comparing the
+**entire** heap to the earlier Home snapshot still found one byte different
+at `0x200ca7d2`; the Home state precedes the SmartPad callback, so it is
+not an exact callback-entry comparison.
+
+In this one emulator prelaunch state, the enlarged scratch range was zero,
+while preexisting nonzero data began only `0x450` bytes later at
+`0x20143850`. That margin is too narrow to infer ownership, especially when
+the OS may use zeroed RAM later. An earlier discarded broader backup
+overwrote 14,639 preexisting nonzero bytes. The current scratch, indexed
+framebuffer, remaining heap/stack space, and all untested paths still need
+OS-backed ownership and pressure tests before any large image can be sent
+to a calculator.

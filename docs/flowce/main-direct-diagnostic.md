@@ -144,8 +144,9 @@ prelaunch values. That handoff still led to an OS-requested reset in the
 emulator. The trial did not restore the heap, framebuffer, or callback stack,
 and it does not identify the reset's cause.
 
-The current expanded Quit diagnostic also preserves the lower trial heap
-and top callback stack, and routes later cached callbacks to SmartPad's
+The current expanded Quit diagnostic also preserves the trial heap through
+the [observed graph high-water mark](main-memory-ownership.md#graph-heap-boundary-and-quit)
+and the top callback stack, and routes later cached callbacks to SmartPad's
 original handler. In the emulator, upstream `kill` returned to the normal
 SmartPad screen, Y=/Quit reached the Home grid, and reopening SmartPad
 displayed the same screen with the original callback slot restored. The

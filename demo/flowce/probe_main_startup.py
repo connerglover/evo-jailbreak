@@ -114,7 +114,7 @@ def main() -> None:
             "    cmp r3, r2\n"
             "    bne 2f\n"
             "    ldr r0, =0x2017d000\n"
-            "    ldr r1, =0x2013b400\n"
+            "    ldr r1, =0x20140400\n"
             "    ldr r2, =0x20180000\n"
             "1:\n"
             "    ldrb r3, [r1]\n"

@@ -45,11 +45,13 @@ static void initialize_image(void) {
 }
 
 #ifdef EVO_MAIN_RAM_RESTORE_TRIAL
-// The trial's temporary copy must fit in this separate 64 KiB region.
-// Its zero guard is a diagnostic precondition, not OS ownership.
+// The trial's temporary copy uses 0x20130000..0x20143400. One observed
+// prelaunch state had nonzero data beginning at 0x20143850, just beyond it.
+// The zero guard is a diagnostic precondition, not OS ownership.
 #define TRIAL_WORK_SCRATCH ((uint8_t *)0x20130000u)
 #define TRIAL_HEAP_START ((uint8_t *)0x200c4c00u)
-#define TRIAL_HEAP_BYTES 0xb400u
+// The graph path advanced _sbrk to 0x200d5000; preserve that whole interval.
+#define TRIAL_HEAP_BYTES 0x10400u
 #define TRIAL_STACK_START ((uint8_t *)0x2017d000u)
 #define TRIAL_STACK_BYTES 0x3000u
 

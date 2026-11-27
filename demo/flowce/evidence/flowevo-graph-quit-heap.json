@@ -1,0 +1,13 @@
+{
+  "diagnostic_only": true,
+  "os_version": "7.1.0.4421",
+  "graph_sbrk_cursor": "0x200d5000",
+  "graph_upper_heap_live_modified_bytes": 1605,
+  "upper_heap_restored_after_quit": true,
+  "scratch_zero_before_and_after": true,
+  "full_heap_home_vs_quit_different_bytes": 1,
+  "smartpad_quit_and_reopen": true,
+  "aircr_resets": 0,
+  "hardware_ready": false,
+  "evidence_dir": ".build/flowce/giac-guest-2z2dlgej"
+}
