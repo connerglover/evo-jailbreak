@@ -42,6 +42,13 @@ implement or exercise the full Focus screen, graph, or console. The probe also
 uses the pinned `ui_gfx.c`, `ui_font.c`, `ui_fontdata.c`, `focus_menu.cc`,
 `answer.cc`, `steps.cc`, and TI input conversion units.
 
+The overlay also names the upstream main screen and Focus status chip
+**FlowEVO**. Its About text identifies the Evo port, Tommy Bell's original
+FlowCE, Codex's implementation, and Conner Glover's supervision while keeping
+the upstream Giac, contributor, font, and GPL credits. All 22 units compile
+with these labels; the status chip and About screen have not yet been reached
+by a running `main1()` image.
+
 ## Observed guest run
 
 The branded combined image was **1,288,048 bytes**, linked and found at

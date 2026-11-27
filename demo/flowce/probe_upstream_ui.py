@@ -57,6 +57,10 @@ def main() -> None:
     replace(focus, "rtc_Minutes", "evo_rtc_minutes()", 2)
     replace(focus, "rtc_Hours", "evo_rtc_hours()")
     replace(focus, "boot_GetBatteryStatus()", "evo_battery_level()")
+    replace(focus, 'ui_text_width(&ui_tb9, "FlowCE", -1)',
+            'ui_text_width(&ui_tb9, "FlowEVO", -1)')
+    replace(focus, 'ui_text(&ui_tb9, "CE", x, 12, UC_HEADINK, UC_HEAD, 0)',
+            'ui_text(&ui_tb9, "EVO", x, 12, UC_HEADINK, UC_HEAD, 0)')
     graph = OUT / "src/focus_graph.cc"
     replace(graph,
             'static NOINL void kb_scan() {\n  volatile unsigned char * const m = (volatile unsigned char *)0xF50000;\n  __asm__ volatile("di");\n  const unsigned char m0 = *m & 3;\n  *m = 2;\n  while (*m & 3) ;\n  *m = m0;\n  __asm__ volatile("ei");\n}\nstatic inline unsigned kb_row(int g) { return ((volatile unsigned short *)0xF50010)[g]; }',
@@ -116,6 +120,7 @@ def main() -> None:
             "#ifdef EVO_ARM\n  evo_flowce_stop(s);\n#else\n"
             "  lcd_Control = 0b100100101101; // TI-OS default\n  exit(1);\n#endif")
     replace(main, "int main(){", "#ifndef EVO_ARM\nint main(){")
+    replace(main, '"FlowCE"', '"FlowEVO"', 2)
     replace(main, "void console_output(const char * s,int l){",
             "#endif // !EVO_ARM CE startup\n"
             "void console_output(const char * s,int l){")
@@ -151,6 +156,12 @@ def main() -> None:
             "    const equ_t * eqptr=os_GetEquationData(varname,nullptr);")
     replace(file, "    len=eqptr->len;",
             "    len=eqptr->len;\n#endif")
+    about = OUT / "src/menufr.cc"
+    replace(about,
+            'const char apropos_string[]="FlowCE " FLOWCE_VERSION " (2026): computer algebra for the TI-84 Plus CE, made for calculus, with step-by-step solutions. By Tommy Bell.',
+            'const char apropos_string[]="FlowEVO " FLOWCE_VERSION " (2026): TI-84 Evo port of Tommy Bell\'s FlowCE, written by Codex under the supervision of Conner Glover. Computer algebra for calculus, with step-by-step solutions.')
+    replace(about, 'License:\\nFlowCE is free software',
+            'License:\\nFlowEVO is free software')
     for stem in ("ui_gfx", "ui_font", "ui_fontdata", "ui_font_ti"):
         shutil.copy2(UPSTREAM / "src" / f"{stem}.c", OUT / "src" / f"{stem}.c")
     gfx = OUT / "src/ui_gfx.c"
