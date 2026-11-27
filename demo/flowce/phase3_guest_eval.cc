@@ -1,8 +1,16 @@
 // Emulator-only evaluator with a RAM result buffer for exact output capture.
 #include "giacPCH.h"
 #include <string.h>
+#ifdef EVO_FLOWCE_ANSWER
+#include "answer.h"
+#endif
 
 giac::context *contextptr = nullptr;
+#ifdef EVO_FLOWCE_ANSWER
+extern "C" volatile unsigned char focus_phase;
+volatile unsigned char focus_phase;
+extern "C" bool console_python_mode() { return false; }
+#endif
 #ifndef EVO_GIAC_UI
 extern "C" volatile unsigned phase3_pass_mask;
 extern "C" volatile unsigned phase3_case_count;
@@ -23,9 +31,30 @@ extern "C" void evo_giac_init() {
 
 extern "C" int evo_giac_eval(const char *input, char *buffer, unsigned capacity) {
     if (!contextptr || !input || !buffer || !capacity) return -1;
+#ifdef EVO_FLOWCE_ANSWER
+    char prepared[256];
+    unsigned n = 0;
+    while (n + 1 < sizeof prepared && input[n]) {
+        prepared[n] = input[n];
+        ++n;
+    }
+    if (input[n]) return -2;
+    prepared[n] = 0;
+    answer_prepass(prepared, sizeof prepared, true);
+    giac::gen value(prepared, contextptr);
+    answer_ctx answer{};
+    answer_before(value, answer, prepared, true);
+    if (!answer.tabled)
+        value = giac::eval(value, giac::eval_level(contextptr), contextptr);
+    std::string message;
+    giac::gen raw;
+    answer_after(value, answer, message, raw);
+    std::string output = message.empty() ? answer_print(value, raw, answer) : message;
+#else
     giac::gen value(input, contextptr);
     value = giac::eval(value, giac::eval_level(contextptr), contextptr);
     std::string output = value.print(contextptr);
+#endif
     const char *text = output.c_str();
     unsigned i = 0;
     while (i + 1 < capacity && text[i]) {

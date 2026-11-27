@@ -40,7 +40,13 @@ def main() -> None:
     parser.add_argument("--break-at", help="stop before this Thumb address, for GDB diagnosis")
     parser.add_argument("--ui", action="store_true",
                         help="exercise calculator key entry and display with native Giac")
+    parser.add_argument("--flowce-splash", action="store_true",
+                        help="also execute pinned FlowCE's real splash renderer on first entry")
+    parser.add_argument("--flowce-answer", action="store_true",
+                        help="run calculator input through pinned FlowCE answer logic")
     args = parser.parse_args()
+    if args.flowce_splash or args.flowce_answer:
+        args.ui = True
     check_firmware(BUNDLE)
     if not (OUT / "obj/phase3_eval.o").is_file() or not MPY.is_file():
         raise RuntimeError("run python demo/flowce/link_phase3.py --compile-all first")
@@ -57,10 +63,13 @@ def main() -> None:
     checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
              "-ffreestanding", "-fno-builtin", "-ffunction-sections",
              "-fdata-sections", *(["-DEVO_GIAC_UI"] if args.ui else []),
+             *(["-DEVO_FLOWCE_SPLASH"] if args.flowce_splash else []),
              "-c", str(DEMO / "phase3_guest_runtime.c"),
              "-o", str(runtime)], ROOT)
     evaluator = out / "guest_eval.o"
-    checked([*CXX, *(["-DEVO_GIAC_UI"] if args.ui else []),
+    checked([CXX[0], "-I", str(OUT), *CXX[1:],
+             *(["-DEVO_GIAC_UI"] if args.ui else []),
+             *(["-DEVO_FLOWCE_ANSWER"] if args.flowce_answer else []),
              "-c", str(DEMO / "phase3_guest_eval.cc"), "-o", str(evaluator)], ROOT)
     ui_objects = []
     if args.ui:
@@ -68,7 +77,9 @@ def main() -> None:
         if not font_source.is_file():
             checked([sys.executable, str(DEMO / "build_phase4.py")], ROOT)
         ui = out / "ui.o"
-        checked([*CXX, "-I", str(DEMO), "-c", str(DEMO / "phase3_guest_ui.cc"),
+        checked([*CXX, "-I", str(DEMO),
+                 *(["-DEVO_FLOWCE_SPLASH"] if args.flowce_splash else []),
+                 "-c", str(DEMO / "phase3_guest_ui.cc"),
                  "-o", str(ui)], ROOT)
         ui_objects.append(ui)
         for source in (DEMO / "phase4_services.c", font_source):
@@ -78,6 +89,28 @@ def main() -> None:
                      "-fdata-sections", "-I", str(DEMO), "-c", str(source),
                      "-o", str(target)], ROOT)
             ui_objects.append(target)
+    if args.flowce_splash:
+        checked([sys.executable, str(DEMO / "probe_upstream_ui.py"),
+                 "--units", "focus_menu"], ROOT)
+        ui_objects.append(ROOT / ".build/flowce/upstream-ui/focus_menu.o")
+        splash = out / "flowce_splash.o"
+        checked([CXX[0], "-I", str(OUT), "-I", str(DEMO), *CXX[1:],
+                 "-c", str(DEMO / "phase3_flowce_splash.cc"),
+                 "-o", str(splash)], ROOT)
+        ui_objects.append(splash)
+        for stem in ("ui_gfx", "ui_font", "ui_fontdata"):
+            target = out / f"{stem}.o"
+            checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
+                     "-ffreestanding", "-fno-builtin", "-ffunction-sections",
+                     "-fdata-sections", "-DEVO_ARM", "-DTICE", "-I",
+                     str(OUT / "src"), "-c", str(OUT / "src" / f"{stem}.c"),
+                     "-o", str(target)], ROOT)
+            ui_objects.append(target)
+    if args.flowce_answer:
+        checked([sys.executable, str(DEMO / "probe_upstream_ui.py"),
+                 "--units", "answer,steps,tiinput_glue,tiinput"], ROOT)
+        ui_objects.extend(ROOT / ".build/flowce/upstream-ui" / f"{stem}.o"
+                          for stem in ("answer", "steps", "tiinput_glue", "tiinput"))
     source = out / "GIACTXT.py"
     source.write_text("# Native storage carrier; do not import.\n", encoding="ascii")
     mpy = out / "GIACTXT.mpy"
@@ -95,7 +128,8 @@ def main() -> None:
     objects += sorted((OUT / "obj/giac").glob("*.o"))
     objects += sorted((OUT / "obj/ustl").glob("*.o"))
     objects += sorted((OUT / "obj/tommath").glob("*.o"))
-    if len(objects) != (177 if args.ui else 174):
+    expected_objects = 174 + (3 if args.ui else 0) + (5 if args.flowce_splash else 0) + (4 if args.flowce_answer else 0)
+    if len(objects) != expected_objects:
         raise RuntimeError(f"incomplete object set: {len(objects)}")
     base = 0x00ee2f60 if args.ui else 0x00ee3c60
     selected = None
@@ -114,12 +148,17 @@ def main() -> None:
         if not (1_000_000 < len(image) < 2_000_000):
             raise RuntimeError(f"unexpected guest Giac image length: {len(image)}")
         hits = []
-        for padding in range(4):
-            native = out / f"attempt-{attempt}-pad-{padding}.8mp2"
-            native.write_bytes(package("GIACTXT", mpy.read_bytes() + bytes(padding) + image + bytes(4)))
-            flash = out / f"attempt-{attempt}-pad-{padding}.flash"
+        # Archive placement moves with carrier length. Try the measured
+        # word-aligned classes first, then the remaining positions.
+        candidates = ((4, 2), (8, 2), (8, 6), (12, 2),
+                      (4, 0), (4, 1), (4, 3), (4, 4))
+        for total, padding in candidates:
+            native = out / f"attempt-{attempt}-pad-{total}-{padding}.8mp2"
+            native.write_bytes(package("GIACTXT", mpy.read_bytes() + bytes(padding) +
+                                       image + bytes(total - padding)))
+            flash = out / f"attempt-{attempt}-pad-{total}-{padding}.flash"
             checked([cli, "provision", str(BUNDLE), "--flash-file", str(flash)], ROOT)
-            sent = out / f"attempt-{attempt}-pad-{padding}.state"
+            sent = out / f"attempt-{attempt}-pad-{total}-{padding}.state"
             checked([native_sender, str(BUNDLE), str(flash), str(native), str(sent)], ROOT)
             array = flash.read_bytes()[HEADER:HEADER + (16 << 20)]
             at = array.find(image)
@@ -202,6 +241,16 @@ def main() -> None:
 
         if read_word(cli, BUNDLE, flash, pad, 0x2009c798)[0] != 0x4f:
             raise RuntimeError("native Giac UI did not start")
+        if args.flowce_splash:
+            calls = read_word(cli, BUNDLE, flash, pad,
+                              symbol("evo_flowce_splash_calls"))[0]
+            if calls != 1 or f"N {symbol('_Z12focus_splashi'):08x}:" not in trace:
+                raise RuntimeError(f"upstream FlowCE splash did not run: calls={calls}")
+            # Blue C in the FlowCE wordmark, in SmartPad's RGB565 draw buffer.
+            pixel_address = 0x2006d800 + 2 * (201 + 86 * 320)
+            accent = read_word(cli, BUNDLE, flash, pad, pixel_address & ~3)[0] >> 16
+            if accent != 0x22d9:
+                raise RuntimeError(f"FlowCE splash pixel missing: {accent:#06x}")
         typed, _ = step("typed", pad, "1 add 1 wait=300", 180_000_000)
         if ram_text(typed, "evo_giac_input", 64) != "1+1":
             raise RuntimeError("calculator keys did not enter 1+1")
@@ -211,6 +260,13 @@ def main() -> None:
         count = read_word(cli, BUNDLE, flash, submitted, symbol("evo_giac_evaluations"))[0]
         if answer != "2" or count != 1 or f"N {symbol('evo_giac_eval'):08x}:" not in report:
             raise RuntimeError(f"calculator UI did not evaluate 1+1: {answer!r}, count={count}")
+        if args.flowce_answer:
+            for name in ("_Z14answer_prepassPcib",
+                         "_Z13answer_beforeRN4giac3genER10answer_ctxPKcb",
+                         "_Z12answer_afterRN4giac3genERK10answer_ctxRN4ustl6stringES1_",
+                         "_Z12answer_printRKN4giac3genES2_RK10answer_ctx"):
+                if f"N {symbol(name):08x}:" not in report:
+                    raise RuntimeError(f"upstream FlowCE answer stage not traced: {name}")
         screenshots = [hashlib.sha256((out / f"{name}.png").read_bytes()).digest()
                        for name in ("smartpad", "typed", "submitted")]
         if len(set(screenshots)) != 3:
@@ -224,6 +280,8 @@ def main() -> None:
         result = {"linked_address": f"0x{actual:08x}", "image_bytes": len(image),
                   "typed_on_guest": "1+1", "native_giac_output": answer,
                   "evaluations": count, "screen_redraws": True,
+                  "upstream_flowce_splash": bool(args.flowce_splash),
+                  "upstream_flowce_answer": bool(args.flowce_answer),
                   "smartpad_restored": True,
                   "physical_hardware": "untested", "evidence_dir": str(out)}
         (out / "summary.json").write_text(json.dumps(result, indent=2) + "\n")

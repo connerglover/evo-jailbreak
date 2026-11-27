@@ -4,6 +4,9 @@
 #include "phase4_services.h"
 
 extern "C" int evo_giac_eval(const char *, char *, unsigned);
+#ifdef EVO_FLOWCE_SPLASH
+extern "C" void evo_flowce_present(void);
+#endif
 
 extern "C" {
 char evo_giac_input[64];
@@ -91,6 +94,12 @@ static void draw(void) {
 
 extern "C" void evo_giac_ui_event(uint8_t *event, void *) {
     uint16_t key = evo4_event_key(event);
+#ifdef EVO_FLOWCE_SPLASH
+    if (!key && !evo_giac_input_length && !evo_giac_evaluations) {
+        evo_flowce_present();
+        return;
+    }
+#endif
     if (key) handle_key(key);
     draw();
 }

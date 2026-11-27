@@ -1,0 +1,85 @@
+---
+title: Upstream FlowCE in the Evo guest
+sidebar_position: 16
+---
+
+# Upstream FlowCE in the Evo guest
+
+This record covers the first **upstream FlowCE UI and answer code** executed
+through the Evo guest on OS 7.1.0.4421. It is an emulator result, not a full
+FlowCE session or a physical install package. The pinned standard, steps-enabled
+source is FlowCE v2.4 commit `e84a621858cbcefb2637d165f119f9157f02df24`.
+
+## Reproduce
+
+From the repository root, with the prerequisites in [Phase 3](phase-3.md):
+
+```powershell
+python demo/flowce/link_phase3.py --compile-all
+python demo/flowce/probe_upstream_ui.py --all
+python demo/flowce/probe_phase3_guest.py --flowce-splash --flowce-answer
+```
+
+The second command is an ARM compile audit; it currently exits with status 1
+because `file.cc` and `main.cc` still depend on CE services. Inspect
+`.build/flowce/upstream-ui/report.json` and the per-unit logs. **20 of 22**
+top-level C++ units compile. That count includes optional KhiCAS + Flow code
+such as the program editor; it is a build audit, not a linked-feature count.
+The third command independently compiles the needed upstream units and validates
+their actual guest execution.
+
+The ARM overlay is generated under `.build/flowce/phase3/src`; the pinned source
+tree is not modified. It replaces the CE-only clock and battery reads in
+`focus.cc` with named Evo service hooks, the graph's eZ80 keypad scan with
+service hooks, and the console's direct CE framebuffer reference with an
+indexed-framebuffer hook. Those hooks are compile seams; this run does not
+implement or exercise the full Focus screen, graph, or console. The probe also
+uses the pinned `ui_gfx.c`, `ui_font.c`, `ui_fontdata.c`, `focus_menu.cc`,
+`answer.cc`, `steps.cc`, and TI input conversion units.
+
+## Observed guest run
+
+The combined image was **1,286,336 bytes**, linked and found at
+`0x00ec5f10` in the emulator Archive. Guest USB delivered its carrier; the
+SmartPad hook entered the image. The native trace reached upstream
+`focus_splash(int)` and all four answer stages: `answer_prepass`,
+`answer_before`, `answer_after`, and `answer_print`. The splash call counter
+was one, and the expected blue wordmark pixel was present in SmartPad's draw
+buffer. [The captured splash](evidence/flowce-upstream-splash.png) shows the
+pinned FlowCE fonts, theme, wave, and v2.4 text rendered through the Evo
+RGB565 display adapter.
+The tracked PNG has SHA-256
+`6659ca4d61c44a5553ed12025adfbebe649534b6ba4dc82610ad7baf6ec09c5e`.
+
+The same session accepted calculator keys `1`, `add`, `1`, `Enter`, returned
+FlowCE-formatted result `2` from native Giac, redrew the answer, and restored
+the original SmartPad slot on exit. The validator requires zero guest resets,
+the native traces, exact RAM output, distinct screen captures, and restoration.
+The ignored `.build/flowce/giac-guest-*/summary.json`, states, PNGs, and
+traces retain the repeatable evidence. The recorded passing directory is
+`giac-guest-od7drbx4`.
+
+The first splash attempt reset because upstream `ui_font.c` selected its
+TI-84 Plus CE **eZ80 blitter** under `TICE`. The guest trace showed a branch
+into those bytes. The ARM overlay now selects the existing portable C glyph
+blitter. That failure is a concrete example of why a successful C++ compile
+does not establish executable compatibility.
+
+## Limits and next integration
+
+The splash and answer code are genuine upstream functions, but the active
+expression entry and result panels are still the small Evo integration UI.
+The normal `main.cc`/`console.cc` lifecycle, 2D math editor, history, menus,
+steps screens, graph views, file browser, settings, and persistent sessions
+are **not** running together. `file.cc` and `main.cc` still need CE variable,
+OS startup, and storage replacements. The complete [parity matrix](parity-matrix.md)
+has not passed.
+
+The indexed FlowCE framebuffer is placed in trial RAM
+`[0x200b2000, 0x200c4c00)` and the trial heap starts at `0x200c4c00`.
+The launcher still links to an Archive address found by transfer and uses an
+experimental stack. These are emulator observations, not OS-granted memory
+reservations or a relocation-safe hardware loader. **Do not transfer this
+diagnostic image to a physical calculator.** Earlier owner-reported hardware
+passes concern the smaller SmartPad and service probes, not this combined
+FlowCE image.

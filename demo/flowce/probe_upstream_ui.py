@@ -1,0 +1,115 @@
+"""Cross-compile selected pinned FlowCE UI units for the Evo ARM target.
+
+This is a dependency audit. Passing objects are not a linked or running app.
+"""
+
+from __future__ import annotations
+
+import pathlib
+import sys
+
+if sys.path and pathlib.Path(sys.path[0]).resolve() == pathlib.Path(__file__).resolve().parent:
+    sys.path.pop(0)
+
+import argparse
+import json
+import shutil
+import subprocess
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+DEMO = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(DEMO))
+from probe_phase3 import CXX, OUT, UPSTREAM
+sys.path.insert(0, str(DEMO))
+from prepare_phase3 import prepare
+from prepare_phase3 import replace
+
+DEFAULT = "answer,focus,focus_edit"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--units", default=DEFAULT,
+                        help=f"comma-separated src/*.cc stems (default {DEFAULT})")
+    parser.add_argument("--all", action="store_true", help="audit every top-level C++ unit")
+    args = parser.parse_args()
+    names = ([source.stem for source in sorted((UPSTREAM / "src").glob("*.cc"))]
+             if args.all else [part.strip() for part in args.units.split(",") if part.strip()])
+    if not names or len(names) != len(set(names)):
+        parser.error("provide distinct source stems")
+    output = ROOT / ".build/flowce/upstream-ui"
+    output.mkdir(parents=True, exist_ok=True)
+    prepare(OUT)
+    # Quoted headers resolve beside the translation unit before -I paths. Keep
+    # the pinned tree untouched and compile from the disposable ARM overlay.
+    for source in (UPSTREAM / "src").iterdir():
+        if source.is_file() and source.suffix in (".cc", ".h") and source.name != "console.h":
+            shutil.copy2(source, OUT / "src" / source.name)
+    focus = OUT / "src/focus.cc"
+    replace(focus, "#include <sys/power.h>\n#include <sys/lcd.h>             // (KhiCAS + Flow's thumbnails: the palette)\n#include <sys/rtc.h>",
+            "#ifdef EVO_ARM\n"
+            'extern "C" int evo_rtc_minutes();\n'
+            'extern "C" int evo_rtc_hours();\n'
+            'extern "C" int evo_battery_level();\n'
+            "#else\n"
+            "#include <sys/power.h>\n#include <sys/lcd.h>             // (KhiCAS + Flow's thumbnails: the palette)\n#include <sys/rtc.h>\n"
+            "#endif")
+    replace(focus, "rtc_Minutes", "evo_rtc_minutes()", 2)
+    replace(focus, "rtc_Hours", "evo_rtc_hours()")
+    replace(focus, "boot_GetBatteryStatus()", "evo_battery_level()")
+    graph = OUT / "src/focus_graph.cc"
+    replace(graph,
+            'static NOINL void kb_scan() {\n  volatile unsigned char * const m = (volatile unsigned char *)0xF50000;\n  __asm__ volatile("di");\n  const unsigned char m0 = *m & 3;\n  *m = 2;\n  while (*m & 3) ;\n  *m = m0;\n  __asm__ volatile("ei");\n}\nstatic inline unsigned kb_row(int g) { return ((volatile unsigned short *)0xF50010)[g]; }',
+            'extern "C" void evo_keyboard_scan();\n'
+            'extern "C" unsigned evo_keyboard_row(int group);\n'
+            'static NOINL void kb_scan() { evo_keyboard_scan(); }\n'
+            'static inline unsigned kb_row(int g) { return evo_keyboard_row(g); }')
+    replace(OUT / "src/textGUI.cc", '#include "textGUI.h"',
+            '#include "textGUI.h"\n#ifdef EVO_ARM\n#include <strings.h>\n#endif')
+    console = OUT / "src/console.cc"
+    replace(console, "#include <ti/sprintf.h>",
+            "#ifdef EVO_ARM\n#define boot_sprintf sprintf\n"
+            'extern "C" unsigned char *evo_ui_indexed_framebuffer();\n'
+            "#else\n#include <ti/sprintf.h>\n#endif")
+    replace(console, "#include <sys/lcd.h>",
+            "#ifndef EVO_ARM\n#include <sys/lcd.h>\n#endif")
+    replace(console, "lcd_Ram", "evo_ui_indexed_framebuffer()", 7)
+    for stem in ("ui_gfx", "ui_font", "ui_fontdata", "ui_font_ti"):
+        shutil.copy2(UPSTREAM / "src" / f"{stem}.c", OUT / "src" / f"{stem}.c")
+    gfx = OUT / "src/ui_gfx.c"
+    replace(gfx, "#ifdef TICE", "#if defined(TICE) && !defined(EVO_ARM)", 2)
+    replace(gfx, "static unsigned char host_fb[UI_W * UI_H];",
+            "// Emulator trial RAM; not an OS-reserved address. The heap starts after it.\n"
+            "#ifdef EVO_ARM\n"
+            "#define host_fb ((unsigned char *)0x200b2000u)\n"
+            "#else\nstatic unsigned char host_fb[UI_W * UI_H];\n#endif")
+    replace(OUT / "src/ui_font.c", "#ifdef TICE",
+            "#if defined(TICE) && !defined(EVO_ARM)", 2)
+    report = []
+    for name in names:
+        source = OUT / "src" / f"{name}.cc"
+        if not source.is_file():
+            parser.error(f"missing pinned FlowCE source: {source}")
+        obj = output / f"{name}.o"
+        command = [CXX[0], "-I", str(OUT), "-I", str(DEMO), *CXX[1:],
+                   "-D_POSIX_C_SOURCE=200809L", "-DM_PI=3.14159265358979323846",
+                   "-DFLOWCE_PYTHON=0", "-c",
+                   str(source), "-o", str(obj)]
+        run = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+        log = output / f"{name}.log"
+        log.write_text(run.stdout + run.stderr, encoding="utf-8")
+        errors = [line.strip() for line in run.stderr.splitlines()
+                  if "error:" in line or "fatal error:" in line]
+        report.append({"unit": name, "ok": run.returncode == 0,
+                       "object_bytes": obj.stat().st_size if run.returncode == 0 else 0,
+                       "first_error": errors[0] if errors else "", "log": str(log)})
+        print(f"{'PASS' if run.returncode == 0 else 'FAIL'} {name}: "
+              f"{errors[0] if errors else ''}", flush=True)
+    (output / "report.json").write_text(json.dumps(report, indent=2) + "\n",
+                                        encoding="utf-8")
+    if not all(item["ok"] for item in report):
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()

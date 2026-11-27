@@ -16,7 +16,12 @@ extern volatile unsigned phase3_pass_mask;
 #define MARKER (*(volatile uint32_t *)0x2009c798u)
 
 void *_sbrk(ptrdiff_t increment) {
+#ifdef EVO_FLOWCE_SPLASH
+    // The upstream indexed framebuffer occupies [0x200b2000, 0x200c4c00).
+    static uintptr_t cursor = 0x200c4c00u;
+#else
     static uintptr_t cursor = 0x200b2000u;
+#endif
     uintptr_t old = cursor;
     uintptr_t next = (old + (uintptr_t)increment + 7u) & ~7u;
     if (increment < 0 || next < old || next > 0x200f0000u) return (void *)-1;
@@ -34,12 +39,20 @@ static void initialize_image(void) {
 }
 
 #ifdef EVO_GIAC_UI
+#ifdef EVO_FLOWCE_SPLASH
+extern void evo_flowce_splash(void);
+#endif
 void evo_app_main(uint8_t *event, void *context) {
     volatile uint32_t *guard = (volatile uint32_t *)0x2009c7b8u;
     if (*guard != 0x47494143u) {
         initialize_image();
         evo_giac_init();
         *guard = 0x47494143u;
+#ifdef EVO_FLOWCE_SPLASH
+        evo_flowce_splash();
+        MARKER = 0x4fu;
+        return;
+#endif
     }
     evo_giac_ui_event(event, context);
     MARKER = 0x4fu;

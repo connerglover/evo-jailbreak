@@ -188,9 +188,10 @@ idle/wake behavior remains open.
 passed guest USB install, SmartPad key entry of `X^2-1`, cursor editing,
 history recall, native Thumb tracing, and cleanup in the emulator. A separate
 [calculator-key Giac probe](phase-3-guest.md#calculator-key-integration-probe)
-now evaluates `1+1` and displays `2`. Both are new small UIs, not the upstream
-FlowCE lifecycle. Integration with that lifecycle and session storage remain
-open. The owner
+now evaluates `1+1` and displays `2`. The [upstream integration run](upstream-integration.md)
+also draws the real FlowCE splash and executes the pinned answer pipeline, but
+expression entry remains a small Evo UI. Integration with the upstream
+`main.cc`/`console.cc` lifecycle and session storage remains open. The owner
 [reported test 05 passing, including ON CANCEL](hardware-results-2026-11-26.md),
 for this scaffold; the planned Phase 5 emulator exit remains **pending**.
 
@@ -221,6 +222,9 @@ The full palette/ramp behavior, steps, graph engine, calculus applications,
 statistics, probability, and other standard features remain open. Status:
 **partial emulator result / owner-reported theme and short-standby hardware pass**
 ([results](hardware-results-2026-11-26.md)).
+The [upstream integration run](upstream-integration.md) now exercises the
+pinned FlowCE palette, font, splash, and answer code in the guest; it does not
+complete the other feature rows.
 
 **Work**
 

@@ -96,6 +96,10 @@ This UI is a new integration probe. It does not use upstream FlowCE's 2D
 editor, focus lifecycle, menus, steps, graph engine, history, or session
 storage. It does not establish 1:1 feature or visual parity.
 
+A later [upstream integration run](upstream-integration.md) executed the real
+FlowCE splash and answer pipeline in the guest, with its own screenshot and
+trace checks. Its expression entry is still the small integration UI.
+
 Three bring-up failures preceded the passing run. A CE-specific ON-key poll of
 `0xF00020` caused a false interruption; the `EVO_ARM` overlay now consults
 only `control_c_hook`. Omitting upstream `main1()`'s `ustl_vecteur_prolog`
