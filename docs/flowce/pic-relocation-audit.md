@@ -55,6 +55,30 @@ It therefore does not solve the XIP relocation problem; its runtime behavior
 also needs separate parity checks. The [nano link report](../../demo/flowce/evidence/flowevo-pic-nano.json)
 records that trial.
 
+### Rebuilt PIC Newlib trial
+
+Newlib **4.4.0.20231231** was built from its
+[official source archive](https://sourceware.org/newlib/download.html) with
+the same Cortex-M33 and `r9` PIC flags as the FlowCE units. The pinned
+source archive SHA-256 is
+`0c166a39e1bf0951dfafcd68949fe0e4b6d3658081d6282f39aeefc6310f2f13`.
+The link used those rebuilt `libc.a` and `libm.a` archives, disabled default
+libraries, and checked its link map contained no stock Newlib members.
+
+The resulting diagnostic ELF linked with **7,760 `R_ARM_RELATIVE` records
+and no other dynamic relocation types**. Its relocation audit found **zero
+flash words pointing to movable `.data`, `.dynamic`, or `.bss`**. The 27
+flash-to-flash pointer records still require an Archive placement strategy.
+The RAM initialization sections total 59,764 bytes and `.bss` is 44,232
+bytes. The [committed link report](../../demo/flowce/evidence/flowevo-pic-newlib.json)
+contains the archive and ELF hashes, section sizes, and relocation counts.
+
+This is an ELF link result, not a running large image. The existing
+platform startup, framebuffer, heap, scratch, and some OS calls still use
+absolute addresses that do not necessarily appear in ELF relocation tables.
+The loader still needs OS-owned RAM, data initialization, relocation
+application, a proven code placement method, and guest execution tests.
+
 Moving every `.rodata` input section into RAM linked, but raised the
 initialized RAM image to 247,812 bytes plus 44,064 bytes of `.bss` and
 144 bytes of `.dynamic`. It still left **205** flash-to-RAM relative
@@ -77,6 +101,8 @@ python demo/flowce/probe_pic_support.py
 python demo/flowce/probe_pic_link.py
 python demo/flowce/probe_pic_link.py --nano-libc
 python demo/flowce/probe_pic_link.py --rodata-ram
+wsl --exec bash demo/flowce/build_pic_newlib_wsl.sh
+python demo/flowce/probe_pic_link.py --pic-newlib
 ```
 
 Then pass the directory printed by the earlier guest probe. For example:

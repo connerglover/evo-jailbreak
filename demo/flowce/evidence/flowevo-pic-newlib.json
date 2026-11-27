@@ -1,0 +1,69 @@
+{
+  "source_objects": 206,
+  "all_flowce_objects_pic": true,
+  "all_support_objects_pic": false,
+  "pic_support_object_count": 11,
+  "linked": true,
+  "link_error_tail": "",
+  "guest_executed": false,
+  "hardware_ready": false,
+  "rodata_ram_trial": false,
+  "nano_libc_trial": false,
+  "pic_newlib_trial": true,
+  "pic_libc_sha256": "3447f512cf0468594c894f6f2d3b0432130dad3a1e375fba8122ea5ed5810cb9",
+  "pic_libm_sha256": "867c5f3a06ef1957d41da878b3703ad58ce02add8f66545122952093889ad40e",
+  "newlib_source_tar_sha256": "0c166a39e1bf0951dfafcd68949fe0e4b6d3658081d6282f39aeefc6310f2f13",
+  "elf_sha256": "e2a50cb70104f08bcada82c738934318055451a16b57486f883bdb7871acd8c3",
+  "dynamic_relocation_types": {
+    "R_ARM_RELATIVE": 7760
+  },
+  "relocation_categories": {
+    "R_ARM_RELATIVE:.text:points_to_.text": 27,
+    "R_ARM_RELATIVE:.data:points_to_.text": 5435,
+    "R_ARM_RELATIVE:.data:points_to_.bss": 614,
+    "R_ARM_RELATIVE:.data:points_to_.data": 1680,
+    "R_ARM_RELATIVE:.data:points_to_other": 3,
+    "R_ARM_RELATIVE:.data:points_to_.dynamic": 1
+  },
+  "flash_to_ram_examples": [],
+  "other_pointer_examples": [
+    {
+      "site": "0x2010d610",
+      "pointer": "0x00fc2d9c",
+      "source_section": ".data"
+    },
+    {
+      "site": "0x2010da84",
+      "pointer": "0x20119640",
+      "source_section": ".data"
+    },
+    {
+      "site": "0x2010e734",
+      "pointer": "0x00fd2084",
+      "source_section": ".data"
+    }
+  ],
+  "flash_to_ram_owners_top": {},
+  "section_layouts": {
+    ".text": {
+      "base": "0x00e00000",
+      "bytes": 1846684
+    },
+    ".data": {
+      "base": "0x20100000",
+      "bytes": 59620
+    },
+    ".dynamic": {
+      "base": "0x2010e8e4",
+      "bytes": 144
+    },
+    ".bss": {
+      "base": "0x2010e978",
+      "bytes": 44232
+    }
+  },
+  "size": "text\t   data\t    bss\t    dec\t    hex\tfilename\n1908862\t  59764\t  44232\t2012858\t 1eb6ba\tC:\\Users\\conner\\Documents\\Projects\\evo-jailbreak\\.build\\flowce\\pic-objects\\flowevo-main1-pic-pic-newlib.elf",
+  "flash_to_movable_ram_relocations": 0,
+  "only_relative_relocations": true,
+  "stock_newlib_members_in_map": 0
+}

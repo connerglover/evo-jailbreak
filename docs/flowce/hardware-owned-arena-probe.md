@@ -45,7 +45,16 @@ while a hook may still use them.
 The `NATIVE 91` result means the callback ran its own allocation, one-word
 read/write, release, and descriptor checks. It does **not** attest to
 memory movement under pressure, cold-boot behavior, larger allocations,
-or a safe full FlowEVO memory layout. A physical result is pending.
+or a safe full FlowEVO memory layout.
+
+**Physical result (owner report, 2026-11-27):** The owner observed
+`NATIVE 42`, the usual SmartPad screen, `NATIVE 91`, and the usual SmartPad
+screen again. That matches the complete calculator checklist. It is a
+screen-level hardware result, not an independent instruction trace or RAM
+dump. The probe's checked return path supports 32 KiB category 0 allocation
+and release in this lifecycle on the owner's OS 7.1.0.4421 device. It does
+not establish the block's address, movement under pressure, availability
+during a large Giac session, or full FlowEVO memory ownership.
 
 ## Build and emulator validation
 

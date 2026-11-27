@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import bisect
+import hashlib
 import json
 import pathlib
 import re
@@ -31,8 +32,14 @@ def main() -> None:
                         help="place all read-only data in the RAM initialization image")
     parser.add_argument("--nano-libc", action="store_true",
                         help="compare the toolchain's Newlib nano variant")
+    parser.add_argument("--pic-newlib", action="store_true",
+                        help="link against locally rebuilt r9-relative Newlib archives")
     args = parser.parse_args()
-    suffix = ("-rodata-ram" if args.rodata_ram else "") + ("-nano" if args.nano_libc else "")
+    if args.nano_libc and args.pic_newlib:
+        parser.error("choose one C runtime variant")
+    suffix = (("-rodata-ram" if args.rodata_ram else "") +
+              ("-nano" if args.nano_libc else "") +
+              ("-pic-newlib" if args.pic_newlib else ""))
     for name, count in (("giac", 40), ("ustl", 11), ("tommath", 119),
                         ("ui", 22)):
         actual = len(list((BUILD / name).glob("*.o")))
@@ -65,14 +72,23 @@ def main() -> None:
         source = source.replace("*(.data*) *(.got*)", "*(.data*) *(.rodata*) *(.got*)")
     linker.write_text(source, encoding="ascii")
     elf = BUILD / f"flowevo-main1-pic{suffix}.elf"
+    newlib_dir = ROOT / ".build/flowce/newlib-pic-build/arm-none-eabi/newlib"
+    if args.pic_newlib:
+        libraries = [str(newlib_dir / "libc.a"), str(newlib_dir / "libm.a"),
+                     "-lgcc", "-lnosys"]
+        if any(not (newlib_dir / name).is_file() for name in ("libc.a", "libm.a")):
+            raise RuntimeError("build PIC Newlib libc.a and libm.a first")
+    else:
+        libraries = ["-lc", "-lm", "-lgcc", "-lnosys"]
     command = ["arm-none-eabi-g++", "-mcpu=cortex-m33", "-mthumb", "-nostartfiles",
                "-specs=nosys.specs", *(("-specs=nano.specs",) if args.nano_libc else ()),
+               *(("-nodefaultlibs",) if args.pic_newlib else ()),
                f"-Wl,-T,{linker}",
                "-Wl,--defsym=__image_base=0x00e00000", "-Wl,--gc-sections",
                "-Wl,-pie", "-Wl,-e,evo_entry",
                f"-Wl,-Map,{BUILD / f'pic-link{suffix}.map'}", "-o", str(elf),
-               *map(str, objects), "-Wl,--start-group", "-lc", "-lm", "-lgcc",
-               "-lnosys", "-Wl,--end-group"]
+               *map(str, objects), "-Wl,--start-group", *libraries,
+               "-Wl,--end-group"]
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     (BUILD / f"pic-link{suffix}.log").write_text(result.stdout + result.stderr,
                                                  encoding="utf-8")
@@ -83,8 +99,18 @@ def main() -> None:
               "link_error_tail": result.stderr[-2500:] if result.returncode else "",
               "guest_executed": False, "hardware_ready": False,
               "rodata_ram_trial": args.rodata_ram,
-              "nano_libc_trial": args.nano_libc}
+              "nano_libc_trial": args.nano_libc,
+              "pic_newlib_trial": args.pic_newlib}
+    if args.pic_newlib:
+        report["pic_libc_sha256"] = hashlib.sha256(
+            (newlib_dir / "libc.a").read_bytes()).hexdigest()
+        report["pic_libm_sha256"] = hashlib.sha256(
+            (newlib_dir / "libm.a").read_bytes()).hexdigest()
+        report["newlib_source_tar_sha256"] = hashlib.sha256(
+            (ROOT / ".build/flowce/toolchain-dist/newlib-4.4.0.20231231.tar.gz")
+            .read_bytes()).hexdigest()
     if result.returncode == 0:
+        report["elf_sha256"] = hashlib.sha256(elf.read_bytes()).hexdigest()
         rel = subprocess.run(["arm-none-eabi-readelf", "-r", str(elf)], cwd=ROOT,
                              capture_output=True, text=True, check=True).stdout
         (BUILD / f"pic-relocations{suffix}.txt").write_text(rel, encoding="utf-8")
@@ -114,6 +140,7 @@ def main() -> None:
             images[name] = path.read_bytes()
         categories: dict[str, int] = {}
         flash_to_ram_examples = []
+        other_pointer_examples = []
         symbols = subprocess.run(["arm-none-eabi-nm", "-n", str(elf)], cwd=ROOT,
                                  capture_output=True, text=True, check=True).stdout
         executable_symbols = [(int(address, 16), name) for address, name in
@@ -132,6 +159,10 @@ def main() -> None:
                 addend_section = next((name for name, (base, size) in layouts.items()
                                        if base <= addend < base + size), "other")
                 key += f":points_to_{addend_section}"
+                if addend_section == "other" and len(other_pointer_examples) < 12:
+                    other_pointer_examples.append({"site": f"0x{address:08x}",
+                                                   "pointer": f"0x{addend:08x}",
+                                                   "source_section": target})
                 if target == ".text" and addend_section in (".data", ".bss", ".dynamic"):
                     index = bisect.bisect_right(symbol_addresses, address) - 1
                     owner = executable_symbols[index][1] if index >= 0 else "<none>"
@@ -144,12 +175,26 @@ def main() -> None:
             categories[key] = categories.get(key, 0) + 1
         report["relocation_categories"] = categories
         report["flash_to_ram_examples"] = flash_to_ram_examples
+        report["other_pointer_examples"] = other_pointer_examples
         report["flash_to_ram_owners_top"] = dict(sorted(
             flash_to_ram_owners.items(), key=lambda item: item[1], reverse=True)[:20])
         report["section_layouts"] = {name: {"base": f"0x{base:08x}", "bytes": size}
                                      for name, (base, size) in layouts.items()}
         report["size"] = subprocess.run(["arm-none-eabi-size", str(elf)], cwd=ROOT,
                                         capture_output=True, text=True, check=True).stdout.strip()
+        if args.pic_newlib:
+            flash_to_ram = sum(count for key, count in categories.items()
+                               if key.startswith("R_ARM_RELATIVE:.text:points_to_.data")
+                               or key.startswith("R_ARM_RELATIVE:.text:points_to_.bss")
+                               or key.startswith("R_ARM_RELATIVE:.text:points_to_.dynamic"))
+            report["flash_to_movable_ram_relocations"] = flash_to_ram
+            report["only_relative_relocations"] = set(types) == {"R_ARM_RELATIVE"}
+            link_map = (BUILD / f"pic-link{suffix}.map").read_text(encoding="utf-8")
+            report["stock_newlib_members_in_map"] = len(re.findall(
+                r"(?m)^.*Program Files.*libc\.a\(", link_map))
+            if flash_to_ram or not report["only_relative_relocations"] or \
+                    report["stock_newlib_members_in_map"]:
+                raise RuntimeError("PIC Newlib did not eliminate the flash RAM relocations")
     (BUILD / f"link-report{suffix}.json").write_text(
         json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))

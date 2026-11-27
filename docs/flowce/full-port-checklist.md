@@ -51,10 +51,14 @@ emulator even though selected FlowEVO paths visibly work.
 An [opt-in OS-allocated stack trial](os-owned-stack-trial.md) replaces just
 the callback stack in the emulator and passes steps, graph, and Quit.
 It does not resolve the fixed data, heap, framebuffer, or scratch ranges.
+The owner later reported the [32 KiB allocator callback probe](hardware-owned-arena-probe.md)
+passing on OS 7.1.0.4421 hardware. That checks one short allocation and
+release; the full-image stack and combined memory budget remain unproven.
 The [position independent RAM audit](pic-relocation-audit.md) runs a tiny
 relocated data sample in the guest CPU and links all current FlowCE source
-units in PIC mode. The full diagnostic still has Newlib pointers embedded
-in flash and lacks a guest-facing relocatable loader.
+units in PIC mode. A rebuilt PIC Newlib link then removed flash-to-movable-RAM
+relocations from the diagnostic ELF. The full image still lacks owned RAM,
+code placement, runtime relocation, and guest-facing loading.
 
 ## 0. Feasibility gates — resolve before promising a full on-device port
 

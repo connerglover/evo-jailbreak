@@ -74,7 +74,9 @@ a moved OS object, nor does it grant the indexed framebuffer, heap, data,
 scratch, or Archive placement. The category 0 block was observed as a
 single allocation in one emulator lifecycle; OS use, pressure, sleep,
 physical hardware, and firmware updates can change its availability or
-movement. The trial must remain emulator-only until those ownership and
-lifecycle rules are proved on hardware. A 1:1 FlowEVO release still needs
+movement. A later [small callback probe](hardware-owned-arena-probe.md)
+passed a 32 KiB category 0 allocation and release on the owner's hardware;
+it did not run this large-image stack trial or measure pressure and movement.
+This full-image trial remains emulator-only. A 1:1 FlowEVO release still needs
 relocatable mutable data, OS-granted memory for the other regions, completed
 platform services, and full parity validation.

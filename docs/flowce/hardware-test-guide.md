@@ -12,9 +12,9 @@ cleared the hijack and theme. Those tests do not need repeating unless a
 regression appears. Both `EV2CODE` and `EV2DATA` remained listed in Archive
 after that boot. Reinstall from those retained modules then showed
 `NATIVE 42`, PAPER/empty editor, `NATIVE 95`, and usual SmartPad.
-The [32 KiB OS memory probe](hardware-owned-arena-probe.md) is the next
-separate hardware test; it uses a new three-file kit and reports its result
-on the second `EV2LOAD` run.
+The separate [32 KiB OS memory probe](hardware-owned-arena-probe.md) also
+passed. The owner reported its expected `NATIVE 42`, usual
+SmartPad, `NATIVE 91`, usual SmartPad sequence on 2026-11-27.
 Those hardware reports used the earlier **FLOWCE EVO** title. Current
 rebuilds show **FLOWEVO**; the renamed Phase 5 and 6 images have been
 revalidated in the emulator, not rerun on hardware.
