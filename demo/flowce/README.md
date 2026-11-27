@@ -18,8 +18,11 @@ The [upstream main-loop diagnostic](../../docs/flowce/main-direct-diagnostic.md)
 now runs original FlowCE `main1()` through the guest SmartPad tile in the
 emulator. It has evaluated arithmetic and symbolic expressions, used the
 original Factor menu action, and drawn `X^2+1` through upstream graph code.
-This is an address-fixed emulator experiment with placeholder storage and
-settings. It is not the hardware installation package or a 1:1 release.
+The [session RAM diagnostic](../../docs/flowce/session-ram-diagnostic.md)
+also runs the original save/load functions through the guest File menu.
+This is an address-fixed emulator experiment with RAM-only storage and
+placeholder settings. It is not the hardware installation package or a 1:1
+release.
 
 The [Phase 4 service probe](../../docs/flowce/phase-4.md) adds a native
 Paper-theme screen and tested Up/Down/Enter handling through the archive

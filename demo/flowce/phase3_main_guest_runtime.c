@@ -76,7 +76,7 @@ static void trial_copy_ram(int restore) {
     uint8_t *image = &__data_start;
     uint8_t *scratch = (uint8_t *)0x20110000u;
     size_t length = (size_t)((uintptr_t)&__bss_end - (uintptr_t)image);
-    if (length > 0x5000u) __asm volatile("bkpt #0");
+    if (length > 0x10000u) __asm volatile("bkpt #0");
     if (!restore)
         for (size_t i = 0; i < length; ++i)
             if (scratch[i]) __asm volatile("bkpt #0");

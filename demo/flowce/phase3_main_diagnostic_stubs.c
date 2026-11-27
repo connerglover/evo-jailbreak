@@ -74,6 +74,58 @@ void statuslinemsg(const char *message, int color) {
     (void)color;
     focus_status_msg(message);
 }
+#ifdef EVO_MAIN_RAM_FILE_TRIAL
+// Diagnostic session storage. The data vanishes when .bss is restored on Quit.
+// This exercises upstream serialization, but cannot stand in for Evo Archive.
+#define EVO_SESSION_CAPACITY 24576u
+static char evo_session_bytes[EVO_SESSION_CAPACITY + 1u];
+static char evo_theme_bytes[9];
+volatile unsigned evo_session_length;
+volatile unsigned evo_theme_length;
+volatile unsigned evo_file_rejected_writes;
+
+static int same_name(const char *a, const char *b) {
+    if (!a || !b) return 0;
+    while (*a && *a == *b) { ++a; ++b; }
+    return *a == *b;
+}
+
+static int file_slot(const char *name) {
+    if (same_name(name, "session.xw")) return 1;
+    if (same_name(name, "FocusUI")) return 2;
+    return 0;
+}
+
+int file_exists(const char *name) {
+    ++evo_diagnostic_file_reads;
+    int slot = file_slot(name);
+    return slot == 1 ? evo_session_length != 0u :
+           slot == 2 ? evo_theme_length != 0u : 0;
+}
+const char *read_file(const char *name) {
+    ++evo_diagnostic_file_reads;
+    int slot = file_slot(name);
+    if (slot == 1 && evo_session_length) return evo_session_bytes;
+    if (slot == 2 && evo_theme_length) return evo_theme_bytes;
+    return 0;
+}
+int write_file(const char *name, const char *data, int length) {
+    ++evo_diagnostic_file_writes;
+    int slot = file_slot(name);
+    unsigned capacity = slot == 1 ? EVO_SESSION_CAPACITY :
+                        slot == 2 ? sizeof evo_theme_bytes - 1u : 0u;
+    if (!data || length <= 0 || (unsigned)length > capacity) {
+        ++evo_file_rejected_writes;
+        return 0;
+    }
+    char *destination = slot == 1 ? evo_session_bytes : evo_theme_bytes;
+    for (int i = 0; i < length; ++i) destination[i] = data[i];
+    destination[length] = 0;
+    if (slot == 1) evo_session_length = (unsigned)length;
+    else evo_theme_length = (unsigned)length;
+    return 1;
+}
+#else
 int file_exists(const char *name) { (void)name; ++evo_diagnostic_file_reads; return 0; }
 const char *read_file(const char *name) {
     (void)name;
@@ -85,8 +137,17 @@ int write_file(const char *name, const char *data, int length) {
     ++evo_diagnostic_file_writes;
     return 0;
 }
+#endif
 int os_file_browser(const char **names, int maximum, const char *extension, int storage) {
+#ifdef EVO_MAIN_RAM_FILE_TRIAL
+    (void)storage;
+    if (names && maximum > 0 && same_name(extension, "*.xw") && evo_session_length) {
+        names[0] = "session.xw";
+        return 1;
+    }
+#else
     (void)names; (void)maximum; (void)extension; (void)storage;
+#endif
     ++evo_diagnostic_missing_calls;
     return 0;
 }

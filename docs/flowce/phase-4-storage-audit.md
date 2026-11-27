@@ -43,6 +43,14 @@ variable manager's metadata and would not provide atomic saves, naming,
 versioning, or recovery. The current loader only *reads* the archived code
 and data through the flash mapping.
 
+A later [FlowEVO session diagnostic](session-ram-diagnostic.md) verified the
+original FlowCE `session.xw` serializer and File → Load session path in the
+guest emulator. A 123-byte record was written into a bounded RAM buffer,
+selected in the original File menu, and read back by native
+`load_console_state_smem()`. This confirms the application-level format and
+guest UI route. The buffer is cleared during native Quit; it provides no
+Archive persistence or physical-hardware storage proof.
+
 ## Required next proof
 
 1. Trace one guest-created scratch variable through the OS's own save path,

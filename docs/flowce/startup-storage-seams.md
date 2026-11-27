@@ -1,56 +1,44 @@
 ---
-title: FlowCE startup and storage seams
+title: FlowEVO startup and storage seams
 sidebar_position: 18
 ---
 
-# FlowCE startup and storage seams
+# FlowEVO startup and storage seams
 
-The pinned standard FlowCE source now cross-compiles all **22 of 22**
-top-level C++ units for Evo ARM. This is an object compile audit, not an
-application link or an emulator run of `main1()`. The verified runtime still
-uses the smaller Evo input loop described in the [math renderer](math-renderer.md).
+FlowEVO is a TI-84 Evo port of Tommy Bell's FlowCE, written by Codex under
+Conner Glover's supervision. The pinned standard FlowCE v2.4 source
+cross-compiles all 22 top-level C++ units for ARM. Its original `main1()` now
+links and runs from an archived image through the SmartPad tile in the
+emulator. The [direct main-loop record](main-direct-diagnostic.md) covers
+calculations, menus, graph, and keypad input. This is a diagnostic image,
+not a complete or hardware-ready app.
 
-## Reproduce the audit
+## Reproduce the compile and link audits
 
 ```powershell
 python demo/flowce/probe_upstream_ui.py --all
+python demo/flowce/probe_main_link.py
 arm-none-eabi-nm -u .build/flowce/upstream-ui/main.o
 arm-none-eabi-nm -u .build/flowce/upstream-ui/file.o
 ```
 
-The command exits zero and writes per-unit logs plus
-`.build/flowce/upstream-ui/report.json`. It checks the Phase 0 FlowCE and
-Giac revisions before building a disposable source overlay at
-`.build/flowce/phase3/src`. The pinned checkout is left unchanged.
-`main.o` contains the `main1()` and `evo_flowce_stack_bounds()` symbols, and
-the symbol listings show the service calls that still need implementations.
-The [main-loop link audit](main-link-audit.md) now collects the 201-object
-link attempt and its exact missing service list.
+The builds use a disposable source overlay at `.build/flowce/phase3/src`;
+the pinned source checkout remains untouched. `main.cc` excludes the CE app
+entry and eZ80 stack switch under `EVO_ARM`. The Evo launcher supplies a
+trial stack and calls `evo_flowce_stack_bounds()`. The CE installer AppVar
+deletion is excluded. The original Quit path calls `evo_flowce_stop()`.
 
-## What the overlay changes
+`file.cc` routes equation and matrix access through `evo_equation_read()`,
+`evo_equation_write()`, `evo_matrix_dims()`, and `evo_matrix_element()`.
+These services remain placeholders. The ARM `double` substitute for CE
+`real_t` has not been compared across all matrix values. `read_file()`,
+`write_file()`, and `file_exists()` now have an optional **RAM-only diagnostic**
+implementation for `session.xw` and `FocusUI`, described in the
+[session record](session-ram-diagnostic.md). Other filenames and variable
+types still have no implementation.
 
-`main.cc` no longer compiles its CE app entry or eZ80 stack-switch assembly
-for `EVO_ARM`; its actual `main1()` remains compiled. A guest launcher must
-provide the owned stack and call `evo_flowce_stack_bounds(bottom, top)` before
-running it. The CE installer AppVar deletion is excluded. Its quit path
-requires `evo_flowce_stop()`, and equation writes call
-`evo_equation_write(name, token_bytes, length)`.
-
-`file.cc` calls `evo_equation_read(name, &bytes, &length)` and abstract
-`evo_matrix_dims()` / `evo_matrix_element()` services. Matrix names A through
-J are mapped as names for the future adapter. Its local CE `real_t`
-arithmetic is expressed with ARM `double`; exact compatibility of matrix
-number conversion is not established. The read adapter must keep returned
-bytes valid while `get_tivar()` detokenizes them.
-
-These are **declarations and compile seams**. There is no Evo-backed
-equation or matrix store, no verified file lifecycle, and no guest `main1()`
-execution. Other service calls in `main1()` still need the real keyboard,
-console, focus, clock, power, cancellation, and persistence adapters. In
-particular, neither the `main.cc` nor `file.cc` object is present in the
-current large guest image. The next runtime gate is to link `main1()` and
-its dependency set, supply owned memory and these services, then validate
-startup, calculation, save, quit, and restore through SmartPad.
-
-The compile result says nothing about physical hardware feasibility.
-The large guest image still uses address-fixed Archive code and trial RAM.
+The image uses address-fixed Archive code plus trial RAM whose ownership by
+the OS is unproven. The session buffer is erased during Quit restoration and
+does not survive a fresh guest boot. A native OS storage service, bounded
+file lifecycle, hardware memory grant, and the remaining compatibility
+services are prerequisites for a full port.

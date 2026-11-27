@@ -43,8 +43,11 @@ def main() -> None:
                         help="diagnostic long-running main1 with keypad matrix polling")
     args = parser.parse_args()
     restore_trial = os.environ.get("EVO_MAIN_RAM_RESTORE_TRIAL") == "1"
+    ram_file_trial = os.environ.get("EVO_MAIN_RAM_FILE_TRIAL") == "1"
     if restore_trial and not args.direct_poll:
         raise RuntimeError("RAM restore trial requires --direct-poll")
+    if ram_file_trial and not restore_trial:
+        raise RuntimeError("RAM file trial requires EVO_MAIN_RAM_RESTORE_TRIAL=1")
     DIAG.mkdir(parents=True, exist_ok=True)
     checked([sys.executable, str(DEMO / "probe_main_link.py")])
     report = json.loads((AUDIT / "report.json").read_text(encoding="utf-8"))
@@ -131,6 +134,7 @@ def main() -> None:
                  "-ffreestanding", "-fno-builtin", "-ffunction-sections",
                  "-fdata-sections", *(["-DEVO_MAIN_DIRECT_POLL"] if args.direct_poll else []),
                  *(["-DEVO_MAIN_RAM_RESTORE_TRIAL"] if restore_trial else []),
+                 *(["-DEVO_MAIN_RAM_FILE_TRIAL"] if ram_file_trial else []),
                  "-I", str(DEMO), "-c", str(DEMO / f"{stem}.c"),
                  "-o", str(target)])
         objects.append(target)
@@ -159,9 +163,12 @@ def main() -> None:
     summary = {"diagnostic_only": True, "upstream_main1_linked": True,
                "direct_poll": args.direct_poll,
                "ram_restore_trial": restore_trial,
+               "ram_file_trial": ram_file_trial,
                "linked_address": f"0x{args.base:08x}",
                "object_count": len(objects), "image_bytes": binary.stat().st_size,
-               "size": size, "missing_services_replaced_by_placeholders": 30,
+               "size": size,
+               "missing_services_replaced_by_placeholders": 26 if ram_file_trial else 30,
+               "diagnostic_ram_file_services": 4 if ram_file_trial else 0,
                "hardware_ready": False}
     (DIAG / "report.json").write_text(json.dumps(summary, indent=2) + "\n",
                                       encoding="utf-8")

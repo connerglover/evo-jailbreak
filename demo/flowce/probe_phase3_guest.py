@@ -392,7 +392,7 @@ def main() -> None:
                    "image_bytes": len(image), "main1_traced": main_traced,
                    "startup_phase": phase, "fiber_state": fiber,
                    "key_waits": waits,
-                   "placeholder_calls": missing, "missing_file_reads": reads,
+                   "placeholder_calls": missing, "file_read_calls": reads,
                    "stops": stops, "physical_hardware": "untested",
                    "evidence_dir": str(out)}
         (out / "startup-summary.json").write_text(json.dumps(summary, indent=2) + "\n")
@@ -468,7 +468,7 @@ def main() -> None:
                                address("evo_diagnostic_file_writes"))[0]
             direct_summary = {"diagnostic_only": True, "direct_poll": True,
                               "console_lines": lines, "input_returns": returns,
-                              "placeholder_file_writes": writes,
+                              "file_write_calls": writes,
                               "smartpad_slot": f"0x{slot:08x}",
                               "lifecycle_survived": (slot == 0x2009c7a0 and
                                                      guard == 0x4d41494e),
