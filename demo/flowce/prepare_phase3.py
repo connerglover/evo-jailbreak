@@ -82,6 +82,13 @@ def prepare(out: pathlib.Path) -> pathlib.Path:
     gen.write_text(text)
     replace(giac / "kunary.cc", "((size_t) _ptr) & 0x800000", "((size_t) _ptr) & GIAC_EVO_FUNC_QUOTED")
     replace(giac / "kglobal.cc", "res._FUNC_ |= 0x800000;", "res._FUNC_ |= GIAC_EVO_FUNC_QUOTED;")
+    replace(giac / "kglobal.cc",
+            "         kb_Data[6]==64 || (*(volatile unsigned char *)0xF00020 & 1) || (control_c_hook && control_c_hook())){",
+            "#ifdef EVO_ARM\n"
+            "         (control_c_hook && control_c_hook())){\n"
+            "#else\n"
+            "         kb_Data[6]==64 || (*(volatile unsigned char *)0xF00020 & 1) || (control_c_hook && control_c_hook())){\n"
+            "#endif")
     replace(giac / "kidentificateur.cc", "strdup(ptr->s)",
             "giac_evo_strdup(ptr->s)")
     replace(giac / "kidentificateur.cc", '#include "giacPCH.h"',

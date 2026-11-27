@@ -1,0 +1,199 @@
+"""Attempt the four-expression ARM Giac evaluator through guest SmartPad.
+
+This is an emulator-only, address-fixed experiment. It must not be transferred
+to physical hardware: the trial RAM/heap/stack regions are not OS reservations.
+"""
+
+from __future__ import annotations
+
+import pathlib
+import sys
+
+if sys.path and pathlib.Path(sys.path[0]).resolve() == pathlib.Path(__file__).resolve().parent:
+    sys.path.pop(0)
+
+import json
+import argparse
+import os
+import re
+import subprocess
+import tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+DEMO = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(DEMO))
+from probe_phase3 import CXX, OUT
+sys.path.insert(0, str(ROOT / "tools"))
+from pack_module import package
+from validate_launcher_hook import check_firmware, read_word
+from validate_shell import checked
+
+BUNDLE = ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2"
+MPY = ROOT / ".build/mpy-v5-env/Lib/site-packages/mpy_cross/mpy-cross.exe"
+EMU = ROOT.parent / "ti84evo-emu"
+HEADER = 16
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--break-at", help="stop before this Thumb address, for GDB diagnosis")
+    args = parser.parse_args()
+    check_firmware(BUNDLE)
+    if not (OUT / "obj/phase3_eval.o").is_file() or not MPY.is_file():
+        raise RuntimeError("run python demo/flowce/link_phase3.py --compile-all first")
+    out = pathlib.Path(tempfile.mkdtemp(prefix="giac-guest-", dir=ROOT / ".build/flowce"))
+    entry = out / "entry.o"
+    runtime = out / "runtime.o"
+    checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os", "-c",
+             str(DEMO / "phase3_guest_entry.S"), "-o", str(entry)], ROOT)
+    checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
+             "-ffreestanding", "-fno-builtin", "-ffunction-sections",
+             "-fdata-sections", "-c", str(DEMO / "phase3_guest_runtime.c"),
+             "-o", str(runtime)], ROOT)
+    evaluator = out / "guest_eval.o"
+    checked([*CXX, "-c", str(DEMO / "phase3_guest_eval.cc"), "-o", str(evaluator)], ROOT)
+    source = out / "GIACTXT.py"
+    source.write_text("# Native storage carrier; do not import.\n", encoding="ascii")
+    mpy = out / "GIACTXT.mpy"
+    checked([str(MPY), "-mcache-lookup-bc", "-msmall-int-bits=31", "-s", "GIACTXT.py",
+             "-o", str(mpy), str(source)], ROOT)
+    env = os.environ.copy()
+    env["CARGO_TARGET_DIR"] = str(EMU / "target")
+    checked(["cargo", "build", "--release", "-p", "evo-cli"], EMU, env)
+    checked(["cargo", "build", "--release", "--bin", "evo-jailbreak",
+             "--bin", "send_native"], ROOT, env)
+    cli = str(EMU / "target/release/evo-cli.exe")
+    native_sender = str(EMU / "target/release/send_native.exe")
+    sender = str(EMU / "target/release/evo-jailbreak.exe")
+    objects = [entry, runtime, evaluator, OUT / "obj/phase3_link_stubs.o"]
+    objects += sorted((OUT / "obj/giac").glob("*.o"))
+    objects += sorted((OUT / "obj/ustl").glob("*.o"))
+    objects += sorted((OUT / "obj/tommath").glob("*.o"))
+    if len(objects) != 174:
+        raise RuntimeError(f"incomplete object set: {len(objects)}")
+    base = 0x00ee3f28
+    selected = None
+    for attempt in range(4):
+        elf = out / f"attempt-{attempt}.elf"
+        checked(["arm-none-eabi-g++", "-mcpu=cortex-m33", "-mthumb",
+                 "-nostartfiles", "-specs=nosys.specs",
+                 f"-Wl,-T,{DEMO / 'phase3_guest.ld'}",
+                 f"-Wl,--defsym=__image_base=0x{base:x}", "-Wl,--gc-sections",
+                 f"-Wl,-Map,{out / f'attempt-{attempt}.map'}", "-o", str(elf),
+                 *map(str, objects), "-Wl,--start-group", "-lc", "-lm", "-lgcc",
+                 "-lnosys", "-Wl,--end-group"], ROOT)
+        binary = out / f"attempt-{attempt}.bin"
+        checked(["arm-none-eabi-objcopy", "-O", "binary", str(elf), str(binary)], ROOT)
+        image = binary.read_bytes()
+        if not (1_000_000 < len(image) < 2_000_000):
+            raise RuntimeError(f"unexpected guest Giac image length: {len(image)}")
+        hits = []
+        for padding in range(4):
+            native = out / f"attempt-{attempt}-pad-{padding}.8mp2"
+            native.write_bytes(package("GIACTXT", mpy.read_bytes() + bytes(padding) + image + bytes(4)))
+            flash = out / f"attempt-{attempt}-pad-{padding}.flash"
+            checked([cli, "provision", str(BUNDLE), "--flash-file", str(flash)], ROOT)
+            sent = out / f"attempt-{attempt}-pad-{padding}.state"
+            checked([native_sender, str(BUNDLE), str(flash), str(native), str(sent)], ROOT)
+            array = flash.read_bytes()[HEADER:HEADER + (16 << 20)]
+            at = array.find(image)
+            if at >= 0 and array.find(image, at + 1) < 0 and at % 8 == 0:
+                hits.append((at, flash, sent, native, elf, image))
+                break
+        if not hits:
+            raise RuntimeError(f"attempt {attempt}: no unique aligned Archive image")
+        actual, flash, sent, native, elf, image = hits[0]
+        print(f"attempt {attempt}: linked {base:#010x}, archived {actual:#010x}, bytes {len(image)}", flush=True)
+        if actual == base:
+            selected = hits[0]
+            break
+        base = actual
+    if selected is None:
+        raise RuntimeError("address-fixed image did not converge in four iterations")
+    actual, flash, sent, native, elf, image = selected
+    hook = out / "hook.S"
+    template = (DEMO / "xip_hook_template.S").read_text(encoding="ascii")
+    hook.write_text(template.replace("__CODE_BASE__", f"0x{actual:08x}")
+                    .replace("__CODE_POINTER__", f"0x{actual | 1:08x}")
+                    .replace("__FIRST_WORD__", f"0x{int.from_bytes(image[:4], 'little'):08x}"),
+                    encoding="ascii")
+    program = out / "XIPLONG.py"
+    checked([sys.executable, str(ROOT / "tools/build.py"), str(hook),
+             "--output", str(program)], ROOT)
+    installed_source = out / "installed.state"
+    checked([sender, str(BUNDLE), str(flash), str(program), "XIPLONG",
+             str(installed_source)], ROOT)
+
+    def step(label: str, previous: pathlib.Path, keys: str, cycles: int,
+             trace_range: str | None = None, break_at: str | None = None) -> tuple[pathlib.Path, str]:
+        state = out / f"{label}.state"
+        command = [cli, "run", str(BUNDLE), "--flash-file", str(flash),
+                   "--load-state", str(previous), "--keys", keys,
+                   "--max-cycles", str(cycles), "--save-state", str(state)]
+        if trace_range:
+            command += ["--trace-range", trace_range]
+        if break_at:
+            command += ["--break", break_at]
+        report = checked(command, ROOT)
+        (out / f"{label}.txt").write_text(report, encoding="utf-8")
+        expected_stop = "stop: breakpoint" if break_at else "stop: cycle-limit"
+        if "resets: 0" not in report or expected_stop not in report:
+            raise RuntimeError(f"guest failed during {label}: {report[-600:]}")
+        return state, report
+
+    listing, _ = step("listing", installed_source,
+                      "on wait=300 right right right down down enter wait=300", 450_000_000)
+    installed, _ = step("install", listing, "enter wait=500", 180_000_000)
+    if read_word(cli, BUNDLE, flash, installed, 0x200a75e0)[0] != 0x2009c7a0:
+        raise RuntimeError("SmartPad hook did not install")
+    prompt, _ = step("quit-prompt", installed, "on wait=300", 120_000_000)
+    home, _ = step("home", prompt, "enter wait=300", 120_000_000)
+    pad, trace = step("smartpad", home, "down down down right right enter wait=300",
+                      450_000_000, f"{actual:08x}..{actual + len(image):08x}",
+                      args.break_at)
+    if args.break_at:
+        print(json.dumps({"breakpoint": args.break_at, "state": str(pad),
+                          "flash": str(flash), "elf": str(elf),
+                          "evidence_dir": str(out)}, indent=2))
+        return
+    marker = read_word(cli, BUNDLE, flash, pad, 0x2009c798)[0]
+    symbols = checked(["arm-none-eabi-nm", str(elf)], ROOT)
+    match = re.search(r"^([0-9a-f]+) B phase3_results$", symbols, re.M)
+    if not match:
+        raise RuntimeError("guest result buffer not found")
+    result_address = int(match[1], 16)
+    process = subprocess.Popen(
+        [cli, "run", str(BUNDLE), "--flash-file", str(flash),
+         "--load-state", str(pad), "--gdb", "0"],
+        cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    try:
+        assert process.stderr is not None
+        line = process.stderr.readline()
+        port = re.search(r"127\.0\.0\.1:(\d+)", line)
+        if not port:
+            raise RuntimeError(f"GDB server did not start: {line}")
+        captured = out / "results.bin"
+        checked(["arm-none-eabi-gdb", "-q", "-batch",
+                 "-ex", f"target remote 127.0.0.1:{port[1]}",
+                 "-ex", f"dump binary memory {captured} 0x{result_address:08x} "
+                        f"0x{result_address + 640:08x}", "-ex", "detach"], ROOT)
+    finally:
+        try:
+            process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+    raw = captured.read_bytes()
+    outputs = [raw[i * 160:(i + 1) * 160].split(b"\0", 1)[0].decode("utf-8", "replace")
+               for i in range(4)]
+    result = {"linked_address": f"0x{actual:08x}", "image_bytes": len(image),
+              "marker": f"0x{marker:08x}", "outputs": outputs,
+              "giac_instructions_seen": bool(re.search(
+                  rf"N {actual + 0x20:08x}:", trace)),
+              "trace_file": str(out / "smartpad.txt"), "evidence_dir": str(out)}
+    (out / "summary.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(result, indent=2))
+
+
+if __name__ == "__main__":
+    main()

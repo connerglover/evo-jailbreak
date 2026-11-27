@@ -33,8 +33,9 @@ The original upstream worktree stays pinned and unmodified.
 `eval`, and `print` APIs for `1+1`, factorization, differentiation, and
 integration. It links with `phase3_link_stubs.cc`, whose CE display, key,
 clock, and AppVar functions deliberately do nothing. The ELF is a **link and
-size probe**: those four calculations have not run on the Evo guest, and the
-stubs are not an acceptable runtime service layer.
+size probe**: the separate [guest experiment](../flowce/phase-3-guest.md)
+entered Giac evaluation but reset before a result; the stubs are not an
+acceptable runtime service layer.
 
 ## ABI differences discovered
 
@@ -46,6 +47,11 @@ stubs are not an acceptable runtime service layer.
 | CE headers supply `pid_t`, `M_PI`, and no POSIX `LINE_MAX` collision. | Adjusts the copied headers; supplies a local `strdup` equivalent. | Confirm behavior as well as compilation. |
 | CE source calls UI, keyboard, clock, file, and cancellation functions directly. | Link-only stubs show the unresolved interface. | Supply real Evo adapters, preserving cancellation and error behavior. |
 
+The ARM overlay also removes a CE-specific ON-key poll of `0xF00020` from
+Giac's `control_c()` path. In the Evo guest that address produced a false
+interruption for every expression; the overlay now uses only the optional
+`control_c_hook`. See the [guest investigation](../flowce/phase-3-guest.md).
+
 This overlay is intentionally narrow. It does **not** establish that 32-bit
 integer behavior is correct throughout Giac. For example, the pinned code
 still contains `1<<23` immediate sentinels and 24-bit limb manipulations in
@@ -54,10 +60,10 @@ FlowCE parity.
 
 ## Size and loader implications
 
-With `--gc-sections`, the four-expression link uses **1,051,960 bytes** of
-`.text`, **109,192 bytes** of `.rodata`, **2,036 bytes** of `.data`, **3,412
+With `--gc-sections`, the four-expression link uses **1,051,928 bytes** of
+`.text`, **109,192 bytes** of `.rodata`, **2,036 bytes** of `.data`, **3,404
 bytes** of `.bss`, and **16 bytes** of constructor pointers. The code plus
-read-only data is **1,161,152 bytes**; data plus `.bss` is **5,448 bytes**
+read-only data is **1,161,120 bytes**; data plus `.bss` is **5,440 bytes**
 before any heap or stack. These are sections of a bare-metal link with
 placeholder services, not measured peak memory on the Evo.
 

@@ -124,11 +124,11 @@ while Phase 3's host build proceeds.
 ## Phase 3 — Cross-build Giac and prove exact math
 
 **Current result (2026-11-26):** All 170 pinned Giac/uSTL/tommath source
-units cross-compiled for ARM, and a real Giac four-expression entry linked
-with inert CE service placeholders. [Phase 3 evidence](phase-3.md) records
-the 1.16 MiB code/rodata and 5.4 KiB data/`.bss` footprint. The Phase 2
-loader is too small, and no ARM Giac result has run in the Evo guest yet.
-Status: **ARM link probe validated / guest and hardware pending**.
+units cross-compiled for ARM. The [guest investigation](phase-3-guest.md)
+archived the 1.16 MiB Giac image, traced a far native callback, and entered
+actual Giac evaluation through SmartPad. The direct run resets in the first
+expression. No ARM Giac result has been verified in the guest yet. Status:
+**native entry emulator validated / exact math and hardware pending**.
 
 **Work**
 
