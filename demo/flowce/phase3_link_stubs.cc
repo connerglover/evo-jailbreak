@@ -31,7 +31,9 @@ void os_wait_1ms(int) {}
 void sync_screen() {}
 #endif
 void set_time(int, int) {}
+#ifndef EVO_MAIN_CLOCK
 double millis() { return 0; }
+#endif
 #ifndef EVO_MAIN_INPUT
 void GetKey(int *key) { *key = 0; }
 #endif

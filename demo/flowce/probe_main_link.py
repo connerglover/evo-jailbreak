@@ -58,9 +58,18 @@ def main() -> None:
              "-fdata-sections", "-I", str(OUT / "src"), "-c",
              str(DEMO / "phase3_main_input.c"), "-o", str(keyboard)])
     sources.append(keyboard)
+    clock = AUDIT / "phase3_main_clock.o"
+    services = AUDIT / "phase4_services.o"
+    for source, target in ((DEMO / "phase3_main_clock.c", clock),
+                           (DEMO / "phase4_services.c", services)):
+        checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
+                 "-ffreestanding", "-fno-builtin", "-ffunction-sections",
+                 "-fdata-sections", "-I", str(DEMO), "-c", str(source),
+                 "-o", str(target)])
+        sources.append(target)
     for group in ("giac", "ustl", "tommath"):
         sources.extend(sorted((OUT / "obj" / group).glob("*.o")))
-    if len(sources) != 197:
+    if len(sources) != 199:
         raise RuntimeError(f"incomplete FlowCE object set: {len(sources)}")
     elf = AUDIT / "flowevo-main1.elf"
     command = ["arm-none-eabi-g++", "-mcpu=cortex-m33", "-mthumb", "-nostartfiles",

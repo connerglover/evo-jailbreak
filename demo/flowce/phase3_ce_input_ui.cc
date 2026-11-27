@@ -8,6 +8,8 @@ extern "C" int evo_giac_eval(const char *, char *, unsigned);
 extern "C" void evo_fiber_enter(void);
 extern "C" void evo_input_offer(uint16_t);
 extern "C" void GetKey(int *);
+extern "C" void get_time(int *, int *);
+extern "C" double millis(void);
 
 struct evo_context { uint32_t r4_r11[8], sp, pc; };
 extern "C" void evo_context_switch(evo_context *, const evo_context *);
@@ -21,6 +23,9 @@ unsigned evo_giac_status;
 volatile unsigned evo_ce_input_yields;
 volatile unsigned evo_ce_input_resumes;
 volatile unsigned evo_ce_input_frame_errors;
+volatile unsigned evo_ce_clock_hour;
+volatile unsigned evo_ce_clock_minute;
+volatile unsigned evo_ce_clock_ticks_seen;
 }
 
 static evo_context callback_context, fiber_context;
@@ -51,6 +56,11 @@ static void append(char c) {
 
 extern "C" void evo_fiber_body(void) {
     volatile uint32_t frame = 0x84e0ce42u;
+    int hour, minute;
+    get_time(&hour, &minute);
+    evo_ce_clock_hour = (unsigned)hour;
+    evo_ce_clock_minute = (unsigned)minute;
+    evo_ce_clock_ticks_seen = millis() > 0.0;
     draw();
     for (;;) {
         int key;

@@ -31,7 +31,8 @@ SmartPad callback slot was restored. The ignored evidence directory is
 `.build/flowce/giac-guest-8kmxz79r/`.
 
 The [main-loop link audit](main-link-audit.md) now includes this keyboard
-object. It reduced unique missing symbols from 39 to 34. The remaining
+object. It reduced unique missing symbols from 39 to 34 at that stage; the
+[clock adapter](clock-adapter.md) subsequently reduced them to 31. The remaining
 `evo_input_yield` symbol is supplied by the event fiber in the guest probe;
 the actual `main1()` entry has not been wired to that scheduler.
 

@@ -101,7 +101,7 @@ def main() -> None:
         link_stubs = out / "link_stubs.o"
         checked([CXX[0], "-I", str(OUT), *CXX[1:],
                  *(["-DEVO_MAIN_DISPLAY"] if args.main_display else []),
-                 *(["-DEVO_MAIN_INPUT"] if args.ce_input else []), "-c",
+                 *(["-DEVO_MAIN_INPUT", "-DEVO_MAIN_CLOCK"] if args.ce_input else []), "-c",
                  str(DEMO / "phase3_link_stubs.cc"),
                  "-o", str(link_stubs)], ROOT)
     ui_objects = []
@@ -134,6 +134,13 @@ def main() -> None:
                      "-c", str(DEMO / "phase3_main_input.c"),
                      "-o", str(ce_input)], ROOT)
             ui_objects.append(ce_input)
+            clock = out / "main_clock.o"
+            checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
+                     "-ffreestanding", "-fno-builtin", "-ffunction-sections",
+                     "-fdata-sections", "-I", str(DEMO),
+                     "-c", str(DEMO / "phase3_main_clock.c"),
+                     "-o", str(clock)], ROOT)
+            ui_objects.append(clock)
         for source in (DEMO / "phase4_services.c", font_source):
             target = out / (source.stem + ".o")
             checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
@@ -204,7 +211,7 @@ def main() -> None:
     expected_objects = (174 + (3 if args.ui else 0) + (5 if args.flowce_splash else 0) +
                         (4 if args.flowce_answer else 0) +
                         (1 if args.fiber or args.ce_input else 0) +
-                        (1 if args.ce_input else 0) +
+                        (2 if args.ce_input else 0) +
                         (3 if args.flowce_math else 0) + (1 if args.flowce_edit else 0) +
                         (1 if args.main_display else 0))
     if len(objects) != expected_objects:
@@ -412,6 +419,7 @@ def main() -> None:
             fiber_counts = {"yields": yields, "resumes": resumes,
                             "frame_errors": frame_errors, "destructed": destructed}
         ce_input_counts = None
+        ce_clock = None
         if args.ce_input:
             def input_word(name: str) -> int:
                 return read_word(cli, BUNDLE, flash, submitted, symbol(name))[0]
@@ -437,6 +445,11 @@ def main() -> None:
             for name in ("GetKey", "getkey", "evo_input_yield"):
                 if f"N {symbol(name):08x}:" not in report:
                     raise RuntimeError(f"FlowCE keyboard service not traced: {name}")
+            ce_clock = {"hour": input_word("evo_ce_clock_hour"),
+                        "minute": input_word("evo_ce_clock_minute"),
+                        "ticks_seen": bool(input_word("evo_ce_clock_ticks_seen"))}
+            if ce_clock["hour"] >= 24 or ce_clock["minute"] >= 60 or not ce_clock["ticks_seen"]:
+                raise RuntimeError(f"FlowCE clock adapter invalid: {ce_clock}")
         screenshots = [hashlib.sha256((out / f"{name}.png").read_bytes()).digest()
                        for name in ("smartpad", "typed", "submitted")]
         if len(set(screenshots)) != 3:
@@ -460,6 +473,7 @@ def main() -> None:
                   "fiber_counts": fiber_counts,
                   "flowce_getkey_adapter": bool(args.ce_input),
                   "ce_input_counts": ce_input_counts,
+                  "ce_clock": ce_clock,
                   "smartpad_restored": True,
                   "physical_hardware": "untested", "evidence_dir": str(out)}
         (out / "summary.json").write_text(json.dumps(result, indent=2) + "\n")

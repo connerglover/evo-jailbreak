@@ -7,7 +7,7 @@ sidebar_position: 19
 
 The standard FlowCE `main1()` object now participates in an ARM link attempt
 with all 22 top-level C++ units, pinned Giac/uSTL/tommath objects, and the
-upstream font/palette C units. The image does **not** link yet: 34 unique
+upstream font/palette C units. The image does **not** link yet: 31 unique
 platform or runtime symbols remain unresolved. This is a more specific gate
 than the [22-unit compile audit](startup-storage-seams.md), not guest execution
 of `main1()`.
@@ -23,7 +23,7 @@ python demo/flowce/probe_phase3_guest.py --ce-input
 
 The link audit intentionally exits zero after writing its diagnostic report.
 Its `linked` field is `false`, and the exact linker output and missing symbol
-list are under `.build/flowce/main-link/`. The probe includes **197 objects**.
+list are under `.build/flowce/main-link/`. The probe includes **199 objects**.
 The `--main-display` command independently runs the new legacy screen adapter
 inside the guest. The `--ce-input` command tests the
 [keyboard bridge](keyboard-adapter.md). Neither runs `main1()`.
@@ -35,7 +35,7 @@ inside the guest. The `--ce-input` command tests the
 | Runtime and stop | `_atexit_functions`, `_fini`, `end`, `oom_hit`, `oom_reserve`, `oom_soft`, `evo_flowce_stop` |
 | Keyboard and event state | `GetSetupSetting`, `evo_input_yield`, `evo_keyboard_row`, `evo_keyboard_scan`, `handle_f5`, `iskeydown`, `lock_alpha`, `os_key_flags`, `reset_kbd` |
 | Files, equations, matrices | `evo_equation_read`, `evo_equation_write`, `evo_matrix_dims`, `evo_matrix_element`, `file_exists`, `os_file_browser`, `read_file`, `write_file` |
-| Clock, angle, status | `evo_battery_level`, `evo_rtc_minutes`, `get_time`, `millis`, `os_get_angle_unit`, `os_wait_1ms`, `set_time`, `statusline`, `statuslinemsg` |
+| Clock, angle, status | `evo_battery_level`, `os_get_angle_unit`, `os_wait_1ms`, `set_time`, `statusline`, `statuslinemsg` |
 | Lifecycle | `SetQuitHandler` |
 
 The display adapter resolves ten earlier missing symbols: screen clearing,
@@ -52,6 +52,11 @@ The keyboard adapter resolves six old symbols but introduces the explicit
 `evo_input_yield` scheduler hook, a net reduction of five missing symbols.
 Its guest probe has resumed `GetKey()` across SmartPad callbacks, but
 `main1()` still needs to be launched on that scheduler.
+
+The [clock adapter](clock-adapter.md) supplies `get_time`, `millis`, and the
+RTC minute/hour readers from guest-visible registers. It resolves three more
+missing symbols. Clock setting, angle mode, battery state, and waits are still
+separate platform services.
 
 The adapter uses current FlowCE fonts for legacy CE text calls, so its
 metrics and appearance are not yet a pixel-identical replacement for CE OS

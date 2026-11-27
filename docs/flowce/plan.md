@@ -209,7 +209,8 @@ The [main-loop link audit](main-link-audit.md) now includes all 22 FlowCE
 C++ units and the Giac support objects. A guest-tested legacy display adapter
 removed ten missing link symbols. A guest-tested
 [keyboard bridge](keyboard-adapter.md) now supplies `GetKey()` across
-SmartPad callbacks; 34 service symbols remain. `main1()` is not yet linked
+SmartPad callbacks; the [clock bridge](clock-adapter.md) supplies RTC reads and
+monotonic ticks. 31 service symbols remain. `main1()` is not yet linked
 or executed.
 
 **Work**
