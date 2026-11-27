@@ -1,0 +1,141 @@
+{
+  "source_objects": 206,
+  "all_flowce_objects_pic": true,
+  "all_support_objects_pic": false,
+  "pic_support_object_count": 11,
+  "linked": true,
+  "link_error_tail": "",
+  "guest_executed": false,
+  "hardware_ready": false,
+  "rodata_ram_trial": true,
+  "dynamic_relocation_types": {
+    "R_ARM_RELATIVE": 7997,
+    "R_ARM_ABS32": 3
+  },
+  "relocation_categories": {
+    "R_ARM_RELATIVE:.text:points_to_.data": 167,
+    "R_ARM_RELATIVE:.text:points_to_.bss": 38,
+    "R_ARM_RELATIVE:.text:points_to_.text": 83,
+    "R_ARM_RELATIVE:.data:points_to_.data": 5220,
+    "R_ARM_RELATIVE:.data:points_to_.bss": 605,
+    "R_ARM_RELATIVE:.data:points_to_.text": 1880,
+    "R_ARM_RELATIVE:.data:points_to_other": 3,
+    "R_ARM_RELATIVE:.data:points_to_.dynamic": 1,
+    "R_ARM_ABS32:.text": 3
+  },
+  "flash_to_ram_examples": [
+    {
+      "site": "0x00f8722c",
+      "pointer": "0x2013a87c",
+      "target": ".data",
+      "nearest_symbol": "acos"
+    },
+    {
+      "site": "0x00f8727c",
+      "pointer": "0x2013a87c",
+      "target": ".data",
+      "nearest_symbol": "asin"
+    },
+    {
+      "site": "0x00f873b8",
+      "pointer": "0x2013a87c",
+      "target": ".data",
+      "nearest_symbol": "log"
+    },
+    {
+      "site": "0x00f87420",
+      "pointer": "0x2013a87c",
+      "target": ".data",
+      "nearest_symbol": "log10"
+    },
+    {
+      "site": "0x00f878b4",
+      "pointer": "0x2013aa90",
+      "target": ".data",
+      "nearest_symbol": "atan"
+    },
+    {
+      "site": "0x00f878b8",
+      "pointer": "0x2013aab0",
+      "target": ".data",
+      "nearest_symbol": "atan"
+    },
+    {
+      "site": "0x00f87c08",
+      "pointer": "0x2013aae0",
+      "target": ".data",
+      "nearest_symbol": "tanh"
+    },
+    {
+      "site": "0x00f87c10",
+      "pointer": "0x2013aad0",
+      "target": ".data",
+      "nearest_symbol": "tanh"
+    },
+    {
+      "site": "0x00f87c18",
+      "pointer": "0x2013aad8",
+      "target": ".data",
+      "nearest_symbol": "tanh"
+    },
+    {
+      "site": "0x00f87c58",
+      "pointer": "0x2013a87c",
+      "target": ".data",
+      "nearest_symbol": "acosf"
+    },
+    {
+      "site": "0x00f87c98",
+      "pointer": "0x2013a87c",
+      "target": ".data",
+      "nearest_symbol": "asinf"
+    },
+    {
+      "site": "0x00f87d78",
+      "pointer": "0x2013a87c",
+      "target": ".data",
+      "nearest_symbol": "logf"
+    }
+  ],
+  "flash_to_ram_owners_top": {
+    "_svfprintf_r": 23,
+    "_strtod_l": 15,
+    "_dtoa_r": 14,
+    "_malloc_r": 8,
+    "_vfiprintf_r": 7,
+    "__assert_func": 4,
+    "__gethex": 4,
+    "tanh": 3,
+    "tanhf": 3,
+    "__ieee754_exp": 3,
+    "__ieee754_expf": 3,
+    "cleanup_stdio": 3,
+    "__register_exitproc": 3,
+    "_malloc_trim_r": 3,
+    "_free_r": 3,
+    "__pow5mult": 3,
+    "atan": 2,
+    "atanf": 2,
+    "__ieee754_sqrt": 2,
+    "__ieee754_sqrtf": 2
+  },
+  "section_layouts": {
+    ".text": {
+      "base": "0x00e00000",
+      "bytes": 1674540
+    },
+    ".data": {
+      "base": "0x20100000",
+      "bytes": 247812
+    },
+    ".dynamic": {
+      "base": "0x2013c804",
+      "bytes": 144
+    },
+    ".bss": {
+      "base": "0x2013c898",
+      "bytes": 44064
+    }
+  },
+  "size": "text\t   data\t    bss\t    dec\t    hex\tfilename\n1738754\t 247956\t  44064\t2030774\t 1efcb6\tC:\\Users\\conner\\Documents\\Projects\\evo-jailbreak\\.build\\flowce\\pic-objects\\flowevo-main1-pic-rodata-ram.elf"
+}

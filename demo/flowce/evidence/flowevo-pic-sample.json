@@ -1,0 +1,35 @@
+{
+  "os_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "delivery": "GDB memory and register injection into guest CPU",
+  "guest_facing_delivery": false,
+  "hardware_ready": false,
+  "compiler": "arm-none-eabi-gcc (Arm GNU Toolchain 14.2.Rel1 (Build arm-14.52)) 14.2.1 20241119",
+  "linked_text": "0x00e00000",
+  "runtime_text": "0x200ab000",
+  "linked_data": "0x200ab000",
+  "runtime_data": "0x20130000",
+  "text_bytes": 32,
+  "data_bytes": 24,
+  "bundle_sha256": "86fe1b026bbea4538511f6b3241b19c77361dfb95259d0105c941a2459953a96",
+  "elf_sha256": "9e4dfecaa76b2538f83c2b68dc8b12be468afd03af8896795a626c154067f6ba",
+  "observed": {
+    "return_value": 12,
+    "initialized_value": 7,
+    "writable_value": 5,
+    "runtime_r9": "0x20130000",
+    "runtime_bss_word": "0x20130098",
+    "relocations": [
+      {
+        "offset": 4,
+        "linked": "0x200ab098",
+        "runtime": "0x20130098"
+      },
+      {
+        "offset": 8,
+        "linked": "0x200ab000",
+        "runtime": "0x20130000"
+      }
+    ]
+  }
+}

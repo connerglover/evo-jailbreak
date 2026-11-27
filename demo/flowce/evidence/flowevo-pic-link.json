@@ -1,0 +1,141 @@
+{
+  "source_objects": 206,
+  "all_flowce_objects_pic": true,
+  "all_support_objects_pic": false,
+  "pic_support_object_count": 11,
+  "linked": true,
+  "link_error_tail": "",
+  "guest_executed": false,
+  "hardware_ready": false,
+  "rodata_ram_trial": false,
+  "dynamic_relocation_types": {
+    "R_ARM_RELATIVE": 7997,
+    "R_ARM_ABS32": 3
+  },
+  "relocation_categories": {
+    "R_ARM_RELATIVE:.text:points_to_.text": 209,
+    "R_ARM_RELATIVE:.text:points_to_.data": 41,
+    "R_ARM_RELATIVE:.text:points_to_.bss": 38,
+    "R_ARM_RELATIVE:.data:points_to_.text": 5427,
+    "R_ARM_RELATIVE:.data:points_to_.bss": 605,
+    "R_ARM_RELATIVE:.data:points_to_.data": 1673,
+    "R_ARM_RELATIVE:.data:points_to_other": 3,
+    "R_ARM_RELATIVE:.data:points_to_.dynamic": 1,
+    "R_ARM_ABS32:.text": 3
+  },
+  "flash_to_ram_examples": [
+    {
+      "site": "0x00f8ebf4",
+      "pointer": "0x2010d430",
+      "target": ".data",
+      "nearest_symbol": "__assert_func"
+    },
+    {
+      "site": "0x00f8ec24",
+      "pointer": "0x2010d430",
+      "target": ".data",
+      "nearest_symbol": "calloc"
+    },
+    {
+      "site": "0x00f8ecb0",
+      "pointer": "0x201193a8",
+      "target": ".bss",
+      "nearest_symbol": "exit"
+    },
+    {
+      "site": "0x00f8ecc0",
+      "pointer": "0x2010d430",
+      "target": ".data",
+      "nearest_symbol": "malloc"
+    },
+    {
+      "site": "0x00f8ecd0",
+      "pointer": "0x2010d430",
+      "target": ".data",
+      "nearest_symbol": "free"
+    },
+    {
+      "site": "0x00f8efe0",
+      "pointer": "0x2010ceb0",
+      "target": ".data",
+      "nearest_symbol": "_malloc_r"
+    },
+    {
+      "site": "0x00f8efe4",
+      "pointer": "0x2010ceb8",
+      "target": ".data",
+      "nearest_symbol": "_malloc_r"
+    },
+    {
+      "site": "0x00f8efe8",
+      "pointer": "0x2011926c",
+      "target": ".bss",
+      "nearest_symbol": "_malloc_r"
+    },
+    {
+      "site": "0x00f8efec",
+      "pointer": "0x2010cea4",
+      "target": ".data",
+      "nearest_symbol": "_malloc_r"
+    },
+    {
+      "site": "0x00f8eff0",
+      "pointer": "0x2011923c",
+      "target": ".bss",
+      "nearest_symbol": "_malloc_r"
+    },
+    {
+      "site": "0x00f8eff4",
+      "pointer": "0x20119268",
+      "target": ".bss",
+      "nearest_symbol": "_malloc_r"
+    },
+    {
+      "site": "0x00f8eff8",
+      "pointer": "0x20119264",
+      "target": ".bss",
+      "nearest_symbol": "_malloc_r"
+    }
+  ],
+  "flash_to_ram_owners_top": {
+    "_malloc_r": 8,
+    "cleanup_stdio": 3,
+    "__register_exitproc": 3,
+    "_malloc_trim_r": 3,
+    "_free_r": 3,
+    "strtod": 2,
+    "stdio_exit_handler": 2,
+    "global_stdio_init.part.0": 2,
+    "__sinit": 2,
+    "__srefill_r": 2,
+    "__call_exitprocs": 2,
+    "_wcsnrtombs_r": 2,
+    "__assert_func": 1,
+    "calloc": 1,
+    "exit": 1,
+    "malloc": 1,
+    "free": 1,
+    "__malloc_lock": 1,
+    "__malloc_unlock": 1,
+    "rand": 1
+  },
+  "section_layouts": {
+    ".text": {
+      "base": "0x00e00000",
+      "bytes": 1862800
+    },
+    ".data": {
+      "base": "0x20100000",
+      "bytes": 59552
+    },
+    ".dynamic": {
+      "base": "0x2010e8a0",
+      "bytes": 144
+    },
+    ".bss": {
+      "base": "0x2010e930",
+      "bytes": 44064
+    }
+  },
+  "size": "text\t   data\t    bss\t    dec\t    hex\tfilename\n1927014\t  59696\t  44064\t2030774\t 1efcb6\tC:\\Users\\conner\\Documents\\Projects\\evo-jailbreak\\.build\\flowce\\pic-objects\\flowevo-main1-pic.elf"
+}
