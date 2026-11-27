@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import argparse
+import os
 import pathlib
 import subprocess
 import sys
@@ -41,6 +42,9 @@ def main() -> None:
     parser.add_argument("--direct-poll", action="store_true",
                         help="diagnostic long-running main1 with keypad matrix polling")
     args = parser.parse_args()
+    restore_trial = os.environ.get("EVO_MAIN_RAM_RESTORE_TRIAL") == "1"
+    if restore_trial and not args.direct_poll:
+        raise RuntimeError("RAM restore trial requires --direct-poll")
     DIAG.mkdir(parents=True, exist_ok=True)
     checked([sys.executable, str(DEMO / "probe_main_link.py")])
     report = json.loads((AUDIT / "report.json").read_text(encoding="utf-8"))
@@ -63,7 +67,8 @@ def main() -> None:
         direct_input = DIAG / "phase3_main_direct_input.o"
         checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
                  "-ffreestanding", "-fno-builtin", "-ffunction-sections",
-                 "-fdata-sections", "-DEVO_MAIN_DIRECT_POLL", "-I",
+                 "-fdata-sections", "-DEVO_MAIN_DIRECT_POLL",
+                 *(["-DEVO_MAIN_RAM_RESTORE_TRIAL"] if restore_trial else []), "-I",
                  str(OUT / "src"), "-c", str(DEMO / "phase3_main_input.c"),
                  "-o", str(direct_input)])
         objects.append(direct_input)
@@ -73,8 +78,12 @@ def main() -> None:
         raise RuntimeError(f"expected 201 audited objects, found {len(objects)}")
 
     entry_source = DIAG / "entry.S"
-    entry_source.write_text((DEMO / "phase4_entry.S").read_text(encoding="ascii")
-                            .replace("0x200abef0", "0x2017fff0"), encoding="ascii")
+    entry_text = (DEMO / "phase4_entry.S").read_text(encoding="ascii")
+    entry_text = entry_text.replace("0x200abef0", "0x2017fff0")
+    if restore_trial:
+        entry_text = entry_text.replace("    bl evo_app_main\n    mov sp, r4",
+                                        "    bl evo_app_main\n    mov r5, r0\n    mov sp, r4")
+    entry_source.write_text(entry_text, encoding="ascii")
     entry = DIAG / "entry.o"
     checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
              "-c", str(entry_source), "-o", str(entry)])
@@ -84,6 +93,7 @@ def main() -> None:
         checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
                  "-ffreestanding", "-fno-builtin", "-ffunction-sections",
                  "-fdata-sections", *(["-DEVO_MAIN_DIRECT_POLL"] if args.direct_poll else []),
+                 *(["-DEVO_MAIN_RAM_RESTORE_TRIAL"] if restore_trial else []),
                  "-I", str(DEMO), "-c", str(DEMO / f"{stem}.c"),
                  "-o", str(target)])
         objects.append(target)
@@ -111,6 +121,7 @@ def main() -> None:
     size = checked(["arm-none-eabi-size", str(elf)]).strip()
     summary = {"diagnostic_only": True, "upstream_main1_linked": True,
                "direct_poll": args.direct_poll,
+               "ram_restore_trial": restore_trial,
                "linked_address": f"0x{args.base:08x}",
                "object_count": len(objects), "image_bytes": binary.stat().st_size,
                "size": size, "missing_services_replaced_by_placeholders": 30,

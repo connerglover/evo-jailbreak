@@ -137,6 +137,13 @@ reverted. The saved pre-return and post-handoff states remain in ignored
 `.build/flowce/giac-guest-pgds1dmd/`; the reason for the OS recovery screen
 is not yet identified.
 
+The later [guarded section-restore trial](main-memory-ownership.md#guarded-section-restore-experiment)
+reached upstream lowercase `kill`, returned from `main1()`, and restored all
+18,824 bytes of its fixed `.data`/`.bss` range and scratch copy to the
+prelaunch values. That handoff still led to an OS-requested reset in the
+emulator. The trial did not restore the heap, framebuffer, or callback stack,
+and it does not identify the reset's cause.
+
 ## Next work
 
 1. Validate the remaining mapped keys, 2nd and alpha semantics, ON, held keys,

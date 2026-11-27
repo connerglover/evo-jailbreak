@@ -44,6 +44,25 @@ static void initialize_image(void) {
          ctor < __init_array_end; ++ctor) (*ctor)();
 }
 
+#ifdef EVO_MAIN_RAM_RESTORE_TRIAL
+static void trial_copy_ram(int restore) {
+    // Diagnostic only: refuse to use scratch RAM already populated before
+    // startup. Zero bytes are still not an OS-backed reservation.
+    uint8_t *image = &__data_start;
+    uint8_t *scratch = (uint8_t *)0x20110000u;
+    size_t length = (size_t)((uintptr_t)&__bss_end - (uintptr_t)image);
+    if (length > 0x5000u) __asm volatile("bkpt #0");
+    if (!restore)
+        for (size_t i = 0; i < length; ++i)
+            if (scratch[i]) __asm volatile("bkpt #0");
+    for (size_t i = 0; i < length; ++i)
+        if (restore) {
+            image[i] = scratch[i];
+            scratch[i] = 0;
+        } else scratch[i] = image[i];
+}
+#endif
+
 void evo_fiber_body(void) {
     evo_main_startup_phase = 2;
     evo_flowce_stack_bounds(0x20120000u, 0x20160000u);
@@ -51,9 +70,13 @@ void evo_fiber_body(void) {
     evo_main_startup_phase = 3;
 }
 
-void evo_app_main(uint8_t *event, void *context) {
-    (void)context;
+int evo_app_main(uint8_t *event, void *context) {
     volatile uint32_t *guard = (volatile uint32_t *)0x2009c7b8u;
+#ifdef EVO_MAIN_RAM_RESTORE_TRIAL
+    if (*guard != 0x4d41494eu) trial_copy_ram(0);
+#else
+    (void)context;
+#endif
     ++evo_main_guest_events;
     if (event) evo_main_last_event_word = (unsigned)event[0] | (unsigned)event[1] << 8 |
                                           (unsigned)event[2] << 16 | (unsigned)event[3] << 24;
@@ -67,6 +90,12 @@ void evo_app_main(uint8_t *event, void *context) {
         evo_flowce_stack_bounds(0x20160000u, 0x20180000u);
         evo_main_return_code = flowce_main1();
         evo_main_startup_phase = 3;
+#ifdef EVO_MAIN_RAM_RESTORE_TRIAL
+        trial_copy_ram(1);
+        *(volatile uint32_t *)0x2009c7bcu = 0x52535452u; // RSTR
+        if (context) *(volatile uint16_t *)context = 0xec07u;
+        return 1;
+#endif
 #else
         evo_main_fiber_start();
 #endif
@@ -83,4 +112,5 @@ void evo_app_main(uint8_t *event, void *context) {
     }
     sync_screen();
     MARKER = 0x4fu;
+    return 0;
 }

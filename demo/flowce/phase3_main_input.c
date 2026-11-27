@@ -51,6 +51,10 @@ static uint16_t direct_raw(void) {
         {0xe005u, 0xe003u, 0xe002u, 0xe004u, 0, 0, 0, 0},
     };
     volatile const uint16_t *rows = (volatile const uint16_t *)0x40103010u;
+#ifdef EVO_MAIN_RAM_RESTORE_TRIAL
+    if ((rows[1] & ((1u << 4) | (1u << 5))) == ((1u << 4) | (1u << 5)))
+        return 0xfffdu; // Trial-only: 2nd + Y= injects the upstream kill command.
+#endif
     for (unsigned row = 1; row < 8; ++row) {
         unsigned bits = rows[row];
         for (unsigned col = 0; col < 8; ++col)
@@ -59,6 +63,9 @@ static uint16_t direct_raw(void) {
     return 0;
 }
 static unsigned direct_latched;
+#ifdef EVO_MAIN_RAM_RESTORE_TRIAL
+static unsigned trial_kill_index;
+#endif
 #endif
 
 int key_waiting(void) { return count ? queue[0] : 0; }
@@ -118,6 +125,17 @@ int getkey(int allow_suspend) {
     sync_screen();
     ++evo_input_waits;
     for (;;) {
+#ifdef EVO_MAIN_RAM_RESTORE_TRIAL
+        if (trial_kill_index) {
+            static const int sequence[] = {'k', 'i', 'l', 'l', KEY_CTRL_EXE};
+            int code = sequence[trial_kill_index++ - 1];
+            if (trial_kill_index > sizeof sequence / sizeof sequence[0])
+                trial_kill_index = 0;
+            evo_input_last_code = code;
+            ++evo_input_returns;
+            return code;
+        }
+#endif
         uint16_t raw = direct_raw();
         if (!raw) {
             direct_latched = 0;
@@ -125,6 +143,12 @@ int getkey(int allow_suspend) {
         }
         if (direct_latched) continue;
         direct_latched = 1;
+#ifdef EVO_MAIN_RAM_RESTORE_TRIAL
+        if (raw == 0xfffdu) {
+            trial_kill_index = 1;
+            continue;
+        }
+#endif
         int code = (raw == 0xffffu ? KEY_CTRL_SHIFT :
                     raw == 0xfffeu ? KEY_CTRL_ALPHA : evo_input_map(raw));
         evo_input_last_code = code;

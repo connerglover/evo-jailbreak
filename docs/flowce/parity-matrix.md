@@ -41,7 +41,7 @@ and theme slices are recorded [separately](hardware-results-2026-11-26.md).
 | F01 | History and session restore | Source storage code; CE file state not captured | Phase 5 has three RAM history slots; no saved session or fresh-boot restore. | 4, 5 |
 | F02 | Lists, matrices and variables | Source file/variable adapter; CE files not captured | Absent | 4, 6 |
 | F03 | Corrupt/missing file handling | No CE reference case captured | Absent | 4, 7 |
-| L01 | Normal quit restores launcher | CE app cleanup is in source; CE quit not observed | SmartPad slot restored after `NATIVE 95` in the smaller shell; diagnostic `main1()` is removed after one key without a normal interactive exit. | 2, 7 |
+| L01 | Normal quit restores launcher | CE app cleanup is in source; CE quit not observed | SmartPad slot restored after `NATIVE 95` in the smaller shell. The large direct-keypad diagnostic can return from upstream `main1()` through lowercase `kill`, but the OS requests a reset after callback return even when its `.data`/`.bss` and trial scratch bytes are restored exactly. A normal large-app Quit remains unverified. | 2, 7 |
 | L02 | Reopen after standby | No CE/Evo reference captured | Owner reported Phase 6 hook and NIGHT theme retained after short off/on; no fresh-boot save claim. | 4, 7 |
 | L03 | Reload after longer loading-screen boot | No hardware result | Phase 7 emulator fresh boot kept Phase 6 Archive carriers, restored SmartPad, and allowed reinstall with PAPER/empty state. Owner's longer loading-screen boot remains pending. | 4, 7 |
 | L04 | ON cancellation and memory pressure | Source has cancellation path; no controlled CE case captured | Phase 5 scaffold displayed ON CANCEL on hardware; Giac cancellation and memory pressure remain untested. | 3, 4, 7 |
