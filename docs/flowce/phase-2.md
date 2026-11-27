@@ -7,6 +7,7 @@ sidebar_position: 5
 
 **Status (2026-11-26):** The first archive-backed ARM image passed the
 emulator validator, and the owner [reported `02 pass` on hardware](hardware-results-2026-11-26.md).
+The owner also [reported the deliberately invalid-image test passing](hardware-results-2026-11-26.md).
 Phase 2 is still in progress. The [image guide](../building/archive-image.md)
 describes its format and build.
 

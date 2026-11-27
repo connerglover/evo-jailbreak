@@ -14,6 +14,13 @@ are not serialized. A fresh boot restores the original SmartPad launcher
 slot, so the prototype also needs a new Python install pass before the tile
 is hijacked again.
 
+The owner later reported that a **short off/on** retained the Phase 6
+SmartPad hook and its selected **NIGHT** theme on hardware. That observation
+is consistent with standby RAM retention. It does not show that the theme
+was written to Archive or would survive the longer loading-screen boot;
+that physical check is still pending. See the
+[hardware results](hardware-results-2026-11-26.md).
+
 The firmware-backed USB resource path
 `hh01/inf/res?name=directory&gotohome=1` lists variables, and
 `hh01/xfr/var?...&memtarget=1` can write an Archive variable when a connected

@@ -97,8 +97,8 @@ native flash scanner, guarded SmartPad install/removal, and damaged-image
 rejection passed in the emulator. See [Phase 2 evidence](phase-2.md) and the
 [image format/build guide](../building/archive-image.md). The prototype is
 not yet a general section/asset format or complete native service runtime.
-The owner [reported test 02 passing on hardware](hardware-results-2026-11-26.md);
-broader recovery and power-cycle checks remain pending.
+The owner [reported test 02 and invalid-image rejection passing on hardware](hardware-results-2026-11-26.md);
+broader recovery and long-boot checks remain pending.
 
 **Work**
 
@@ -215,7 +215,7 @@ It carries all 24 slots from each pinned FlowCE theme and applies eight to
 the Phase 5 scaffold.
 The full palette/ramp behavior, steps, graph engine, calculus applications,
 statistics, probability, and other standard features remain open. Status:
-**partial emulator result / owner-reported theme hardware pass**
+**partial emulator result / owner-reported theme and short-standby hardware pass**
 ([results](hardware-results-2026-11-26.md)).
 
 **Work**
@@ -244,9 +244,10 @@ the calculator is available.
 and [simple calculator test guide](hardware-test-guide.md) now cover the
 five runnable guest slices plus a deliberately invalid image. The owner
 [reported all five positive hardware checks passing](hardware-results-2026-11-26.md).
-The invalid-image, repeat-cycle, and power-off checks, full FlowCE feature
-parity, Giac execution, storage, and release-candidate emulator exit are
-**pending**.
+The owner also reported invalid-image rejection, repeated install/removal,
+and short off/on retention of the NIGHT theme. The longer loading-screen
+boot check, full FlowCE feature parity, Giac execution, storage, and
+release-candidate emulator exit are **pending**.
 
 **Work**
 

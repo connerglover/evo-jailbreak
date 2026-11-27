@@ -7,7 +7,9 @@ sidebar_position: 10
 
 **Status (2026-11-26):** A nine-theme color slice passed guest USB install,
 SmartPad entry, native MODE events, pixel checks, and cleanup in the emulator
-on OS 7.1.0.4421. The owner [reported `06 pass` on hardware](hardware-results-2026-11-26.md).
+on OS 7.1.0.4421. The owner [reported `06 pass` on hardware](hardware-results-2026-11-26.md)
+and later reported that a brief off/on retained the hook and selected
+**NIGHT** theme.
 **Phase 6 is not complete.**
 
 ## Reproduce the tested slice

@@ -15,6 +15,10 @@ identified as running OS **7.1.0.4421**:
 04 pass
 05 pass "ON CANCEL"
 06 pass
+07 pass
+repeat install/removal: pass
+short off/on: pass; same theme (NIGHT)
+long off/loading-screen boot: pending
 ```
 
 | Test | Owner-reported result | What the checklist exercised |
@@ -24,11 +28,17 @@ identified as running OS **7.1.0.4421**:
 | 04 Services | Pass | Native display, FlowCE font/π, Up/Down/Enter interaction, cleanup. |
 | 05 Workflow | Pass; **ON CANCEL** explicitly seen | `X^2-1` entry, edit/history route, ON handling, cleanup. |
 | 06 Themes | Pass | Nine named theme changes with expression retained, cleanup. |
+| 07 Invalid image | Pass | The deliberately damaged image was rejected and SmartPad stayed normal, as specified by the guide. |
+| Repeat install/removal | Pass | The Phase 6 image was installed and removed twice, with normal SmartPad after each removal. |
+| Short off/on | Pass; **NIGHT** remained | The Phase 6 hook and selected NIGHT theme were still visible after a brief off/on. |
 
 The word **pass** is the owner's result against the guide, which specified
 `NATIVE 42` on installation and `NATIVE 95` on removal for these five tests.
 Those individual numbers, photos, and timing were not separately supplied
-in this report. The earlier emulator evidence contains instruction traces;
+in this report. For the three extra results, the owner's two following
+"pass" replies are interpreted in the [guide's order](hardware-test-guide.md):
+repeat install/removal, then short off/on. The earlier emulator evidence
+contains instruction traces;
 this hardware report is direct user observation of the screens and behavior,
 not an on-device instruction trace or a memory dump.
 
@@ -39,18 +49,16 @@ been ported, that user data persists, or that the OS-owned candidate memory
 is safe under every operation. The stated OS version came from the owner's
 earlier About report; it was not repeated alongside this test message.
 
-## Checks still awaiting a physical result
+## Check still awaiting a physical result
 
-- `07-invalid-image`: loader rejection should show `NATIVE 0` and leave
-  SmartPad normal.
-- Repeat install/removal of the Phase 6 image: check that the normal tile
-  returns after each cycle.
-- Short off/on with a Phase 6 hook active: observe hook and chosen theme.
 - Longer off period ending in a loading-screen boot: observe hook state and
   whether `EV2CODE`/`EV2DATA` remain in Archive **before** rerunning the
   installer.
 
 The exact steps and the order for removing a hook before replacing its
 archive modules are in the [guide](hardware-test-guide.md). These deferred
-checks are separate from the five reported passes. There is no transferable
+check is separate from the reported passes. The short off/on result shows
+retained in-memory hook/theme state during that standby interval; it does
+not demonstrate a saved theme or session across a loading-screen boot.
+There is no transferable
 Phase 1 physical package and no guest-running Phase 3 Giac image to test.

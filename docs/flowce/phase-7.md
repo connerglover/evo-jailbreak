@@ -9,8 +9,10 @@ sidebar_position: 12
 [calculator guide](hardware-test-guide.md) cover every current guest-runnable
 FlowCE Evo slice on OS 7.1.0.4421. The owner
 [reported passes for tests 00, 02, 04, 05, and 06](hardware-results-2026-11-26.md),
-including **ON CANCEL** in test 05. The invalid-image, repeat-cycle, and
-power-off checks remain pending. This is
+including **ON CANCEL** in test 05. The owner also reported passes for the
+invalid image, repeated install/removal, and short off/on with **NIGHT**
+retained. Only the longer loading-screen boot check remains pending among
+the kit's physical checks. This is
 **not a FlowCE release candidate**: Phase 3 Giac execution, Phase 4 storage,
 and most Phase 5–6 parity are still open.
 
@@ -75,5 +77,5 @@ are different properties. The current images save no session.
 The remaining Phase 7 release gates include the actual Giac-backed FlowCE
 workflow, all standard features against the pinned CE reference, a safe
 on-device storage API, memory and cancellation stress, long-boot recovery,
-and passing the remaining hardware tests. None is implied by a successful
+and passing the longer-boot hardware check. None is implied by a successful
 theme or graph demo.
