@@ -70,19 +70,10 @@ slot `0x00674390` and zero AIRCR resets.
 
 ## Remaining storage boundary
 
-The firmware contains a guest USB variable transfer path, and previous
-physical tests confirmed a desktop client can save a variable. That path is
-host initiated. A separate [native Archive writer diagnostic](archive-writer-diagnostic.md)
-has now called the OS's storage service from guest native code and retained a
-**fixed list** across a fresh emulator boot. Its callable service path is
-evidence of a possible persistence adapter, but it has no general record
-lifecycle or physical test. The next storage milestone is an app-initiated,
-versioned `session.xw` record with readback, replacement, and
-interrupted-write recovery. OS-owned RAM allocation also remains unresolved.
-This result does not claim FlowEVO session persistence, physical-hardware
-safety, or full FlowCE feature parity.
-
-The separate [session Archive transport diagnostic](session-archive-transport.md)
-now preserves a sample of this exact record across a fresh emulator boot and
-reads it from native code. That sample is embedded in the test writer, so it
-does not yet make File → Save persistent.
+This page covers the RAM-only trial. A later [live Archive session
+trial](session-archive-transport.md#live-upstream-sessionxw-save-and-fresh-boot-restore)
+connects the original `session.xw` file calls to two OS Archive modules and
+restores the session after a fresh emulator boot. The RAM-only result here is
+still useful for isolating the upstream serializer and File menu behavior.
+The Archive trial has no physical-hardware result or OS-owned RAM allocation;
+interrupted writes and full FlowCE parity remain open.

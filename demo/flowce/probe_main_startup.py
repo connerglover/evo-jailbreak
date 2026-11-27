@@ -26,6 +26,7 @@ OUT = BUILD / "phase3"
 UI = BUILD / "upstream-ui"
 AUDIT = BUILD / "main-link"
 DIAG = BUILD / "main-startup"
+MPY = ROOT / ".build/mpy-v5-env/Lib/site-packages/mpy_cross/mpy-cross.exe"
 
 
 def checked(command: list[str]) -> str:
@@ -44,10 +45,13 @@ def main() -> None:
     args = parser.parse_args()
     restore_trial = os.environ.get("EVO_MAIN_RAM_RESTORE_TRIAL") == "1"
     ram_file_trial = os.environ.get("EVO_MAIN_RAM_FILE_TRIAL") == "1"
+    archive_file_trial = os.environ.get("EVO_MAIN_ARCHIVE_FILE_TRIAL") == "1"
     if restore_trial and not args.direct_poll:
         raise RuntimeError("RAM restore trial requires --direct-poll")
     if ram_file_trial and not restore_trial:
         raise RuntimeError("RAM file trial requires EVO_MAIN_RAM_RESTORE_TRIAL=1")
+    if archive_file_trial and not ram_file_trial:
+        raise RuntimeError("Archive file trial requires EVO_MAIN_RAM_FILE_TRIAL=1")
     DIAG.mkdir(parents=True, exist_ok=True)
     checked([sys.executable, str(DEMO / "probe_main_link.py")])
     report = json.loads((AUDIT / "report.json").read_text(encoding="utf-8"))
@@ -128,6 +132,29 @@ def main() -> None:
     checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
              "-c", str(entry_source), "-o", str(entry)])
     objects.append(entry)
+    if archive_file_trial:
+        if not MPY.is_file():
+            raise RuntimeError("Archive file trial needs MPY v5 compiler")
+        carrier_source = DIAG / "FESESS0.py"
+        carrier_source.write_text("# FlowEVO session carrier; do not import.\n", encoding="ascii")
+        carrier_mpy = DIAG / "FESESS0.mpy"
+        checked([str(MPY), "-mcache-lookup-bc", "-msmall-int-bits=31", "-s",
+                 "FESESS0.py", "-o", str(carrier_mpy), str(carrier_source)])
+        name = b"FESESS0"
+        mpy = carrier_mpy.read_bytes()
+        prefix = (int(0x213).to_bytes(4, "little") + bytes(4) +
+                  len(name).to_bytes(4, "little") + name + b"\0" +
+                  bytes(4) + mpy + b"\0\0")
+        if len(prefix) != 52 or prefix.count(b"FESESS0.py") != 1:
+            raise RuntimeError("unexpected MPY carrier prefix; inspect format before storage trial")
+        filename_digit = prefix.index(b"FESESS0.py") + 6
+        header = (f"#define EVO_PREFIX_NAME_DIGIT_OFFSET 18u\n"
+                  f"#define EVO_PREFIX_FILENAME_DIGIT_OFFSET {filename_digit}u\n"
+                  f"#define EVO_MPY_BASE_BYTES {len(mpy) + 2}u\n"
+                  "static const unsigned char evo_module_prefix[] = {\n" +
+                  "".join("    " + ",".join(f"0x{value:02x}" for value in prefix[i:i + 12]) + ",\n"
+                          for i in range(0, len(prefix), 12)) + "};\n")
+        (DIAG / "phase3_main_archive_prefix.h").write_text(header, encoding="ascii")
     for stem in ("phase3_main_guest_runtime", "phase3_main_diagnostic_stubs"):
         target = DIAG / f"{stem}.o"
         checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
@@ -135,9 +162,17 @@ def main() -> None:
                  "-fdata-sections", *(["-DEVO_MAIN_DIRECT_POLL"] if args.direct_poll else []),
                  *(["-DEVO_MAIN_RAM_RESTORE_TRIAL"] if restore_trial else []),
                  *(["-DEVO_MAIN_RAM_FILE_TRIAL"] if ram_file_trial else []),
+                 *(["-DEVO_MAIN_ARCHIVE_FILE_TRIAL"] if archive_file_trial else []),
                  "-I", str(DEMO), "-c", str(DEMO / f"{stem}.c"),
                  "-o", str(target)])
         objects.append(target)
+    if archive_file_trial:
+        archive = DIAG / "phase3_main_archive.o"
+        checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
+                 "-ffreestanding", "-fno-builtin", "-ffunction-sections",
+                 "-fdata-sections", "-I", str(DIAG), "-c",
+                 str(DEMO / "phase3_main_archive.c"), "-o", str(archive)])
+        objects.append(archive)
 
     linker = DIAG / "main_guest.ld"
     original_linker = (DEMO / "phase3_guest.ld").read_text(encoding="ascii")
@@ -164,6 +199,7 @@ def main() -> None:
                "direct_poll": args.direct_poll,
                "ram_restore_trial": restore_trial,
                "ram_file_trial": ram_file_trial,
+               "archive_file_trial": archive_file_trial,
                "linked_address": f"0x{args.base:08x}",
                "object_count": len(objects), "image_bytes": binary.stat().st_size,
                "size": size,

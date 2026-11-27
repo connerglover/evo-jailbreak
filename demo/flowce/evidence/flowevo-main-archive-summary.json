@@ -1,0 +1,48 @@
+{
+  "diagnostic_only": true,
+  "os_version": "7.1.0.4421",
+  "archive_slots": [
+    {
+      "slot": 0,
+      "generation": 5,
+      "session_bytes": 171
+    },
+    {
+      "slot": 1,
+      "generation": 6,
+      "session_bytes": 199
+    }
+  ],
+  "latest_generation": 6,
+  "fresh_boot_load_calls": 1,
+  "fresh_boot_save_calls": 0,
+  "fresh_boot_history": [
+    "1+1",
+    "2",
+    "2+3",
+    "5",
+    "(2+3)*2",
+    "10",
+    "factor(ans())",
+    "10",
+    "X^(2)+1",
+    "X^2+1",
+    "plot(X^2+1)"
+  ],
+  "quit_and_reopen_original_smartpad": true,
+  "corrupt_latest_fallback_generation": 5,
+  "corrupt_latest_fallback_history": [
+    "1+1",
+    "2",
+    "2+3",
+    "5",
+    "(2+3)*2",
+    "10",
+    "factor(ans())",
+    "10",
+    "X^(2)+1"
+  ],
+  "aircr_resets": 0,
+  "hardware_ready": false,
+  "evidence_dir": ".build/flowce/giac-guest-h3bvtyt_"
+}

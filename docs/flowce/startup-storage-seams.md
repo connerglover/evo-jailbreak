@@ -32,15 +32,18 @@ deletion is excluded. The original Quit path calls `evo_flowce_stop()`.
 `evo_equation_write()`, `evo_matrix_dims()`, and `evo_matrix_element()`.
 These services remain placeholders. The ARM `double` substitute for CE
 `real_t` has not been compared across all matrix values. `read_file()`,
-`write_file()`, and `file_exists()` now have an optional **RAM-only diagnostic**
-implementation for `session.xw` and `FocusUI`, described in the
-[session record](session-ram-diagnostic.md). Other filenames and variable
-types still have no implementation.
+`write_file()`, and `file_exists()` have an optional diagnostic implementation
+for `session.xw` and `FocusUI`, described in the [RAM session
+record](session-ram-diagnostic.md). The separate [live Archive
+trial](session-archive-transport.md#live-upstream-sessionxw-save-and-fresh-boot-restore)
+connects the upstream session file calls to two OS Archive modules in the
+emulator. `FocusUI`, other filenames and variable types still lack persistent
+implementations.
 
 The image uses address-fixed Archive code plus trial RAM whose ownership by
-the OS is unproven. The session buffer is erased during Quit restoration and
-does not survive a fresh guest boot. A [native OS Archive service
-diagnostic](archive-writer-diagnostic.md) now retains one fixed list across a
-fresh emulator boot, but a bounded session file lifecycle, hardware memory
-grant, and the remaining compatibility services are prerequisites for a full
-port.
+the OS is unproven. The RAM-only session buffer is erased during Quit;
+the Archive trial restores a saved session after a fresh guest boot and
+falls back to the older slot when the newest record's CRC is damaged. These
+results do not grant hardware RAM ownership or establish safe behavior under
+power loss and storage pressure. Those gates and the remaining compatibility
+services are prerequisites for a full port.

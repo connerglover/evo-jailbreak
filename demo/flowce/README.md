@@ -20,15 +20,12 @@ emulator. It has evaluated arithmetic and symbolic expressions, used the
 original Factor menu action, and drawn `X^2+1` through upstream graph code.
 The [session RAM diagnostic](../../docs/flowce/session-ram-diagnostic.md)
 also runs the original save/load functions through the guest File menu.
-This is an address-fixed emulator experiment with RAM-only storage and
-placeholder settings. It is not the hardware installation package or a 1:1
-release.
-The [native Archive writer diagnostic](../../docs/flowce/archive-writer-diagnostic.md)
-retains a fixed list across a fresh emulator boot using firmware services;
-FlowEVO's session record is not yet connected to that path.
-The [session Archive transport test](../../docs/flowce/session-archive-transport.md)
-retains a sample of the upstream session format and reads it with native code
-after a fresh emulator boot. The actual File menu remains RAM backed.
+The later [live Archive trial](../../docs/flowce/session-archive-transport.md#live-upstream-sessionxw-save-and-fresh-boot-restore)
+saves the upstream session from `main1()`, restores it after a fresh emulator
+boot, and falls back to the older valid slot when the newest record is
+corrupted. This remains an address-fixed emulator experiment with unowned
+trial RAM and placeholder services. It is not the hardware installation
+package or a 1:1 release.
 
 The [Phase 4 service probe](../../docs/flowce/phase-4.md) adds a native
 Paper-theme screen and tested Up/Down/Enter handling through the archive

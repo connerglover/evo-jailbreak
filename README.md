@@ -24,8 +24,11 @@ with FlowCE's original layout and drawing code. A newer
 [direct-keypad diagnostic](docs/flowce/main-direct-diagnostic.md) runs upstream
 `main1()` through SmartPad in the emulator: arithmetic, symbolic input, an
 algebra menu action, and the original function graph have passed. This
-address-fixed diagnostic has placeholder storage and no safe exit or hardware
-validation, so it is not a transferable full port.
+address-fixed diagnostic now saves and restores its upstream session through
+two Archive slots and returns cleanly to the original SmartPad in the
+emulator. [Fresh-boot and corrupt-slot evidence](docs/flowce/session-archive-transport.md#live-upstream-sessionxw-save-and-fresh-boot-restore)
+is reproducible. Its unowned trial RAM, remaining placeholder services and
+absent hardware validation mean it is not a transferable full port.
 The [main-loop link audit](docs/flowce/main-link-audit.md) tracks the remaining
 Evo services required to run the original FlowCE loop.
 The [full-port checklist](docs/flowce/full-port-checklist.md) tracks the

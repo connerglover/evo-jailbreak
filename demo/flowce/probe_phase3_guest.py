@@ -440,13 +440,24 @@ def main() -> None:
             (out / "key-summary.json").write_text(json.dumps(key_summary, indent=2) + "\n")
             print(json.dumps(key_summary, indent=2))
         if args.main_direct:
+            archive_file_trial = os.environ.get("EVO_MAIN_ARCHIVE_FILE_TRIAL") == "1"
+            if archive_file_trial:
+                shutil.copy2(flash, out / "main-direct-before-first.flash")
             first, _ = step("main-direct-first", progress,
-                            "1 add 1 enter wait=300", 600_000_000)
+                            ("wait=1000 1 wait=300 1 wait=300 add wait=300 1 wait=300 enter wait=500"
+                             if archive_file_trial else "1 add 1 enter wait=300"),
+                            600_000_000)
+            if archive_file_trial:
+                shutil.copy2(flash, out / "main-direct-first.flash")
             second, _ = step("main-direct-second", first,
                              "2 add 3 enter wait=300", 600_000_000)
+            if archive_file_trial:
+                shutil.copy2(flash, out / "main-direct-second.flash")
             third, _ = step("main-direct-third", second,
                             "lparen 2 add 3 rparen mul 2 enter wait=300",
                             800_000_000)
+            if archive_file_trial:
+                shutil.copy2(flash, out / "main-direct-third.flash")
             line_base = read_word(cli, BUNDLE, flash, third, address("Line"))[0]
             line_count = read_word(cli, BUNDLE, flash, third, address("Last_Line"))[0]
             if line_count != 6 or not (0x200c4c00 <= line_base < 0x200f0000):

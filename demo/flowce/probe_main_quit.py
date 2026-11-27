@@ -22,14 +22,15 @@ from demo.flowce.audit_main_memory import BUNDLE, CLI, ROOT, dump_state
 
 
 def step(run: pathlib.Path, name: str, previous: str | None,
-         keys: str, cycles: int) -> tuple[pathlib.Path, pathlib.Path, pathlib.Path]:
+         keys: str, cycles: int, initial_flash: pathlib.Path | None = None,
+         initial_state: pathlib.Path | None = None) -> tuple[pathlib.Path, pathlib.Path, pathlib.Path]:
     flash = run / f"{name}.flash"
     state = run / f"{name}.state"
     screenshot = run / f"{name}.png"
     source_flash = (run / f"{previous}.flash" if previous else
-                    run / "attempt-1-pad-4-2.flash")
+                    initial_flash or run / "attempt-1-pad-4-2.flash")
     source_state = (run / f"{previous}.state" if previous else
-                    run / "main-direct-third.state")
+                    initial_state or run / "main-direct-third.state")
     if not source_flash.is_file() or not source_state.is_file():
         raise RuntimeError(f"missing matching flash/state for {name}")
     shutil.copyfile(source_flash, flash)
@@ -53,13 +54,19 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("evidence_dir", type=pathlib.Path,
                         help="directory printed by the guarded main-direct probe")
+    parser.add_argument("--start-flash", type=pathlib.Path,
+                        help="flash snapshot for the first Quit step")
+    parser.add_argument("--start-state", type=pathlib.Path,
+                        help="state snapshot for the first Quit step")
     args = parser.parse_args()
     run = args.evidence_dir.resolve()
+    if bool(args.start_flash) != bool(args.start_state):
+        parser.error("--start-flash and --start-state must be supplied together")
     if not (run / "attempt-1.elf").is_file():
         raise RuntimeError("missing linked FlowEVO diagnostic ELF")
     pad_flash, pad_state, pad = step(run, "quit-smartpad", None,
                                      "+r1c5 +r1c4 wait=150 -r1c4 -r1c5",
-                                     350_000_000)
+                                     350_000_000, args.start_flash, args.start_state)
     marker = int.from_bytes(dump_state(pad_state, pad_flash, 0x2009c7bc, 0x2009c7c0,
                                        run / "quit-marker.bin"), "little")
     if marker != 0x52535452:

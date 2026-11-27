@@ -55,23 +55,26 @@ A later [native Archive writer test](archive-writer-diagnostic.md) identified
 the OS service sequence and retained a fixed list across a fresh emulator
 boot. The [session transport test](session-archive-transport.md) then archived
 an upstream FlowCE session sample and read it natively after a fresh boot.
-Neither test connects the running FlowEVO File menu to durable storage or
-establishes hardware behavior.
+The subsequent [live Archive trial](session-archive-transport.md#live-upstream-sessionxw-save-and-fresh-boot-restore)
+connected the running FlowEVO session file calls to two Archive slots,
+restored the latest session after fresh boot, and recovered the prior slot
+after deliberate CRC corruption. None of these trials establishes hardware
+behavior.
 An [isolated delete test](session-archive-transport.md#isolated-delete-service-test)
 also removed the scratch module through the native OS wrapper, then verified
-its absence after a fresh emulator boot. Safe two-slot replacement remains
-untested.
+its absence after a fresh emulator boot. Two-slot replacement works for the
+tested emulator sequence; power loss and storage pressure remain untested.
 
 ## Required next proof
 
 1. Trace and validate the remaining ownership, error, and replacement
    contracts of the OS 7.1.0.4421 Archive service. The nonsecure create/write
    call sequence has now been observed and called in the emulator.
-2. Implement a versioned record with length and checksum, bounded reads and
-   writes, and replacement that leaves the previous record recoverable on
-   failure. Use a distinct scratch name and never touch user variables.
-3. From the native app, save, quit, boot the guest fresh, reinstall, and read
-   back the exact bytes. Test corrupt and interrupted records before calling
+2. Promote the emulator's versioned, two-slot `session.xw` trial only after
+   validating the service contract and RAM ownership. Keep the previous
+   record recoverable on a failed write and use only scratch names.
+3. Extend the completed fresh-boot and CRC-corruption checks to interrupted
+   writes, capacity pressure, and Archive garbage collection before calling
    the adapter complete.
 4. Repeat the procedure on physical hardware later. Archive retention and
    filesystem behavior on the emulator cannot establish the physical result.
