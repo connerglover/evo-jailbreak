@@ -176,3 +176,11 @@ overwrote 14,639 preexisting nonzero bytes. The current scratch, indexed
 framebuffer, remaining heap/stack space, and all untested paths still need
 OS-backed ownership and pressure tests before any large image can be sent
 to a calculator.
+
+Allocating the arena as a Python `bytearray` in the launcher has an existing
+negative result: the [Python-owned callback probe](../LAUNCHER_HOOK.md#ram-owned-record-experiment)
+was moved by guest memory compaction after Python exited and reset on the
+next callback. That result concerns a small callback record, but it rules out
+assuming a raw pointer into the installer's Python heap stays stable for the
+large app. A stable OS allocation or reservation contract remains to be
+identified and tested.
