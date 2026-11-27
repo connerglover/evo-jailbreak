@@ -1,0 +1,39 @@
+{
+  "os_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "method": "GDB register injection into saved emulator Home state",
+  "allocator_wrapper": "0x00451020",
+  "bundle_sha256": "86fe1b026bbea4538511f6b3241b19c77361dfb95259d0105c941a2459953a96",
+  "home_state_sha256": "583d670a58cd255a585f5212ad4273a5f835b5c229173776da53076985fb4ec3",
+  "source_flash_sha256": "bc6a9166530491a652e3954f12caf05106a30726035a904a09c151ef45f99720",
+  "image_sha256": "9d05d9fbea19fa40eb4afda92f8f2b72eaddf4eff32b7ca4720175148e7d3da7",
+  "image_bytes": 1773132,
+  "results": [
+    {
+      "request_bytes": 64,
+      "handle": "0x2017d124",
+      "succeeded": true,
+      "data_boundary_after": "0x20121b2c",
+      "arena_end": "0x2017cc84",
+      "handle_first_word": "0x20121aec"
+    },
+    {
+      "request_bytes": 262144,
+      "handle": "0x2017d124",
+      "succeeded": true,
+      "data_boundary_after": "0x20161aec",
+      "arena_end": "0x2017cc84",
+      "handle_first_word": "0x20121aec"
+    },
+    {
+      "request_bytes": 1773132,
+      "handle": "0x00000000",
+      "succeeded": false,
+      "data_boundary_after": "0x20121ae4",
+      "arena_end": "0x2017cc84",
+      "handle_first_word": "0x00000000"
+    }
+  ],
+  "conclusion": "OS handle arena cannot hold the current full image in this state; handle payload is indirect.",
+  "hardware_ready": false
+}

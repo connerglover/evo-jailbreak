@@ -41,6 +41,10 @@ megabyte-scale Archive execution path in the emulator, and the
 [upstream integration run](upstream-integration.md) executes FlowCE splash and
 answer code. OS-backed RAM ownership, relocation-safe loading, and physical
 execution of that large image remain open.
+The [OS handle arena audit](os-arena-audit.md) shows that one 256 KiB
+allocation succeeds in an emulator Home state, while copying the complete
+1.77 MiB image into that arena fails. Archive XIP plus owned mutable RAM
+remains a candidate, pending handle lifetime and pinning evidence.
 
 ## 0. Feasibility gates — resolve before promising a full on-device port
 

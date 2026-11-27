@@ -33,6 +33,7 @@ currently require a Docusaurus installation to read or build its software.
 - [Native size findings](LARGE_NATIVE.md)
 - [FlowEVO demo and source](../demo/flowce/README.md)
 - [Large FlowEVO RAM ownership audit](flowce/main-memory-ownership.md)
+- [Evo OS handle arena audit](flowce/os-arena-audit.md)
 - [Full FlowEVO phased plan](flowce/plan.md)
 - [Publish this documentation in Docusaurus](site-migration.md)
 
@@ -42,5 +43,6 @@ The owner reported the minimal native payload, earlier SmartPad hooks,
 `FLOWDEMO`, and the Phase 4–7 smaller slices working on physical OS
 7.1.0.4421; the [hardware record](flowce/hardware-results-2026-11-26.md)
 states each observed result. The larger upstream `main1()` diagnostic has
-emulator traces only. Its fixed memory, placeholder services, and unfinished
-exit path preclude a hardware-ready or 1:1 FlowEVO claim.
+emulator traces only. It now returns cleanly to SmartPad in tested paths,
+but its unowned fixed memory, placeholder services, and untested hardware
+lifecycle preclude a hardware-ready or 1:1 FlowEVO claim.
