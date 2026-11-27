@@ -205,6 +205,11 @@ in the guest. The owner
 [reported test 05 passing, including ON CANCEL](hardware-results-2026-11-26.md),
 for this scaffold; the planned Phase 5 emulator exit remains **pending**.
 
+The [main-loop link audit](main-link-audit.md) now includes all 22 FlowCE
+C++ units and the Giac support objects. A guest-tested legacy display adapter
+removed ten missing link symbols; 39 service symbols remain. `main1()` is not
+yet linked or executed.
+
 **Work**
 
 1. Connect the actual `main.cc`/`focus.cc` lifecycle to Giac and Evo

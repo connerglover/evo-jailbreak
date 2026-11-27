@@ -6,6 +6,12 @@
 #include "ui_fontdata.h"
 
 extern "C" void evo_flowce_present(void);
+#ifdef EVO_MAIN_DISPLAY
+extern "C" void evo_flowce_display_init(void);
+extern "C" void os_fill_rect(int, int, int, int, int);
+extern "C" int os_draw_string_medium(int, int, int, int, const char *, int);
+extern "C" void sync_screen(void);
+#endif
 
 extern "C" volatile unsigned evo_math_draws;
 extern "C" volatile unsigned evo_math_fraction_bars;
@@ -31,6 +37,9 @@ static void expression(const char *text, int x, int baseline, int max_width,
 
 extern "C" void evo_flowce_math_draw(const char *input, const char *answer,
                                       unsigned status, int caret) {
+#ifdef EVO_MAIN_DISPLAY
+    evo_flowce_display_init();
+#endif
     ui_noclip();
     ui_fill(0, 0, UI_W, UI_H, ui_col(0, UC_BG));
     ui_fill(0, 0, UI_W, 32, ui_col(0, UC_HEAD));
@@ -46,5 +55,11 @@ extern "C" void evo_flowce_math_draw(const char *input, const char *answer,
     label(status == 1 ? "GIAC READY" : "TYPE AN EXPRESSION",
           10, 225, UC_SUB, UC_BG);
     ++evo_math_draws;
+#ifdef EVO_MAIN_DISPLAY
+    os_fill_rect(300, 219, 12, 12, 0x001f);
+    os_draw_string_medium(260, -14, 0xffff, 0x001f, "EVO", 0);
+    sync_screen();
+#else
     evo_flowce_present();
+#endif
 }

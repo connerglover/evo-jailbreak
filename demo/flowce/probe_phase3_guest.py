@@ -48,12 +48,16 @@ def main() -> None:
                         help="draw input and answer with pinned FlowCE 2D math code")
     parser.add_argument("--flowce-edit", action="store_true",
                         help="edit a fraction with pinned FlowCE structural key code")
+    parser.add_argument("--main-display", action="store_true",
+                        help="exercise the Evo adapter for FlowCE legacy screen calls")
     parser.add_argument("--fiber", action="store_true",
                         help="exercise a blocking input loop across SmartPad callbacks")
     args = parser.parse_args()
     if args.fiber and args.flowce_splash:
         parser.error("fiber and splash are separate guest probes")
     if args.flowce_edit:
+        args.flowce_math = True
+    if args.main_display:
         args.flowce_math = True
     if args.flowce_math:
         if args.fiber:
@@ -86,6 +90,13 @@ def main() -> None:
              *(["-DEVO_GIAC_UI"] if args.ui else []),
              *(["-DEVO_FLOWCE_ANSWER"] if args.flowce_answer else []),
              "-c", str(DEMO / "phase3_guest_eval.cc"), "-o", str(evaluator)], ROOT)
+    link_stubs = OUT / "obj/phase3_link_stubs.o"
+    if args.main_display:
+        link_stubs = out / "link_stubs.o"
+        checked([CXX[0], "-I", str(OUT), *CXX[1:],
+                 "-DEVO_MAIN_DISPLAY", "-c",
+                 str(DEMO / "phase3_link_stubs.cc"),
+                 "-o", str(link_stubs)], ROOT)
     ui_objects = []
     if args.ui:
         font_source = ROOT / ".build/flowce/phase4/phase4_font.c"
@@ -144,9 +155,18 @@ def main() -> None:
             ui_objects.append(ROOT / ".build/flowce/upstream-ui/mathedit.o")
         math = out / "flowce_math.o"
         checked([CXX[0], "-I", str(OUT), "-I", str(DEMO), *CXX[1:],
+                 *(["-DEVO_MAIN_DISPLAY"] if args.main_display else []),
                  "-c", str(DEMO / "phase3_flowce_math.cc"),
                  "-o", str(math)], ROOT)
         ui_objects.append(math)
+    if args.main_display:
+        display = out / "main_display.o"
+        checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
+                 "-ffreestanding", "-fno-builtin", "-ffunction-sections",
+                 "-fdata-sections", "-I", str(OUT / "src"),
+                 "-c", str(DEMO / "phase3_main_display.c"),
+                 "-o", str(display)], ROOT)
+        ui_objects.append(display)
     source = out / "GIACTXT.py"
     source.write_text("# Native storage carrier; do not import.\n", encoding="ascii")
     mpy = out / "GIACTXT.mpy"
@@ -160,13 +180,14 @@ def main() -> None:
     cli = str(EMU / "target/release/evo-cli.exe")
     native_sender = str(EMU / "target/release/send_native.exe")
     sender = str(EMU / "target/release/evo-jailbreak.exe")
-    objects = [entry, runtime, evaluator, OUT / "obj/phase3_link_stubs.o", *ui_objects]
+    objects = [entry, runtime, evaluator, link_stubs, *ui_objects]
     objects += sorted((OUT / "obj/giac").glob("*.o"))
     objects += sorted((OUT / "obj/ustl").glob("*.o"))
     objects += sorted((OUT / "obj/tommath").glob("*.o"))
     expected_objects = (174 + (3 if args.ui else 0) + (5 if args.flowce_splash else 0) +
                         (4 if args.flowce_answer else 0) + (1 if args.fiber else 0) +
-                        (3 if args.flowce_math else 0) + (1 if args.flowce_edit else 0))
+                        (3 if args.flowce_math else 0) + (1 if args.flowce_edit else 0) +
+                        (1 if args.main_display else 0))
     if len(objects) != expected_objects:
         raise RuntimeError(f"incomplete object set: {len(objects)}")
     base = 0x00ee2f60 if args.ui else 0x00ee3c60
@@ -344,6 +365,15 @@ def main() -> None:
                     raise RuntimeError(f"upstream math renderer not traced: {name}")
             if args.flowce_edit and f"N {symbol('_Z6me_keyPciPii'):08x}:" not in typed_trace:
                 raise RuntimeError("upstream structural editor not traced")
+        if args.main_display:
+            pixel = read_word(cli, BUNDLE, flash, submitted,
+                              (0x2006d800 + 2 * (305 + 225 * 320)) & ~3)[0]
+            pixel = (pixel >> 16) if (305 & 1) else (pixel & 0xffff)
+            if pixel != 0x001f:
+                raise RuntimeError(f"legacy FlowCE draw adapter pixel missing: {pixel:#06x}")
+            for name in ("os_fill_rect", "os_draw_string_medium", "sync_screen"):
+                if f"N {symbol(name):08x}:" not in report:
+                    raise RuntimeError(f"legacy FlowCE screen call not traced: {name}")
         fiber_counts = None
         if args.fiber:
             yields = read_word(cli, BUNDLE, flash, submitted,
@@ -379,6 +409,7 @@ def main() -> None:
                   "upstream_flowce_answer": bool(args.flowce_answer),
                   "upstream_flowce_math": bool(args.flowce_math),
                   "upstream_flowce_edit": bool(args.flowce_edit),
+                  "legacy_display_adapter": bool(args.main_display),
                   "fraction_bars": fraction_bars,
                   "blocking_key_fiber": bool(args.fiber),
                   "fiber_counts": fiber_counts,

@@ -22,6 +22,8 @@ FlowEVO splash, Tommy Bell's answer stages, and native Giac in the emulator;
 the [2D math run](docs/flowce/math-renderer.md) also renders stacked fractions
 with FlowCE's original layout and drawing code. The full application
 lifecycle does not yet run.
+The [main-loop link audit](docs/flowce/main-link-audit.md) tracks the remaining
+Evo services required to run the original FlowCE loop.
 The [full-port checklist](docs/flowce/full-port-checklist.md) tracks the
 remaining work and the memory/loader feasibility gates.
 The [phased FlowEVO plan](docs/flowce/plan.md) includes optional

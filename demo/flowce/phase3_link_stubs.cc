@@ -19,13 +19,17 @@ void draw_polygon(std::vector<std::vector<int>> &, int) {}
 std::string get_tivar(const char *) { return ""; }
 
 extern "C" {
+#ifndef EVO_MAIN_DISPLAY
 int clip_ymin;
 void clear_screen() {}
 int os_draw_string_small(int x, int, int, int, const char *, int) { return x; }
 int os_get_pixel(int, int) { return 0; }
 void os_set_pixel(int, int, int) {}
+#endif
 void os_wait_1ms(int) {}
+#ifndef EVO_MAIN_DISPLAY
 void sync_screen() {}
+#endif
 void set_time(int, int) {}
 double millis() { return 0; }
 void GetKey(int *key) { *key = 0; }
