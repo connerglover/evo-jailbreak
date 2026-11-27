@@ -118,7 +118,9 @@ first three calculations but did **not** persist data.
 Settings, power, equations, matrices, the file browser, complete key behavior,
 ON cancellation, normal quit, history restore, and all other parity cases
 remain unresolved. Its fixed Archive position and SRAM regions are not
-OS-granted. An indefinite callback also needs a tested suspend, cancellation,
+OS-granted; a [RAM ownership audit](main-memory-ownership.md) found thousands
+of preexisting bytes in the trial `.data`/`.bss` range. An indefinite callback
+also needs a tested suspend, cancellation,
 and cleanup policy before hardware use. Do not transfer this diagnostic image
 to physical hardware.
 

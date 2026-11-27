@@ -32,6 +32,7 @@ currently require a Docusaurus installation to read or build its software.
 - [SmartPad launcher hook](LAUNCHER_HOOK.md)
 - [Native size findings](LARGE_NATIVE.md)
 - [FlowEVO demo and source](../demo/flowce/README.md)
+- [Large FlowEVO RAM ownership audit](flowce/main-memory-ownership.md)
 - [Full FlowEVO phased plan](flowce/plan.md)
 - [Publish this documentation in Docusaurus](site-migration.md)
 
