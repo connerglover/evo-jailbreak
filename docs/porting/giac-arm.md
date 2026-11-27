@@ -73,7 +73,9 @@ constructors. `evo_giac_eval` accepts a NUL-terminated expression, always
 NUL-terminates a nonempty output buffer, and returns its output byte count.
 It returns `-1` for an invalid argument or uninitialized context and `-2`
 when the output would be truncated. The nine-case guest harness exercises
-this function against the pinned host corpus. The ABI is a bridge for the
+this function against the pinned host corpus. A
+[calculator-key UI probe](../flowce/phase-3-guest.md#calculator-key-integration-probe)
+also calls it on `1+1` and displays `2`. The ABI is a bridge for the real
 editor integration; its current RAM placement and CE service stubs are not
 hardware-ready.
 

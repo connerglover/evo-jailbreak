@@ -8,7 +8,8 @@ sidebar_position: 7
 **Status (2026-11-26):** The OS 7.1.0.4421 emulator archives a contiguous
 1.16 MiB ARM Giac image and executes a far Thumb callback in the same carrier
 through SmartPad. A separate address-linked build runs upstream Giac and
-returns **all nine pinned exact results**, then restores the SmartPad slot.
+returns **all nine pinned exact results**, then restores the SmartPad slot. A
+small calculator-key UI also evaluates `1+1` with the same native Giac call.
 These trials are emulator-only; their RAM and stack addresses are not hardware
 reservations.
 
@@ -50,8 +51,8 @@ python demo/flowce/probe_phase3_guest.py
 The diagnostic links the nine-expression evaluator at its measured Archive
 address, copies initialized data to trial RAM, clears `.bss`, invokes static
 constructors, seeds uSTL's fast-vector vtable as upstream `main1()` does,
-and calls Giac through SmartPad. Its full image is **1,164,148 bytes** at
-`0x00ee3c58` in the recorded run. The evaluator now exposes native
+and calls Giac through SmartPad. Its full image is **1,164,140 bytes** at
+`0x00ee3c60` in the recorded run. The evaluator now exposes native
 `evo_giac_init()` and `evo_giac_eval(input, output, capacity)` calls; the
 nine-case harness uses the same function intended for a future editor. The
 validator reads the guest RAM result
@@ -74,6 +75,26 @@ The final run's `summary.json`, `results.bin`, per-step states, and native
 trace are under ignored `.build/flowce/giac-guest-*/`. This establishes the
 Phase 3 emulator math proof across all nine pinned cases, not an integrated
 FlowCE session.
+
+## Calculator-key integration probe
+
+```powershell
+python demo/flowce/probe_phase3_guest.py --ui
+```
+
+The UI variant links native Giac, the Phase 4 Evo drawing service, and a
+source-derived FlowCE font into a **1,167,468-byte** archived image. In the
+recorded emulator run the image was at `0x00ee2f60`. The guest opened SmartPad,
+received calculator keys `1`, `add`, `1`, and `Enter`, and called
+`evo_giac_eval()` on the entered `1+1`. Guest RAM contained answer `2` and one
+evaluation. The emulator traced the native evaluator call, captured distinct
+screens before typing, after typing, and after evaluation, and verified normal
+SmartPad restoration. See the [answer screen](evidence/giac-ui-1-plus-1.png)
+and the ignored `.build/flowce/giac-guest-*/summary.json` and trace files.
+
+This UI is a new integration probe. It does not use upstream FlowCE's 2D
+editor, focus lifecycle, menus, steps, graph engine, history, or session
+storage. It does not establish 1:1 feature or visual parity.
 
 Three bring-up failures preceded the passing run. A CE-specific ON-key poll of
 `0xF00020` caused a false interruption; the `EVO_ARM` overlay now consults
@@ -107,6 +128,6 @@ python demo/flowce/probe_phase3_guest.py --break-at fd109c
    image, and obtain OS-backed memory ownership before hardware transfer.
 2. Measure guest heap and stack peaks for longer CAS workloads and test
    cancellation and low-memory recovery.
-3. Integrate the real FlowCE lifecycle and service adapters, then run the
-   [parity matrix](parity-matrix.md). The nine-expression diagnostic is not a
-   1:1 FlowCE interface.
+3. Replace the small integration probe with the real FlowCE lifecycle and
+   service adapters, then run the [parity matrix](parity-matrix.md). The
+   nine-expression diagnostic and calculator-key screen are not a 1:1 port.

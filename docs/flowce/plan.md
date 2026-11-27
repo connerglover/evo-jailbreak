@@ -186,9 +186,11 @@ idle/wake behavior remains open.
 
 **Current result (2026-11-26):** A [native expression/history scaffold](phase-5.md)
 passed guest USB install, SmartPad key entry of `X^2-1`, cursor editing,
-history recall, native Thumb tracing, and cleanup in the emulator. It is a
-new small UI, not the upstream FlowCE lifecycle. Giac evaluation and session
-storage remain blocked by integration and the open Phase 4 work. The owner
+history recall, native Thumb tracing, and cleanup in the emulator. A separate
+[calculator-key Giac probe](phase-3-guest.md#calculator-key-integration-probe)
+now evaluates `1+1` and displays `2`. Both are new small UIs, not the upstream
+FlowCE lifecycle. Integration with that lifecycle and session storage remain
+open. The owner
 [reported test 05 passing, including ON CANCEL](hardware-results-2026-11-26.md),
 for this scaffold; the planned Phase 5 emulator exit remains **pending**.
 

@@ -72,9 +72,11 @@ PC-relative code references, while mutable data uses the fixed candidate
 
 The decisive blockers for the planned Phase 5 emulator exit are integrating
 the [nine-case guest Giac evaluator](phase-3-guest.md) with the real FlowCE
-editor and obtaining safe memory ownership and persistence. The evaluator
-exceeds this scaffold's prototype loader and uses an address-fixed emulator
-trial layout. [Phase 4's storage audit](phase-4-storage-audit.md) found no
+editor and obtaining safe memory ownership and persistence. A separate
+calculator-key [integration probe](phase-3-guest.md#calculator-key-integration-probe)
+now evaluates `1+1` and displays `2`, but it is a new small UI rather than the
+upstream editor. The evaluator exceeds this scaffold's prototype loader and
+uses an address-fixed emulator trial layout. [Phase 4's storage audit](phase-4-storage-audit.md) found no
 proven native OS call for saving a mutable session. The current scaffold
 therefore has no exact-result or save/restore claim.
 

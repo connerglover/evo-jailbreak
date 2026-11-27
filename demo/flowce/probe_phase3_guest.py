@@ -1,4 +1,4 @@
-"""Validate nine pinned ARM Giac expressions through guest SmartPad.
+"""Validate native Giac math or calculator-key UI through guest SmartPad.
 
 This is an emulator-only, address-fixed experiment. It must not be transferred
 to physical hardware: the trial RAM/heap/stack regions are not OS reservations.
@@ -14,6 +14,7 @@ if sys.path and pathlib.Path(sys.path[0]).resolve() == pathlib.Path(__file__).re
 
 import json
 import argparse
+import hashlib
 import os
 import re
 import subprocess
@@ -37,6 +38,8 @@ HEADER = 16
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--break-at", help="stop before this Thumb address, for GDB diagnosis")
+    parser.add_argument("--ui", action="store_true",
+                        help="exercise calculator key entry and display with native Giac")
     args = parser.parse_args()
     check_firmware(BUNDLE)
     if not (OUT / "obj/phase3_eval.o").is_file() or not MPY.is_file():
@@ -44,14 +47,37 @@ def main() -> None:
     out = pathlib.Path(tempfile.mkdtemp(prefix="giac-guest-", dir=ROOT / ".build/flowce"))
     entry = out / "entry.o"
     runtime = out / "runtime.o"
+    entry_source = DEMO / "phase3_guest_entry.S"
+    if args.ui:
+        entry_source = out / "ui_entry.S"
+        entry_source.write_text((DEMO / "phase4_entry.S").read_text(encoding="ascii")
+                                .replace("0x200abef0", "0x2017fff0"), encoding="ascii")
     checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os", "-c",
-             str(DEMO / "phase3_guest_entry.S"), "-o", str(entry)], ROOT)
+             str(entry_source), "-o", str(entry)], ROOT)
     checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
              "-ffreestanding", "-fno-builtin", "-ffunction-sections",
-             "-fdata-sections", "-c", str(DEMO / "phase3_guest_runtime.c"),
+             "-fdata-sections", *(["-DEVO_GIAC_UI"] if args.ui else []),
+             "-c", str(DEMO / "phase3_guest_runtime.c"),
              "-o", str(runtime)], ROOT)
     evaluator = out / "guest_eval.o"
-    checked([*CXX, "-c", str(DEMO / "phase3_guest_eval.cc"), "-o", str(evaluator)], ROOT)
+    checked([*CXX, *(["-DEVO_GIAC_UI"] if args.ui else []),
+             "-c", str(DEMO / "phase3_guest_eval.cc"), "-o", str(evaluator)], ROOT)
+    ui_objects = []
+    if args.ui:
+        font_source = ROOT / ".build/flowce/phase4/phase4_font.c"
+        if not font_source.is_file():
+            checked([sys.executable, str(DEMO / "build_phase4.py")], ROOT)
+        ui = out / "ui.o"
+        checked([*CXX, "-I", str(DEMO), "-c", str(DEMO / "phase3_guest_ui.cc"),
+                 "-o", str(ui)], ROOT)
+        ui_objects.append(ui)
+        for source in (DEMO / "phase4_services.c", font_source):
+            target = out / (source.stem + ".o")
+            checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
+                     "-ffreestanding", "-fno-builtin", "-ffunction-sections",
+                     "-fdata-sections", "-I", str(DEMO), "-c", str(source),
+                     "-o", str(target)], ROOT)
+            ui_objects.append(target)
     source = out / "GIACTXT.py"
     source.write_text("# Native storage carrier; do not import.\n", encoding="ascii")
     mpy = out / "GIACTXT.mpy"
@@ -65,13 +91,13 @@ def main() -> None:
     cli = str(EMU / "target/release/evo-cli.exe")
     native_sender = str(EMU / "target/release/send_native.exe")
     sender = str(EMU / "target/release/evo-jailbreak.exe")
-    objects = [entry, runtime, evaluator, OUT / "obj/phase3_link_stubs.o"]
+    objects = [entry, runtime, evaluator, OUT / "obj/phase3_link_stubs.o", *ui_objects]
     objects += sorted((OUT / "obj/giac").glob("*.o"))
     objects += sorted((OUT / "obj/ustl").glob("*.o"))
     objects += sorted((OUT / "obj/tommath").glob("*.o"))
-    if len(objects) != 174:
+    if len(objects) != (177 if args.ui else 174):
         raise RuntimeError(f"incomplete object set: {len(objects)}")
-    base = 0x00ee3d88
+    base = 0x00ee2f60 if args.ui else 0x00ee3c60
     selected = None
     for attempt in range(4):
         elf = out / f"attempt-{attempt}.elf"
@@ -131,6 +157,8 @@ def main() -> None:
         command = [cli, "run", str(BUNDLE), "--flash-file", str(flash),
                    "--load-state", str(previous), "--keys", keys,
                    "--max-cycles", str(cycles), "--save-state", str(state)]
+        if args.ui:
+            command += ["--screenshot", str(out / f"{label}.png")]
         if trace_range:
             command += ["--trace-range", trace_range]
         if break_at:
@@ -156,6 +184,50 @@ def main() -> None:
         print(json.dumps({"breakpoint": args.break_at, "state": str(pad),
                           "flash": str(flash), "elf": str(elf),
                           "evidence_dir": str(out)}, indent=2))
+        return
+    if args.ui:
+        symbols = checked(["arm-none-eabi-nm", str(elf)], ROOT)
+
+        def symbol(name: str) -> int:
+            match = re.search(rf"^([0-9a-f]+) [A-Za-z] {re.escape(name)}$", symbols, re.M)
+            if not match:
+                raise RuntimeError(f"missing UI symbol {name}")
+            return int(match[1], 16)
+
+        def ram_text(state: pathlib.Path, name: str, size: int) -> str:
+            address = symbol(name)
+            raw = b"".join(read_word(cli, BUNDLE, flash, state, address + i)[0]
+                           .to_bytes(4, "little") for i in range(0, size, 4))
+            return raw.split(b"\0", 1)[0].decode("utf-8", "replace")
+
+        if read_word(cli, BUNDLE, flash, pad, 0x2009c798)[0] != 0x4f:
+            raise RuntimeError("native Giac UI did not start")
+        typed, _ = step("typed", pad, "1 add 1 wait=300", 180_000_000)
+        if ram_text(typed, "evo_giac_input", 64) != "1+1":
+            raise RuntimeError("calculator keys did not enter 1+1")
+        submitted, report = step("submitted", typed, "enter wait=300", 250_000_000,
+                                 f"{actual:08x}..{actual + len(image):08x}")
+        answer = ram_text(submitted, "evo_giac_output", 160)
+        count = read_word(cli, BUNDLE, flash, submitted, symbol("evo_giac_evaluations"))[0]
+        if answer != "2" or count != 1 or f"N {symbol('evo_giac_eval'):08x}:" not in report:
+            raise RuntimeError(f"calculator UI did not evaluate 1+1: {answer!r}, count={count}")
+        screenshots = [hashlib.sha256((out / f"{name}.png").read_bytes()).digest()
+                       for name in ("smartpad", "typed", "submitted")]
+        if len(set(screenshots)) != 3:
+            raise RuntimeError("native Giac UI did not redraw for typing and answer")
+        left, _ = step("leave", submitted, "yequ wait=300", 120_000_000)
+        again, _ = step("listing-again", left,
+                        "right right right down down enter wait=300", 300_000_000)
+        cleanup, _ = step("cleanup", again, "enter wait=500", 180_000_000)
+        if read_word(cli, BUNDLE, flash, cleanup, 0x200a75e0)[0] != 0x00674390:
+            raise RuntimeError("SmartPad slot was not restored")
+        result = {"linked_address": f"0x{actual:08x}", "image_bytes": len(image),
+                  "typed_on_guest": "1+1", "native_giac_output": answer,
+                  "evaluations": count, "screen_redraws": True,
+                  "smartpad_restored": True,
+                  "physical_hardware": "untested", "evidence_dir": str(out)}
+        (out / "summary.json").write_text(json.dumps(result, indent=2) + "\n")
+        print(json.dumps(result, indent=2))
         return
     marker = read_word(cli, BUNDLE, flash, pad, 0x2009c798)[0]
     symbols = checked(["arm-none-eabi-nm", str(elf)], ROOT)

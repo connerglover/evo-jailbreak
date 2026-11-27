@@ -29,7 +29,7 @@ and theme slices are recorded [separately](hardware-results-2026-11-26.md).
 | E03 | Math layout and cursor | Upstream `mathinput` host suite: 31/32 cases pass; 2/800 checks fail in spacing | Evo demo has no editor; reference failure tracked | 5 |
 | U01 | App launch from home grid | Source has CE app startup; CE UI not run in this baseline | SmartPad tile opens native demo in guest | 2, 5 |
 | U02 | Standard FlowCE start screen | Source implements `focus.cc` / `main.cc`; CE screen not captured | Absent | 5 |
-| U03 | Expression entry and exact/decimal answer | Source in `focus_edit.cc`, `answer.cc`; CE screen not captured | Native ASCII `X^2-1` entry and RAM history work in a new Evo scaffold. No Giac result or FlowCE 2D editor. | 5 |
+| U03 | Expression entry and exact/decimal answer | Source in `focus_edit.cc`, `answer.cc`; CE screen not captured | Native ASCII `X^2-1` entry and RAM history work in one scaffold; a separate calculator-key UI evaluates `1+1` with Giac and displays `2`. FlowCE 2D editor, full integration, and decimal line remain absent. | 5 |
 | U04 | Step-by-step view | Steps-enabled source profile; host Power rule step captured | Absent | 6 |
 | U05 | F-key menus, catalog, search | Present in source; no CE key route captured | Absent | 5, 6 |
 | U06 | Themes, font and status bar | All nine themes and `ui_tr12` face pinned in source; CE screens not captured | Phase 6 carries all 24 slots per theme, uses eight, and checks four display pixels after each MODE event. One font face works. Ramps, settings, and other screens remain open. | 4, 6 |

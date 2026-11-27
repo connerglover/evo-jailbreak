@@ -3,12 +3,14 @@
 #include <string.h>
 
 giac::context *contextptr = nullptr;
+#ifndef EVO_GIAC_UI
 extern "C" volatile unsigned phase3_pass_mask;
 extern "C" volatile unsigned phase3_case_count;
 extern "C" char phase3_results[9][160];
 volatile unsigned phase3_pass_mask = 0;
 volatile unsigned phase3_case_count = 0;
 char phase3_results[9][160];
+#endif
 
 extern "C" void evo_giac_init() {
     // FlowCE main1() seeds this vtable word before Giac's fast vector path.
@@ -34,6 +36,7 @@ extern "C" int evo_giac_eval(const char *input, char *buffer, unsigned capacity)
     return text[i] ? -2 : (int)i;
 }
 
+#ifndef EVO_GIAC_UI
 static void check(unsigned index, unsigned bit, const char *expression,
                   const char *expected) {
     evo_giac_eval(expression, phase3_results[index], sizeof phase3_results[index]);
@@ -54,3 +57,4 @@ extern "C" int main() {
     check(8, 256, "sin(pi/2)", "1");
     return phase3_pass_mask == 511 ? 0 : 1;
 }
+#endif
