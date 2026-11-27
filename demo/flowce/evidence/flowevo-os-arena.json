@@ -34,6 +34,38 @@
       "handle_first_word": "0x00000000"
     }
   ],
-  "conclusion": "OS handle arena cannot hold the current full image in this state; handle payload is indirect.",
+  "bss_range": [
+    "0x201014c0",
+    "0x2010c0dc"
+  ],
+  "lifetime": {
+    "marked": {
+      "handle": "0x2017d124",
+      "data_pointer": "0x20121aec",
+      "value_at_data_pointer": "0x42c0ffee",
+      "value_at_initial_address": "0x42c0ffee"
+    },
+    "after_home_navigation": {
+      "handle": "0x2017d124",
+      "data_pointer": "0x20121aec",
+      "value_at_data_pointer": "0x42c0ffee",
+      "value_at_initial_address": "0x42c0ffee"
+    },
+    "at_native_entry": {
+      "handle": "0x2017d124",
+      "data_pointer": "0x20102aec",
+      "value_at_data_pointer": "0x42c0ffee",
+      "value_at_initial_address": "0x42c0ffee"
+    },
+    "after_native_initialization": {
+      "handle": "0x2017d124",
+      "data_pointer": "0x20102aec",
+      "value_at_data_pointer": "0x00000000",
+      "value_at_initial_address": "0x42c0ffee"
+    },
+    "native_entry": "0x00fb0df0",
+    "aircr_resets": 0
+  },
+  "conclusion": "The full image does not fit the handle arena. The OS moves the handle's data before SmartPad's native entry, then the diagnostic's fixed BSS clears the moved data.",
   "hardware_ready": false
 }

@@ -185,8 +185,11 @@ to a calculator.
 The [OS handle arena audit](os-arena-audit.md) tests a firmware allocation
 path against this diagnostic's exact image size. The 256 KiB request
 succeeds in one emulator Home state, but it returns an indirect handle; it
-does not grant a stable address for these fixed sections or establish a
-physical-hardware loader.
+does not grant a stable address for these fixed sections. A later guest-key
+replay found that the OS moved a marked allocation into FlowEVO's fixed
+`.bss`, where the diagnostic zeroed it after native entry. This is an
+observed live-object collision, not merely a theoretical overlap. It
+does not establish a physical-hardware loader.
 
 Allocating the arena as a Python `bytearray` in the launcher has an existing
 negative result: the [Python-owned callback probe](../LAUNCHER_HOOK.md#ram-owned-record-experiment)

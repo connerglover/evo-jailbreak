@@ -42,9 +42,14 @@ python demo/flowce/probe_os_arena.py .build/flowce/giac-guest-<run-id>
 The probe copies the saved flash for **each** request, then uses GDB to
 call the firmware wrapper in the saved Home state. It waits for the
 original program counter before reading the return register, descriptor,
-and handle. It leaves the source state and flash untouched. The resulting
-`os-arena-summary.json` and GDB transcripts stay in the ignored run
-directory. This is a debugger intervention, not a guest-facing installer.
+and handle. For the 64-byte request it writes a marker through the returned
+handle, saves that state, and drives the guest keypad through Home and into
+SmartPad. It stops at the linked native entry before FlowEVO initializes,
+then runs the callback farther. It leaves the source state and flash
+untouched. The resulting `os-arena-summary.json`, GDB transcripts, and
+guest states stay in the ignored run directory. Allocation setup is a
+debugger intervention; the later launch uses guest keys, but this is not
+a guest-facing installer.
 
 The committed [result](../../demo/flowce/evidence/flowevo-os-arena.json)
 from `.build/flowce/giac-guest-0yd8sn8o` is:
@@ -63,9 +68,31 @@ than the code image. The 256 KiB result shows capacity for one request at
 that instant, not a reservation across Python exit, SmartPad launch,
 compaction, pressure, sleep, or power cycles.
 
-The handle's indirection means FlowEVO cannot hold the data pointer as an
-unmanaged permanent address without proving the OS's pinning and lifetime
-rules. This probe does not establish a release function, a lock operation,
+## Guest launch and moved data
+
+The same probe then exercised the 64-byte handle with a marker
+`0x42c0ffee` at the address obtained from its first word:
+
+| Point in the replay | Handle's data pointer | Value at that pointer | Value at original `0x20121aec` |
+| --- | --- | --- | --- |
+| After allocation | `0x20121aec` | `0x42c0ffee` | `0x42c0ffee` |
+| After Home arrows and 1.7 billion guest cycles | `0x20121aec` | `0x42c0ffee` | `0x42c0ffee` |
+| Break at `evo_app_main` (`0x00fb0df0`) after SmartPad selection | `0x20102aec` | `0x42c0ffee` | `0x42c0ffee` |
+| After native initialization | `0x20102aec` | `0x00000000` | `0x42c0ffee` |
+
+All guest steps reported zero AIRCR resets. The linked `.bss` spans
+`0x201014c0..0x2010c0dc`, containing the moved data address
+`0x20102aec`. At the entry breakpoint the OS-managed object was intact
+at its new address. FlowEVO's fixed `.bss` initialization then cleared
+it. This directly demonstrates that the present diagnostic corrupts a
+live OS allocation even when it happens to draw and calculate correctly.
+The old address retaining its marker is also why looking only at a stale
+raw pointer would give a misleading result.
+
+The handle's indirection means FlowEVO cannot hold its data pointer as an
+unmanaged permanent address. A real loader needs a proven pinning or
+relocation-aware scheme and OS-granted memory for **all** mutable ranges.
+This probe does not establish a release function, a lock operation,
 memory permissions, maximum sustained allocation, or a hardware ABI. No
 physical calculator test has called this allocator. The existing fixed
 SRAM image remains an emulator diagnostic and must not be installed on

@@ -45,6 +45,9 @@ The [OS handle arena audit](os-arena-audit.md) shows that one 256 KiB
 allocation succeeds in an emulator Home state, while copying the complete
 1.77 MiB image into that arena fails. Archive XIP plus owned mutable RAM
 remains a candidate, pending handle lifetime and pinning evidence.
+The same audit also catches the current fixed `.bss` clearing a **live OS
+object** after SmartPad launch. This layout is demonstrably unsafe in the
+emulator even though selected FlowEVO paths visibly work.
 
 ## 0. Feasibility gates — resolve before promising a full on-device port
 
