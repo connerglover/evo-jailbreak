@@ -22,21 +22,21 @@ emulator demonstrated. Blank full-app cells are work for later phases.
 | M07 | `solve(x^2=2,x)` | Giac host: `list[-sqrt(2), sqrt(2)]` | Full CAS absent | 3 |
 | M08 | `normal((x^2-1)/(x-1))` | Giac host: `x+1` | Full CAS absent | 3 |
 | M09 | `sin(pi/2)` | Giac host: `1` | Full CAS absent | 3 |
-| E01 | Key/token translation | Upstream `tiinput` host suite: 266 cases pass, 20k random lines | Evo demo handles only Up/Down/Enter/Y= | 4, 5 |
+| E01 | Key/token translation | Upstream `tiinput` host suite: 266 cases pass, 20k random lines | Phase 4 checked 46 ordinary Evo tokens; Phase 5 checked expression entry/editing, and Phase 6 MODE theme cycling. Full CE mapping remains open. | 4, 5 |
 | E02 | 2D math editing | Upstream `mathedit` host suite: 227 cases pass, 200k fuzz steps | Evo demo has no editor | 5 |
 | E03 | Math layout and cursor | Upstream `mathinput` host suite: 31/32 cases pass; 2/800 checks fail in spacing | Evo demo has no editor; reference failure tracked | 5 |
 | U01 | App launch from home grid | Source has CE app startup; CE UI not run in this baseline | SmartPad tile opens native demo in guest | 2, 5 |
 | U02 | Standard FlowCE start screen | Source implements `focus.cc` / `main.cc`; CE screen not captured | Absent | 5 |
-| U03 | Expression entry and exact/decimal answer | Source in `focus_edit.cc`, `answer.cc`; CE screen not captured | Absent | 5 |
+| U03 | Expression entry and exact/decimal answer | Source in `focus_edit.cc`, `answer.cc`; CE screen not captured | Native ASCII `X^2-1` entry and RAM history work in a new Evo scaffold. No Giac result or FlowCE 2D editor. | 5 |
 | U04 | Step-by-step view | Steps-enabled source profile; host Power rule step captured | Absent | 6 |
 | U05 | F-key menus, catalog, search | Present in source; no CE key route captured | Absent | 5, 6 |
-| U06 | Themes, font and status bar | Paper theme values read from source; CE screens not captured | Paper colors converted in graph demo; incomplete | 4, 6 |
+| U06 | Themes, font and status bar | All nine themes and `ui_tr12` face pinned in source; CE screens not captured | Phase 6 carries all 24 slots per theme, uses eight, and checks four display pixels after each MODE event. One font face works. Ramps, settings, and other screens remain open. | 4, 6 |
 | G01 | FlowCE `mix16` color blend | Original `src/ui_gfx.c` function pinned | Original function's ARM instructions traced in guest | 0 done |
 | G02 | Parabola, cubic, absolute-value demo | These curves are **new Evo demonstration code**, not reference FlowCE graph cases | Native graph/cursor screens change with keys | 0 done |
 | G03 | Actual function graph and pan/zoom/trace | `focus_graph.cc` in source; CE screen/key behavior not captured | Absent | 6 |
 | G04 | Parametric, polar, conics, slope fields | Source graph features; CE outputs not captured | Absent | 6 |
 | G05 | Graph table, tangent, areas, key points | Source graph features; CE outputs not captured | Absent | 6 |
-| F01 | History and session restore | Source storage code; CE file state not captured | Absent | 4, 5 |
+| F01 | History and session restore | Source storage code; CE file state not captured | Phase 5 has three RAM history slots; no saved session or fresh-boot restore. | 4, 5 |
 | F02 | Lists, matrices and variables | Source file/variable adapter; CE files not captured | Absent | 4, 6 |
 | F03 | Corrupt/missing file handling | No CE reference case captured | Absent | 4, 7 |
 | L01 | Normal quit restores launcher | CE app cleanup is in source; CE quit not observed | SmartPad slot restored after `NATIVE 95` in guest | 2, 7 |

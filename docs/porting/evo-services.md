@@ -65,6 +65,16 @@ copying CE OS font addresses. Its bitmap originated in FlowCE's generated
 font data; see the upstream font/source notices and the bundled FlowCE
 license in `demo/flowce/` when redistributing a package.
 
+For theme bring-up, `demo/flowce/build_phase6.py` reads all 24 slots from
+all nine theme records in pinned `src/ui_gfx.c` and emits plain RGB555
+numbers in an initialized SRAM table. The native scaffold uses `UC_BG`,
+`UC_INK`, `UC_ACC`, `UC_CARD`, `UC_BAR`, `UC_BARINK`, `UC_HEAD`, and
+`UC_HEADINK`. The [Phase 6 evidence](../flowce/phase-6.md) checks four
+converted display pixels per theme after MODE key events. This does not
+apply the remaining slots, generated ramps, or persistent theme
+settings. Keep theme indices and color types at the platform boundary so
+later graph, steps, and menu renderers can share a complete palette adapter.
+
 The [Phase 5 workflow slice](../flowce/phase-5.md) uses these services to
 exercise entry and history through real guest key events. Its `X,T,θ,n` and
 `x²` tokens are OS-translated Evo tokens, not CE GetCSC values. The workflow

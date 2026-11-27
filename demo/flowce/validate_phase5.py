@@ -20,11 +20,12 @@ BUNDLE = ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2"
 EMU = ROOT.parent / "ti84evo-emu"
 
 
-def main() -> None:
+def main(build_script: pathlib.Path = ROOT / "demo/flowce/build_phase5.py",
+         build: pathlib.Path = BUILD, prefix: str = "phase5-") -> dict:
     check_firmware(BUNDLE)
-    checked([sys.executable, str(ROOT / "demo/flowce/build_phase5.py")], ROOT)
-    code = (BUILD / "sample.text").read_bytes()
-    symbols = checked(["arm-none-eabi-nm", "-n", str(BUILD / "sample.elf")], ROOT)
+    checked([sys.executable, str(build_script)], ROOT)
+    code = (build / "sample.text").read_bytes()
+    symbols = checked(["arm-none-eabi-nm", "-n", str(build / "sample.elf")], ROOT)
 
     def symbol(name: str) -> int:
         match = re.search(rf"^([0-9a-f]+)\s+[A-Za-z]\s+{re.escape(name)}$", symbols, re.M)
@@ -40,14 +41,14 @@ def main() -> None:
     cli = str(EMU / "target/release/evo-cli.exe")
     sender = str(EMU / "target/release/evo-jailbreak.exe")
     native_sender = str(EMU / "target/release/send_native.exe")
-    out = pathlib.Path(tempfile.mkdtemp(prefix="phase5-", dir=ROOT / ".build/flowce"))
+    out = pathlib.Path(tempfile.mkdtemp(prefix=prefix, dir=ROOT / ".build/flowce"))
     flash = out / "calc.flash"
     checked([cli, "provision", str(BUNDLE), "--flash-file", str(flash)], ROOT)
     for name in ("EV2DATA", "EV2CODE"):
         checked([native_sender, str(BUNDLE), str(flash),
-                 str(BUILD / f"{name}.8mp2"), str(out / f"{name}.state")], ROOT)
+                 str(build / f"{name}.8mp2"), str(out / f"{name}.state")], ROOT)
     sent = out / "sent.state"
-    checked([sender, str(BUNDLE), str(flash), str(BUILD / "EV2LOAD.py"),
+    checked([sender, str(BUNDLE), str(flash), str(build / "EV2LOAD.py"),
              "EV2LOAD", str(sent)], ROOT)
     raw_flash = flash.read_bytes()
     found = [at - 16 for at in range(16, len(raw_flash))
@@ -146,6 +147,8 @@ def main() -> None:
                "cleanup": True, "hardware": "pending", "evidence_dir": str(out)}
     (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps(summary, indent=2))
+    return {"out": out, "flash": flash, "code_base": code_base,
+            "cli": cli, "symbol": symbol, "word": word}
 
 
 if __name__ == "__main__":

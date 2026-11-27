@@ -1,5 +1,8 @@
 #include <stdint.h>
 #include "phase4_services.h"
+#ifdef FLOWCE_PHASE6
+#include "phase6_themes.h"
+#endif
 
 extern "C" {
 uint32_t initial_value = 7;
@@ -63,6 +66,12 @@ static void enter() {
 
 static void key_event(uint16_t key) {
     phase5_last_key = key;
+#ifdef FLOWCE_PHASE6
+    if (key == 0xe0c4) { // MODE: cycle the pinned FlowCE themes.
+        phase6_theme_index = (phase6_theme_index + 1) % 9;
+        return;
+    }
+#endif
     if (key == EVO4_KEY_ENTER) { enter(); return; }
     if (key == EVO4_KEY_UP) {
         if (phase5_history_count) {
@@ -120,13 +129,32 @@ static const char *status_text() {
 }
 
 static void render() {
+#ifdef FLOWCE_PHASE6
+    const Phase6Theme *theme = &phase6_themes[phase6_theme_index];
+    const uint16_t bg = evo4_rgb555_to_rgb565(theme->color[0]);
+    const uint16_t ink = evo4_rgb555_to_rgb565(theme->color[1]);
+    const uint16_t accent = evo4_rgb555_to_rgb565(theme->color[4]);
+    const uint16_t card = evo4_rgb555_to_rgb565(theme->color[7]);
+    const uint16_t bar = evo4_rgb555_to_rgb565(theme->color[8]);
+    const uint16_t barink = evo4_rgb555_to_rgb565(theme->color[9]);
+    const uint16_t head = evo4_rgb555_to_rgb565(theme->color[18]);
+    const uint16_t headink = evo4_rgb555_to_rgb565(theme->color[19]);
+#else
     const uint16_t bg = evo4_rgb555_to_rgb565(__PAPER_BG__);
     const uint16_t ink = evo4_rgb555_to_rgb565(__PAPER_INK__);
     const uint16_t accent = evo4_rgb555_to_rgb565(__PAPER_ACC__);
     const uint16_t card = evo4_rgb555_to_rgb565(__PAPER_CARD__);
+#endif
     evo4_fill(0, 0, 320, 240, bg);
+#ifdef FLOWCE_PHASE6
+    evo4_fill(0, 0, 320, 31, head);
+    evo4_text(10, 8, phase5_title, headink);
+    evo4_text(224, 8, theme->name, headink);
+    evo4_line(0, 31, 319, 31, accent);
+#else
     evo4_fill(0, 0, 320, 31, accent);
     evo4_text(10, 8, phase5_title, card);
+#endif
     evo4_fill(8, 42, 304, 104, card);
     evo4_text(18, 49, phase5_recent, ink);
     evo4_line(18, 71, 302, 71, accent);
@@ -138,8 +166,14 @@ static void render() {
     evo4_flowce_text(20, 190, phase5_input, card, ink);
     int caret_x = 20 + evo4_flowce_width(phase5_input, phase5_cursor);
     evo4_line(caret_x, 193, caret_x + 6, 193, accent);
+#ifdef FLOWCE_PHASE6
+    evo4_fill(0, 218, 320, 22, bar);
+    evo4_text(10, 224, status_text(), barink);
+    evo4_text(250, 224, phase5_quit, barink);
+#else
     evo4_text(10, 224, status_text(), ink);
     evo4_text(250, 224, phase5_quit, ink);
+#endif
 }
 
 extern "C" void evo_app_main(uint8_t *event, void *context) {

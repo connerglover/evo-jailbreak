@@ -203,6 +203,14 @@ screen photos, exact output, restart behavior, and any key differences.
 
 ## Phase 6 — Complete the standard release's feature set
 
+**Current result (2026-11-26):** A [nine-theme native color slice](phase-6.md)
+passed guest MODE events, source-derived palette pixel checks, and cleanup.
+It carries all 24 slots from each pinned FlowCE theme and applies eight to
+the Phase 5 scaffold.
+The full palette/ramp behavior, steps, graph engine, calculus applications,
+statistics, probability, and other standard features remain open. Status:
+**partial emulator result / hardware pending**.
+
 **Work**
 
 1. Port answers and worked steps, F4 forms, suggestions, analysis, and all

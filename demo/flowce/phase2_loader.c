@@ -6,6 +6,7 @@
 #define META ((volatile uint32_t *)0x2009c780u)
 #define ARENA ((volatile uint32_t *)0x200ab000u)
 #define ARENA_BYTES 4096u
+#define MAX_DATA_BYTES 1024u
 #define ORIGINAL 0x00674390u
 #define MAGIC 0x324f5645u /* EVO2 */
 #define GUARD 0x32505645u /* EVP2 */
@@ -31,7 +32,7 @@ static const uint8_t *find_part(void) {
         const uint8_t *candidate = (const uint8_t *)at;
         if (word(candidate) != MAGIC || word(candidate + 4) != 1u) continue;
         uint32_t size = word(candidate + 16);
-        if (size == 0 || size > 512 || at + 64u + size > 0x01000000u ||
+        if (size == 0 || size > MAX_DATA_BYTES || at + 64u + size > 0x01000000u ||
             word(candidate + 48) != 64u + size ||
             hash(candidate + 64, size) != word(candidate + 36)) continue;
         if (found) return 0;
@@ -61,7 +62,7 @@ int loader_main(void) {
     uint32_t reloc_data = word(part + 28);
     uint32_t reloc_code = word(part + 32);
     if (code_len < 32 || code_len > 262144 || data_len == 0 ||
-        data_len > 512 || bss_len > 2048 || data_len + bss_len > 3000 ||
+        data_len > MAX_DATA_BYTES || bss_len > 2048 || data_len + bss_len > 3000 ||
         ctor >= code_len || reloc_data < data_len ||
         reloc_data + 4 > data_len + bss_len || reloc_code >= code_len ||
         word(part + 44) != 4421 || word(part + 48) != 64 + data_len ||

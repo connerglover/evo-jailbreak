@@ -16,6 +16,9 @@ loader; storage, full keyboard, and hardware checks remain open.
 The [Phase 5 workflow probe](../../docs/flowce/phase-5.md) adds native
 expression editing and in-RAM history. It visibly reports that Giac is not
 linked, so it does not evaluate expressions or save sessions.
+The [Phase 6 theme probe](../../docs/flowce/phase-6.md) carries all 24 color
+slots from each of the nine pinned FlowCE themes, applies eight to that
+native screen, and tests MODE cycling in the guest.
 
 **Result:** `deliver/FLOWDEMO.py` installs an interactive native graph screen
 behind the Evo's SmartPad tile. It uses FlowCE's unmodified `mix16` graphics

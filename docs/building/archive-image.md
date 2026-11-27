@@ -58,6 +58,13 @@ switches to an arena stack and tail-calls SmartPad's original event handler.
 Running `EV2LOAD` again checks ownership, restores the original slot, and
 zeros the record and arena.
 
+The Phase 6 palette image required a larger initialized data section. The
+prototype now accepts up to **1,024 bytes** of `.data`, while retaining its
+4 KiB arena and **3,000-byte** combined `.data`/`.bss` limit. The builder
+checks the combined limit, and the guest loader checks both limits before
+installation. This capacity change does not make the arena an OS-approved
+allocation or add general relocation support.
+
 This is a **prototype ABI**, not a general app package yet. It supports one
 code section, one data section, one constructor, one relocation, and no assets.
 FNV-1a detects accidental corruption but is not a cryptographic signature.
