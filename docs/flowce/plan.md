@@ -246,7 +246,10 @@ five runnable guest slices plus a deliberately invalid image. The owner
 [reported all five positive hardware checks passing](hardware-results-2026-11-26.md).
 The owner also reported invalid-image rejection, repeated install/removal,
 and short off/on retention of the NIGHT theme. The longer loading-screen
-boot check, full FlowCE feature parity, Giac execution, storage, and
+boot check remains pending on hardware. A [fresh-boot Phase 6 emulator
+check](phase-7.md#fresh-boot-emulator-recovery) retained the Archive carriers,
+restored the ordinary SmartPad slot, and reinstalled to PAPER with an empty
+editor. Full FlowCE feature parity, Giac execution, storage, and
 release-candidate emulator exit are **pending**.
 
 **Work**

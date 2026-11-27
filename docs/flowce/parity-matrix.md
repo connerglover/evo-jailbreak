@@ -43,7 +43,7 @@ and theme slices are recorded [separately](hardware-results-2026-11-26.md).
 | F03 | Corrupt/missing file handling | No CE reference case captured | Absent | 4, 7 |
 | L01 | Normal quit restores launcher | CE app cleanup is in source; CE quit not observed | SmartPad slot restored after `NATIVE 95` in guest | 2, 7 |
 | L02 | Reopen after standby | No CE/Evo reference captured | Owner reported Phase 6 hook and NIGHT theme retained after short off/on; no fresh-boot save claim. | 4, 7 |
-| L03 | Reload after longer loading-screen boot | No hardware result | No `FLOWDEMO` physical result; archived module persistence tested in guest for MODSHEL | 4, 7 |
+| L03 | Reload after longer loading-screen boot | No hardware result | Phase 7 emulator fresh boot kept Phase 6 Archive carriers, restored SmartPad, and allowed reinstall with PAPER/empty state. Owner's longer loading-screen boot remains pending. | 4, 7 |
 | L04 | ON cancellation and memory pressure | Source has cancellation path; no controlled CE case captured | Phase 5 scaffold displayed ON CANCEL on hardware; Giac cancellation and memory pressure remain untested. | 3, 4, 7 |
 
 The exact math inputs and host outputs are kept in the tab-separated

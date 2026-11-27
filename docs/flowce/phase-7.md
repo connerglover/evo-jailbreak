@@ -68,6 +68,34 @@ python demo/flowce/validate_phase6.py
 
 These commands take longer than kit preparation; each creates its own
 ignored evidence directory with states, traces, screenshots, and a summary.
+
+## Fresh-boot emulator recovery
+
+While the physical loading-screen boot is pending, run:
+
+```powershell
+python demo/flowce/validate_phase7_coldboot.py
+```
+
+This first runs the Phase 6 guest validation. It then starts a new emulator
+boot from the same flash image **without loading the active NIGHT state**.
+The validator checks that SmartPad's original slot is back, both Archive
+carriers are still in the guest directory, and a fresh guest USB transfer of
+`EV2LOAD.py` can reinstall the archived image. After reinstall, the theme
+index is PAPER, expression and history are empty, the native screen draws,
+and cleanup restores usual SmartPad. In the recorded run, the code copy
+remained at `0x00ffe184`; `phase7-coldboot-summary.json` and all guest
+states/traces are in `.build/flowce/phase6-rxaegt2z/`. The
+[captured PAPER screen](evidence/phase7-paper-after-coldboot.png) shows the
+reinstalled image. The validator discovers the code address in each run,
+so that particular address is not a hardware constant.
+
+This is an **emulator cold boot**, not the owner's longer physical off/on.
+It demonstrates Archive-carrier retention and guest reinstall in this
+emulator model. It also confirms that the chosen theme and editor contents
+were not saved by this prototype. Physical flash/cache behavior and the
+loading-screen boot result remain unproven.
+
 The [calculator guide](hardware-test-guide.md) is the physical acceptance
 procedure. Record its results before changing compatibility claims. A short
 standby test and a later loading-screen boot are separate observations:

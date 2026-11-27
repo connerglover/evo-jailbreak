@@ -26,7 +26,7 @@ def rgb555_to_screen(color: int) -> tuple[int, int, int]:
     return ((r << 3) | (r >> 2), (g6 << 2) | (g6 >> 4), (b << 3) | (b >> 2))
 
 
-def main() -> None:
+def main() -> dict:
     base = validate_workflow(ROOT / "demo/flowce/build_phase6.py", BUILD, "phase6-")
     out: pathlib.Path = base["out"]
     flash: pathlib.Path = base["flash"]
@@ -84,6 +84,7 @@ def main() -> None:
     print(json.dumps({"themes_checked": [sample["theme"] for sample in samples],
                       "code_address": f"0x{code_base:08x}",
                       "hardware": "pending", "evidence_dir": str(out)}, indent=2))
+    return base
 
 
 if __name__ == "__main__":

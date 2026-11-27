@@ -21,6 +21,13 @@ was written to Archive or would survive the longer loading-screen boot;
 that physical check is still pending. See the
 [hardware results](hardware-results-2026-11-26.md).
 
+A later [Phase 7 emulator check](phase-7.md#fresh-boot-emulator-recovery)
+started a fresh guest with the Phase 6 NIGHT hook previously active. The
+Archive carriers remained, the SmartPad slot returned to the original,
+and reinstalling opened PAPER with empty input and history. This strengthens
+the emulator distinction between carrier retention and mutable app state;
+it is not a physical long-off result or a persistent-storage API.
+
 The firmware-backed USB resource path
 `hh01/inf/res?name=directory&gotohome=1` lists variables, and
 `hh01/xfr/var?...&memtarget=1` can write an Archive variable when a connected
