@@ -1,0 +1,86 @@
+{
+  "diagnostic_only": true,
+  "hardware_ready": false,
+  "guest_facing_archive_and_smartpad": true,
+  "firmware_version": "7.1.0.4421",
+  "firmware_bundle_sha256": "86fe1b026bbea4538511f6b3241b19c77361dfb95259d0105c941a2459953a96",
+  "image_sha256": "26733b23b9b4185479e14801e349795302d5c38c9052b8f1b6a53c08874bbf9d",
+  "linked_and_archived_address": "0x00e20110",
+  "image_bytes": 1965748,
+  "trace_stages_with_zero_resets": [
+    "smartpad",
+    "main-direct-first",
+    "main-direct-second",
+    "main-direct-third",
+    "main-direct-f1-menu",
+    "main-direct-factor-selected",
+    "main-direct-factor-answer",
+    "main-direct-symbolic",
+    "main-direct-graph",
+    "main-direct-graph-pan",
+    "main-direct-graph-zoom",
+    "main-direct-graph-trace",
+    "main-direct-graph-trace-right",
+    "main-direct-graph-zoom-menu",
+    "main-direct-graph-table"
+  ],
+  "startup": {
+    "diagnostic_only": true,
+    "direct_poll": true,
+    "linked_address": "0x00e20110",
+    "image_bytes": 1965748,
+    "main1_traced": true,
+    "startup_phase": 2,
+    "fiber_state": 0,
+    "key_waits": 1,
+    "placeholder_calls": 1,
+    "file_read_calls": 2,
+    "stops": 0,
+    "physical_hardware": "untested"
+  },
+  "direct": {
+    "diagnostic_only": true,
+    "direct_poll": true,
+    "console_lines": [
+      "1+1",
+      "2",
+      "2+3",
+      "5",
+      "(2+3)*2",
+      "10"
+    ],
+    "input_returns": 17,
+    "file_write_calls": 6,
+    "smartpad_slot": "0x2009c7a0",
+    "lifecycle_survived": true,
+    "physical_hardware": "untested",
+    "f1_factor_menu": true,
+    "menu_console_lines": [
+      "factor(ans())",
+      "10"
+    ],
+    "symbolic_console_lines": [
+      "X^(2)+1",
+      "X^2+1"
+    ],
+    "upstream_graph_parabola": true,
+    "upstream_graph_pan": true,
+    "graph_window_x0_before": -10.0,
+    "graph_window_x0_after": -9.435736656188965,
+    "graph_zoom_widths": [
+      20.0,
+      17.600000381469727
+    ],
+    "graph_trace_x": [
+      0.0,
+      0.0626959279179573
+    ],
+    "graph_zoom_menu": true,
+    "graph_table": true
+  },
+  "unproven": [
+    "OS ownership of PIC data, framebuffer, heap, stack and scratch",
+    "hardware execution of this large image",
+    "complete FlowCE platform services and 1:1 parity"
+  ]
+}

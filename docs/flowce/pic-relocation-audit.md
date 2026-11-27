@@ -73,11 +73,24 @@ The RAM initialization sections total 59,764 bytes and `.bss` is 44,232
 bytes. The [committed link report](../../demo/flowce/evidence/flowevo-pic-newlib.json)
 contains the archive and ELF hashes, section sizes, and relocation counts.
 
-This is an ELF link result, not a running large image. The existing
-platform startup, framebuffer, heap, scratch, and some OS calls still use
-absolute addresses that do not necessarily appear in ELF relocation tables.
-The loader still needs OS-owned RAM, data initialization, relocation
-application, a proven code placement method, and guest execution tests.
+The separate [PIC Newlib guest trial](pic-guest-trial.md) ran a related
+diagnostic image through Archive and SmartPad with data at its linked fixed
+address. This relocation audit still does not prove movable large-image RAM.
+The existing platform startup, framebuffer, heap, scratch, and some OS calls
+still use absolute addresses that do not necessarily appear in ELF relocation
+tables. The loader still needs OS-owned RAM, relocation application at a
+different RAM address, and a hardware-safe code placement method.
+
+An [image layout audit](../../demo/flowce/evidence/flowevo-pic-image-audit.json)
+then extracted the full **1,968,632-byte** binary and checked all 7,760
+ARM REL records. It classifies **27 flash-to-flash**, **5,437 RAM-to-flash**,
+and **2,296 RAM-to-RAM** references, with no flash-to-RAM references. A
+simulated relocation of the 104,000-byte mutable image applied the 7,733
+RAM-site records. For this link, `r9` must point to the start of the RAM
+image; the linker places the GOT table 59,608 bytes into that image. This
+checks the packer's offset and pointer arithmetic offline. It
+does not execute that relocated image or prove the OS can grant and retain
+the whole block on hardware.
 
 Moving every `.rodata` input section into RAM linked, but raised the
 initialized RAM image to 247,812 bytes plus 44,064 bytes of `.bss` and
@@ -103,6 +116,7 @@ python demo/flowce/probe_pic_link.py --nano-libc
 python demo/flowce/probe_pic_link.py --rodata-ram
 wsl --exec bash demo/flowce/build_pic_newlib_wsl.sh
 python demo/flowce/probe_pic_link.py --pic-newlib
+python demo/flowce/audit_pic_image.py
 ```
 
 Then pass the directory printed by the earlier guest probe. For example:
@@ -114,7 +128,8 @@ python demo/flowce/validate_pic_ram_relocation.py $run
 
 The scripts put object files, the PIE ELF, relocation inventory, GDB
 transcript, and JSON reports under ignored `.build/flowce/` paths. The
-committed sample and link reports record one verified run. No hardware
-package is produced. The next implementation step is to remove or isolate
-the remaining Newlib flash relocations, supply owned RAM for data, heap,
-framebuffer, and stack, and prove the resulting image through guest delivery.
+committed sample and link reports record verified runs. No hardware package
+is produced. The next implementation step is to supply owned RAM for data,
+heap, framebuffer, and stack, then prove relocated execution through guest
+delivery. The rebuilt PIC Newlib link removed the earlier stock Newlib
+flash-to-RAM relocation sites; its runtime parity still needs wider testing.

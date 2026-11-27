@@ -40,6 +40,8 @@ HEADER = 16
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--break-at", help="stop before this Thumb address, for GDB diagnosis")
+    parser.add_argument("--watch-address",
+                        help="stop after a guest write to this address for diagnosis")
     parser.add_argument("--ui", action="store_true",
                         help="exercise calculator key entry and display with native Giac")
     parser.add_argument("--flowce-splash", action="store_true",
@@ -63,6 +65,9 @@ def main() -> None:
     parser.add_argument("--fiber", action="store_true",
                         help="exercise a blocking input loop across SmartPad callbacks")
     args = parser.parse_args()
+    pic_trial = os.environ.get("EVO_MAIN_PIC_TRIAL") == "1"
+    if pic_trial and not args.main_direct:
+        raise RuntimeError("PIC main trial requires --main-direct")
     if args.main_key:
         args.main_startup = True
     if args.main_direct:
@@ -250,7 +255,8 @@ def main() -> None:
         if args.main_startup:
             checked([sys.executable, str(DEMO / "probe_main_startup.py"),
                      "--base", f"0x{base:x}",
-                     *(["--direct-poll"] if args.main_direct else [])], ROOT)
+                     *(["--direct-poll"] if args.main_direct else []),
+                     *(["--pic"] if pic_trial else [])], ROOT)
             shutil.copy2(ROOT / ".build/flowce/main-startup/flowevo-main1-diagnostic.elf", elf)
             shutil.copy2(ROOT / ".build/flowce/main-startup/flowevo-main1-diagnostic.bin", binary)
         else:
@@ -276,8 +282,10 @@ def main() -> None:
         hits = []
         # Archive placement moves with carrier length. Try the measured
         # word-aligned classes first, then the remaining positions.
-        candidates = ((4, 2), (8, 2), (8, 6), (12, 2),
-                      (4, 0), (4, 1), (4, 3), (4, 4))
+        candidates = ((16, 2), (8, 2), (12, 2), (20, 2), (24, 2),
+                      (16, 6), (16, 10), (16, 14), (4, 2), (8, 6)) if pic_trial else (
+                          (4, 2), (8, 2), (8, 6), (12, 2),
+                          (4, 0), (4, 1), (4, 3), (4, 4))
         for total, padding in candidates:
             native = out / f"attempt-{attempt}-pad-{total}-{padding}.8mp2"
             native.write_bytes(package("GIACTXT", mpy.read_bytes() + bytes(padding) +
@@ -288,7 +296,8 @@ def main() -> None:
             checked([native_sender, str(BUNDLE), str(flash), str(native), str(sent)], ROOT)
             array = flash.read_bytes()[HEADER:HEADER + (16 << 20)]
             at = array.find(image)
-            if at >= 0 and array.find(image, at + 1) < 0 and at % 8 == 0:
+            if (at >= 0 and array.find(image, at + 1) < 0 and
+                    at % (16 if pic_trial else 8) == 0):
                 hits.append((at, flash, sent, native, elf, image))
                 break
         if not hits:
@@ -328,10 +337,14 @@ def main() -> None:
             command += ["--trace-range", trace_range]
         if break_at:
             command += ["--break", break_at]
+        if args.watch_address and label == "smartpad":
+            command += ["--watch-write", args.watch_address]
         report = checked(command, ROOT)
         (out / f"{label}.txt").write_text(report, encoding="utf-8")
-        expected_stop = "stop: breakpoint" if break_at else "stop: cycle-limit"
-        if "resets: 0" not in report or expected_stop not in report:
+        expected_stop = ("stop: watchpoint" if args.watch_address and label == "smartpad"
+                         else "stop: breakpoint" if break_at else "stop: cycle-limit")
+        expected_resets = "resets: 0"
+        if expected_resets not in report or expected_stop not in report:
             raise RuntimeError(f"guest failed during {label}: {report[-600:]}")
         return state, report
 
@@ -351,13 +364,16 @@ def main() -> None:
             raise RuntimeError("diagnostic image has no upstream main1 symbol")
         startup_entry = int(match[1], 16)
         startup_trace_range = f"{startup_entry:08x}..{startup_entry + 4:08x}"
+    if args.watch_address or pic_trial:
+        shutil.copy2(flash, out / "before-smartpad.flash")
     pad, trace = step("smartpad", home, "down down down right right enter wait=300",
                       450_000_000,
                       startup_trace_range if args.main_startup else
                       f"{actual:08x}..{actual + len(image):08x}",
                       args.break_at)
-    if args.break_at:
-        print(json.dumps({"breakpoint": args.break_at, "state": str(pad),
+    if args.break_at or args.watch_address:
+        print(json.dumps({"breakpoint": args.break_at,
+                          "watch_address": args.watch_address, "state": str(pad),
                           "flash": str(flash), "elf": str(elf),
                           "evidence_dir": str(out)}, indent=2))
         return
@@ -446,7 +462,7 @@ def main() -> None:
                 shutil.copy2(flash, out / "main-direct-before-first.flash")
             first, _ = step("main-direct-first", progress,
                             ("wait=1000 1 wait=300 1 wait=300 add wait=300 1 wait=300 enter wait=500"
-                             if archive_file_trial else "1 add 1 enter wait=300"),
+                            if archive_file_trial or pic_trial else "1 add 1 enter wait=300"),
                             600_000_000)
             if archive_file_trial:
                 shutil.copy2(flash, out / "main-direct-first.flash")

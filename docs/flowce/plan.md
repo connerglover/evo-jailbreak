@@ -281,6 +281,12 @@ restored the ordinary SmartPad slot, and reinstalled to PAPER with an empty
 editor. Full FlowCE feature parity, Giac integration, storage, and
 release-candidate emulator exit are **pending**.
 
+A later [PIC Newlib guest trial](pic-guest-trial.md) entered upstream
+`main1()` from an Archive-carried SmartPad image and passed arithmetic,
+factor-menu, symbolic, and graph interactions without an emulator reset.
+It still uses fixed unowned RAM and placeholder services, so it is a
+diagnostic result rather than the Phase 7 release candidate.
+
 **Work**
 
 1. Run upstream host tests and differential CE/Evo cases for exact results,

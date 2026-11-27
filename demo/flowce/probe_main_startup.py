@@ -42,11 +42,15 @@ def main() -> None:
                         help="address-fixed Archive base for emulator placement")
     parser.add_argument("--direct-poll", action="store_true",
                         help="diagnostic long-running main1 with keypad matrix polling")
+    parser.add_argument("--pic", action="store_true",
+                        help="emulator-only r9 PIC image with fixed-RAM bootstrap")
     args = parser.parse_args()
     restore_trial = os.environ.get("EVO_MAIN_RAM_RESTORE_TRIAL") == "1"
     ram_file_trial = os.environ.get("EVO_MAIN_RAM_FILE_TRIAL") == "1"
     archive_file_trial = os.environ.get("EVO_MAIN_ARCHIVE_FILE_TRIAL") == "1"
     os_stack_trial = os.environ.get("EVO_MAIN_OS_STACK_TRIAL") == "1"
+    if args.pic and not args.direct_poll:
+        raise RuntimeError("PIC trial requires direct poll")
     if restore_trial and not args.direct_poll:
         raise RuntimeError("RAM restore trial requires --direct-poll")
     if ram_file_trial and not restore_trial:
@@ -65,29 +69,38 @@ def main() -> None:
     objects = [UI / f"{unit['unit']}.o" for unit in units]
     if len(objects) != 22:
         raise RuntimeError(f"expected 22 FlowCE C++ units, found {len(objects)}")
+    pic = BUILD / "pic-objects"
+    pic_flags = ["-fPIC", "-msingle-pic-base", "-mpic-register=r9"] if args.pic else []
+    if args.pic:
+        if len(list((pic / "ui").glob("*.o"))) != 22:
+            raise RuntimeError("run probe_pic_compile.py --scope all first")
+        objects = [pic / "ui" / f"{unit['unit']}.o" for unit in units]
     fast_splash = DIAG / "focus_menu_fast.o"
     checked([CXX[0], "-I", str(OUT), "-I", str(DEMO), *CXX[1:],
              "-D_POSIX_C_SOURCE=200809L", "-DM_PI=3.14159265358979323846",
-             "-DFLOWCE_PYTHON=0", "-DEVO_MAIN_FAST_SPLASH", "-c",
+             "-DFLOWCE_PYTHON=0", "-DEVO_MAIN_FAST_SPLASH", *pic_flags, "-c",
              str(OUT / "src/focus_menu.cc"), "-o", str(fast_splash)])
     objects = [fast_splash if path.name == "focus_menu.o" else path for path in objects]
     disabled = DIAG / "phase3_disabled_features.o"
     checked([CXX[0], "-I", str(OUT), "-I", str(DEMO), *CXX[1:],
-             "-c", str(DEMO / "phase3_disabled_features.cc"), "-o", str(disabled)])
+             *pic_flags, "-c", str(DEMO / "phase3_disabled_features.cc"),
+             "-o", str(disabled)])
     objects.append(disabled)
-    objects += sorted(path for path in AUDIT.glob("*.o")
+    objects += sorted((pic / "support" / path.name)
+                      if args.pic and (pic / "support" / path.name).is_file() else path
+                      for path in AUDIT.glob("*.o")
                       if not args.direct_poll or path.name != "phase3_main_input.o")
     if args.direct_poll:
         direct_input = DIAG / "phase3_main_direct_input.o"
         checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
                  "-ffreestanding", "-fno-builtin", "-ffunction-sections",
-                 "-fdata-sections", "-DEVO_MAIN_DIRECT_POLL",
+                 "-fdata-sections", *pic_flags, "-DEVO_MAIN_DIRECT_POLL",
                  *(["-DEVO_MAIN_RAM_RESTORE_TRIAL"] if restore_trial else []), "-I",
                  str(OUT / "src"), "-c", str(DEMO / "phase3_main_input.c"),
                  "-o", str(direct_input)])
         objects.append(direct_input)
     for group in ("giac", "ustl", "tommath"):
-        objects += sorted((OUT / "obj" / group).glob("*.o"))
+        objects += sorted(((pic if args.pic else OUT / "obj") / group).glob("*.o"))
     if len(objects) != 202:
         raise RuntimeError(f"expected 202 audited objects, found {len(objects)}")
 
@@ -166,11 +179,47 @@ def main() -> None:
                       "9:  bkpt #0\n"
                       "8:")
         entry_text = entry_text.replace(old_call, owned_call)
+    if args.pic:
+        save_site = "    mov r4, sp\n"
+        if entry_text.count(save_site) != 1:
+            raise RuntimeError("PIC entry stack-save site changed")
+        entry_text = entry_text.replace(
+            save_site, save_site + "    sub sp, #8\n    str r9, [sp]\n", 1)
+        app_site = "    bl evo_app_main\n"
+        if entry_text.count(app_site) != 1:
+            raise RuntimeError("PIC entry app call site changed")
+        entry_text = entry_text.replace(
+            app_site,
+            "    bl evo_pic_bootstrap\n"
+            # GNU ld resolves this image's R_ARM_GOT_BREL literals as offsets
+            # from __data_start (for example 0xd950 points at 0x2010d950),
+            # despite placing _GLOBAL_OFFSET_TABLE_ near the end of .data.
+            "    ldr r9, =__data_start\n"
+            + app_site, 1)
+        return_site = ("    mov sp, r4\n    mov r0, r6\n" if os_stack_trial
+                       else "    mov sp, r4\n    mov r0, r5\n")
+        if entry_text.count(return_site) != 1:
+            raise RuntimeError("PIC entry r9 restore site changed")
+        entry_text = entry_text.replace(
+            return_site,
+            return_site.replace("    mov sp, r4\n",
+                                "    mov sp, r4\n    ldr r9, [r4, #-8]\n"), 1)
+        quit_site = "quit_original:\n    ldr r2, [r4, #8]\n"
+        if entry_text.count(quit_site) != 1:
+            raise RuntimeError("PIC entry quit site changed")
+        entry_text = entry_text.replace(
+            quit_site, "quit_original:\n    mov sp, r4\n    ldr r2, [r4, #8]\n", 1)
     entry_source.write_text(entry_text, encoding="ascii")
     entry = DIAG / "entry.o"
     checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
              "-c", str(entry_source), "-o", str(entry)])
     objects.append(entry)
+    if args.pic:
+        bootstrap = DIAG / "phase3_pic_bootstrap.o"
+        checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
+                 "-ffreestanding", "-fno-builtin", "-c",
+                 str(DEMO / "phase3_pic_bootstrap.c"), "-o", str(bootstrap)])
+        objects.append(bootstrap)
     if archive_file_trial:
         if not MPY.is_file():
             raise RuntimeError("Archive file trial needs MPY v5 compiler")
@@ -198,7 +247,8 @@ def main() -> None:
         target = DIAG / f"{stem}.o"
         checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
                  "-ffreestanding", "-fno-builtin", "-ffunction-sections",
-                 "-fdata-sections", *(["-DEVO_MAIN_DIRECT_POLL"] if args.direct_poll else []),
+                 "-fdata-sections", *pic_flags,
+                 *(["-DEVO_MAIN_DIRECT_POLL"] if args.direct_poll else []),
                  *(["-DEVO_MAIN_RAM_RESTORE_TRIAL"] if restore_trial else []),
                  *(["-DEVO_MAIN_RAM_FILE_TRIAL"] if ram_file_trial else []),
                  *(["-DEVO_MAIN_ARCHIVE_FILE_TRIAL"] if archive_file_trial else []),
@@ -210,7 +260,7 @@ def main() -> None:
         archive = DIAG / "phase3_main_archive.o"
         checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
                  "-ffreestanding", "-fno-builtin", "-ffunction-sections",
-                 "-fdata-sections", "-I", str(DIAG), "-c",
+                 "-fdata-sections", *pic_flags, "-I", str(DIAG), "-c",
                  str(DEMO / "phase3_main_archive.c"), "-o", str(archive)])
         objects.append(archive)
 
@@ -220,22 +270,39 @@ def main() -> None:
     if original_linker.count(old_ram) != 1:
         raise RuntimeError("unexpected base linker RAM region")
     linker.write_text(original_linker.replace(
-        old_ram, "ORIGIN = 0x20100000, LENGTH = 0x10000"), encoding="ascii")
+        old_ram, "ORIGIN = 0x20100000, LENGTH = 0x20000" if args.pic else
+        "ORIGIN = 0x20100000, LENGTH = 0x10000"), encoding="ascii")
     elf = DIAG / "flowevo-main1-diagnostic.elf"
+    if args.pic:
+        newlib = BUILD / "newlib-pic-build/arm-none-eabi/newlib"
+        if any(not (newlib / name).is_file() for name in ("libc.a", "libm.a")):
+            raise RuntimeError("run build_pic_newlib_wsl.sh before the PIC guest trial")
+        libraries = [str(newlib / "libc.a"), str(newlib / "libm.a"),
+                     "-lgcc", "-lnosys"]
+    else:
+        libraries = ["-lc", "-lm", "-lgcc", "-lnosys"]
     command = ["arm-none-eabi-g++", "-mcpu=cortex-m33", "-mthumb", "-nostartfiles",
-               "-specs=nosys.specs", f"-Wl,-T,{linker}",
+               "-specs=nosys.specs", *(("-nodefaultlibs", "-Wl,-pie") if args.pic else ()),
+               f"-Wl,-T,{linker}",
                f"-Wl,--defsym=__image_base=0x{args.base:08x}", "-Wl,--gc-sections",
                "-Wl,-e,evo_entry", f"-Wl,-Map,{DIAG / 'flowevo-main1-diagnostic.map'}",
                "-o", str(elf), *map(str, objects), "-Wl,--start-group",
-               "-lc", "-lm", "-lgcc", "-lnosys", "-Wl,--end-group"]
+               *libraries, "-Wl,--end-group"]
     linked = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     (DIAG / "link.log").write_text(linked.stdout + linked.stderr, encoding="utf-8")
     if linked.returncode:
         raise RuntimeError(f"diagnostic main1 link failed: {linked.stderr[-3500:]}")
+    if args.pic:
+        import re
+        entry_symbols = checked(["arm-none-eabi-nm", str(elf)])
+        entry_match = re.search(r"^([0-9a-f]+) T evo_entry$", entry_symbols, re.M)
+        if not entry_match or int(entry_match[1], 16) != args.base:
+            raise RuntimeError("PIC entry address differs from Archive image base")
     binary = DIAG / "flowevo-main1-diagnostic.bin"
     checked(["arm-none-eabi-objcopy", "-O", "binary", str(elf), str(binary)])
     size = checked(["arm-none-eabi-size", str(elf)]).strip()
     summary = {"diagnostic_only": True, "upstream_main1_linked": True,
+               "pic_trial": args.pic,
                "direct_poll": args.direct_poll,
                "ram_restore_trial": restore_trial,
                "os_stack_trial": os_stack_trial,

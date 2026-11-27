@@ -1,0 +1,28 @@
+{
+  "diagnostic_only": true,
+  "guest_executed": false,
+  "hardware_ready": false,
+  "elf_sha256": "e2a50cb70104f08bcada82c738934318055451a16b57486f883bdb7871acd8c3",
+  "binary_sha256": "e98233299f99c639900724d86c5e7e8978d7a356d0581dbd2c1e47679ee62e28",
+  "linked_flash_base": "0x00e00000",
+  "xip_image_bytes": 1908868,
+  "initialized_ram_bytes": 59764,
+  "zero_fill_bytes": 44236,
+  "total_ram_bytes": 104000,
+  "got_offset": 59608,
+  "relocation_table_offset": 1846788,
+  "relocation_count": 7760,
+  "relocation_classes": {
+    "flash_to_flash": 27,
+    "flash_to_ram": 0,
+    "ram_to_flash": 5437,
+    "ram_to_ram": 2296
+  },
+  "simulated_flash_base": "0x00e00000",
+  "simulated_ram_base": "0x200f21f0",
+  "simulated_r9": "0x200f21f0",
+  "simulated_got_table_address": "0x20100ac8",
+  "simulated_ram_sha256": "edd9f51d1681623791b30c3d374cab8880a0d0e4ecb17644f0cdc1cec13f42fd",
+  "simulated_ram_relocations_applied": 7733,
+  "requires_exact_xip_placement": true
+}
