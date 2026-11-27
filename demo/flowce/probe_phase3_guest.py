@@ -588,6 +588,26 @@ def main() -> None:
                 raise RuntimeError(f"upstream graph trace failed: "
                                    f"mode={mode}, x={trace_x_before}->{trace_x_after}, "
                                    f"slot={trace_slot:#x}")
+            card_entry = address("_Z15focus_card_listiPKcPKS0_S2_S2_ii")
+            zoom_menu, zoom_menu_trace = step("main-direct-graph-zoom-menu", graph,
+                                               "window wait=300", 300_000_000,
+                                               f"{card_entry:08x}..{card_entry + 4:08x}")
+            zoom_menu_pixel = read_word(cli, BUNDLE, flash, zoom_menu,
+                                        0x2006d800 + 2 * (50 * 320 + 100))[0] & 0xffff
+            zoom_menu_slot = read_word(cli, BUNDLE, flash, zoom_menu, 0x200a75e0)[0]
+            if (f"N {card_entry:08x}:" not in zoom_menu_trace or
+                    zoom_menu_pixel != 0x22d9 or zoom_menu_slot != 0x2009c7a0):
+                raise RuntimeError("upstream graph zoom menu failed")
+            table_entry = address("_Z11focus_tablePKPKciS2_iS0_")
+            table, table_trace = step("main-direct-graph-table", graph,
+                                      "trace wait=300", 300_000_000,
+                                      f"{table_entry:08x}..{table_entry + 4:08x}")
+            table_pixel = read_word(cli, BUNDLE, flash, table,
+                                    0x2006d800 + 2 * (30 * 320 + 80))[0] & 0xffff
+            table_slot = read_word(cli, BUNDLE, flash, table, 0x200a75e0)[0]
+            if (f"N {table_entry:08x}:" not in table_trace or
+                    table_pixel != 0x22d9 or table_slot != 0x2009c7a0):
+                raise RuntimeError("upstream graph table failed")
             direct_summary["f1_factor_menu"] = True
             direct_summary["menu_console_lines"] = menu_lines
             direct_summary["symbolic_console_lines"] = symbolic_lines
@@ -597,6 +617,8 @@ def main() -> None:
             direct_summary["graph_window_x0_after"] = window_after
             direct_summary["graph_zoom_widths"] = [width_before, width_after]
             direct_summary["graph_trace_x"] = [trace_x_before, trace_x_after]
+            direct_summary["graph_zoom_menu"] = True
+            direct_summary["graph_table"] = True
             (out / "direct-summary.json").write_text(
                 json.dumps(direct_summary, indent=2) + "\n")
             print(json.dumps(direct_summary, indent=2))

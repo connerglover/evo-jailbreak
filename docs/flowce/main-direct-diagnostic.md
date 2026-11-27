@@ -28,7 +28,7 @@ guest USB storage, installs the SmartPad hook through guest Python, launches
 SmartPad from Home, then sends three calculator-key expressions. It checks the
 upstream console's RAM history rather than inferring an answer from a screen
 capture. The recorded run is in ignored
-`.build/flowce/giac-guest-yz46np9s/`; its machine-readable
+`.build/flowce/giac-guest-byb1ujzq/`; its machine-readable
 `startup-summary.json` and `direct-summary.json`, saved states, native trace,
 and screenshots are retained there.
 
@@ -79,6 +79,14 @@ with `x=0, y=1`. A short held Right press moved upstream trace `tx` from
 changed to `x=0.06`. These are emulator checks of one original function's
 pan, zoom, and trace paths. Other graph types and CE visual/speed comparison
 remain open.
+
+The graph's F2 key opened the original
+[Zoom menu](evidence/flowevo-graph-zoom-menu.png), with an upstream
+`focus_card_list()` trace. F4 reached upstream `focus_table()` and showed the
+[function table](evidence/flowevo-graph-table.png) for `X^2+1`, including
+`x=0 → y=1` and `x=2 → y=5`. These are screen and native trace checks for
+one function. Table navigation, other graph types, and all menu branches
+remain unverified.
 
 The [callback-driven diagnostic](main-startup-diagnostic.md) loses its hook
 after the first key because an OS resource reload overwrites the callback
