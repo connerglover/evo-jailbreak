@@ -1,0 +1,29 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "input": "plotpolar(2,theta) via FlowCE More > Other plots",
+  "native_focus_graph_input_entry": "0x00e3e28c",
+  "native_entry_traced": true,
+  "graph_kind": 2,
+  "curve_groups": 1,
+  "native_functions": 1,
+  "parameter_range": [
+    0.0,
+    6.2831854820251465
+  ],
+  "circle_blue_pixels": 1146,
+  "circle_bounding_box": [
+    78,
+    35,
+    241,
+    197
+  ],
+  "screen_sha256": "509b4dea6ff24c0d3f659e86cd0ff9f4e2ca0121159dd96cb3f34bdbd1929bf2",
+  "plot_pixels_sha256": "638a450badf1e2dce843fd7a68107b310144489bd19cdf360d7ddd33aa214b5e",
+  "placeholder_calls_before": 1,
+  "placeholder_calls_after": 1,
+  "guest_reset_count": 0,
+  "normal_quit_and_os_release": true,
+  "image_sha256": "4321a33f0a4ea323069a0d117a81b82adc00e50228800c78f1b33975b795ada8"
+}
