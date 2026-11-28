@@ -1,0 +1,16 @@
+{
+  "diagnostic_only": true,
+  "os_version": "7.1.0.4421",
+  "image_sha256": "64394da4f66f5ea57d97821c3faaee01e7e161712869f950356019dece013de1",
+  "warm_calls_before": 21,
+  "warm_calls_after": 31,
+  "upstream_next_menu_before": 7,
+  "upstream_next_menu_after": 7,
+  "cached_menu_count": 7,
+  "key_returns_before": 17,
+  "key_returns_after": 17,
+  "guest_reset_count": 0,
+  "physical_hardware": "untested",
+  "control_image_sha256": "eea5b5ff757063f0108e5f51547bf0af59d50ee90722ca6c5bb8b03fa67031a4",
+  "control_cached_menu_count": 0
+}

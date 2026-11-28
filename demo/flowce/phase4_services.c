@@ -1,5 +1,9 @@
 #include "phase4_services.h"
 
+// Small UI probes do not own a Newlib heap. The full-image runtime overrides
+// this with a bounded remaining-space query for optional menu preparation.
+__attribute__((weak)) int evo_heap_free_bytes(void) { return 0; }
+
 // SmartPad's 320x240 drawing buffer. The OS eventually blits it to the
 // portrait 240x320 RGB565 LCD framebuffer. OS 7.1.0.4421 only.
 #define DRAW ((volatile uint16_t *)0x2006d800u)

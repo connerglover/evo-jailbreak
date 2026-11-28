@@ -133,6 +133,23 @@ void *_sbrk(ptrdiff_t increment) {
     return (void *)old;
 }
 
+// FlowCE's CE allocator answers malloc(0xffffff) with free heap bytes. Newlib
+// does not implement that private query. Report only never-allocated space;
+// freed Newlib blocks are omitted, so this can decline optional preparation
+// early but cannot overstate the contiguous room available to _sbrk.
+int evo_heap_free_bytes(void) {
+#ifdef EVO_MAIN_PIC_OWNED_WORK_TRIAL
+    uintptr_t base;
+    __asm volatile("mov %0, r9" : "=r"(base));
+    uintptr_t limit = base + (uintptr_t)(&__bss_end - &__data_start) +
+                      76800u + EVO_MAIN_HEAP_BYTES;
+#else
+    uintptr_t limit = 0x200f0000u;
+#endif
+    uintptr_t cursor = (uintptr_t)_sbrk(0);
+    return cursor <= limit ? (int)(limit - cursor) : 0;
+}
+
 static void initialize_image(uintptr_t flash_delta) {
 #ifndef EVO_MAIN_PIC_OWNED_DATA_TRIAL
     uint8_t *dst = &__data_start;

@@ -8,6 +8,7 @@ extern void evo_input_yield(void);
 extern void sync_screen(void);
 extern uint32_t evo4_ticks_32768(void);
 extern void focus_idle(void);
+extern void focus_warm(void);
 #endif
 
 static uint16_t queue[8];
@@ -21,6 +22,7 @@ volatile unsigned evo_input_returns;
 volatile int evo_input_last_code;
 #ifdef EVO_MAIN_DIRECT_POLL
 volatile unsigned evo_input_idle_calls;
+volatile unsigned evo_input_warm_calls;
 volatile unsigned evo_input_draw_captures;
 #endif
 static uint8_t shift, alpha, alpha_lock;
@@ -289,6 +291,7 @@ int getkey(int allow_suspend) {
     sync_screen();
     ++evo_input_waits;
     uint32_t last_idle = evo4_ticks_32768();
+    uint32_t last_warm = last_idle;
     unsigned idle_poll = 0;
     for (;;) {
 #if defined(EVO_MAIN_RAM_RESTORE_TRIAL) || defined(EVO_MAIN_PIC_OWNED_WORK_TRIAL)
@@ -319,6 +322,11 @@ int getkey(int allow_suspend) {
         if (!pressed) {
             if (!(++idle_poll & 4095u)) {
                 uint32_t now = evo4_ticks_32768();
+                if (getkey_console && (uint32_t)(now - last_warm) >= 10486u) {
+                    focus_warm();
+                    ++evo_input_warm_calls;
+                    last_warm = now;
+                }
                 if ((uint32_t)(now - last_idle) >= 5u * 32768u) {
                     focus_idle();
                     sync_screen();

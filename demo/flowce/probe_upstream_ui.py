@@ -94,6 +94,9 @@ def main() -> None:
     splash.write_text('extern "C" unsigned evo4_ticks_32768(void);\n' +
                       splash.read_text(encoding="utf-8"), encoding="utf-8")
     replace(splash, "(clock)()", "evo4_ticks_32768()", 8)
+    splash.write_text('extern "C" int evo_heap_free_bytes(void);\n' +
+                      splash.read_text(encoding="utf-8"), encoding="utf-8")
+    replace(splash, "(int)(size_t)malloc(0xffffff)", "evo_heap_free_bytes()")
     replace(splash, "int skip = animated && first != 2, drawn = 0, t = 0;",
             "#ifdef EVO_MAIN_FAST_SPLASH\n"
             "  int skip = 1, drawn = 0, t = 0;\n"
