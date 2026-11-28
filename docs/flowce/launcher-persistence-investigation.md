@@ -100,12 +100,33 @@ app flash slot.
 
 ## Persistence boundary and route forward
 
+### Does the retained full image run by itself?
+
+The [owned callback fiber trial](owned-callback-fiber-trial.md) transferred a
+2,023,612-byte `GIACTXT` image through guest USB and opened it once through
+the SmartPad hook. To check a fresh boot independently, run:
+
+```powershell
+python demo/flowce/validate_archive_boot_execution.py <evidence_dir from the callback fiber trial>
+```
+
+The validator copies the installed guest flash, boots it with **no saved RAM
+state**, traces the exact image's Archive address range for 700 million guest
+cycles, and compares the image bytes before and after. In the recorded run,
+the image at `0x00e11f10` had the same SHA-256 before and after boot, no
+instruction in that range executed, the stock Home grid appeared, and there
+were zero guest resets. The compact [record](../../demo/flowce/evidence/flowevo-archive-boot.json)
+contains the size, hash, trace count, and Home screenshot hash. This shows
+that **this ordinary archived module did not autoattach during that boot
+interval**. It does not rule out another Archive type, a later event, a
+firmware startup hook, or an installer vulnerability.
+
 | Component | After long loading-screen boot | Evidence |
 | --- | --- | --- |
 | SmartPad launcher hook | Gone | Owner's physical observation; emulator [fresh-boot replay](phase-7.md#fresh-boot-emulator-recovery) |
 | Archived app carriers | Retained | Owner's Archive check; emulator USB directory check |
 | Theme and editor RAM | Cleared | Owner's theme observation; emulator replay |
-| Automatic native reinstall | Unknown | No boot-time callback from Archive has been identified or run |
+| Automatic native reinstall | Not observed for this full-image carrier; other paths unknown | Fresh emulator boot retained its bytes but executed no instruction in its range during the checked interval |
 | Independent signed Home app | Unknown | Fixed eight-position launcher and changed-image boot rejection constrain the current route |
 
 An Archive-backed SmartPad replacement remains the practical design: retain

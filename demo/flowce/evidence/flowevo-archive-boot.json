@@ -1,0 +1,15 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "fresh_boot_without_saved_ram": true,
+  "archive_address": "0x00e11f10",
+  "archive_image_bytes": 2023612,
+  "archive_image_sha256_before_and_after": "e9f386e1b0a29f54deecc39b0dccda1e69f047f49b06ac2455694c98bf61ccaa",
+  "native_instructions_traced_in_archive_image": 0,
+  "boot_cycles": 700000000,
+  "guest_resets": 0,
+  "stock_home_screenshot_sha256": "a9e46fe62a7024878c4efe26ccd08f247e0ab0c06e2983e6d41504fce91b8e44",
+  "conclusion_scope": "this transferred image did not execute during this fresh boot interval",
+  "other_archive_types_or_boot_hooks_excluded": false,
+  "physical_hardware": "untested"
+}
