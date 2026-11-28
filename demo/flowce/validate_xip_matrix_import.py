@@ -158,6 +158,24 @@ def main() -> None:
             not any(r["filename"] == "MATA" and r["data"] == expected
                     for r in named_records(flash.read_bytes()))):
         raise RuntimeError(f"fresh boot did not reimport Archive matrix: {fresh_edit!r}")
+
+    # Boundary of the private interchange carrier, not a 99x99 UI import.
+    max_source = run / "matrix-99x99.csv"
+    max_source.write_text((",".join(["0"] * 99) + "\n") * 99, encoding="ascii")
+    max_carrier = run / "FEF9990.8mp2"
+    checked([sys.executable, str(ROOT / "tools/pack_flowevo_matrix.py"),
+             str(max_source), "--name", "J", "--file-id", "999",
+             "--output", str(max_carrier)], run / "matrix-max-pack.log")
+    max_flash = run / "matrix-max.flash"
+    shutil.copyfile(run / "main-direct-third.flash", max_flash)
+    checked([str(NATIVE_SENDER), str(BUNDLE), str(max_flash), str(max_carrier),
+             str(run / "matrix-max-sent.state")], run / "matrix-max-send.log")
+    max_records = [r for r in named_records(max_flash.read_bytes())
+                   if r["filename"] == "MATJ"]
+    max_payload = b"EVM1" + bytes((99, 99, 0, 0)) + bytes(99 * 99 * 8)
+    if (len(max_records) != 1 or max_records[0]["id"] != 999 or
+            max_records[0]["data"] != max_payload):
+        raise RuntimeError("guest USB did not retain the maximum EVM1 carrier")
     report = {
         "diagnostic_only": True,
         "os_version": "7.1.0.4421",
@@ -177,6 +195,9 @@ def main() -> None:
         "fresh_boot_imported_edit_text": fresh_edit,
         "fresh_boot_archive_record_retained": True,
         "xip_image_unchanged": True,
+        "max_private_payload_bytes": len(max_payload),
+        "max_private_payload_guest_usb": True,
+        "max_private_payload_ui_import_tested": False,
     }
     (run / "matrix-import-summary.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))

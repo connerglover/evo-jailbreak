@@ -297,9 +297,10 @@ allocation, relocated the large Archive image, and installed it through a
 small [guest-side scanner](xip-scanner-trial.md). The [session](xip-archive-session-trial.md),
 [theme](xip-archive-theme-trial.md), and [named-file](xip-archive-named-trial.md)
 trials now restore their respective data after emulator fresh boots. The
-latest modifier- and angle-enabled image requests 331,012 bytes. A short bounded
-callback passed at 330,980 bytes for the preceding image on physical
-hardware; the full image has not run there.
+modifier- and angle-enabled image requested 331,012 bytes; the later 200 KB
+heap diagnostic requests about 431 KB. Short bounded callbacks passed at
+330,980 and 431,044 bytes on physical hardware, but those measurements do
+not establish that the full image runs there.
 The earlier full-image transfer report was corrected: that module had not
 been installed. TI Connect Evo rejected it as invalid; the owner then sent
 the same 2 MB module with WebTILP. The read-only
@@ -310,10 +311,14 @@ reached the FlowEVO splash, but pressing a key reset RAM before the editor.
 That transition is now the immediate gate.
 The [single-call isolation image](hardware-splash-exit-isolation.md) bypassed
 `focus_splash_exit` but the first key still cleared RAM on hardware. The
-next gate is isolating later startup work or a device-model difference. The
-[post-splash cleanup checkpoint](hardware-post-splash-checkpoint.md) is
-packaged and emulator-validated; a physical result is pending and another
-reset is possible.
+following [post-splash cleanup](hardware-post-splash-checkpoint.md) and
+[first-key return](hardware-key-return-checkpoint.md) checkpoints also reset
+RAM on hardware, while both pass in the emulator. A
+[no-key checkpoint](hardware-no-key-checkpoint.md) removes the wait, and an
+[ON-hook isolation](hardware-no-on-hook-checkpoint.md) keeps the wait but
+leaves the firmware interrupt callback untouched. Both are emulator-validated
+and await physical results. The first-key hardware mismatch remains the
+immediate release gate.
 The standard release's remaining platform services and feature rows are
 still open.
 

@@ -33,6 +33,9 @@ The FEVN envelope checks the filename and CRC. The reader caches the record
 for the element calls that follow one dimension lookup, avoiding a full
 Archive scan per cell. The host packer uses downloaded ID 901 by default;
 the guest's own named files use IDs below 900.
+The validator also sends a 99×99 all-zero carrier as ID 999 through guest
+USB and checks the complete CRC-valid 78,416-byte record in Archive. It
+does **not** attempt to insert or evaluate that large matrix in the UI.
 
 For example, save this as `matrix.csv`:
 
@@ -88,7 +91,8 @@ python demo/flowce/validate_xip_matrix_import.py `
 
 The guest run prints its actual directory. The validator writes disposable
 flash, states, carrier, traces, and screenshots there. This evidence covers
-one 2×2 matrix, one import route, one evaluation, and one fresh-boot reload.
+one 2×2 matrix, one import route, one evaluation, one fresh-boot reload,
+and the maximum carrier transfer.
 It does not validate every size or value, native OS matrix interoperability,
 matrix export/editing, CE `.8xv` conversion, or physical hardware. FlowCE's
 existing `get_timatrix()` also converts each imported value to `float` for
