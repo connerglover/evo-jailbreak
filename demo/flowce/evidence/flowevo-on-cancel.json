@@ -1,0 +1,17 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "image_sha256": "f2db36ce5f5f580f857cd3cf688cd3d3148dc14dbf59faf414063000351347f7",
+  "input": "factor(X^30-1) through X^30-1, F1 algebra Factor",
+  "control_result": "(X-1)*(X+1)*(X^2+X+1)*(X^2-X+1)*(X^4+X^3+X^2+X+1)*(X^4-X^3+X^2-X+1)*(X^8-X^7+X^5-X^4+X^3-X+1)*(X^8+X^7-X^5-X^4-X^3+X+1)",
+  "on_result": "Interrupted",
+  "native_on_presses": 1,
+  "native_on_consumed": 1,
+  "on_watch_cycle": 5265500067,
+  "on_during_giac_evaluation_phase": 81,
+  "giac_cancel_hook_at_on": "0x00e2fe4d",
+  "original_on_callback_after_quit": "0x0015f121",
+  "smartpad_and_os_allocation_restored": true,
+  "guest_reset_count": 0
+}

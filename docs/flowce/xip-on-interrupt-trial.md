@@ -38,12 +38,25 @@ callback. After Quit and reopening normal SmartPad, the callback slot held
 `0x0015f121`. The regular Quit validator also verified SmartPad and OS-handle
 restoration.
 
-This establishes interrupt delivery and cleanup **in the emulator**. The
-trial's source connects the count to FlowCE's `focus_busy_tick()` and Giac's
-`control_c_hook`, but the recorded run pressed ON at an idle prompt. It does
-not demonstrate interruption of a running Giac calculation. The earlier
-hardware `ON CANCEL` result came from the small Phase 5 scaffold, not this
-full FlowEVO image.
+The IRQ result above pressed ON at an idle prompt. A separate
+[controlled cancellation run](../../demo/flowce/evidence/flowevo-on-cancel.json)
+then entered `X^30−1` through the calculator keys and selected the original
+F1 Algebra → Factor action. Without ON, the upstream console displayed the
+complete factorization. With ON scheduled 300 ms after Enter, it displayed
+**Interrupted**. Both paths began from the same saved guest state and Archive
+snapshot. At the native ON counter write, a guest watchpoint found FlowCE in
+evaluation phase 81 with Giac's `control_c_hook` set to the relocated
+`focus_busy_tick()` function. The ON press and consumption counters both
+reached one. The interrupted session then quit normally, restored usual
+SmartPad and the original ON callback, and released the OS-owned allocation;
+all stages had zero guest resets.
+
+![FlowEVO displaying Interrupted after ON during Factor](evidence/flowevo-on-cancel.png)
+
+This demonstrates Giac cancellation in the **emulator** for one timed
+calculation. The earlier hardware `ON CANCEL` result came from the small
+Phase 5 scaffold, not this full FlowEVO image. ON callback replacement and
+Giac cancellation in the full image remain untested on physical hardware.
 
 ## Reproduce
 
@@ -65,12 +78,17 @@ Use the `evidence_dir` printed by the build for validation:
 
 ```powershell
 python demo/flowce/validate_xip_on_irq.py .build/flowce/giac-guest-<run-id>
+python demo/flowce/validate_xip_on_cancel.py .build/flowce/giac-guest-<run-id>
 ```
 
 The validator requires the installed callback to equal the relocated ELF
 symbol, requires exactly one counted press and no guest reset, then runs the
 existing owned-data and normal-Quit checks. It records `on-irq-verify.json`
 and the supporting guest states and logs in the run directory.
+The second validator stages the factorization, compares the control and
+ON runs, stops at the ON counter write to check the live Giac hook and
+evaluation phase, then verifies normal Quit. It records `cancel-verify.json`,
+the control and interrupted screenshots, guest states, and the watchpoint log.
 
 The image in the recorded run was **2,025,228 bytes** and requested
 **331,044 bytes** of OS-owned RAM. The largest bounded physical allocator

@@ -72,8 +72,8 @@ for the preceding image. Other scratch areas, stable code placement,
 handle movement, hardware execution of the full image, and full platform
 services remain open.
 The [ON interrupt trial](xip-on-interrupt-trial.md) now counts an ON press in
-native code and restores the firmware callback after Quit in the emulator.
-It has not yet cancelled a running Giac calculation or run on hardware.
+native code, interrupts one timed Giac factorization, and restores the
+firmware callback after Quit in the emulator. It has not run on hardware.
 
 The [relocated Archive trial](xip-relocation-trial.md) ran that work image
 at an Archive address 851,280 bytes below its linked base, with byte-checked
