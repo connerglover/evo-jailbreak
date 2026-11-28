@@ -68,6 +68,8 @@ python demo/flowce/validate_os_equation_import.py $run
 foreach ($case in @('sin','cos','tan','ln','log','y2','y9')) {
   python demo/flowce/validate_os_equation_import.py $run --case $case
 }
+python demo/flowce/validate_os_equation_import.py $run `
+  --case sin --replace-from polynomial
 ```
 
 The validator copies the image's pre-launch flash, transfers the retained
@@ -88,6 +90,12 @@ and [Y9](../../demo/flowce/evidence/flowevo-os-equation-import-y9.json)
 reports verify the two ends of the remaining Y range. Y3–Y8 use the same
 name-token calculation in code but have not been replayed individually; Evo
 OS Y0 has not been identified and still uses the private Archive fallback.
+The [replacement replay](../../demo/flowce/evidence/flowevo-os-equation-import-replace-polynomial-to-sin.json)
+sent `X²+1` to OS Y1, confirmed the firmware lookup returned that original
+record, then sent `sin(X)` to the same OS name. The original FlowEVO File
+menu imported and evaluated `sin(x)`, with one native read and zero resets.
+That establishes lookup of the latest value in this guest sequence. Deletion,
+Archive movement and physical replacement remain untested.
 
 This is an **emulator-only** full-image trial. The owner's calculator still
 clears RAM on the first key after the full FlowEVO splash. The native OS

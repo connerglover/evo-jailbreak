@@ -37,23 +37,46 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_dir", type=pathlib.Path)
     parser.add_argument("--case", choices=CASES, default="polynomial")
+    parser.add_argument("--replace-from", choices=CASES,
+                        help="send this equation first, then replace it with --case")
     args = parser.parse_args()
     run = args.run_dir.resolve()
     resource_name, expression = CASES[args.case]
     resource_path = ROOT / "demo/flowce/evidence" / resource_name
     slot = 2 if args.case == "y2" else 9 if args.case == "y9" else 1
-    label = f"os-equation-{args.case}"
+    label = (f"os-equation-replace-{args.replace_from}-to-{args.case}"
+             if args.replace_from else f"os-equation-{args.case}")
     startup = json.loads((run / "startup-summary.json").read_text())
     if not (startup.get("xip_scan_trial") and startup.get("owned_work_trial") and
             startup.get("direct_poll")):
         raise RuntimeError("requires the OS-owned XIP direct-keypad trial")
     flash = run / f"{label}.flash"
     shutil.copyfile(run / "before-smartpad.flash", flash)
-    checked(["cargo", "build", "--release", "--bin", "send_os_equation"],
+    checked(["cargo", "build", "--release", "--bin", "send_os_equation",
+             *(["--bin", "probe_os_equation_lookup"] if args.replace_from else [])],
             run / f"{label}-build.log")
+    previous = run / "home.state"
+    if args.replace_from:
+        if args.replace_from != "polynomial" or args.case != "sin":
+            raise RuntimeError("replacement trial currently checks polynomial Y1 -> sin Y1")
+        first = run / f"{label}-first.state"
+        first_resource = ROOT / "demo/flowce/evidence" / CASES[args.replace_from][0]
+        first_send = checked([str(SENDER), str(flash), str(first_resource),
+                              str(first), "0", str(previous)],
+                             run / f"{label}-first-send.log")
+        if "guest resets=0" not in first_send:
+            raise RuntimeError("first Y1 transfer reset guest")
+        lookup = ROOT / "target/release/probe_os_equation_lookup.exe"
+        initial = checked([str(lookup), str(flash), str(first)],
+                          run / f"{label}-first-lookup.log")
+        if "tokens=6 guest resets=0" not in initial:
+            raise RuntimeError("first Y1 did not reach OS lookup")
+        previous = first
     sent = run / f"{label}-sent.state"
-    checked([str(SENDER), str(flash), str(resource_path), str(sent), "0",
-             str(run / "home.state")], run / f"{label}-send.log")
+    final_send = checked([str(SENDER), str(flash), str(resource_path), str(sent),
+                          "0", str(previous)], run / f"{label}-send.log")
+    if "guest resets=0" not in final_send:
+        raise RuntimeError("final Y-equation transfer reset guest")
     launcher = guest(run, f"{label}-launcher", flash, sent,
                      "on wait=500", 300_000_000)
     splash = guest(run, f"{label}-splash", flash, launcher,
@@ -123,6 +146,8 @@ def main() -> None:
         "physical_hardware_tested": False,
         "source": f"Evo OS Y{slot} imported through guest USB into RAM",
         "case": args.case,
+        "replaced_from": args.replace_from,
+        "initial_lookup_verified": bool(args.replace_from),
         "path": "FlowEVO original File menu -> OS lookup -> token bridge -> Giac",
         "os_lookup_address": "0x004578e0",
         "native_read_hits": reads,
@@ -135,9 +160,11 @@ def main() -> None:
         "evaluate_screenshot_sha256": hashlib.sha256(
             (run / f"archive-xip-{label}-evaluated.png").read_bytes()).hexdigest(),
     }
-    (run / f"os-equation-{args.case}-summary.json").write_text(
+    (run / f"{label}-summary.json").write_text(
         json.dumps(report, indent=2) + "\n")
-    suffix = "" if args.case == "polynomial" else f"-{args.case}"
+    suffix = (f"-replace-{args.replace_from}-to-{args.case}"
+              if args.replace_from else "" if args.case == "polynomial"
+              else f"-{args.case}")
     retained = ROOT / f"demo/flowce/evidence/flowevo-os-equation-import{suffix}.json"
     retained.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))

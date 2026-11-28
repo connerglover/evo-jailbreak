@@ -121,8 +121,10 @@ original File menu, and evaluated it with Giac. The
 that same File menu and Giac path. Y2 and Y9 also passed, supporting the
 observed Y1–Y9 name-token range; Y3–Y8 and Y0 remain untested. The token
 bridge still covers only
-a small observed vocabulary; broader equations, persistent OS storage,
-deletion, replacement, and hardware execution remain open.
+a small observed vocabulary. A [replacement replay](xip-os-equation-import-trial.md)
+confirmed that a second guest USB Y1 value superseded the first for FlowEVO's
+native import. Broader equations, persistent OS storage, deletion, Archive
+movement, and hardware execution remain open.
 The [matrix import trial](xip-matrix-archive-trial.md) takes a host CSV through
 guest USB into another private Archive record, then uses the original File
 menu and native Giac to import and evaluate Matrix A across emulator boots.
