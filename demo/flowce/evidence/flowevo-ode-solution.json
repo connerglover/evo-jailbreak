@@ -1,0 +1,22 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "input": "plotode(X), Points > Solution through (0,0)",
+  "native_solve_ode_entry": "0x00e352fc",
+  "native_entry_traced": true,
+  "graph_kind": 3,
+  "field_segments": 165,
+  "solutions_before": 0,
+  "solutions_after": 1,
+  "initial_point": [
+    0.0,
+    0.0
+  ],
+  "plot_pixels_sha256": "d5fe741006615ce5ff00cc7b54ee3820cb2bca33b5dc9a60f17e076e27d8286d",
+  "placeholder_calls_before": 1,
+  "placeholder_calls_after": 1,
+  "guest_reset_count": 0,
+  "normal_quit_and_os_release": true,
+  "image_sha256": "4321a33f0a4ea323069a0d117a81b82adc00e50228800c78f1b33975b795ada8"
+}
