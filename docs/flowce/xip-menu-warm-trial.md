@@ -38,6 +38,11 @@ The draw-time key replay still captured Down during the Algebra card and
 reported zero resets. Seven modifier/chord cases passed. The 7-second idle
 replay still called `focus_idle()`, accepted a later key 5, then used ordinary
 Quit to restore SmartPad and release the OS allocation (695 to 694 handles).
+Because cached previews use heap, the [200 KB Factor stress replay](../../demo/flowce/evidence/flowevo-menu-warm-factor99.json)
+was repeated on this exact image. It completed `factor(X^99-1)`, then
+normally quit and released the allocation with zero guest resets. The
+original core-math menu corpus also passed on this image. These cases do not
+establish a general out-of-memory recovery strategy.
 
 ## Reproduce
 
@@ -62,6 +67,8 @@ python demo/flowce/validate_pic_owned_data.py $run
 python demo/flowce/validate_xip_menu_warm.py $run
 python demo/flowce/validate_xip_draw_key_buffer.py $run
 python demo/flowce/validate_xip_idle_status.py $run
+python demo/flowce/validate_xip_factor_stress.py $run
+python demo/flowce/validate_xip_core_math_parity.py $run
 ```
 
 The optional `--control-run` argument accepts an earlier run made with the
