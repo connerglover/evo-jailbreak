@@ -125,8 +125,10 @@ Cleared**. Editor use and normal Quit remain unverified on hardware.
 The [splash-exit isolation](hardware-splash-exit-isolation.md) removed one
 native call but the first key still cleared RAM; the fault location remains
 open. The [post-splash cleanup checkpoint](hardware-post-splash-checkpoint.md)
-has an emulator-validated early return after the splash key wait; its physical
-result remains unknown.
+and narrower [first-key return checkpoint](hardware-key-return-checkpoint.md)
+also cleared RAM on hardware. The [no-key checkpoint](hardware-no-key-checkpoint.md)
+is emulator-validated and removes that physical key wait; its calculator
+result is still unknown.
 
 ## 0. Feasibility gates — resolve before promising a full on-device port
 
@@ -301,6 +303,6 @@ separate parity pass for each, after the standard FlowCE release works.
 
 The first gate may change the entire implementation strategy. At present,
 a relocatable megabyte-scale loader and OS-owned working set have run in the
-emulator, but the combined 2 MB image and 330,888-byte allocation have not
-run on physical hardware. The complete ARM build and feature parity remain
-unproven there.
+emulator. The combined 2 MB image reached its native splash on physical
+hardware, but the first key cleared RAM; editor use, normal Quit, and full
+feature parity remain unproven there.
