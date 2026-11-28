@@ -1,0 +1,12 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "physical_hardware_tested": false,
+  "source": "native Evo Y= editor, Y1=sin(X)",
+  "source_resource_sha256": "20dfbe8741b1946b7961408b1869c7f279e184839adc44a46265ccc22b501cf8",
+  "guest_route": "2nd+TOGGLE > Mem Management/Delete > Y-Vars > Y1 > Enter",
+  "os_error": "Variable cannot be moved either to or from Archive.",
+  "yvars_screenshot_sha256": "4333584b991914afa65db489f36ce7a977a4e7143794f66e199250da4ee0c200",
+  "error_screenshot_sha256": "9a1163ab1f7988565431dab5e3eafaca179d941476d9591fff2b68950821bfb1",
+  "guest_reset_count": 0
+}
