@@ -33,8 +33,9 @@ def main() -> None:
     functions = {"sin": "3fe417e811e40000", "asin": "40e417e811e40000",
                  "cos": "41e417e811e40000", "acos": "42e417e811e40000",
                  "tan": "43e417e811e40000", "atan": "44e417e811e40000",
-                 "ln": "3be417e811e40000"}
-    parser.add_argument("--case", choices=("shrink", "expand", "new", "sqrt", "negative-sqrt", "fraction", "pi", "unsupported", *functions),
+                 "ln": "3be417e811e40000",
+                 "exp": "3ce410e417e811e411e40000"}
+    parser.add_argument("--case", choices=("shrink", "expand", "new", "sqrt", "negative-sqrt", "fraction", "pi", "unsupported", "unsupported-nested-exp", *functions),
                         default="shrink")
     parser.add_argument("--slot", type=int, choices=range(1, 10), default=1,
                         help="Y slot for --case new (default: 1)")
@@ -42,6 +43,7 @@ def main() -> None:
     if args.slot != 1 and args.case != "new":
         parser.error("--slot currently applies only to --case new")
     run = args.run_dir.resolve()
+    unsupported = args.case in ("unsupported", "unsupported-nested-exp")
     expand = args.case == "expand"
     fresh = args.case in ("new", "sqrt", "negative-sqrt", "fraction", "pi", *functions)
     label = ("os-equation-export-expand" if expand else
@@ -51,14 +53,18 @@ def main() -> None:
              "os-equation-export-fraction" if args.case == "fraction" else
              "os-equation-export-pi" if args.case == "pi" else
              f"os-equation-export-{args.case}" if args.case in functions else
-             "os-equation-export-unsupported" if args.case == "unsupported" else
+             f"os-equation-export-{args.case}" if unsupported else
              "os-equation-export")
     if args.case == "new" and args.slot != 1:
         label += f"-y{args.slot}"
     initial_resource = ("flowevo-os-equation-sin.cbor" if expand else
                         None if fresh else "flowevo-os-equation-y1.cbor")
-    input_keys = ("2nd ln xton rparen sto alpha 1 1 enter wait=500"
+    input_keys = ("2nd decpnt sto alpha 1 1 enter wait=500"
                   if args.case == "unsupported" else
+                  "2nd ln sin xton rparen rparen sto alpha 1 1 enter wait=500"
+                  if args.case == "unsupported-nested-exp" else
+                  "2nd ln xton rparen sto alpha 1 1 enter wait=500"
+                  if args.case == "exp" else
                   "trace enter sto alpha 1 1 enter wait=500"
                   if args.case == "pi" else
                   "2nd square 2 right sto alpha 1 1 enter wait=500"
@@ -75,7 +81,7 @@ def main() -> None:
                   f"{args.slot} sto alpha 1 {args.slot} enter wait=500"
                   if args.case == "new" else "1 sto alpha 1 1 enter wait=500")
     expected_data = (bytes.fromhex("17e82ce403e428e402e40000")
-                     if expand or args.case == "unsupported" else
+                     if expand or unsupported else
                      bytes.fromhex("39e403e411e40000") if args.case == "sqrt" else
                      bytes.fromhex("2ee439e403e411e40000")
                      if args.case == "negative-sqrt" else
@@ -138,13 +144,13 @@ def main() -> None:
 
     hits = counter("evo_os_equation_write_hits")
     failures = counter("evo_os_equation_write_failures")
-    if ((hits, failures) != ((0, 1) if args.case == "unsupported" else (1, 0))):
+    if ((hits, failures) != ((0, 1) if unsupported else (1, 0))):
         raise RuntimeError(f"native OS writer did not succeed: hits={hits} failures={failures}")
 
     # The OS USB transfer endpoint reports BZ while the native app owns the
     # SmartPad callback. FlowEVO's observed Quit chord returns to SmartPad.
     quit_keys = ("alpha lparen alpha square alpha rparen alpha rparen "
-                 "enter wait=150" if args.case == "unsupported" else
+                 "enter wait=150" if unsupported or args.case == "exp" else
                  "+r1c5 +r1c4 wait=150 -r1c4 -r1c5")
     quit_state = guest(run, f"{label}-quit", flash, evaluated,
                        quit_keys, 350_000_000)
@@ -155,13 +161,13 @@ def main() -> None:
                        run / f"{label}-usb.log")
     resource = cbor2.loads(output.read_bytes())
     if (resource.get("metaData", {}).get("type") != 7 or
-            (args.case != "unsupported" and resource["metaData"].get("flags") != 6) or
+            (not unsupported and resource["metaData"].get("flags") != 6) or
             resource.get("arraylen") != len(expected_data) // 2 or
             resource.get("size") != len(expected_data) or
             resource.get("data") != expected_data or
             "guest resets=0" not in exported):
         raise RuntimeError(f"guest USB did not read back OS Y{args.slot}: {resource!r}")
-    if args.case == "unsupported":
+    if unsupported:
         shadow = [record for record in named_records(flash.read_bytes())
                   if record["filename"] == "EQY1"]
         if shadow:
@@ -170,15 +176,16 @@ def main() -> None:
             "firmware_version": "7.1.0.4421",
             "emulator_only": True,
             "physical_hardware_tested": False,
-            "case": "unsupported",
-            "original_ui_action": "FlowEVO evaluates exp(X)=>y1",
+            "case": args.case,
+            "original_ui_action": ("FlowEVO evaluates i=>y1" if args.case == "unsupported"
+                                   else "FlowEVO evaluates exp(sin(X))=>y1"),
             "native_write_hits": hits,
             "native_write_failures": failures,
             "os_y1_unchanged": resource["data"].hex(),
             "private_archive_shadow": False,
             "guest_reset_count": 0,
         }
-        (EVIDENCE / "flowevo-os-equation-export-unsupported.json").write_text(
+        (EVIDENCE / f"flowevo-os-equation-export-{args.case}.json").write_text(
             json.dumps(report, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(report, indent=2))
         print(f"work_dir: {run}")

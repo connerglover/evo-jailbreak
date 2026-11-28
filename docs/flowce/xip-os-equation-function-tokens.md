@@ -6,7 +6,7 @@ sidebar_position: 53
 # Evo equation token vocabulary
 
 The [guest editor probe](../../demo/flowce/probe_os_equation_functions.py)
-entered twelve expressions as native Y1 equations on OS 7.1.0.4421
+entered thirteen expressions as native Y1 equations on OS 7.1.0.4421
 in a freshly provisioned emulator and exported each through the guest USB
 service. The [checked token report](../../demo/flowce/evidence/flowevo-os-equation-functions.json)
 also records Y2=2 and Y9=9, retaining resource hashes, token data and screen
@@ -25,6 +25,7 @@ hashes; the exact CBOR resources are beside it.
 | `-sqrt(2)` using change-sign | `0xe42e` then `0xe439` | `e42e e439 e403 e411 0000` | Imported, evaluated, and written back to OS Y1 |
 | `1/2` | `0xe42b` for division | `e402 e42b e403 0000` | Imported, evaluated, and written back to OS Y1 |
 | `pi` | `0xe40d` | `e40d 0000` | Imported, evaluated, and written back to OS Y1 |
+| `e^(X)` | `0xe43c` | `e43c e410 e817 e411 e411 0000` | Imported as `exp(x)`, evaluated, and written back to OS Y1 |
 | `log10((X))` | `0xe43d` | `e43d e410 e410 e817 e411 e417 e402 e401 e411 0000` | Imported and evaluated |
 
 The sine, cosine, tangent, and natural-log tokens map to FlowCE's CE tokens
@@ -39,7 +40,11 @@ maps it to FlowCE's `log10(` token, preserving the observed parentheses.
 FlowCE's tokenizer emits the extended byte pair `ef 2e` for `/`; the writer
 consumes that exact pair and emits Evo `e42b`. The reader accepts the Evo
 division token as a CE `/` token. The native `e40d` maps to FlowCE's CE `ac`
-for pi in both directions. All twelve native records were imported through the
+for pi in both directions. Evo's `e^(X)` template has an explicit opening
+token and two closing tokens; the bridge maps this balanced form to FlowCE's
+single `exp(` token and one closing token. The first attempted one-close
+mapping failed exact USB comparison and imported as `exp(x))` before it was
+fixed. All thirteen native records were imported through the
 [original File menu](xip-os-equation-import-trial.md) and evaluated by Giac
 in the emulator. The [log replay](../../demo/flowce/evidence/flowevo-os-equation-import-log.json)
 recorded editor text `log10((x))=>y1` and Giac result `ln(x)/ln(10)` with
@@ -47,7 +52,14 @@ zero guest resets. The [square-root import](../../demo/flowce/evidence/flowevo-o
 held `sqrt(2)=>y1` in the editor and evaluated to `sqrt(2)`; the
 [reverse trial](xip-os-equation-export-trial.md) wrote the same OS token
 sequence from FlowEVO's original `=>y1` path. Other log bases and nested
-templates are untested.
+templates are untested. A [native editor probe](../../demo/flowce/evidence/flowevo-os-equation-exp-nested.json)
+of `e^(sin(X))` produced
+`e43c e410 e43f e817 e411 e411 0000`, a different closing pattern from
+simple `e^(X)`. A [guarded FlowEVO trial](../../demo/flowce/evidence/flowevo-os-equation-export-unsupported-nested-exp.json)
+rejected `exp(sin(X))=>y1`, preserved the existing OS Y1, and created no
+private shadow or guest reset. The nested template remains unported.
+
+![Evo Y= editor showing the nested exponential probe](evidence/os-equation-exp-nested-native.png)
 
 ![Evo Graph syntax error when the rejected writer used subtraction for a leading negative](evidence/os-equation-export-wrong-minus-graph.png)
 
@@ -65,6 +77,9 @@ OS editor resource and graphed with the expected domain or curve.
 The [pi import](../../demo/flowce/evidence/flowevo-os-equation-import-pi.json)
 evaluated to `pi`, and the [pi export](../../demo/flowce/evidence/flowevo-os-equation-export-pi.json)
 matched the native Y= token bytes and graphed near y=3.14.
+The [exponential import](../../demo/flowce/evidence/flowevo-os-equation-import-exp.json)
+evaluated `exp(x)`, and the [exponential export](../../demo/flowce/evidence/flowevo-os-equation-export-exp.json)
+matched the OS editor's bytes and graphed the rising curve.
 The [function output trial](xip-os-equation-function-output.md) also wrote
 `sin(X)`, `cos(X)`, `tan(X)`, and `ln(X)` from FlowEVO into Evo Y1 and
 checked their OS USB tokens and Graph curves.
@@ -95,6 +110,7 @@ remain untested.
 
 ```powershell
 python demo/flowce/probe_os_equation_functions.py
+python demo/flowce/probe_os_equation_exp_nested.py .build/flowce/os-equation-functions-<printed-run-id>
 ```
 
 The script provisions a fresh guest, enters each expression through Evo's

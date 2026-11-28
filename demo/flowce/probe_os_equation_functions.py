@@ -30,6 +30,7 @@ CASES = {
     "negative-sqrt": (0xe42e, "2ee439e403e411e40000"),
     "fraction": (0xe42b, "02e42be403e40000"),
     "pi": (0xe40d, "0de40000"),
+    "exp": (0xe43c, "3ce410e417e811e411e40000"),
     # Evo's log key displays log10((X)) using a native log((X),10) token form.
     "log": (0xe43d, "3de410e410e417e811e411e417e402e401e411e40000"),
 }
@@ -59,6 +60,7 @@ def main() -> None:
                 "chs 2nd square 2 enter wait=500" if name == "negative-sqrt" else
                 "1 div 2 enter wait=500" if name == "fraction" else
                 "2nd div enter wait=500" if name == "pi" else
+                "2nd ln xton rparen enter wait=500" if name == "exp" else
                 f"2nd {name[1:]} xton rparen enter wait=500"
                 if name in ("asin", "acos", "atan") else
                 f"{name} xton rparen enter wait=500")

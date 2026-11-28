@@ -72,11 +72,12 @@ editor into OS Y1, then through OS USB, Y=, and Graph.
 | Negative square root | USB `NF` for Y1 | `-sqrt(2)=>y1` | `2ee4 39e4 03e4 11e4 0000`, flags 6 | Blue line near y=-1.414 |
 | Fraction | USB `NF` for Y1 | `1/2=>y1` | `02e4 2be4 03e4 0000`, flags 6 | Blue line at y=0.5 |
 | Pi | USB `NF` for Y1 | `pi=>y1` | `0de4 0000`, flags 6 | Blue line near y=3.14 |
+| Exponential | USB `NF` for Y1 | `exp(X)=>y1` | `3ce4 10e4 17e8 11e4 11e4 0000`, flags 6 | Rising blue curve |
 | Shrink | Y1=`X²+1` | `1=>y1` | `02e4 0000`, flags 6 | Horizontal blue line |
 | Expand | Y1=`sin(X)` | `X²+1=>y1` | `17e8 2ce4 03e4 28e4 02e4 0000`, flags 6 | Blue parabola |
 
 All nine fresh-slot cases and the Y1 square-root, negative square-root,
-fraction, pi, shrink, and expand cases had one native writer hit, zero writer
+fraction, pi, exponential, shrink, and expand cases had one native writer hit, zero writer
 failures, and zero guest resets. The Evo Y= editor showed the resulting Y
 variable. The [new Y1](../../demo/flowce/evidence/flowevo-os-equation-export-new.json),
 [new Y2](../../demo/flowce/evidence/flowevo-os-equation-export-new-y2.json),
@@ -91,6 +92,7 @@ variable. The [new Y1](../../demo/flowce/evidence/flowevo-os-equation-export-new
 [negative square root](../../demo/flowce/evidence/flowevo-os-equation-export-negative-sqrt.json),
 [fraction](../../demo/flowce/evidence/flowevo-os-equation-export-fraction.json),
 [pi](../../demo/flowce/evidence/flowevo-os-equation-export-pi.json),
+[exponential](../../demo/flowce/evidence/flowevo-os-equation-export-exp.json),
 [shrink](../../demo/flowce/evidence/flowevo-os-equation-export.json), and
 [expand](../../demo/flowce/evidence/flowevo-os-equation-export-expand.json)
 reports retain exact USB bytes and screenshot hashes. The constant graph check
@@ -101,7 +103,7 @@ parabola check counted 399 colored pixels. The original File menu import also pa
 in this rebuilt image with one native read and zero resets.
 
 A separate [unsupported-token check](../../demo/flowce/evidence/flowevo-os-equation-export-unsupported.json)
-evaluated `exp(X)=>y1` with an existing OS Y1. The writer recorded one
+evaluated `i=>y1` with an existing OS Y1. The writer recorded one
 failure and no successful write; guest USB still returned the original
 `X²+1`, no conflicting private `EQY1` appeared, and the guest did not reset.
 
@@ -177,6 +179,8 @@ python demo/flowce/validate_os_equation_export.py $run --case sqrt
 python demo/flowce/validate_os_equation_export.py $run --case negative-sqrt
 python demo/flowce/validate_os_equation_export.py $run --case fraction
 python demo/flowce/validate_os_equation_export.py $run --case pi
+python demo/flowce/validate_os_equation_export.py $run --case exp
+python demo/flowce/validate_os_equation_export.py $run --case unsupported-nested-exp
 python demo/flowce/validate_os_equation_export.py $run --case unsupported
 python demo/flowce/validate_os_equation_import.py $run
 cargo build --release --bin probe_os_equation_handle

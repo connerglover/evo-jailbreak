@@ -90,6 +90,8 @@ int evo_os_equation_write(const char *name, const unsigned char *data, unsigned 
         ((unsigned)data[0] | ((unsigned)data[1] << 8)) != length - 2u)
         goto fail;
     uint16_t translated[MAX_WORDS];
+    uint8_t scopes[MAX_WORDS];
+    unsigned depth = 0;
     unsigned count = 0;
     for (unsigned i = 2u; i < length; ++i) {
         /* FlowCE's tokenizer emits the extended pair ef 2e for '/'. The
@@ -109,11 +111,37 @@ int evo_os_equation_write(const char *name, const unsigned char *data, unsigned 
             translated[count++] = 0xe403u;
             continue;
         }
+        /* The CE exp( token includes its opener; Evo stores e^( as a
+         * two-token template. The closing parenthesis stays in the input. */
+        if (data[i] == 0xbfu) {
+            if (count + 2u >= MAX_WORDS || depth) goto fail;
+            /* Exponential templates inside other parentheses are unmeasured. */
+            translated[count++] = 0xe43cu;
+            translated[count++] = 0xe410u;
+            scopes[depth++] = 1u;
+            continue;
+        }
+        if (data[i] == 0x11u) {
+            if (!depth || count + (scopes[depth - 1u] ? 2u : 1u) >= MAX_WORDS)
+                goto fail;
+            translated[count++] = 0xe411u;
+            if (scopes[--depth]) translated[count++] = 0xe411u;
+            continue;
+        }
         if (count + 1u >= MAX_WORDS) goto fail;
         translated[count] = os_token(data[i]);
         if (!translated[count]) goto fail;
+        if (data[i] == 0x10u || data[i] == 0xc2u || data[i] == 0xc3u ||
+            data[i] == 0xc4u || data[i] == 0xc5u || data[i] == 0xc6u ||
+            data[i] == 0xc7u || data[i] == 0xbeu || data[i] == 0xbcu) {
+            if (depth == MAX_WORDS) goto fail;
+            for (unsigned j = 0; j < depth; ++j)
+                if (scopes[j]) goto fail;
+            scopes[depth++] = 0u;
+        }
         ++count;
     }
+    if (depth) goto fail;
     translated[count++] = 0;
     uint16_t os_name[2] = {
         (uint16_t)(0xe840u + (unsigned char)name[1] - 0x10u), 0
@@ -219,9 +247,27 @@ int evo_os_equation_read(const char *name, const unsigned char **data, int *leng
     const uint8_t *tokens = object + 0x2c;
     if (half(tokens + (words - 1u) * 2u) != 0) return 0;
     unsigned output = 0;
+    uint8_t scopes[MAX_WORDS];
+    unsigned depth = 0;
     for (unsigned i = 0; i + 1u < words; ++i) {
         uint16_t token = half(tokens + i * 2u);
+        if (token == 0xe43cu) {
+            if (i + 2u >= words || half(tokens + (i + 1u) * 2u) != 0xe410u ||
+                depth) {
+                ++evo_os_equation_unsupported_tokens;
+                return 0;
+            }
+            ce_equation[output++] = 0xbfu;
+            scopes[depth++] = 1u;
+            ++i;
+            continue;
+        }
         if (token == 0xe43du) {
+            for (unsigned j = 0; j < depth; ++j)
+                if (scopes[j]) {
+                    ++evo_os_equation_unsupported_tokens;
+                    return 0;
+                }
             if (!ce_log10(tokens, words, &i, &output)) {
                 ++evo_os_equation_unsupported_tokens;
                 return 0;
@@ -233,7 +279,37 @@ int evo_os_equation_read(const char *name, const unsigned char **data, int *leng
             ++evo_os_equation_unsupported_tokens;
             return 0;
         }
+        if (token == 0xe411u) {
+            if (!depth) {
+                ++evo_os_equation_unsupported_tokens;
+                return 0;
+            }
+            if (scopes[--depth]) {
+                if (i + 2u >= words || half(tokens + (i + 1u) * 2u) != 0xe411u) {
+                    ++evo_os_equation_unsupported_tokens;
+                    return 0;
+                }
+                ++i;
+            }
+        } else if (token == 0xe410u || token == 0xe43fu || token == 0xe440u ||
+                   token == 0xe441u || token == 0xe442u || token == 0xe443u ||
+                   token == 0xe444u || token == 0xe43bu || token == 0xe439u) {
+            if (depth == MAX_WORDS) {
+                ++evo_os_equation_unsupported_tokens;
+                return 0;
+            }
+            for (unsigned j = 0; j < depth; ++j)
+                if (scopes[j]) {
+                    ++evo_os_equation_unsupported_tokens;
+                    return 0;
+                }
+            scopes[depth++] = 0u;
+        }
         ce_equation[output++] = (unsigned char)translated;
+    }
+    if (depth) {
+        ++evo_os_equation_unsupported_tokens;
+        return 0;
     }
     /* An empty OS slot is not an equation; allow the private EQY* fallback. */
     if (!output) return 0;

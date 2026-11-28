@@ -1,0 +1,10 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "physical_hardware_tested": false,
+  "guest_editor_input": "e^(sin(X))",
+  "native_data_hex": "3ce410e43fe417e811e411e411e40000",
+  "resource_sha256": "4ad48a61c3bcdb87ced7165e22367921c673f3f89710e81542d9d5f9bb275995",
+  "screen_sha256": "1a36dfd30bc89b10806e44b52e7f6d32cea8eb915039c90994bf382e5ea18964",
+  "guest_reset_count": 0
+}

@@ -5,6 +5,8 @@
   "physical_hardware_tested": false,
   "source": "Evo OS Y1 imported through guest USB into RAM",
   "case": "log",
+  "replaced_from": null,
+  "initial_lookup_verified": false,
   "path": "FlowEVO original File menu -> OS lookup -> token bridge -> Giac",
   "os_lookup_address": "0x004578e0",
   "native_read_hits": 1,

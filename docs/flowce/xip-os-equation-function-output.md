@@ -6,7 +6,7 @@ sidebar_position: 54
 # Native Evo function equation output
 
 This trial checks the reverse direction of the [function token
-probe](xip-os-equation-function-tokens.md): FlowEVO evaluates seven expressions
+probe](xip-os-equation-function-tokens.md): FlowEVO evaluates eight expressions
 through its original editor and writes their Y1 results into Evo OS equation
 storage. The build is the OS 7.1.0.4421 XIP trial from the
 [equation export guide](xip-os-equation-export-trial.md).
@@ -28,6 +28,7 @@ recorded one native writer hit, no writer failure, and zero guest resets.
 | `tan(X)=>y1` | `e443 e817 e411 0000` | 4110 | [Report](../../demo/flowce/evidence/flowevo-os-equation-export-tan.json) |
 | `atan(X)=>y1` | `e444 e817 e411 0000` | 638 | [Report](../../demo/flowce/evidence/flowevo-os-equation-export-atan.json) |
 | `ln(X)=>y1` | `e43b e817 e411 0000` | 346 | [Report](../../demo/flowce/evidence/flowevo-os-equation-export-ln.json) |
+| `exp(X)=>y1` | `e43c e410 e817 e411 e411 0000` | 501 | [Report](../../demo/flowce/evidence/flowevo-os-equation-export-exp.json) |
 
 The graph counts are a coarse check. The retained screenshots show the actual
 curves, including tangent's repeated asymptotes, logarithm's positive-X
@@ -49,6 +50,8 @@ domain, and the inverse sine and cosine domains of -1 to 1.
 
 ![Evo Graph showing FlowEVO's atan(X)](evidence/os-equation-export-atan-graph.png)
 
+![Evo Graph showing FlowEVO's exp(X)](evidence/os-equation-export-exp-graph.png)
+
 ## Reproduce
 
 Build the diagnostic image with the flags in the
@@ -58,10 +61,10 @@ Build the diagnostic image with the flags in the
 ```powershell
 $run='.build/flowce/giac-guest-<printed-run-id>'
 python demo/flowce/probe_os_equation_functions.py
-foreach ($case in @('sin','asin','cos','acos','tan','atan','ln')) {
+foreach ($case in @('sin','asin','cos','acos','tan','atan','ln','exp')) {
   python demo/flowce/validate_os_equation_export.py $run --case $case
 }
-foreach ($case in @('asin','acos','atan')) {
+foreach ($case in @('asin','acos','atan','exp')) {
   python demo/flowce/validate_os_equation_import.py $run --case $case
 }
 ```
@@ -77,5 +80,6 @@ This is emulator evidence for one firmware build. It does not verify the
 physical calculator's equation layout or make the full FlowEVO image safe to
 run there. The owner reported that the full image clears RAM after its first
 splash key; these function-output paths have not crossed that checkpoint on
-hardware. Other functions, graph settings, Archive persistence, and full CE
-file compatibility remain open.
+hardware. Nested exponential templates remain guarded because the Evo editor
+produced a different closing pattern for `e^(sin(X))`. Other functions,
+graph settings, Archive persistence, and full CE file compatibility remain open.
