@@ -97,6 +97,10 @@ The [equation trial](xip-equation-archive-trial.md) exports and reimports Y1
 through the original UI, including a fresh emulator boot, but uses private
 FlowEVO Archive records rather than Evo OS equation variables.
 Physical transfer and execution of the large image remain open.
+The [read-only transfer kit](hardware-xip-transfer-probe.md) now carries a
+2,025,244-byte image through guest USB and hashes it from Archive in the
+emulator. The same transfer and readback await a physical hardware test;
+execution of the full image is a separate gate.
 
 ## 0. Feasibility gates — resolve before promising a full on-device port
 

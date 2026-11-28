@@ -1,0 +1,29 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "module_sha256": "94ea72fd4a9827d0bd97354be5f697a7853828996211287900e8bbffe86a9bf1",
+  "python_sha256": "66a005593c963ebd0a0d2001d62fa5babebe5d8fb2a339d017668d9ff7948334",
+  "image_sha256": "4321a33f0a4ea323069a0d117a81b82adc00e50228800c78f1b33975b795ada8",
+  "present": {
+    "image_archive_offset": 14751912,
+    "guest_usb_transfer": true,
+    "guest_reset_count": 0,
+    "screenshot_sha256": "c880e5715d8e0db871d87c0989b817297df2d1d74e595cb2e757a06eda6cfaad",
+    "console_crop_sha256": "0300e45061e111a4ba0c30ebcd204cd13c4709fb9a69adc37bd179ae53e9ff01"
+  },
+  "missing": {
+    "image_archive_offset": null,
+    "guest_usb_transfer": true,
+    "guest_reset_count": 0,
+    "screenshot_sha256": "308f4f3f03231d9e8ba595c9e6b0dcba88182de86b1c82761feb8d00faa935ff",
+    "console_crop_sha256": "3b92f9320c3cf8347a6e12defc0652b398bb7c165e34bf80f7df96deeb9559ec"
+  },
+  "unaligned": {
+    "image_archive_offset": 14751913,
+    "guest_usb_transfer": true,
+    "guest_reset_count": 0,
+    "screenshot_sha256": "c880e5715d8e0db871d87c0989b817297df2d1d74e595cb2e757a06eda6cfaad",
+    "console_crop_sha256": "0300e45061e111a4ba0c30ebcd204cd13c4709fb9a69adc37bd179ae53e9ff01"
+  },
+  "visible_result": "present NATIVE 42; missing NATIVE 1; unaligned NATIVE 42"
+}

@@ -1,0 +1,20 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "physical_hardware_tested": false,
+  "purpose": "read-only transfer/integrity probe; does not execute FlowEVO image",
+  "module": "GIACTXT.8mp2",
+  "module_bytes": 2025399,
+  "module_sha256": "94ea72fd4a9827d0bd97354be5f697a7853828996211287900e8bbffe86a9bf1",
+  "python_program": "XIPCHK.py",
+  "python_sha256": "66a005593c963ebd0a0d2001d62fa5babebe5d8fb2a339d017668d9ff7948334",
+  "scanner_native_bytes": 176,
+  "image_bytes": 2025244,
+  "image_offset_in_module": 137,
+  "mpy_offset_in_module": 109,
+  "mpy_bytes": 26,
+  "image_sha256": "4321a33f0a4ea323069a0d117a81b82adc00e50228800c78f1b33975b795ada8",
+  "image_fnv32": "0x8b239865",
+  "expected_result": "NATIVE 42",
+  "missing_image_result": "NATIVE 1",
+  "ambiguous_image_result": "NATIVE 2"
+}
