@@ -1,0 +1,7 @@
+  2318700848 N 00e4dd9e: b 0xe4de28
+  2318700850 N 00e4de28: mov r0, r5
+  2318700851 N 00e4de2a: bl 0xf92728
+stop: cycle-limit pc=0x00160b90 cycles=2618700041
+asleep: the CPU is in WFI/WFE, waiting for an interrupt or event
+resets: 0 (system resets the guest requested through AIRCR.SYSRESETREQ)
+unmapped: 11 distinct accesses logged

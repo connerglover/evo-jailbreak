@@ -1,0 +1,21 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "purpose": "return from main1 immediately after restore_session",
+  "source_image_sha256": "73891fc9610fbfc60d7dd1671da7ec90f9a7291a73f882a0d4f536ce814a9f49",
+  "linked_branch_address": "0x00f1f456",
+  "linked_epilogue_address": "0x00f1f4e0",
+  "patched_image_offset": 247030,
+  "old_thumb_bytes": "c9f739fd",
+  "new_thumb_bytes": "43e000bf",
+  "image_bytes": 2025244,
+  "image_sha256": "4b25c621dd700cbe8526e7d55028b92280bacee2d614b29c6b75748003ba9c34",
+  "image_fnv32": "0x25aeb08b",
+  "module": "GIACEND.8mp2",
+  "module_sha256": "1b5b9c219b76baa7dc1c849ae7c1f2fffaca3503cafb6f01c35e3290d68bec6a",
+  "image_offset_in_module": 137,
+  "installer": "ENDRUN.py",
+  "installer_sha256": "0110a4c29fced6001b03135702b0796093f27a95be08d58c6f8462da50873761",
+  "scanner_bytes": 332
+}

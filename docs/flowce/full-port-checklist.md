@@ -115,7 +115,9 @@ calculator, it reached the FlowEVO splash, then a first key caused **RAM
 Cleared**. Editor use and normal Quit remain unverified on hardware.
 The [splash-exit isolation](hardware-splash-exit-isolation.md) removed one
 native call but the first key still cleared RAM; the fault location remains
-open.
+open. The [post-splash cleanup checkpoint](hardware-post-splash-checkpoint.md)
+has an emulator-validated early return after the splash key wait; its physical
+result remains unknown.
 
 ## 0. Feasibility gates — resolve before promising a full on-device port
 
