@@ -1,7 +1,8 @@
 {
   "firmware_version": "7.1.0.4421",
   "diagnostic_only": true,
-  "physical_hardware_tested": false,
+  "physical_hardware_tested": true,
+  "physical_result": "NATIVE 42 and splash; pressing 5 caused RAM Cleared; normal Home returned",
   "purpose": "isolate focus_splash_exit from the first-key RAM reset",
   "source_image_sha256": "4321a33f0a4ea323069a0d117a81b82adc00e50228800c78f1b33975b795ada8",
   "patched_call_linked_address": "0x00f1df68",

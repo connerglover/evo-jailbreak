@@ -22,9 +22,8 @@ and requires removing the old carrier before transferring it.
 
 ## Optional calculator procedure
 
-This procedure has **not** run on hardware. The previous full-image first-key
-test cleared RAM; another clear is possible. Preserve any calculator data
-you need before choosing to run it.
+This procedure ran once on hardware and again cleared RAM at the first key.
+**Do not repeat it.** The steps below record what was tested.
 
 1. Confirm usual SmartPad opens on OS **7.1.0.4421**. Keep the original
    [`GIACTXT.8mp2`](../../deliver/FLOWXFER/GIACTXT.8mp2) on your computer.
@@ -75,5 +74,9 @@ The [control trace](../../deliver/FLOWSKIP/control-exit-trace.log) enters
 `focus_splash_exit`; the
 [patched trace](../../deliver/FLOWSKIP/bypass-exit-trace.log) does not.
 
-Emulator success cannot predict the physical result: the unpatched image
-also reached the editor in the emulator while resetting on hardware.
+On 2026-11-28, the owner reported **`NATIVE 42`**, the FlowEVO splash,
+then **`RAM Cleared` after pressing 5**. The calculator returned to normal
+Home afterward. This result rules out the initial `focus_splash_exit` call
+**by itself** as a sufficient explanation for the reset. It does not identify
+the failing later operation. The patched and unpatched images both reach the
+editor in the emulator, so the emulator still misses the physical failure.

@@ -113,6 +113,9 @@ had not been installed. The [full-image launch trial](hardware-full-image-launch
 is packaged and validated through fresh guest USB in the emulator. On the
 calculator, it reached the FlowEVO splash, then a first key caused **RAM
 Cleared**. Editor use and normal Quit remain unverified on hardware.
+The [splash-exit isolation](hardware-splash-exit-isolation.md) removed one
+native call but the first key still cleared RAM; the fault location remains
+open.
 
 ## 0. Feasibility gates — resolve before promising a full on-device port
 

@@ -29,6 +29,7 @@ post-boot reinstall: NATIVE 42, PAPER/empty editor, NATIVE 95, usual SmartPad (r
 initial full-image transfer report corrected: module had not been installed (2026-11-28)
 WebTILP full-image transfer: no warning; XIPALN NATIVE 40; usual SmartPad (reported 2026-11-28)
 FLOWRUN full-image launch: NATIVE 42, FlowEVO splash, first key 5 then RAM Cleared (reported 2026-11-28)
+SKIPRUN splash-exit isolation: NATIVE 42, FlowEVO splash, first key 5 then RAM Cleared; normal Home returned (reported 2026-11-28)
 ```
 
 | Test | Owner-reported result | What the checklist exercised |
@@ -51,6 +52,7 @@ FLOWRUN full-image launch: NATIVE 42, FlowEVO splash, first key 5 then RAM Clear
 | 431,044-byte OS arena probe | Pass | The [larger bounded kit](hardware-owned-arena-431k-probe.md) showed `NATIVE 42`, usual SmartPad, `NATIVE 91`, and usual SmartPad. Its source checks first, middle, and last words and releases the block; the physical evidence is the owner's screen sequence. |
 | Full-image transfer, corrected | TI Connect Evo rejected the 2 MB module; WebTILP transferred it without a warning; `XIPALN` showed `NATIVE 40`, then usual SmartPad | The [read-only alignment checker](hardware-xip-alignment-probe.md) scans and hashes the full 2,025,244-byte image, rejects duplicates, and reports address modulo 4. The owner clarified that the earlier `XIPCHK` success report did not involve an installed module. No full-image execution was attempted. |
 | Full-image launch | `FLOWRUN` showed `NATIVE 42`; SmartPad showed FlowEVO splash; pressing 5 led to a black screen, TI startup, and `RAM Cleared` | The [physical launch trial](hardware-full-image-launch-trial.md) reached native splash rendering but failed before the editor. An earlier cos press was recalled with the same reset. SmartPad opened normally after reset; PRGM showed no Python programs, while `GIACTXT MPY` remained listed in Mem Management/Delete. |
+| Splash-exit isolation | `SKIPRUN` showed `NATIVE 42`; SmartPad showed FlowEVO splash; pressing 5 again cleared RAM, then normal Home returned | The [controlled variant](hardware-splash-exit-isolation.md) bypasses one native splash-exit call. The repeated failure means that call alone does not explain the reset; no editor behavior was demonstrated on hardware. |
 
 The word **pass** is the owner's result against the guide, which specified
 `NATIVE 42` on installation and `NATIVE 95` on removal for these five tests.

@@ -308,8 +308,9 @@ and usual SmartPad, supporting one matching image at an aligned Archive
 address. The first [physical launch](hardware-full-image-launch-trial.md)
 reached the FlowEVO splash, but pressing a key reset RAM before the editor.
 That transition is now the immediate gate.
-The [single-call isolation image](hardware-splash-exit-isolation.md) is
-prepared and emulator-validated; its physical result is pending.
+The [single-call isolation image](hardware-splash-exit-isolation.md) bypassed
+`focus_splash_exit` but the first key still cleared RAM on hardware. The
+next gate is isolating later startup work or a device-model difference.
 The standard release's remaining platform services and feature rows are
 still open.
 

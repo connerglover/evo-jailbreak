@@ -88,7 +88,8 @@ def main() -> None:
         raise RuntimeError("diagnostic scanner exceeds 4 KiB")
     manifest = {"firmware_version": "7.1.0.4421",
                 "diagnostic_only": True,
-                "physical_hardware_tested": False,
+                "physical_hardware_tested": True,
+                "physical_result": "NATIVE 42 and splash; pressing 5 caused RAM Cleared; normal Home returned",
                 "purpose": "isolate focus_splash_exit from the first-key RAM reset",
                 "source_image_sha256": transfer["image_sha256"],
                 "patched_call_linked_address": f"0x{LINKED_CALL:08x}",
