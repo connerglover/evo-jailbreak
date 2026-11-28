@@ -1,0 +1,30 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "input": "factor(X^99-1) through original FlowEVO UI",
+  "heap_100000": {
+    "image_sha256": "f2db36ce5f5f580f857cd3cf688cd3d3148dc14dbf59faf414063000351347f7",
+    "os_allocation_bytes": 331044,
+    "secure_fault_handler": "0x100bcde0",
+    "secure_fault_status": "0x48",
+    "fault_destination_register": 0,
+    "saved_nonsecure_pc": "0x00eab5ec",
+    "reset_on_uncancelled_factor99": true
+  },
+  "heap_150000": {
+    "image_sha256": "62a402ec8bd04fbf358ee4341d6d2755e10bb680da7fd9110d27992f3ec47d69",
+    "os_allocation_bytes": 381044,
+    "secure_fault_handler": "0x100bcde0",
+    "secure_fault_status": "0x48",
+    "fault_destination_register": 0,
+    "saved_nonsecure_pc": "0x00eab5dc",
+    "reset_on_uncancelled_factor99": true
+  },
+  "oom_reserve_bridge_100000": {
+    "image_sha256": "a4b2c752d23d1a029890c27cc98d0a24ffd229b922057ad57c922765ab8cb682",
+    "failed_request_bytes": 848,
+    "reserve_releases": 1,
+    "later_guest_resets": 1
+  },
+  "interpretation": "Newlib allocation failure reached uSTL with a null destination; larger heap or full allocator recovery required"
+}

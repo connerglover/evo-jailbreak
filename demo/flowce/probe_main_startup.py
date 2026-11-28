@@ -53,6 +53,12 @@ def main() -> None:
     owned_work_trial = os.environ.get("EVO_MAIN_PIC_OWNED_WORK_TRIAL") == "1"
     xip_reloc_trial = os.environ.get("EVO_MAIN_XIP_RELOC_TRIAL") == "1"
     on_trial = os.environ.get("EVO_MAIN_ON_TRIAL") == "1"
+    oom_trial = os.environ.get("EVO_MAIN_OOM_TRIAL") == "1"
+    heap_bytes = int(os.environ.get("EVO_MAIN_HEAP_BYTES_TRIAL", "100000"))
+    if heap_bytes != 100000 and not (owned_work_trial and
+                                      100000 < heap_bytes <= 250000 and
+                                      heap_bytes % 16 == 0):
+        raise RuntimeError("larger heap trial requires aligned owned work memory")
     if owned_pic_data_trial and not args.pic:
         raise RuntimeError("owned PIC data trial requires --pic")
     if owned_work_trial and not owned_pic_data_trial:
@@ -63,6 +69,8 @@ def main() -> None:
         raise RuntimeError("XIP relocation trial requires owned PIC work mode")
     if on_trial and not (owned_work_trial and xip_reloc_trial and args.direct_poll):
         raise RuntimeError("ON trial requires relocated owned-work direct mode")
+    if oom_trial and not (owned_work_trial and xip_reloc_trial and args.direct_poll):
+        raise RuntimeError("OOM trial requires relocated owned-work direct mode")
     if args.pic and not args.direct_poll:
         raise RuntimeError("PIC trial requires direct poll")
     if restore_trial and not args.direct_poll:
@@ -241,7 +249,7 @@ def main() -> None:
                 "    ldr r3, =__bss_end\n"
                 "    ldr r2, =__data_start\n"
                 "    sub r3, r2\n"
-                "    ldr r2, =209568\n"
+                f"    ldr r2, ={76800 + heap_bytes + 32768}\n"
                 "    add r3, r2\n"
                 "    add r3, r9\n"
                 "    bic r3, r3, #7\n"
@@ -285,6 +293,7 @@ def main() -> None:
                  *(["-DEVO_MAIN_PIC_OWNED_DATA_TRIAL"] if owned_pic_data_trial else []), "-c",
                  *(["-DEVO_MAIN_PIC_OWNED_WORK_TRIAL"] if owned_work_trial else []),
                  *(["-DEVO_MAIN_XIP_RELOC_TRIAL"] if xip_reloc_trial else []),
+                 f"-DEVO_MAIN_HEAP_BYTES={heap_bytes}",
                  str(DEMO / "phase3_pic_bootstrap.c"), "-o", str(bootstrap)])
         objects.append(bootstrap)
     if archive_file_trial:
@@ -328,9 +337,17 @@ def main() -> None:
                  *(["-DEVO_MAIN_PIC_OWNED_WORK_TRIAL"] if owned_work_trial else []),
                  *(["-DEVO_MAIN_XIP_RELOC_TRIAL"] if xip_reloc_trial else []),
                  *(["-DEVO_MAIN_ON_TRIAL"] if on_trial else []),
+                 f"-DEVO_MAIN_HEAP_BYTES={heap_bytes}",
                  "-I", str(DEMO), "-c", str(DEMO / f"{stem}.c"),
                  "-o", str(target)])
         objects.append(target)
+    if oom_trial:
+        oom_object = DIAG / "phase3_main_oom_trial.o"
+        checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
+                 "-ffreestanding", "-fno-builtin", "-ffunction-sections",
+                 "-fdata-sections", *pic_flags, "-c",
+                 str(DEMO / "phase3_main_oom_trial.c"), "-o", str(oom_object)])
+        objects.append(oom_object)
     if archive_file_trial:
         archive = DIAG / "phase3_main_archive.o"
         checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
@@ -371,6 +388,8 @@ def main() -> None:
         libraries = ["-lc", "-lm", "-lgcc", "-lnosys"]
     command = ["arm-none-eabi-g++", "-mcpu=cortex-m33", "-mthumb", "-nostartfiles",
                "-specs=nosys.specs", *(("-nodefaultlibs", "-Wl,-pie") if args.pic else ()),
+               *(["-Wl,--wrap=malloc", "-Wl,--wrap=realloc", "-Wl,--wrap=calloc"]
+                 if oom_trial else []),
                f"-Wl,-T,{linker}",
                f"-Wl,--defsym=__image_base=0x{args.base:08x}", "-Wl,--gc-sections",
                "-Wl,-e,evo_entry", f"-Wl,-Map,{DIAG / 'flowevo-main1-diagnostic.map'}",
@@ -393,6 +412,7 @@ def main() -> None:
                "pic_trial": args.pic,
                "owned_pic_data_trial": owned_pic_data_trial,
                "owned_work_trial": owned_work_trial,
+               "oom_trial": oom_trial,
                "xip_reloc_trial": xip_reloc_trial,
                "direct_poll": args.direct_poll,
                "ram_restore_trial": restore_trial,

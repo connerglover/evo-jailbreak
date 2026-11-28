@@ -157,7 +157,8 @@ def main() -> None:
                 not handle_word or int(handle_word[1], 16) != actual or
                 not slot or int(slot[1], 16) == 0):
             raise RuntimeError(f"OS handle and PIC base disagree: {transcript[-800:]}")
-        allocation_bytes = end - data + (209568 if work_trial else 0)
+        heap_bytes = int(startup.get("heap_bytes") or 100000)
+        allocation_bytes = end - data + (76800 + heap_bytes + 32768 if work_trial else 0)
         stack_top = (actual + allocation_bytes) & ~7
         if work_trial and registers["sp"] != stack_top:
             raise RuntimeError(f"callback stack outside OS block: {transcript[-800:]}")
@@ -180,7 +181,7 @@ def main() -> None:
     direct = json.loads((run / "direct-summary.json").read_text(encoding="utf-8"))
     if work_trial:
         heap_low = actual + end - data + 76800
-        heap_high = heap_low + 100000
+        heap_high = heap_low + heap_bytes
         line_address = sym["Line"]
         line_address = actual + line_address - data
         session_flash = (run / "main-direct-third.flash"

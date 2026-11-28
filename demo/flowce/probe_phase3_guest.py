@@ -71,6 +71,12 @@ def main() -> None:
     xip_reloc_trial = os.environ.get("EVO_MAIN_XIP_RELOC_TRIAL") == "1"
     xip_scan_trial = os.environ.get("EVO_MAIN_XIP_SCAN_TRIAL") == "1"
     on_trial = os.environ.get("EVO_MAIN_ON_TRIAL") == "1"
+    oom_trial = os.environ.get("EVO_MAIN_OOM_TRIAL") == "1"
+    heap_bytes = int(os.environ.get("EVO_MAIN_HEAP_BYTES_TRIAL", "100000"))
+    if heap_bytes != 100000 and not (owned_work_trial and
+                                      100000 < heap_bytes <= 250000 and
+                                      heap_bytes % 16 == 0):
+        raise RuntimeError("larger heap trial requires aligned owned work memory")
     if owned_pic_data_trial and not pic_trial:
         raise RuntimeError("owned PIC data trial requires EVO_MAIN_PIC_TRIAL=1")
     if owned_work_trial and not owned_pic_data_trial:
@@ -81,6 +87,8 @@ def main() -> None:
         raise RuntimeError("XIP scanner trial requires XIP relocation mode")
     if on_trial and not (xip_scan_trial and args.main_direct):
         raise RuntimeError("ON trial requires XIP scanner and direct polling")
+    if oom_trial and not (xip_scan_trial and args.main_direct):
+        raise RuntimeError("OOM trial requires XIP scanner and direct polling")
     if pic_trial and not args.main_direct:
         raise RuntimeError("PIC main trial requires --main-direct")
     if args.main_key:
@@ -473,7 +481,7 @@ def main() -> None:
 
         heap_low = (actual_data + linked_ram_end - linked_data + 76800
                     if owned_work_trial else 0x200c4c00)
-        heap_high = heap_low + (100000 if owned_work_trial else 0x200f0000 - heap_low)
+        heap_high = heap_low + (heap_bytes if owned_work_trial else 0x200f0000 - heap_low)
         def in_heap(pointer: int) -> bool:
             return heap_low <= pointer < heap_high
 
@@ -501,6 +509,8 @@ def main() -> None:
                    "xip_reloc_trial": xip_reloc_trial,
                    "xip_scan_trial": xip_scan_trial,
                    "on_trial": on_trial,
+                   "oom_trial": oom_trial,
+                   "heap_bytes": heap_bytes if owned_work_trial else None,
                    "scanner_native_bytes": scanner_bytes,
                    "actual_data_base": f"0x{actual_data:08x}",
                    "linked_data_base": f"0x{linked_data:08x}",

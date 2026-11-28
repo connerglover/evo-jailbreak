@@ -45,6 +45,8 @@ currently require a Docusaurus installation to read or build its software.
 - [FlowEVO Archive theme persistence trial](flowce/xip-archive-theme-trial.md)
 - [Named FlowEVO Archive files trial](flowce/xip-archive-named-trial.md)
 - [ON interrupt and cancellation trial](flowce/xip-on-interrupt-trial.md)
+- [Giac memory pressure trial](flowce/xip-memory-pressure-trial.md)
+- [431,044-byte OS memory calculator test](flowce/hardware-owned-arena-431k-probe.md)
 - [96,624-byte OS memory calculator test](flowce/hardware-owned-arena-96k-probe.md)
 - [306,196-byte OS memory calculator test](flowce/hardware-owned-arena-306k-probe.md)
 - [330,888-byte OS memory calculator test](flowce/hardware-owned-arena-330k-probe.md)
@@ -62,7 +64,8 @@ and 306,196-byte bounded OS allocation tests. The combined upstream
 `main1()` diagnostic has emulator traces for Archive execution, OS-owned RAM,
 session and theme persistence, and clean return to SmartPad. The latest
 named-file image with modifier and angle adapters requests **331,012 bytes**;
-the ON interrupt diagnostic requests **331,044 bytes**. A
+the ON interrupt diagnostic requests **331,044 bytes**. A 200 KB heap
+diagnostic requests **431,044 bytes**. A
 short bounded hardware allocator probe passed at **330,980 bytes** for the
 preceding image; the full image has not run on hardware;
 placeholder services and untested hardware lifecycle preclude a

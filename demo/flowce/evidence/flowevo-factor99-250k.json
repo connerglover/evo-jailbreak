@@ -1,0 +1,12 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "heap_bytes": 250000,
+  "os_allocation_bytes": 481044,
+  "image_sha256": "97197f4bfbd512f6299a2fca3bfa3036bb38c054fd41601838624f81a0ad65f8",
+  "input": "factor(X^99-1) through X^99-1, F1 algebra Factor",
+  "console_result": "(X-1)*(X^2+X+1)*(X^6+X^3+1)*(X^10+X^9+X^8+X^7+X^6+X^5+X^4+X^3+X^2+X+1)*(X^20-X^19+X^17-X^16+X^14-X^13+X^11-X^10+X^9-X^7+X^6-X^4+X^3-X+1)*(X^60-X^57+X^51-X^48+X^42-X^39+X^33-X^30+X^27-X^21+X^18-X^12+X^9-X^3+1)",
+  "normal_quit_and_os_release": true,
+  "guest_reset_count": 0
+}

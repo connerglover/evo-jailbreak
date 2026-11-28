@@ -13,7 +13,10 @@ extern uint8_t __image_base;
 #endif
 typedef uint32_t (*allocate_fn)(uint32_t kind, uint32_t bytes);
 #ifdef EVO_MAIN_PIC_OWNED_WORK_TRIAL
-#define WORK_BYTES (76800u + 100000u + 32768u)
+#ifndef EVO_MAIN_HEAP_BYTES
+#define EVO_MAIN_HEAP_BYTES 100000u
+#endif
+#define WORK_BYTES (76800u + EVO_MAIN_HEAP_BYTES + 32768u)
 #else
 #define WORK_BYTES 0u
 #endif

@@ -72,6 +72,9 @@ static void evo_on_restore(void) {
 #endif
 
 #define MARKER (*(volatile uint32_t *)0x2009c798u)
+#ifndef EVO_MAIN_HEAP_BYTES
+#define EVO_MAIN_HEAP_BYTES 100000u
+#endif
 volatile unsigned evo_main_startup_phase;
 volatile int evo_main_return_code;
 volatile unsigned evo_main_guest_events;
@@ -86,7 +89,7 @@ void *_sbrk(ptrdiff_t increment) {
     __asm volatile("mov %0, r9" : "=r"(base));
     uintptr_t heap_start = base + (uintptr_t)(&__bss_end - &__data_start) + 76800u;
     if (!cursor) cursor = heap_start;
-    uintptr_t limit = heap_start + 100000u;
+    uintptr_t limit = heap_start + EVO_MAIN_HEAP_BYTES;
 #else
     // Indexed framebuffer is [0x200b2000, 0x200c4c00).
     static uintptr_t cursor = 0x200c4c00u;
