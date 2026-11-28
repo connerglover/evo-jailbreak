@@ -101,8 +101,10 @@ def main() -> None:
             return {"category0_slot": int.from_bytes(raw[8:12], "little"),
                     "handle_count": int.from_bytes(raw[56:60], "little")}
 
-        before = descriptor("before", args.start_state.parent / "home.state",
-                            args.start_flash)
+        baseline_flash = (run / "before-smartpad.flash"
+                          if (run / "main-direct-third.flash").is_file()
+                          else args.start_flash)
+        before = descriptor("before", run / "home.state", baseline_flash)
         active = descriptor("active", args.start_state, args.start_flash)
         after = descriptor("after", pad_state, pad_flash)
         reopened = descriptor("reopened", state, flash)

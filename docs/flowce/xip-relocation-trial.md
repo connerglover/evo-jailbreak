@@ -93,7 +93,7 @@ This trial's installer knows the measured Archive address in advance: the
 host-side probe reads the flash image and generates a Python hook for that
 address. The later [guest-side scanner trial](xip-scanner-trial.md) removed
 that dependency **in the emulator**. The image still needs a proven
-306,204-byte memory request
-on physical hardware, stable OS handles, completed platform services, and
-full FlowCE parity. The owner's previous 96,624-byte test does not cover
-those conditions. Do not transfer this diagnostic image as a release.
+306,204-byte request on physical hardware, stable OS handles, completed
+platform services, and full FlowCE parity. The owner's later 306,196-byte
+test is eight bytes below this request. Do not transfer this diagnostic
+image as a release.

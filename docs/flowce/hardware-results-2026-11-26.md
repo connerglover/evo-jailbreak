@@ -21,6 +21,8 @@ short off/on: pass; same theme (NIGHT)
 long off/loading-screen boot: SmartPad hijack and theme gone; EV2CODE and EV2DATA retained in Archive (reported 2026-11-27)
 post-boot reinstall: NATIVE 42, PAPER/empty editor, NATIVE 95, usual SmartPad (reported 2026-11-27)
 32 KiB OS arena probe: NATIVE 42, usual SmartPad, NATIVE 91, usual SmartPad (reported 2026-11-27)
+96,624-byte OS arena probe: NATIVE 42, usual SmartPad, NATIVE 91, usual SmartPad (reported 2026-11-27)
+306,196-byte OS arena probe: NATIVE 42, usual SmartPad, NATIVE 91, usual SmartPad (reported 2026-11-27)
 ```
 
 | Test | Owner-reported result | What the checklist exercised |
@@ -36,6 +38,8 @@ post-boot reinstall: NATIVE 42, PAPER/empty editor, NATIVE 95, usual SmartPad (r
 | Long off/loading-screen boot | SmartPad hijack and theme gone; `EV2CODE` and `EV2DATA` retained | The owner saw the loading screen after a full power-off, found no SmartPad hijack or retained theme, and then confirmed both carriers were still listed in Archive in TI Connect Evo. |
 | Post-boot reinstall | Pass | With the retained Phase 6 carriers, `EV2LOAD` showed `NATIVE 42`; SmartPad reopened with PAPER and an empty editor; after quitting, a second `EV2LOAD` showed `NATIVE 95` and restored usual SmartPad. |
 | 32 KiB OS arena probe | Pass | The new [guest-facing callback kit](hardware-owned-arena-probe.md) showed `NATIVE 42`, usual SmartPad, `NATIVE 91`, and usual SmartPad. The callback checks allocate, one-word read/write, release, and allocator-slot clear; the owner reported screens, not a memory trace. |
+| 96,624-byte OS arena probe | Pass | The [bounded kit](hardware-owned-arena-96k-probe.md) showed `NATIVE 42`, usual SmartPad, `NATIVE 91`, and usual SmartPad. |
+| 306,196-byte OS arena probe | Pass | The [bounded kit](hardware-owned-arena-306k-probe.md) showed `NATIVE 42`, usual SmartPad, `NATIVE 91`, and usual SmartPad. It checked first, middle, and last words, released the block, and restored SmartPad. |
 
 The word **pass** is the owner's result against the guide, which specified
 `NATIVE 42` on installation and `NATIVE 95` on removal for these five tests.
@@ -54,10 +58,11 @@ been ported, that user data persists, or that the OS-owned candidate memory
 is safe under every operation. The stated OS version came from the owner's
 earlier About report; it was not repeated alongside this test message.
 
-The later 32 KiB OS arena probe strengthens the physical evidence for the
-firmware allocator path in a small SmartPad callback. It does not resolve
-large-image RAM ownership, pressure, or relocation. Its precise procedure
-and emulator trace are in the [probe page](hardware-owned-arena-probe.md).
+The later bounded OS arena probes strengthen the physical evidence for the
+firmware allocator path, up to 306,196 bytes in one short callback. They do
+not resolve long-session RAM stability, pressure, relocation, or the
+330,888-byte requirement of the combined FlowEVO image. Their procedures
+and emulator traces are linked in the table above.
 
 ## Longer loading-screen boot result
 
@@ -80,6 +85,7 @@ archive modules are in the [guide](hardware-test-guide.md). The short off/on
 result shows retained in-memory hook/theme state during that standby
 interval; it does not demonstrate a saved theme or session across a
 loading-screen boot.
-There is no transferable Phase 1 physical package. The Phase 3 Giac guest
-diagnostic now runs in the emulator but has no hardware-safe memory layout
-or physical test package.
+There is no transferable full FlowEVO physical package. The combined Giac
+guest diagnostic now uses OS-owned RAM in the emulator, but its 2 MB image,
+330,888-byte allocation, and Archive session adapter are untested on
+physical hardware.

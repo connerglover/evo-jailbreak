@@ -93,11 +93,11 @@ returning to the console and taking the same successful Quit path.
 
 The owner's physical calculator passed the separate
 [96,624-byte category 0 probe](hardware-owned-arena-96k-probe.md), reporting
-`NATIVE 42`, usual SmartPad, `NATIVE 91`, usual SmartPad. **It has not run a
-306,204-byte allocation or this large native image.** A
-[bounded calculator test for 306,196 bytes](hardware-owned-arena-306k-probe.md)
-is ready, eight bytes below the Quit-enabled image's request. Its result
-will be a near-budget capacity check, not proof of this exact image size.
+`NATIVE 42`, usual SmartPad, `NATIVE 91`, usual SmartPad. The later
+[306,196-byte bounded test](hardware-owned-arena-306k-probe.md) produced the
+same reported sequence. **The calculator has not run a 306,204-byte
+allocation or this large native image.** The bounded result is eight bytes
+below this Quit-enabled image's request.
 The emulator allocation
 does not establish available RAM, handle stability under pressure, or safe
 sleep and cold-boot behavior on hardware.

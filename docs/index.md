@@ -41,8 +41,10 @@ currently require a Docusaurus installation to read or build its software.
 - [OS allocated FlowEVO work memory trial](flowce/pic-owned-work-trial.md)
 - [FlowEVO relocated Archive execution trial](flowce/xip-relocation-trial.md)
 - [Guest-side FlowEVO Archive scanner trial](flowce/xip-scanner-trial.md)
+- [OS-owned FlowEVO Archive session trial](flowce/xip-archive-session-trial.md)
 - [96,624-byte OS memory calculator test](flowce/hardware-owned-arena-96k-probe.md)
 - [306,196-byte OS memory calculator test](flowce/hardware-owned-arena-306k-probe.md)
+- [330,888-byte OS memory calculator test](flowce/hardware-owned-arena-330k-probe.md)
 - [SmartPad OS memory hardware probe](flowce/hardware-owned-arena-probe.md)
 - [Full FlowEVO phased plan](flowce/plan.md)
 - [Publish this documentation in Docusaurus](site-migration.md)
@@ -52,7 +54,9 @@ currently require a Docusaurus installation to read or build its software.
 The owner reported the minimal native payload, earlier SmartPad hooks,
 `FLOWDEMO`, and the Phase 4–7 smaller slices working on physical OS
 7.1.0.4421; the [hardware record](flowce/hardware-results-2026-11-26.md)
-states each observed result. The larger upstream `main1()` diagnostic has
-emulator traces only. It now returns cleanly to SmartPad in tested paths,
-but its unowned fixed memory, placeholder services, and untested hardware
-lifecycle preclude a hardware-ready or 1:1 FlowEVO claim.
+states each observed result. The owner also reported successful 96,624-
+and 306,196-byte bounded OS allocation tests. The combined upstream
+`main1()` diagnostic has emulator traces for Archive execution, OS-owned RAM,
+session persistence, and clean return to SmartPad. Its 330,888-byte
+allocation and 2 MB image have not run on hardware; placeholder services
+and untested hardware lifecycle preclude a hardware-ready or 1:1 claim.

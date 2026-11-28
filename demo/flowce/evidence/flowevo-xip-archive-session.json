@@ -1,0 +1,181 @@
+{
+  "diagnostic_only": true,
+  "os_version": "7.1.0.4421",
+  "guest_scanner_installed_pointer": "0x00e12ae1",
+  "xip_image_unchanged_after_saves": true,
+  "firmware_release_and_smartpad_restore": true,
+  "save_stages": {
+    "first": {
+      "counters": {
+        "evo_archive_load_calls": 1,
+        "evo_archive_last_generation": 1,
+        "evo_archive_save_calls": 1,
+        "evo_archive_save_failures": 0,
+        "evo_session_length": 87
+      },
+      "rows": [
+        "1+1",
+        "2"
+      ],
+      "session_sha256": "335b493c69dbf503db02566a6855589f9cc77ecd44b135758248b4666754e193",
+      "valid_slots": [
+        {
+          "slot": 0,
+          "generation": 1,
+          "bytes": 87
+        }
+      ]
+    },
+    "second": {
+      "counters": {
+        "evo_archive_load_calls": 1,
+        "evo_archive_last_generation": 2,
+        "evo_archive_save_calls": 2,
+        "evo_archive_save_failures": 0,
+        "evo_session_length": 103
+      },
+      "rows": [
+        "1+1",
+        "2",
+        "2+3",
+        "5"
+      ],
+      "session_sha256": "a6270db25baaa34af92e2054cc9026d8852a21bdba9b994485e767c12ccd2324",
+      "valid_slots": [
+        {
+          "slot": 1,
+          "generation": 2,
+          "bytes": 103
+        },
+        {
+          "slot": 0,
+          "generation": 1,
+          "bytes": 87
+        }
+      ]
+    },
+    "third": {
+      "counters": {
+        "evo_archive_load_calls": 1,
+        "evo_archive_last_generation": 3,
+        "evo_archive_save_calls": 3,
+        "evo_archive_save_failures": 0,
+        "evo_session_length": 123
+      },
+      "rows": [
+        "1+1",
+        "2",
+        "2+3",
+        "5",
+        "(2+3)*2",
+        "10"
+      ],
+      "session_sha256": "fd6a8adf52cee01bf7590ad90c7da1e32308d26e3b0f78491da39f7a36481186",
+      "valid_slots": [
+        {
+          "slot": 0,
+          "generation": 3,
+          "bytes": 123
+        },
+        {
+          "slot": 1,
+          "generation": 2,
+          "bytes": 103
+        }
+      ]
+    }
+  },
+  "fresh_boot": {
+    "counters": {
+      "evo_archive_load_calls": 1,
+      "evo_archive_last_generation": 3,
+      "evo_archive_save_calls": 0,
+      "evo_archive_save_failures": 0,
+      "evo_session_length": 123
+    },
+    "rows": [
+      "1+1",
+      "2",
+      "2+3",
+      "5",
+      "(2+3)*2"
+    ],
+    "session_sha256": "fd6a8adf52cee01bf7590ad90c7da1e32308d26e3b0f78491da39f7a36481186",
+    "valid_slots": [
+      {
+        "slot": 0,
+        "generation": 3,
+        "bytes": 123
+      },
+      {
+        "slot": 1,
+        "generation": 2,
+        "bytes": 103
+      }
+    ]
+  },
+  "quit_fresh_boot": {
+    "counters": {
+      "evo_archive_load_calls": 1,
+      "evo_archive_last_generation": 4,
+      "evo_archive_save_calls": 0,
+      "evo_archive_save_failures": 0,
+      "evo_session_length": 141
+    },
+    "rows": [
+      "1+1",
+      "2",
+      "2+3",
+      "5",
+      "(2+3)*2",
+      "10",
+      "kill"
+    ],
+    "session_sha256": "823352992387b8f90a0af701be38a531eadd6fc56d21a60c099fd756b85d2ed8",
+    "valid_slots": [
+      {
+        "slot": 1,
+        "generation": 4,
+        "bytes": 141
+      },
+      {
+        "slot": 0,
+        "generation": 3,
+        "bytes": 123
+      }
+    ]
+  },
+  "corrupt_latest_fallback": {
+    "counters": {
+      "evo_archive_load_calls": 1,
+      "evo_archive_last_generation": 2,
+      "evo_archive_save_calls": 0,
+      "evo_archive_save_failures": 0,
+      "evo_session_length": 103
+    },
+    "rows": [
+      "1+1",
+      "2",
+      "2+3"
+    ],
+    "session_sha256": "a6270db25baaa34af92e2054cc9026d8852a21bdba9b994485e767c12ccd2324",
+    "valid_slots": [
+      {
+        "slot": 1,
+        "generation": 2,
+        "bytes": 103
+      }
+    ]
+  },
+  "restored_history": [
+    "1+1",
+    "2",
+    "2+3",
+    "5",
+    "(2+3)*2"
+  ],
+  "unsaved_latest_result": [
+    "10"
+  ],
+  "hardware_ready": false
+}

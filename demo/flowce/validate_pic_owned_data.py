@@ -57,14 +57,23 @@ def main() -> None:
     rel_start, rel_end = sym["__rel_dyn_start"], sym["__rel_dyn_end"]
     image = binary.read_bytes()
     init_bytes = bss - data
+    packed_initialized = len(image) - (load - xip)
     if (xip != int(startup["linked_address"], 16)
-            or len(image) != load - xip + init_bytes
+            or not 0 <= init_bytes - packed_initialized <= 7
             or (rel_start, rel_end) != (sec[".rel.dyn"][0],
                                         sec[".rel.dyn"][0] + sec[".rel.dyn"][1])
             or (rel_end - rel_start) % 8):
         raise RuntimeError("unexpected packed PIC image layout")
 
-    initialized = bytearray(image[load - xip:load - xip + init_bytes])
+    # objcopy omits up to seven alignment bytes before .bss. The bootstrap
+    # copies those bytes from the mapped Archive image as part of the
+    # initialized range, so compare against the actual guest source.
+    packed = start_flash.read_bytes()
+    image_offset = archive_xip + 16
+    if packed[image_offset:image_offset + len(image)] != image:
+        raise RuntimeError("guest Archive image differs from linked binary")
+    initialized = bytearray(packed[image_offset + load - xip:
+                                   image_offset + load - xip + init_bytes])
     records = []
     flash_records = []
     metadata = []
@@ -174,12 +183,14 @@ def main() -> None:
         heap_high = heap_low + 100000
         line_address = sym["Line"]
         line_address = actual + line_address - data
-        observed_line = read_word(str(CLI), BUNDLE, flash,
+        session_flash = (run / "main-direct-third.flash"
+                         if (run / "main-direct-third.flash").is_file() else flash)
+        observed_line = read_word(str(CLI), BUNDLE, session_flash,
                                   run / "main-direct-third.state", line_address)[0]
         if not heap_low <= observed_line < heap_high:
             raise RuntimeError(f"console history outside OS heap: {observed_line:#x}")
         framebuffer_address = actual + sym["ui_fb"] - data
-        observed_fb = read_word(str(CLI), BUNDLE, flash,
+        observed_fb = read_word(str(CLI), BUNDLE, session_flash,
                                 run / "main-direct-third.state", framebuffer_address)[0]
         if observed_fb != actual + end - data:
             raise RuntimeError(f"indexed framebuffer outside OS block: {observed_fb:#x}")

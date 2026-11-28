@@ -82,9 +82,10 @@ preserves these checks.
 ## Evidence boundary and remaining work
 
 The calculator has **not** received this 2 MB Archive image or the scanner.
-The owner's 96,624-byte allocation test passed on OS 7.1.0.4421; a
-306,196-byte near-budget test is pending, and the current diagnostic image
-requests 306,204 bytes. This run does not prove that TI Connect Evo accepts
+The owner's 96,624- and 306,196-byte allocation tests passed on OS
+7.1.0.4421. This scanner-only diagnostic requests 306,204 bytes; the
+subsequent [session-enabled image](xip-archive-session-trial.md) requests
+330,888 bytes. This run does not prove that TI Connect Evo accepts
 the large module, that Archive has enough free space on the physical device,
 or that the OS handle remains stable during long sessions. The image still
 has 30 placeholder platform services, four disabled Giac functions, and

@@ -64,8 +64,8 @@ def main() -> None:
         raise RuntimeError("PIC trial requires direct poll")
     if restore_trial and not args.direct_poll:
         raise RuntimeError("RAM restore trial requires --direct-poll")
-    if ram_file_trial and not restore_trial:
-        raise RuntimeError("RAM file trial requires EVO_MAIN_RAM_RESTORE_TRIAL=1")
+    if ram_file_trial and not (restore_trial or owned_work_trial):
+        raise RuntimeError("RAM file trial requires RAM restore or owned PIC work mode")
     if archive_file_trial and not ram_file_trial:
         raise RuntimeError("Archive file trial requires EVO_MAIN_RAM_FILE_TRIAL=1")
     if os_stack_trial and not (args.direct_poll and restore_trial):

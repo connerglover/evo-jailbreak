@@ -64,8 +64,9 @@ mutable image into a firmware-returned block and byte-checked the runtime
 relocation. The [OS allocated work memory trial](pic-owned-work-trial.md) then
 moved the heap, indexed framebuffer, and callback stack into the same category
 0 block and passed the emulator main-loop interaction set. A bounded
-96,624-byte request passed on hardware, but the 306,204-byte combined
-allocation remains emulator-only. Other scratch areas, stable code placement,
+96,624- and 306,196-byte requests passed on hardware, but the 306,204-byte
+Quit-enabled request and 330,888-byte session-enabled request remain
+emulator-only. Other scratch areas, stable code placement,
 handle movement, hardware execution of the full image, and full platform
 services remain open.
 
@@ -74,8 +75,9 @@ at an Archive address 851,280 bytes below its linked base, with byte-checked
 RAM and flash pointer relocation. The installer still gets the actual
 Archive address from a host-side emulator scan; calculator-side discovery
 was then proved by a [332-byte guest-side scanner](xip-scanner-trial.md) in
-the emulator. Physical transfer and execution of the large image remain
-open.
+the emulator. The [combined Archive session trial](xip-archive-session-trial.md)
+also survived fresh guest boots and recovered from a corrupt newest slot.
+Physical transfer and execution of the large image remain open.
 
 ## 0. Feasibility gates — resolve before promising a full on-device port
 
@@ -246,5 +248,7 @@ separate parity pass for each, after the standard FlowCE release works.
    upstream, then validate the finished build on hardware.
 
 The first gate may change the entire implementation strategy. At present,
-neither a safe megabyte-scale native loader nor enough usable Evo memory for
-FlowCE's complete ARM build has been demonstrated.
+a relocatable megabyte-scale loader and OS-owned working set have run in the
+emulator, but the combined 2 MB image and 330,888-byte allocation have not
+run on physical hardware. The complete ARM build and feature parity remain
+unproven there.
