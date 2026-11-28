@@ -1,9 +1,9 @@
 ---
-title: Graph tangent and key points
+title: Graph tangent, key points, and area
 sidebar_position: 49
 ---
 
-# Graph tangent and key points
+# Graph tangent, key points, and area
 
 The original FlowCE graph tools now have a repeatable Evo guest replay for
 `X²+1`. Starting from the upstream answer screen, calculator keys open Graph,
@@ -12,10 +12,15 @@ then the [More menu](evidence/flowevo-graph-tools-menu.png). Selecting
 [`y=1`](evidence/flowevo-graph-tools-tangent.png), the tangent of `X²+1`
 there. The [Points menu](evidence/flowevo-graph-tools-points-menu.png) lists a
 local minimum; selecting it jumps to the
-[(0, 1) readout](evidence/flowevo-graph-tools-minimum.png).
+[(0, 1) readout](evidence/flowevo-graph-tools-minimum.png). A separate More
+branch opens [Area from x](evidence/flowevo-graph-tools-area-form.png), takes
+bounds 0 and 1, shades the region, and shows
+[`Integral = 4/3`](evidence/flowevo-graph-tools-area-result.png). This is the
+expected integral of `X²+1` on that interval.
 
 The [validator](../../demo/flowce/validate_xip_graph_tools.py) checks the
-reviewed screens, the upstream graph's `tang`, `mode`, and trace-`x` state,
+reviewed screens, the upstream graph's `tang`, `mode`, trace-`x`, and area
+bound state,
 zero guest resets, no additional placeholder-service calls, and a byte-exact
 Archive image. Clear returns to the answer. Normal Quit then restores usual
 SmartPad and releases the category 0 OS allocation. The
@@ -35,5 +40,5 @@ python demo/flowce/validate_xip_graph_tools.py .build/flowce/giac-guest-<run-id>
 
 This establishes the listed graph actions for one function in the emulator.
 The published CE screens were not captured for direct visual comparison.
-Other functions, roots, crossings, areas, tangent accuracy away from `x=0`,
+Other functions, roots, crossings, other bounds, tangent accuracy away from `x=0`,
 and the full-image hardware path remain open.

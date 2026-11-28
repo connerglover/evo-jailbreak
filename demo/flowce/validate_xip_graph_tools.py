@@ -25,6 +25,9 @@ SCREENS = {
     "tangent": "36c9bc8423d381f12ed9db992d4389962377cba7ccec842156c5d0be2653ace4",
     "points-menu": "fc2d3aaac4dd69ec90e0fc3b11ba08ace94f865aa49f98781eab5fd006d43fa5",
     "minimum": "caaf2b4ea81247fea3f15f605745c6724b95fdcd35bf3b03ca8b6bdb8f942221",
+    "area-form": "85c1bc6c96273444801a921cec8bc655d9e4834fb6ed716fd826fee46df8c5dd",
+    "area-from": "82db79f49a6ef38fb66dbe94803bcab51074de53b002dfd8f0c92b702fc4efc2",
+    "area-result": "6561ab617b7cb8463cef35740b1ed5f5ffcf6f3d0544458cc4e5f20154650292",
 }
 
 
@@ -67,8 +70,10 @@ def main() -> None:
 
     tangent_flash = run / "graph-tools-tangent.flash"
     points_flash = run / "graph-tools-points.flash"
+    area_flash = run / "graph-tools-area.flash"
     shutil.copyfile(flash, tangent_flash)
     shutil.copyfile(flash, points_flash)
+    shutil.copyfile(flash, area_flash)
     menu = guest(run, "graph-tools-menu", tangent_flash, graph,
                  "graph wait=300", 400_000_000)
     tangent = guest(run, "graph-tools-tangent", tangent_flash, menu,
@@ -77,6 +82,12 @@ def main() -> None:
                    "zoom wait=300", 400_000_000)
     minimum = guest(run, "graph-tools-minimum", points_flash, points,
                     "down down down down enter wait=300", 400_000_000)
+    area_form = guest(run, "graph-tools-area-form", area_flash, graph,
+                      "graph wait=300 down down down enter wait=300", 400_000_000)
+    area_from = guest(run, "graph-tools-area-from", area_flash, area_form,
+                      "0 enter wait=300", 400_000_000)
+    area = guest(run, "graph-tools-area-result", area_flash, area_from,
+                 "1 enter wait=300", 400_000_000)
     for label in SCREENS:
         screenshot = run / f"archive-xip-graph-tools-{label}.png"
         actual_sha = hashlib.sha256(screenshot.read_bytes()).hexdigest()
@@ -94,8 +105,15 @@ def main() -> None:
             mode_tangent != 1 or tx_tangent != 0 or
             mode_minimum != 1 or tx_minimum != 0):
         raise RuntimeError("tangent or key-point native state differs")
+    area_a = struct.unpack("<f", read(area, area_flash,
+                                      "_ZL6area_a", 4, "area"))[0]
+    area_b = struct.unpack("<f", read(area, area_flash,
+                                      "_ZL6area_b", 4, "area"))[0]
+    if (area_a, area_b) != (0.0, 1.0):
+        raise RuntimeError(f"area bounds differ: {area_a}, {area_b}")
     for label, state, target in (("tangent", tangent, tangent_flash),
-                                 ("minimum", minimum, points_flash)):
+                                 ("minimum", minimum, points_flash),
+                                 ("area", area, area_flash)):
         missing = int.from_bytes(read(state, target,
                                       "evo_diagnostic_missing_calls", 4, label),
                                  "little")
@@ -103,13 +121,13 @@ def main() -> None:
             raise RuntimeError(f"{label} used placeholder service: {before}->{missing}")
     image = (run / "attempt-0.bin").read_bytes()
     archive = int(startup["archive_address"], 16)
-    for target in (tangent_flash, points_flash):
+    for target in (tangent_flash, points_flash, area_flash):
         if target.read_bytes()[archive + 16:archive + 16 + len(image)] != image:
             raise RuntimeError(f"graph tools changed the executable image: {target}")
-    cleared = guest(run, "graph-tools-clear", points_flash, minimum,
+    cleared = guest(run, "graph-tools-clear", area_flash, area,
                     "clear wait=300", 350_000_000)
     subprocess.run([sys.executable, str(pathlib.Path(__file__).with_name(
-        "probe_main_quit.py")), str(run), "--start-flash", str(points_flash),
+        "probe_main_quit.py")), str(run), "--start-flash", str(area_flash),
         "--start-state", str(cleared)], cwd=ROOT, check=True,
                    stdout=subprocess.DEVNULL)
     quit_result = json.loads((run / "quit-summary.json").read_text())
@@ -125,6 +143,8 @@ def main() -> None:
                                  "trace_x": tx_tangent, "screen": "Tangent y=1"},
               "key_point": {"kind": "Local min", "mode": mode_minimum,
                             "trace_x": tx_minimum, "screen": "(0,1)"},
+              "area_under_curve": {"bounds": [area_a, area_b],
+                                   "screen": "Integral = 4/3"},
               "screen_sha256": SCREENS,
               "placeholder_calls_before": before,
               "placeholder_calls_after": before,
