@@ -65,7 +65,7 @@ Use the printed `evidence_dir` as `$run`:
 ```powershell
 $run='.build/flowce/giac-guest-<printed-run-id>'
 python demo/flowce/validate_os_equation_import.py $run
-foreach ($case in @('sin','cos','tan','ln','sqrt','negative-sqrt','log','y2','y9')) {
+foreach ($case in @('sin','cos','tan','ln','sqrt','negative-sqrt','fraction','log','y2','y9')) {
   python demo/flowce/validate_os_equation_import.py $run --case $case
 }
 python demo/flowce/validate_os_equation_import.py $run `
@@ -79,7 +79,7 @@ counter, editor text, history and zero resets. The transfer uses the guest
 USB service; an attempted Archive target (`memtarget=1`) returned `PM` for
 this equation resource, while RAM target (`memtarget=0`) succeeded. The
 resource's persistence across a fresh OS boot has not been established.
-The seven expression cases also passed through the original File menu and Giac,
+The eight expression cases also passed through the original File menu and Giac,
 each with one native read, zero unsupported tokens, and zero guest resets;
 their [reports](../../demo/flowce/evidence/flowevo-os-equation-import-sin.json)
 are stored alongside the polynomial case.

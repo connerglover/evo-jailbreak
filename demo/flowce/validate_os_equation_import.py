@@ -29,6 +29,7 @@ CASES = {
     "ln": ("flowevo-os-equation-ln.cbor", "ln(x)"),
     "sqrt": ("flowevo-os-equation-sqrt.cbor", "sqrt(2)"),
     "negative-sqrt": ("flowevo-os-equation-negative-sqrt.cbor", "-sqrt(2)"),
+    "fraction": ("flowevo-os-equation-fraction.cbor", "1/2"),
     "log": ("flowevo-os-equation-log.cbor", "log10((x))"),
     "y2": ("flowevo-os-equation-y2.cbor", "2"),
     "y9": ("flowevo-os-equation-y9.cbor", "9"),

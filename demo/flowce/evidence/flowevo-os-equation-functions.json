@@ -51,6 +51,14 @@
       "screen_sha256": "342478d4b8a6efe1dc81d424c4405d3a46be1027492931d807cc59312d050a18",
       "guest_reset_count": 0
     },
+    "fraction": {
+      "input": "1/2",
+      "token": "0xe42b",
+      "data_hex": "02e42be403e40000",
+      "resource_sha256": "dde670d63539ea6a0e04edc9bbdd6589323f2a9c78da03f4bece2c9b96822af4",
+      "screen_sha256": "c362f0545211095eb206dd1cc9d711dd561b68a7c60477699f2f7bec9e8dabe3",
+      "guest_reset_count": 0
+    },
     "log": {
       "input": "log10((X))",
       "token": "0xe43d",

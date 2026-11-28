@@ -30,7 +30,7 @@ RAM_START, RAM_END = 0x200f0000, 0x20145000
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_dir", type=pathlib.Path)
-    parser.add_argument("--case", choices=("shrink", "expand", "new", "sqrt", "negative-sqrt", "unsupported"),
+    parser.add_argument("--case", choices=("shrink", "expand", "new", "sqrt", "negative-sqrt", "fraction", "unsupported"),
                         default="shrink")
     parser.add_argument("--slot", type=int, choices=range(1, 10), default=1,
                         help="Y slot for --case new (default: 1)")
@@ -39,11 +39,12 @@ def main() -> None:
         parser.error("--slot currently applies only to --case new")
     run = args.run_dir.resolve()
     expand = args.case == "expand"
-    fresh = args.case in ("new", "sqrt", "negative-sqrt")
+    fresh = args.case in ("new", "sqrt", "negative-sqrt", "fraction")
     label = ("os-equation-export-expand" if expand else
              "os-equation-export-new" if args.case == "new" else
              "os-equation-export-sqrt" if args.case == "sqrt" else
              "os-equation-export-negative-sqrt" if args.case == "negative-sqrt" else
+             "os-equation-export-fraction" if args.case == "fraction" else
              "os-equation-export-unsupported" if args.case == "unsupported" else
              "os-equation-export")
     if args.case == "new" and args.slot != 1:
@@ -56,6 +57,8 @@ def main() -> None:
                   if args.case == "sqrt" else
                   "sub 2nd square 2 right sto alpha 1 1 enter wait=500"
                   if args.case == "negative-sqrt" else
+                  "1 div 2 right sto alpha 1 1 enter wait=500"
+                  if args.case == "fraction" else
                   "xton square add 1 sto alpha 1 1 enter wait=500" if expand else
                   f"{args.slot} sto alpha 1 {args.slot} enter wait=500"
                   if args.case == "new" else "1 sto alpha 1 1 enter wait=500")
@@ -64,6 +67,8 @@ def main() -> None:
                      bytes.fromhex("39e403e411e40000") if args.case == "sqrt" else
                      bytes.fromhex("2ee439e403e411e40000")
                      if args.case == "negative-sqrt" else
+                     bytes.fromhex("02e42be403e40000")
+                     if args.case == "fraction" else
                      bytes((1 + args.slot, 0xe4, 0, 0)) if args.case == "new" else
                      bytes.fromhex("02e40000"))
     startup = json.loads((run / "startup-summary.json").read_text())
@@ -188,6 +193,8 @@ def main() -> None:
     expected_row = (135 - 10 * args.slot if args.case == "new" else
                     121 if args.case == "sqrt" else
                     149 if args.case == "negative-sqrt" else None)
+    if args.case == "fraction":
+        expected_row = 130
     horizontal_pixels = (
         sum(1 for x in range(graph_image.width)
             if min(graph_image.getpixel((x, expected_row))) < 235)
@@ -207,6 +214,7 @@ def main() -> None:
                                "FlowEVO evaluates sqrt(2)=>y1" if args.case == "sqrt" else
                                "FlowEVO evaluates -sqrt(2)=>y1"
                                if args.case == "negative-sqrt" else
+                               "FlowEVO evaluates 1/2=>y1" if args.case == "fraction" else
                                f"FlowEVO evaluates {args.slot}=>y{args.slot}"
                                if args.case == "new" else
                                "FlowEVO evaluates 1=>y1"),
@@ -216,6 +224,7 @@ def main() -> None:
         "written_os_equation": ("Y1=X^(2)+1" if expand else
                                 "Y1=sqrt(2)" if args.case == "sqrt" else
                                 "Y1=-sqrt(2)" if args.case == "negative-sqrt" else
+                                "Y1=1/2" if args.case == "fraction" else
                                 f"Y{args.slot}={args.slot}" if args.case == "new" else "Y1=1"),
         "native_write_hits": hits,
         "native_write_failures": failures,
@@ -235,6 +244,8 @@ def main() -> None:
                    "flowevo-os-equation-export-sqrt.json" if args.case == "sqrt" else
                    "flowevo-os-equation-export-negative-sqrt.json"
                    if args.case == "negative-sqrt" else
+                   "flowevo-os-equation-export-fraction.json"
+                   if args.case == "fraction" else
                    f"flowevo-os-equation-export-new-y{args.slot}.json"
                    if args.case == "new" and args.slot != 1 else
                    "flowevo-os-equation-export-new.json" if args.case == "new" else

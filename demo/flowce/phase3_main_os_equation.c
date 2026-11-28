@@ -84,6 +84,15 @@ int evo_os_equation_write(const char *name, const unsigned char *data, unsigned 
     uint16_t translated[MAX_WORDS];
     unsigned count = 0;
     for (unsigned i = 2u; i < length; ++i) {
+        /* FlowCE's tokenizer emits the extended pair ef 2e for '/'. The
+         * native Y= editor emits one e42b token for the same expression. */
+        if (data[i] == 0xefu) {
+            if (i + 1u >= length || data[i + 1u] != 0x2eu ||
+                count + 1u >= MAX_WORDS) goto fail;
+            translated[count++] = 0xe42bu;
+            ++i;
+            continue;
+        }
         /* FlowCE emits one square opcode; the observed Evo Y= editor stores
          * that as exponent followed by the digit 2. */
         if (data[i] == 0x0du) {

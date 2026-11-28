@@ -66,13 +66,14 @@ available when the OS lookup has no usable Y object.
 | New Y9 | USB `NF` | `9=>y9` | `0ae4 0000`, flags 6 | Horizontal line |
 | Square root | USB `NF` for Y1 | `sqrt(2)=>y1` | `39e4 03e4 11e4 0000`, flags 6 | Blue line near y=1.414 |
 | Negative square root | USB `NF` for Y1 | `-sqrt(2)=>y1` | `2ee4 39e4 03e4 11e4 0000`, flags 6 | Blue line near y=-1.414 |
+| Fraction | USB `NF` for Y1 | `1/2=>y1` | `02e4 2be4 03e4 0000`, flags 6 | Blue line at y=0.5 |
 | Shrink | Y1=`X²+1` | `1=>y1` | `02e4 0000`, flags 6 | Horizontal blue line |
 | Expand | Y1=`sin(X)` | `X²+1=>y1` | `17e8 2ce4 03e4 28e4 02e4 0000`, flags 6 | Blue parabola |
 
 All nine fresh-slot cases and the Y1 square-root, negative square-root,
-shrink, and expand cases had one native writer hit, zero writer failures,
-and zero guest resets. The Evo Y= editor
-showed the resulting Y variable. The [new Y1](../../demo/flowce/evidence/flowevo-os-equation-export-new.json),
+fraction, shrink, and expand cases had one native writer hit, zero writer
+failures, and zero guest resets. The Evo Y= editor showed the resulting Y
+variable. The [new Y1](../../demo/flowce/evidence/flowevo-os-equation-export-new.json),
 [new Y2](../../demo/flowce/evidence/flowevo-os-equation-export-new-y2.json),
 [new Y3](../../demo/flowce/evidence/flowevo-os-equation-export-new-y3.json),
 [new Y4](../../demo/flowce/evidence/flowevo-os-equation-export-new-y4.json),
@@ -83,13 +84,14 @@ showed the resulting Y variable. The [new Y1](../../demo/flowce/evidence/flowevo
 [new Y9](../../demo/flowce/evidence/flowevo-os-equation-export-new-y9.json),
 [square root](../../demo/flowce/evidence/flowevo-os-equation-export-sqrt.json),
 [negative square root](../../demo/flowce/evidence/flowevo-os-equation-export-negative-sqrt.json),
+[fraction](../../demo/flowce/evidence/flowevo-os-equation-export-fraction.json),
 [shrink](../../demo/flowce/evidence/flowevo-os-equation-export.json), and
 [expand](../../demo/flowce/evidence/flowevo-os-equation-export-expand.json)
 reports retain exact USB bytes and screenshot hashes. The constant graph check
 counts nonwhite pixels on the expected horizontal row, 319 for every slot;
 Y3 uses a black line, so a color-only check would miss it. Both square-root
-lines had 319 nonwhite pixels at their expected rows. The Y1 parabola check
-counted 399 colored pixels. The original File menu import also passed
+and fraction lines had 319 nonwhite pixels at their expected rows. The Y1
+parabola check counted 399 colored pixels. The original File menu import also passed
 in this rebuilt image with one native read and zero resets.
 
 A separate [unsupported-token check](../../demo/flowce/evidence/flowevo-os-equation-export-unsupported.json)
@@ -118,6 +120,10 @@ failure and no successful write; guest USB still returned the original
 ![Evo Y= editor showing FlowEVO's Y1=-sqrt(2)](evidence/os-equation-export-negative-sqrt-yequ.png)
 
 ![Evo graphing FlowEVO's Y1=-sqrt(2)](evidence/os-equation-export-negative-sqrt-graph.png)
+
+![Evo Y= editor showing FlowEVO's Y1=1/2](evidence/os-equation-export-fraction-yequ.png)
+
+![Evo graphing FlowEVO's Y1=1/2](evidence/os-equation-export-fraction-graph.png)
 
 The fresh-slot result is narrower than a general variable creation API. USB
 reported `NF` before FlowEVO, but the firmware lookup found a same-name OS
@@ -159,6 +165,7 @@ python demo/flowce/validate_os_equation_export.py $run --case shrink
 python demo/flowce/validate_os_equation_export.py $run --case expand
 python demo/flowce/validate_os_equation_export.py $run --case sqrt
 python demo/flowce/validate_os_equation_export.py $run --case negative-sqrt
+python demo/flowce/validate_os_equation_export.py $run --case fraction
 python demo/flowce/validate_os_equation_export.py $run --case unsupported
 python demo/flowce/validate_os_equation_import.py $run
 cargo build --release --bin probe_os_equation_handle
@@ -182,7 +189,7 @@ This is **emulator-only** evidence. The owner's calculator runs OS
 splash key on physical hardware. None of these native OS equation calls or
 flag writes has passed that hardware checkpoint. The writer recognizes only
 the mapped token subset. Y1–Y9 were exercised for constant native output;
-only Y1 was checked with square-root, negative square-root, and polynomial expressions. Y0, broader
+only Y1 was checked with square-root, negative square-root, fraction, and polynomial expressions. Y0, broader
 token grammar, deletion, Archive movement, fresh-boot equation persistence,
 interrupted writes, and source-compatible CE file conversion remain open.
 The private `EQY*` fallback is used only when no usable OS Y slot is found.
