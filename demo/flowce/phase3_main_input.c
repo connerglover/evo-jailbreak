@@ -51,7 +51,7 @@ static uint16_t direct_raw(void) {
         {0xe005u, 0xe003u, 0xe002u, 0xe004u, 0, 0, 0, 0},
     };
     volatile const uint16_t *rows = (volatile const uint16_t *)0x40103010u;
-#ifdef EVO_MAIN_RAM_RESTORE_TRIAL
+#if defined(EVO_MAIN_RAM_RESTORE_TRIAL) || defined(EVO_MAIN_PIC_OWNED_WORK_TRIAL)
     if ((rows[1] & ((1u << 4) | (1u << 5))) == ((1u << 4) | (1u << 5)))
         return 0xfffdu; // Trial-only: 2nd + Y= injects the upstream kill command.
 #endif
@@ -63,7 +63,7 @@ static uint16_t direct_raw(void) {
     return 0;
 }
 static unsigned direct_latched;
-#ifdef EVO_MAIN_RAM_RESTORE_TRIAL
+#if defined(EVO_MAIN_RAM_RESTORE_TRIAL) || defined(EVO_MAIN_PIC_OWNED_WORK_TRIAL)
 static unsigned trial_kill_index;
 #endif
 #endif
@@ -125,7 +125,7 @@ int getkey(int allow_suspend) {
     sync_screen();
     ++evo_input_waits;
     for (;;) {
-#ifdef EVO_MAIN_RAM_RESTORE_TRIAL
+#if defined(EVO_MAIN_RAM_RESTORE_TRIAL) || defined(EVO_MAIN_PIC_OWNED_WORK_TRIAL)
         if (trial_kill_index) {
             static const int sequence[] = {'k', 'i', 'l', 'l', KEY_CTRL_EXE};
             int code = sequence[trial_kill_index++ - 1];
@@ -143,7 +143,7 @@ int getkey(int allow_suspend) {
         }
         if (direct_latched) continue;
         direct_latched = 1;
-#ifdef EVO_MAIN_RAM_RESTORE_TRIAL
+#if defined(EVO_MAIN_RAM_RESTORE_TRIAL) || defined(EVO_MAIN_PIC_OWNED_WORK_TRIAL)
         if (raw == 0xfffdu) {
             trial_kill_index = 1;
             continue;

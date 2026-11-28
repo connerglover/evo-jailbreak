@@ -1,7 +1,7 @@
-"""Check the graph path's heap restoration on upstream FlowEVO Quit.
+"""Check the graph path's heap and upstream FlowEVO Quit.
 
-Run after EVO_MAIN_ARCHIVE_FILE_TRIAL=1 probe_phase3_guest.py --main-direct.
-This fixed-RAM diagnostic is emulator-only and is not a hardware package.
+Supports the fixed-RAM Archive-file trial and the OS-owned work trial.
+Both are emulator diagnostics, not hardware packages.
 """
 
 from __future__ import annotations
@@ -45,6 +45,57 @@ def main() -> None:
     parser.add_argument("evidence_dir", type=pathlib.Path)
     args = parser.parse_args()
     run = args.evidence_dir.resolve()
+    owned_record = run / "pic-owned-verify.json"
+    if owned_record.is_file():
+        owned = json.loads(owned_record.read_text(encoding="utf-8"))
+        if owned.get("owned_work_trial"):
+            source_flash = run / "before-smartpad.flash"
+            graph = run / "main-direct-graph.state"
+            if not source_flash.is_file() or not graph.is_file():
+                raise RuntimeError("missing owned-work graph state or flash")
+            flash = run / "graph-owned-quit.flash"
+            shutil.copyfile(source_flash, flash)
+            elf = run / "attempt-1.elf"
+            nm = subprocess.run(["arm-none-eabi-nm", str(elf)], cwd=ROOT,
+                                capture_output=True, text=True, check=True).stdout
+            match = re.search(r"^([0-9a-f]+) [A-Za-z] cursor\.0$", nm, re.M)
+            if not match:
+                raise RuntimeError("owned-work heap cursor symbol missing")
+            linked = int(match[1], 16)
+            data = int(owned["linked_data_base"], 16)
+            actual = int(owned["os_data_base"], 16)
+            address = actual + linked - data
+            cursor = int.from_bytes(dump_state(graph, flash, address, address + 4,
+                                               run / "graph-owned-cursor.bin"), "little")
+            heap_base = int(owned["heap_base"], 16)
+            heap_limit = int(owned["heap_limit"], 16)
+            if not heap_base + 50000 < cursor <= heap_limit:
+                raise RuntimeError(f"graph did not exercise OS heap: {cursor:#x}")
+            cleared = guest(run, flash, graph)
+            command = [sys.executable, str(ROOT / "demo/flowce/probe_main_quit.py"),
+                       str(run), "--start-flash", str(flash),
+                       "--start-state", str(cleared)]
+            completed = subprocess.run(command, cwd=ROOT, capture_output=True,
+                                       text=True)
+            (run / "graph-owned-quit.log").write_text(completed.stdout + completed.stderr,
+                                                       encoding="utf-8")
+            if completed.returncode:
+                raise RuntimeError(f"owned-work graph Quit failed: {completed.stderr[-800:]}")
+            quit_report = json.loads((run / "quit-summary.json").read_text())
+            lifecycle = quit_report.get("os_allocator_lifecycle")
+            if not lifecycle or not lifecycle["firmware_release_traced"]:
+                raise RuntimeError("owned-work release evidence missing")
+            report = {"diagnostic_only": True, "os_version": "7.1.0.4421",
+                      "graph_heap_cursor": f"0x{cursor:08x}",
+                      "graph_heap_used_bytes": cursor - heap_base,
+                      "graph_clear_no_reset": True,
+                      "smartpad_quit_and_reopen": quit_report["reopen_screen_matches"],
+                      "allocator_lifecycle": lifecycle,
+                      "aircr_resets": 0, "hardware_ready": False}
+            (run / "graph-owned-quit-summary.json").write_text(
+                json.dumps(report, indent=2) + "\n", encoding="utf-8")
+            print(json.dumps(report, indent=2))
+            return
     candidates = list(run.glob("attempt-1-pad-*.flash"))
     prelaunch_flash = run / "main-direct-before-first.flash"
     prelaunch = run / "home.state"

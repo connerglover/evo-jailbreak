@@ -64,7 +64,7 @@ mutable image into a firmware-returned block and byte-checked the runtime
 relocation. The [OS allocated work memory trial](pic-owned-work-trial.md) then
 moved the heap, indexed framebuffer, and callback stack into the same category
 0 block and passed the emulator main-loop interaction set. A bounded
-96,624-byte request passed on hardware, but the 306,196-byte combined
+96,624-byte request passed on hardware, but the 306,204-byte combined
 allocation remains emulator-only. Other scratch areas, stable code placement,
 handle movement, hardware execution of the full image, and full platform
 services remain open.

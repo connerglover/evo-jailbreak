@@ -1,7 +1,8 @@
 """Validate the guarded FlowEVO diagnostic Quit path in the Evo emulator.
 
-Run after EVO_MAIN_RAM_RESTORE_TRIAL=1 probe_phase3_guest.py --main-direct.
-This does not establish RAM ownership or physical-hardware safety.
+Run after an emulator main-direct guest probe. For an OS-owned work image,
+first run validate_pic_owned_data.py and supply matching flash and state.
+This does not establish physical-hardware safety.
 """
 
 from __future__ import annotations
@@ -23,7 +24,8 @@ from demo.flowce.audit_main_memory import BUNDLE, CLI, ROOT, dump_state
 
 def step(run: pathlib.Path, name: str, previous: str | None,
          keys: str, cycles: int, initial_flash: pathlib.Path | None = None,
-         initial_state: pathlib.Path | None = None) -> tuple[pathlib.Path, pathlib.Path, pathlib.Path]:
+         initial_state: pathlib.Path | None = None,
+         trace_range: str | None = None) -> tuple[pathlib.Path, pathlib.Path, pathlib.Path]:
     flash = run / f"{name}.flash"
     state = run / f"{name}.state"
     screenshot = run / f"{name}.png"
@@ -38,6 +40,8 @@ def step(run: pathlib.Path, name: str, previous: str | None,
                "--load-state", str(source_state), "--keys", keys,
                "--max-cycles", str(cycles), "--save-state", str(state),
                "--screenshot", str(screenshot)]
+    if trace_range:
+        command += ["--trace-range", trace_range]
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     log = result.stdout + result.stderr
     (run / f"{name}.log").write_text(log, encoding="utf-8")
@@ -64,9 +68,15 @@ def main() -> None:
         parser.error("--start-flash and --start-state must be supplied together")
     if not (run / "attempt-1.elf").is_file():
         raise RuntimeError("missing linked FlowEVO diagnostic ELF")
+    owned_record = run / "pic-owned-verify.json"
+    owned_work = (owned_record.is_file() and
+                  json.loads(owned_record.read_text())["owned_work_trial"])
+    if owned_work and not args.start_flash:
+        parser.error("owned work Quit requires the matching --start-flash and --start-state")
     pad_flash, pad_state, pad = step(run, "quit-smartpad", None,
                                      "+r1c5 +r1c4 wait=150 -r1c4 -r1c5",
-                                     350_000_000, args.start_flash, args.start_state)
+                                     350_000_000, args.start_flash, args.start_state,
+                                     "0044ec6c..0044ed32" if owned_work else None)
     marker = int.from_bytes(dump_state(pad_state, pad_flash, 0x2009c7bc, 0x2009c7c0,
                                        run / "quit-marker.bin"), "little")
     if marker != 0x52535452:
@@ -82,6 +92,30 @@ def main() -> None:
                                      run / "quit-reopen-slot.bin"), "little")
     if slot != 0x00674390:
         raise RuntimeError(f"SmartPad callback slot was not restored: 0x{slot:08x}")
+    allocator = None
+    if owned_work:
+        def descriptor(name: str, saved: pathlib.Path, saved_flash: pathlib.Path) -> dict:
+            raw = dump_state(saved, saved_flash, 0x2009b214, 0x2009b250,
+                             run / f"quit-{name}-descriptor.bin")
+            return {"category0_slot": int.from_bytes(raw[8:12], "little"),
+                    "handle_count": int.from_bytes(raw[56:60], "little")}
+
+        before = descriptor("before", args.start_state.parent / "home.state",
+                            args.start_flash)
+        active = descriptor("active", args.start_state, args.start_flash)
+        after = descriptor("after", pad_state, pad_flash)
+        reopened = descriptor("reopened", state, flash)
+        release_trace = (run / "quit-smartpad.log").read_text()
+        if (before["category0_slot"] != 0 or
+                active["category0_slot"] == 0 or
+                after != before or reopened != before or
+                active["handle_count"] != before["handle_count"] + 1 or
+                "N 0044ec6c:" not in release_trace):
+            raise RuntimeError(f"OS allocation did not release cleanly: "
+                               f"{before}, {active}, {after}, {reopened}")
+        allocator = {"before": before, "active": active,
+                     "after_quit": after, "after_reopen": reopened,
+                     "firmware_release_traced": True}
     report = {
         "diagnostic_only": True,
         "os_version": "7.1.0.4421",
@@ -96,6 +130,8 @@ def main() -> None:
         "evidence_dir": str(run),
         "hardware_ready": False,
     }
+    if allocator:
+        report["os_allocator_lifecycle"] = allocator
     (run / "quit-summary.json").write_text(json.dumps(report, indent=2) + "\n",
                                             encoding="utf-8")
     print(json.dumps(report, indent=2))

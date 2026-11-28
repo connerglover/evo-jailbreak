@@ -1,0 +1,29 @@
+{
+  "diagnostic_only": true,
+  "os_version": "7.1.0.4421",
+  "graph_heap_cursor": "0x2012d000",
+  "graph_heap_used_bytes": 67732,
+  "graph_clear_no_reset": true,
+  "smartpad_quit_and_reopen": true,
+  "allocator_lifecycle": {
+    "before": {
+      "category0_slot": 0,
+      "handle_count": 694
+    },
+    "active": {
+      "category0_slot": 537862632,
+      "handle_count": 695
+    },
+    "after_quit": {
+      "category0_slot": 0,
+      "handle_count": 694
+    },
+    "after_reopen": {
+      "category0_slot": 0,
+      "handle_count": 694
+    },
+    "firmware_release_traced": true
+  },
+  "aircr_resets": 0,
+  "hardware_ready": false
+}

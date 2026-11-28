@@ -116,8 +116,9 @@ def main() -> None:
         checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
                  "-ffreestanding", "-fno-builtin", "-ffunction-sections",
                  "-fdata-sections", *pic_flags, "-DEVO_MAIN_DIRECT_POLL",
-                 *(["-DEVO_MAIN_RAM_RESTORE_TRIAL"] if restore_trial else []), "-I",
-                 str(OUT / "src"), "-c", str(DEMO / "phase3_main_input.c"),
+                 *(["-DEVO_MAIN_RAM_RESTORE_TRIAL"] if restore_trial else []),
+                 *(["-DEVO_MAIN_PIC_OWNED_WORK_TRIAL"] if owned_work_trial else []),
+                 "-I", str(OUT / "src"), "-c", str(DEMO / "phase3_main_input.c"),
                  "-o", str(direct_input)])
         objects.append(direct_input)
     for group in ("giac", "ustl", "tommath"):
@@ -128,7 +129,7 @@ def main() -> None:
     entry_source = DIAG / "entry.S"
     entry_text = (DEMO / "phase4_entry.S").read_text(encoding="ascii")
     entry_text = entry_text.replace("0x200abef0", "0x2016fff0")
-    if restore_trial:
+    if restore_trial or owned_work_trial:
         guard_site = "    mov r4, sp\n    cmp r0, #0"
         if guard_site not in entry_text:
             raise RuntimeError("SmartPad entry guard site changed")
@@ -141,6 +142,7 @@ def main() -> None:
             "    cmp r3, r2\n"
             "    beq quit_original\n"
             "    cmp r0, #0")
+    if restore_trial:
         return_site = "    bl evo_app_main\n    mov sp, r4\n    mov r0, r5"
         if return_site not in entry_text:
             raise RuntimeError("SmartPad entry return site changed")

@@ -157,6 +157,12 @@ int evo_app_main(uint8_t *event, void *context) {
         if (*slot == 0x2009c7a0u) *slot = 0x00674390u;
         if (context) *(volatile uint16_t *)context = 0xec07u;
         return 1;
+#elif defined(EVO_MAIN_PIC_OWNED_WORK_TRIAL)
+        *(volatile uint32_t *)0x2009c7bcu = 0x52535452u; // RSTR
+        volatile uint32_t *slot = (volatile uint32_t *)0x200a75e0u;
+        if (*slot == 0x2009c7a0u) *slot = 0x00674390u;
+        if (context) *(volatile uint16_t *)context = 0xec07u;
+        return 1;
 #endif
 #else
         evo_main_fiber_start();

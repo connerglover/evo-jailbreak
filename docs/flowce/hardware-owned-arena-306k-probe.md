@@ -6,8 +6,9 @@ sidebar_position: 33
 # 306,196-byte OS memory calculator test
 
 This small SmartPad callback requests **306,196 bytes** from the OS category
-0 allocator, exactly the combined request in the
-[FlowEVO work memory emulator trial](pic-owned-work-trial.md). It writes and
+0 allocator. This matched the initial combined request in the
+[FlowEVO work memory emulator trial](pic-owned-work-trial.md); its later
+Quit-enabled build requests **306,204 bytes**, eight more. The probe writes and
 restores the first, middle, and last word, releases the block, and restores
 the original SmartPad callback. It does **not** install the large FlowEVO
 image or run Giac on the calculator.
@@ -34,7 +35,8 @@ unexpected screen until the result has been reviewed.
 
 `NATIVE 91` after the second run would support a single short 306,196-byte
 allocation, three edge-word checks, and release on that calculator. It would
-not prove stable memory during a long FlowEVO session, sleep, or OS pressure.
+not prove the extra eight bytes, stable memory during a long FlowEVO session,
+sleep, or OS pressure.
 
 ## Build and emulator validation
 
