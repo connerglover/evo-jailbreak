@@ -1,0 +1,22 @@
+{
+  "diagnostic_only": true,
+  "os_version": "7.1.0.4421",
+  "host_reference": {
+    "normal_minus1_to_1": 0.6826894921370857,
+    "normal_inverse_0_95": 1.6448536269514715,
+    "binomial_10_half_2_to_5": 0.6123046875
+  },
+  "screen_sha256": {
+    "prob-normal": "241cbbb264cd2c922540ebd025bb195799a5e31364778568ab44753593165fbe",
+    "prob-inverse": "102e0bbad56e3de42ad83c304eb87956ef3b9e0ab0c102bab9e9279ebb754768",
+    "prob-binomial": "eb1ce21622515ebda8f11dba91f880cae4022dcc2845521adc6ebfd660f15025"
+  },
+  "placeholder_calls": {
+    "before": 59,
+    "normal": 59,
+    "inverse": 59,
+    "binomial": 59
+  },
+  "xip_image_unchanged": true,
+  "physical_hardware": "untested"
+}
