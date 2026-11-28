@@ -112,3 +112,6 @@ reattachment path from retained Archive data has not been demonstrated.
 The exact tested image and scanner are packaged in the
 [later hardware trial](hardware-callback-full-image-trial.md); that guide
 does not record a physical run of the full callback image.
+The separate [downloaded-script replay](callback-archive-script-trial.md)
+checks the original File menu and native script execution through this same
+callback image in the emulator.

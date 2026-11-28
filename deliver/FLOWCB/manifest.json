@@ -33,6 +33,10 @@
       "factor(2)",
       "2"
     ],
+    "downloaded_script_native_do_run_traced": true,
+    "downloaded_script_result": [
+      "5"
+    ],
     "fresh_boot_session_restored": true,
     "guest_resets_each_step": 0
   },

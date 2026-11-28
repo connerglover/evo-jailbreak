@@ -35,6 +35,7 @@ def main() -> None:
     output = args.output.resolve()
     startup = json.loads((source / "startup-summary.json").read_text())
     replay = json.loads((source / "callback-fiber-summary.json").read_text())
+    script = json.loads((source / "callback-script-summary.json").read_text())
     required = ("callback_fiber_trial", "owned_pic_data_trial",
                 "owned_work_trial", "xip_reloc_trial", "xip_scan_trial",
                 "main1_traced")
@@ -49,6 +50,14 @@ def main() -> None:
             "callback_menu_quit_saved", "callback_second_yequ_quit_saved",
             "callback_f1_factor_saved_on_quit")) or replay.get("guest_resets_each_step") != 0:
         raise RuntimeError("callback replay or fresh-boot session check did not pass")
+    if (not all(script.get(key) for key in (
+            "guest_usb_delivery", "archive_record_crc_valid",
+            "native_do_run_traced", "normal_quit_returned",
+            "script_result_retained_after_quit", "original_smartpad_slot_restored",
+            "os_allocation_released")) or
+            script.get("result_history") != ["5"] or
+            script.get("guest_resets_each_step") != 0):
+        raise RuntimeError("callback downloaded-script replay did not pass")
     image = source / "attempt-0.bin"
     expected_image = image.read_bytes()
     if sha256(image) != replay.get("image_sha256"):
@@ -95,6 +104,8 @@ def main() -> None:
             "alpha_yequ_f1_menu": True,
             "second_yequ_quit_saved": True,
             "factor_history": replay["callback_f1_factor_history"],
+            "downloaded_script_native_do_run_traced": True,
+            "downloaded_script_result": script["result_history"],
             "fresh_boot_session_restored": True,
             "guest_resets_each_step": 0,
         },

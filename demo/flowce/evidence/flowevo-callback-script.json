@@ -1,0 +1,27 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "guest_usb_delivery": true,
+  "downloaded_file": "SAMPLE.py",
+  "downloaded_script": "2+3",
+  "archive_record_crc_valid": true,
+  "file_browser_list_calls": 1,
+  "native_file_reads": 2,
+  "last_file_id_after_autosave": 0,
+  "last_file_generation_after_autosave": 1,
+  "native_do_run_address": "0x00e4d8e8",
+  "native_do_run_traced": true,
+  "result_history": [
+    "5"
+  ],
+  "result_screen_sha256": "4bddca2be8e2635c438796259d83e3f5ab276d3c35cfc6cbf6a0d26e85c6f0d1",
+  "normal_quit_returned": true,
+  "script_result_retained_after_quit": true,
+  "session_rows_after_quit": [
+    "5"
+  ],
+  "original_smartpad_slot_restored": true,
+  "os_allocation_released": true,
+  "guest_resets_each_step": 0,
+  "physical_hardware": "untested"
+}
