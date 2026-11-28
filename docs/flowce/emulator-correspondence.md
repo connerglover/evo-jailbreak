@@ -1,0 +1,32 @@
+---
+title: Emulator and calculator correspondence
+sidebar_position: 44
+---
+
+# Emulator and calculator correspondence
+
+This log pairs the FlowEVO emulator checks with observations on Conner's
+TI-84 Evo running OS 7.1.0.4421. A matching screen report supports that
+particular path; it does not prove internal timing or electrical behavior.
+
+| Path | Physical evidence | Emulator evidence | Current conclusion |
+| --- | --- | --- | --- |
+| OS-owned 431,044-byte allocation | Owner reported `NATIVE 42`, usual SmartPad, `NATIVE 91`, usual SmartPad in the [bounded test](hardware-owned-arena-431k-probe.md) | The same kit's guest callback checked allocation, sampled words, release, and slot cleanup | Agreement for one short allocation cycle; long-lived full-image memory use is open |
+| 2 MB Archive module | Owner reported the [transfer checker](hardware-xip-transfer-probe.md) returned `NATIVE 42` and usual SmartPad | Guest USB replay accepted the module and returned `NATIVE 42`; missing-module control returned `NATIVE 1` | Agreement for delivery and image hash readback; large-image execution is open |
+| Loading-screen cold boot | Owner reported SmartPad hook and theme gone, while `EV2CODE` and `EV2DATA` stayed in Archive | [Fresh emulator boot](phase-7.md#fresh-boot-emulator-recovery) cleared RAM hook/theme and retained Archive carriers | Agreement on these visible states; elapsed-off-time threshold is not modeled or measured |
+| Answer TRACE | No physical test of the full image | [Current XIP replay](xip-answer-forms-trial.md) cycles `1/2` to `0.5` and traces native `console_cycle_form`; older fixed-RAM image reset | Emulator result only; a hardware check awaits a safe full-image installer |
+
+The sibling emulator documents a separate USB difference in
+`docs/hardware/usb.md`: an isolated long transfer GET survives on hardware by
+a prior report but fails in emulation. It is a GET request, distinct from the
+successful FlowEVO module upload. Its guest ACK capture is still needed
+before changing the USB model.
+
+In the current FlowEVO run, `--unmapped-out` listed 11 distinct addresses.
+One, [`0xE0000E80`](https://developer.arm.com/community/arm-community-blogs/b/tools-software-ides-blog/posts/trace-cortex-m-software-with-the-instruction-trace-macrocell-itm),
+is the Arm ITM trace-control register and was read 133 times by guest firmware;
+the emulator returns zero and logs it as unmodeled.
+The physical unit's ITM configuration is unknown, so this is an accuracy
+investigation item, not a confirmed mismatch. The emulator's existing
+CPU/system-control tests and the FlowEVO guest replay should be rerun after
+any model change to this area.

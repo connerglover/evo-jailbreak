@@ -325,6 +325,22 @@ recovery checks with no undisclosed standard-release feature gaps.
 release candidate while this is pending; it cannot be called a verified 1:1
 hardware port until it passes.
 
+## Emulator accuracy alongside the port
+
+Treat owner-reported calculator results, guest firmware traces, and emulator
+behavior as separate evidence. For each physical check, replay the equivalent
+guest path in the emulator and record any difference in
+[the emulator correspondence log](emulator-correspondence.md). When a mismatch
+has a reproducible input and an identified device or CPU path, fix the model,
+add a regression, and rerun affected FlowEVO validation. Keep hardware claims
+limited to what the calculator actually displayed or returned.
+
+The current physical checks cover a short-lived 431,044-byte OS allocation,
+a 2 MB Archive module transfer and readback, and the long loading-screen boot
+that cleared the SmartPad hook while retaining archived carriers. The emulator
+has matching bounded tests for those paths. Longer full-image execution and
+the emulator's unresolved isolated long USB GET case need more evidence.
+
 ## Scope after the standard release
 
 Port **KhiCAS + Flow** separately if desired: its arrangement, spreadsheet,
