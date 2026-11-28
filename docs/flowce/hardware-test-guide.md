@@ -3,7 +3,16 @@ title: Calculator test guide
 sidebar_position: 11
 ---
 
-# Test the current FlowEVO work on your calculator
+# Phase 0–7 calculator test record
+
+This page preserves the earlier small-image test procedure and its reported
+results. **Do not use it as the next full-image test.** The later FlowEVO
+image reached its splash on OS 7.1.0.4421 but repeatedly caused **RAM
+Cleared** after the first key, including the KEYRUN early-return checkpoint.
+The [no-key checkpoint](hardware-no-key-checkpoint.md) is the next prepared
+fault-isolation test; it has passed only in the emulator and needs a separate
+deliberate hardware check. The [emulator/calculator correspondence](emulator-correspondence.md)
+records which later results are physical and which are emulator-only.
 
 The owner [reported tests 00, 02, 04, 05, 06, and 07 passing, along with
 repeat install/removal and a short off/on retaining NIGHT](hardware-results-2026-11-26.md)
@@ -23,11 +32,11 @@ Those hardware reports used the earlier **FLOWCE EVO** title. Current
 rebuilds show **FLOWEVO**; the renamed Phase 5 and 6 images have been
 revalidated in the emulator, not rerun on hardware.
 
-This guide is for your **TI-84 Evo running OS 7.1.0.4421**. The tests check
-native SmartPad execution and the features currently built. They do not test
-the full FlowCE CAS: Giac evaluation and saved sessions are not available in
-these images. You can run the five positive tests in one sitting. The invalid
-image and power-cycle checks can wait if you have less time.
+These archived steps target a **TI-84 Evo running OS 7.1.0.4421**. They check
+native SmartPad execution in the earlier images, which do not contain the
+full FlowCE CAS. The five positive tests, invalid-image check, and short
+power-cycle check have already been reported; their outcomes are linked
+above.
 
 ## Prepare the files on your computer
 
@@ -157,12 +166,11 @@ Their presence does not prove that the editable expression or theme was
 saved. The callback needs reinstalling after this boot. The owner reported
 the Phase 6 reinstall and cleanup passing with the retained modules.
 
-There is **no physical Phase 1 package**: its flash address was found by a
-host emulator search. The new Phase 3 ARM Giac diagnostic passes nine cases
-in the emulator but uses unverified memory addresses, so there is **no safe
-Phase 3 physical calculation test** yet. Do not expect exact answers,
-worked steps, graphs from user expressions, or saved sessions from tests
-04–06.
+There was **no physical Phase 1 package**: its flash address was found by a
+host emulator search. Tests 04–06 are earlier small images; do not expect
+exact answers, worked steps, graphs from user expressions, or saved sessions
+from those packages. Later full-image trials are recorded separately and
+have not passed the first-key hardware gate.
 
 ## Send back one compact result
 
