@@ -1,0 +1,66 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "names": {
+    "A": {
+      "name_token_hex": "20e80000",
+      "resource_sha256": "598705e657050dc780d04915463853fecce8c5ea4c1ea464796b632fd6d8efcb",
+      "native_data_sha256": "fb7d8831368c2b24f390e45888bd0aca5303045d7daf9bf45bbece683a8e050e",
+      "guest_reset_count": 0
+    },
+    "B": {
+      "name_token_hex": "21e80000",
+      "resource_sha256": "d95844f85dccd3b24de4324474fc65adabe4b2b1205f85dc23aca4b820f20086",
+      "native_data_sha256": "fb7d8831368c2b24f390e45888bd0aca5303045d7daf9bf45bbece683a8e050e",
+      "guest_reset_count": 0
+    },
+    "C": {
+      "name_token_hex": "22e80000",
+      "resource_sha256": "d0e16bd525e082cf6dc91539b6fca3453ef1820f5e219364889c13fe7c71e37b",
+      "native_data_sha256": "fb7d8831368c2b24f390e45888bd0aca5303045d7daf9bf45bbece683a8e050e",
+      "guest_reset_count": 0
+    },
+    "D": {
+      "name_token_hex": "23e80000",
+      "resource_sha256": "7fb36ffa06891321fbf905b9c9502d89a7dd08c61f7c789a466a0b8717a1d005",
+      "native_data_sha256": "fb7d8831368c2b24f390e45888bd0aca5303045d7daf9bf45bbece683a8e050e",
+      "guest_reset_count": 0
+    },
+    "E": {
+      "name_token_hex": "24e80000",
+      "resource_sha256": "60e60ebe7148c5891e8a7b333c9310de86f8c9ba0c217245989a0c8e85c2c7d2",
+      "native_data_sha256": "fb7d8831368c2b24f390e45888bd0aca5303045d7daf9bf45bbece683a8e050e",
+      "guest_reset_count": 0
+    },
+    "F": {
+      "name_token_hex": "25e80000",
+      "resource_sha256": "ff21014a77c4bd24542c36f64fea56e0e582446f57a4aa955a740842f08c1f3a",
+      "native_data_sha256": "fb7d8831368c2b24f390e45888bd0aca5303045d7daf9bf45bbece683a8e050e",
+      "guest_reset_count": 0
+    },
+    "G": {
+      "name_token_hex": "26e80000",
+      "resource_sha256": "6009f11da030e44e62075fb99f7c62d2ecf9ab623770d6cc7820dbdfa08bdbf6",
+      "native_data_sha256": "fb7d8831368c2b24f390e45888bd0aca5303045d7daf9bf45bbece683a8e050e",
+      "guest_reset_count": 0
+    },
+    "H": {
+      "name_token_hex": "27e80000",
+      "resource_sha256": "2032f1cf9840e5798ad7ad7a4813b75a7933381c4045344cbcbb04e3ccb23c89",
+      "native_data_sha256": "fb7d8831368c2b24f390e45888bd0aca5303045d7daf9bf45bbece683a8e050e",
+      "guest_reset_count": 0
+    },
+    "I": {
+      "name_token_hex": "28e80000",
+      "resource_sha256": "d773cbe6dce0bc2bb40ca19f53571b0d597c5276dec0c8944eb4f31c0accf352",
+      "native_data_sha256": "fb7d8831368c2b24f390e45888bd0aca5303045d7daf9bf45bbece683a8e050e",
+      "guest_reset_count": 0
+    },
+    "J": {
+      "name_token_hex": "29e80000",
+      "resource_sha256": "42f2a0e1af7925483a01ee0888ee865a353c1181b6b03e4a448fd2b8b5850bf5",
+      "native_data_sha256": "fb7d8831368c2b24f390e45888bd0aca5303045d7daf9bf45bbece683a8e050e",
+      "guest_reset_count": 0
+    }
+  }
+}

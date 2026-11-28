@@ -1,18 +1,24 @@
-//! Exchange a 2x2 Matrix A with the OS guest through its native USB resource.
+//! Exchange a 2x2 matrix A..J with the OS guest through its native USB resource.
 
 use std::{env, fs, ops::ControlFlow, path::Path};
 
 use evo_core::{
-    Machine, NvState, StopReason,
     connect::Connect,
-    connect_files::{CsvMode, decode_variable, encode_csv},
+    connect_files::{decode_variable, encode_csv, CsvMode},
+    Machine, NvState, StopReason,
 };
 use evo_image::{Bundle, Layout};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = env::args().collect();
-    if args.len() != 6 {
-        return Err("usage: probe_matrix_a BUNDLE FLASH CSV STATE_OUT MATRIX_CBOR_OUT".into());
+    if args.len() != 6 && args.len() != 7 {
+        return Err(
+            "usage: probe_matrix_a BUNDLE FLASH CSV STATE_OUT MATRIX_CBOR_OUT [A..J]".into(),
+        );
+    }
+    let name = args.get(6).map(String::as_str).unwrap_or("A");
+    if name.len() != 1 || !matches!(name.as_bytes()[0], b'A'..=b'J') {
+        return Err("matrix name must be A..J".into());
     }
     let bundle = Bundle::open(Path::new(&args[1]))?;
     if bundle.metadata.build_version != "7.1.0.4421" {
@@ -28,7 +34,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let encoded = encode_csv(
         &csv,
         CsvMode::Matrix {
-            name: "A".into(),
+            name: name.into(),
             rows: 2,
             columns: 2,
         },
@@ -40,9 +46,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut progress = |_| ControlFlow::Continue(());
     let mut connect = Connect::new(&mut machine, &mut progress)?;
     connect.put("hh01/xfr/var?memtarget=1&policy=1", &request.bytes)?;
-    let response = connect.get("hh01/xfr/var?name=%EE%A0%A0&type=6")?;
+    let query = format!(
+        "hh01/xfr/var?name=%EE%A0%{:02X}&type=6",
+        0xa0 + name.as_bytes()[0] - b'A'
+    );
+    let response = connect.get(&query)?;
     let matrix = decode_variable(&response)?;
-    if matrix.variable.name != "A" || matrix.variable.kind != 6 {
+    if matrix.variable.name != name || matrix.variable.kind != 6 {
         return Err(format!("guest returned unexpected variable: {:?}", matrix.variable).into());
     }
     connect.finish()?;
@@ -57,7 +67,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     fs::write(&args[4], machine.save_state())?;
     fs::write(&args[5], &response)?;
     println!(
-        "guest Matrix A: {} bytes, archived={}, build={}",
+        "guest Matrix {}: {} bytes, archived={}, build={}",
+        name,
         response.len(),
         matrix.variable.archived,
         bundle.metadata.build_version,

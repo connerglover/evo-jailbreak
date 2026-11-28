@@ -115,9 +115,10 @@ guest USB into another private Archive record, then uses the original File
 menu and native Giac to import and evaluate Matrix A across emulator boots.
 The separate [CE `.8xm` converter](xip-matrix-archive-trial.md#record-and-packer)
 accepts ordinary real matrices. The [Evo OS resource converter](xip-os-matrix-conversion.md)
-accepts observed integer and packed-decimal Matrix A tokens from a guest USB
+accepts observed integer and packed-decimal matrix A–J tokens from guest USB
 CBOR response and reaches that same original File menu and native Giac path.
-Neither converter reads a matrix from the Evo OS inside the app.
+The A and B menu paths were replayed; J lacks a route in the pinned standard
+FlowCE menu. Neither converter reads a matrix from the Evo OS inside the app.
 The [Catalog trial](xip-catalog-search-trial.md) searches `sin`, inserts its
 original template, and evaluates `sin(0)` through native Giac in the emulator.
 Physical execution of the large image remains open.

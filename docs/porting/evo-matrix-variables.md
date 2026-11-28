@@ -16,9 +16,11 @@ conversion have **not** yet been ported.
 The separate [CE `.8xm` host converter](../flowce/xip-matrix-archive-trial.md#record-and-packer)
 can populate that private `EVM1` record from an ordinary real matrix file.
 A later [Evo Matrix A trial](../flowce/xip-os-matrix-conversion.md) decodes
-observed integer and packed-decimal forms of the OS's native token payload from its USB
-CBOR response, then imports the converted carrier through FlowEVO's guest
-File menu. It is a host converter, not a native OS variable reader.
+observed integer and packed-decimal forms of the OS's native token payload
+from its USB CBOR response. Separate guest transfers established the name
+tokens for A–J. The converted A and B carriers were imported through
+FlowEVO's guest File menu. It is a host converter, not a native OS variable
+reader; the pinned FlowCE menu exposes A–I, not J.
 
 ## OS 7.1.0.4421 guest evidence
 
@@ -46,6 +48,8 @@ resources retain the exact bytes. These two cases do not define the general
 native matrix encoding. Additional 2×2 guest transfers isolated row/cell
 order, negative and larger integer tokens, and packed decimal forms
 in the [conversion trial](../flowce/xip-os-matrix-conversion.md).
+The [A–J name record](../../demo/flowce/evidence/flowevo-os-matrix-names.json)
+checks each name token independently against guest OS responses.
 
 ## Firmware read path
 

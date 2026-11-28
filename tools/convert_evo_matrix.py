@@ -1,4 +1,4 @@
-"""Convert a verified TI-84 Evo OS Matrix A CBOR resource to a FlowEVO carrier.
+"""Convert a verified TI-84 Evo OS matrix A..J CBOR resource to FlowEVO.
 
 Only observed signed integers and the tested packed-decimal token form are
 decoded. Other numeric forms are rejected.
@@ -22,16 +22,19 @@ POSITIVE, NEGATIVE = 0x001F, 0x0020
 DECIMAL = 0x0023
 
 
-def read_matrix(source: pathlib.Path) -> list[list[float]]:
+def read_matrix(source: pathlib.Path) -> tuple[str, list[list[float]]]:
     resource = cbor2.loads(source.read_bytes())
     if not isinstance(resource, dict):
         raise ValueError("expected one Evo matrix resource")
     meta = resource.get("metaData")
+    token_name = meta.get("name") if isinstance(meta, dict) else None
     if not (isinstance(meta, dict) and meta.get("type") == 6 and
             meta.get("version") == 1 and meta.get("flags") == 1 and
-            meta.get("name") == b"\x20\xe8\x00\x00" and
+            isinstance(token_name, bytes) and len(token_name) == 4 and
+            0x20 <= token_name[0] <= 0x29 and token_name[1:] == b"\xe8\x00\x00" and
             resource.get("version") == 2):
-        raise ValueError("expected archived OS 7.1.0.4421 Matrix A metadata")
+        raise ValueError("expected archived OS 7.1.0.4421 matrix A..J metadata")
+    name = chr(ord("A") + token_name[0] - 0x20)
     rows, columns = resource.get("rows"), resource.get("cols")
     data, arraylen = resource.get("data"), resource.get("arraylen")
     if not (type(rows) is int and type(columns) is int and
@@ -93,23 +96,23 @@ def read_matrix(source: pathlib.Path) -> list[list[float]]:
     expect(END)
     if position != len(tokens):
         raise ValueError("trailing Evo matrix tokens")
-    return list(reversed(reversed_rows))
+    return name, list(reversed(reversed_rows))
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=pathlib.Path,
-                        help="Matrix A CBOR resource exported from OS 7.1.0.4421")
+                        help="matrix A..J CBOR resource exported from OS 7.1.0.4421")
     parser.add_argument("--file-id", type=int, default=901)
     parser.add_argument("--mpy-cross", type=pathlib.Path, default=DEFAULT_MPY)
     parser.add_argument("--output", type=pathlib.Path)
     args = parser.parse_args()
-    rows = read_matrix(args.source)
+    name, rows = read_matrix(args.source)
     output = args.output or pathlib.Path(f"FEF{args.file_id}0.8mp2")
-    packed = build_carrier("A", rows, args.mpy_cross, args.file_id)
+    packed = build_carrier(name, rows, args.mpy_cross, args.file_id)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_bytes(packed)
-    print(f"{output}: Evo Matrix A {len(rows)}x{len(rows[0])} -> FlowEVO MATA, "
+    print(f"{output}: Evo Matrix {name} {len(rows)}x{len(rows[0])} -> FlowEVO MAT{name}, "
           f"sha256 {hashlib.sha256(packed).hexdigest()}")
 
 

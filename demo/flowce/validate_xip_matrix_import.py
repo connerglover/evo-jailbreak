@@ -27,13 +27,14 @@ RAM_START, RAM_END = 0x200f0000, 0x20145000
 MATRIX_RESULT_PIXELS = "10ec564c37297118dab236af272f38a20853aefff1373467dd2aab0da7187603"
 MATRIX_EVO_RESULT_PIXELS = "7d6869312bb03fc94627d298168e1105d8014927101b3713f056091125f96c87"
 MATRIX_EVO_DECIMAL_RESULT_PIXELS = "b93fcceacf770bb24a961c3daa81dbb2a2573efa0d8cea989985617f69a6d357"
+MATRIX_EVO_B_RESULT_PIXELS = "51cf85823b06bf70f885e8eed10da87833872251044a438c8abdd48be6f340a0"
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_dir", type=pathlib.Path)
     parser.add_argument("--evo-resource", type=pathlib.Path,
-                        help="convert an archived OS Matrix A CBOR resource")
+                        help="convert an archived OS matrix CBOR resource")
     args = parser.parse_args()
     run = args.run_dir.resolve()
     startup = json.loads((run / "startup-summary.json").read_text())
@@ -46,21 +47,26 @@ def main() -> None:
     if args.evo_resource:
         sys.path.insert(0, str(ROOT / "tools"))
         from convert_evo_matrix import read_matrix
-        matrix_values = read_matrix(args.evo_resource)
-        if matrix_values == [[1., 2.], [3., 4.]]:
+        matrix_name, matrix_values = read_matrix(args.evo_resource)
+        if matrix_name == "A" and matrix_values == [[1., 2.], [3., 4.]]:
             expected_edit = "[[1,2],[3,4]]=>a"
             expected_result = "[[1,2],[3,4]]"
             evo_pixels = MATRIX_EVO_RESULT_PIXELS
-        elif matrix_values == [[1.5, 0.], [0., 0.]]:
+        elif matrix_name == "A" and matrix_values == [[1.5, 0.], [0., 0.]]:
             expected_edit = "[[3/2,0],[0,0]]=>a"
             expected_result = "[[3/2,0],[0,0]]"
             evo_pixels = MATRIX_EVO_DECIMAL_RESULT_PIXELS
+        elif matrix_name == "B" and matrix_values == [[1., 2.], [3., 4.]]:
+            expected_edit = "[[1,2],[3,4]]=>b"
+            expected_result = "[[1,2],[3,4]]"
+            evo_pixels = MATRIX_EVO_B_RESULT_PIXELS
         else:
-            raise RuntimeError("guest replay expects a checked integer or decimal Matrix A")
+            raise RuntimeError("guest replay expects a checked Matrix A or B sample")
         checked([sys.executable, str(ROOT / "tools/convert_evo_matrix.py"),
                  str(args.evo_resource), "--output", str(carrier)],
                 run / "matrix-pack.log")
     else:
+        matrix_name = "A"
         source = run / "matrix-source.csv"
         source.write_text("1,2.5\n-3,4\n", encoding="ascii")
         checked([sys.executable, str(ROOT / "tools/pack_flowevo_matrix.py"),
@@ -74,7 +80,8 @@ def main() -> None:
     sent = run / "matrix-module-sent.state"
     checked([str(NATIVE_SENDER), str(BUNDLE), str(flash), str(carrier), str(sent)],
             run / "matrix-module-send.log")
-    records = [r for r in named_records(flash.read_bytes()) if r["filename"] == "MATA"]
+    record_name = f"MAT{matrix_name}"
+    records = [r for r in named_records(flash.read_bytes()) if r["filename"] == record_name]
     expected = struct.pack("<4sBBBB4d", b"EVM1", 2, 2, 0, 0,
                            *(value for row in matrix_values for value in row))
     if (len(records) != 1 or records[0]["id"] != 901 or
@@ -94,7 +101,8 @@ def main() -> None:
     prompt = guest(run, "matrix-import-prompt", flash, menu,
                    "down " * 8 + "enter wait=300", 850_000_000)
     imported = guest(run, "matrix-imported", flash, prompt,
-                     "r2c6 wait=500", 850_000_000)
+                     ("r3c6" if matrix_name == "B" else "r2c6") + " wait=500",
+                     850_000_000)
 
     nm = subprocess.run(["arm-none-eabi-nm", str(run / "attempt-0.elf")],
                         cwd=ROOT, check=True, capture_output=True, text=True).stdout
@@ -175,13 +183,14 @@ def main() -> None:
     fresh_prompt = guest(run, "matrix-fresh-import-prompt", flash, fresh_menu,
                          "down " * 8 + "enter wait=300", 850_000_000)
     fresh_imported = guest(run, "matrix-fresh-imported", flash, fresh_prompt,
-                           "r2c6 wait=500", 850_000_000)
+                           ("r3c6" if matrix_name == "B" else "r2c6") + " wait=500",
+                           850_000_000)
     fresh_ram = dump_state(fresh_imported, flash, RAM_START, RAM_END,
                            run / "matrix-fresh-import-ram.bin")
     fresh_edit = current_edit(fresh_ram)
     if (fresh_edit != edit_text or
             u32(fresh_ram, symbols["evo_named_last_id"]) != 901 or
-            not any(r["filename"] == "MATA" and r["data"] == expected
+            not any(r["filename"] == record_name and r["data"] == expected
                     for r in named_records(flash.read_bytes()))):
         raise RuntimeError(f"fresh boot did not reimport Archive matrix: {fresh_edit!r}")
 
@@ -213,7 +222,7 @@ def main() -> None:
         "physical_hardware_tested": False,
         "image_sha256": hashlib.sha256(image).hexdigest(),
         "carrier_sha256": hashlib.sha256(carrier.read_bytes()).hexdigest(),
-        "matrix_name": "A",
+        "matrix_name": matrix_name,
         "matrix_dimensions": [2, 2],
         "matrix_values": matrix_values,
         "source_evo_resource_sha256": (hashlib.sha256(args.evo_resource.read_bytes()).hexdigest()

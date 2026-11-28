@@ -1,13 +1,13 @@
 ---
-title: Evo OS Matrix A conversion
+title: Evo OS matrix conversion
 sidebar_position: 49
 ---
 
-# Evo OS Matrix A conversion
+# Evo OS matrix conversion
 
 FlowEVO's File menu can import a private `EVM1` Matrix A carrier, but that
 record is not an Evo OS matrix variable. This trial decodes the **observed
-integer and packed-decimal forms** of a Matrix A resource returned by the Evo OS's USB
+integer and packed-decimal forms** of matrix resources returned by the Evo OS's USB
 service, packs it as `EVM1`, then imports and evaluates it through the
 original FlowCE menu in the OS 7.1.0.4421 emulator.
 
@@ -43,10 +43,17 @@ encodings or all matrix dimensions. The OS's exported CBOR adds metadata and
 dimensions around the token bytes; the Archive itself contains the token
 payload, not that wrapper.
 
+A separate [name probe](../../demo/flowce/evidence/flowevo-os-matrix-names.json)
+sent the same `1..4` matrix under every OS name A through J on fresh guest
+boots. The returned name tokens run from `20 e8 00 00` for A to
+`29 e8 00 00` for J, with identical value tokens. The converter uses the
+returned token to choose `MATA` through `MATJ`; it does not use the source
+filename as a name.
+
 ## Checked conversion and guest execution
 
 The [converter](../../tools/convert_evo_matrix.py) accepts only archived OS
-7.1.0.4421 Matrix A metadata, a structurally complete observed integer or
+7.1.0.4421 matrix A–J metadata, a structurally complete observed integer or
 packed-decimal token stream, and 1–99 row and column dimensions. It rejects
 an unknown token, altered length or name, invalid BCD digits, and an invalid
 sign byte. The
@@ -70,9 +77,19 @@ as `3/2`, preserved the matrix through a fresh emulator boot, and reported
 zero resets in 11 guest stages. Its converted carrier has SHA-256
 `eaf3f38436fef2b05482cc80fd012f07642ab2f4e146b74823eb8cd346f85362`.
 
+The [Matrix B replay](../../demo/flowce/evidence/flowevo-evo-matrix-b-import.json)
+sent a separate OS Matrix B resource, selected B at the original File menu
+prompt, evaluated `[[1,2],[3,4]]=>b`, and reimported it after a fresh
+emulator boot. Its carrier has SHA-256
+`2d173ab16f1aa6bfba5873ede72d93a6ec8ac3240ba5f40f0852c5c644b30460`.
+The pinned FlowCE menu accepts A–I; the name probe and host converter cover
+J, but the standard menu has no J route.
+
 ![FlowEVO result from an Evo OS Matrix A resource](evidence/flowevo-evo-matrix-import.png)
 
 ![FlowEVO fractional matrix result from an Evo decimal resource](evidence/flowevo-evo-matrix-decimal-import.png)
+
+![FlowEVO result from an Evo OS Matrix B resource](evidence/flowevo-evo-matrix-b-import.png)
 
 ## Reproduce
 
@@ -82,6 +99,7 @@ OS bundle, and the sibling emulator checkout:
 ```powershell
 python demo/flowce/validate_os_matrix_a.py
 python demo/flowce/probe_matrix_tokens.py
+python demo/flowce/probe_matrix_names.py
 python demo/flowce/validate_evo_matrix_converter.py
 python tools/convert_evo_matrix.py `
   demo/flowce/evidence/flowevo-os-matrix-a-one-four.cbor `
@@ -97,17 +115,19 @@ python demo/flowce/validate_xip_matrix_import.py $run `
   --evo-resource demo/flowce/evidence/flowevo-os-matrix-a-one-four.cbor
 python demo/flowce/validate_xip_matrix_import.py $run `
   --evo-resource demo/flowce/evidence/flowevo-os-matrix-a-decimal.cbor
+python demo/flowce/validate_xip_matrix_import.py $run `
+  --evo-resource demo/flowce/evidence/flowevo-os-matrix-B.cbor
 ```
 
-The `--evo-resource` replay accepts the checked `1..4` and `1.5` samples so
+The `--evo-resource` replay accepts the checked A `1..4`, A `1.5`, and B `1..4` samples so
 it can compare exact native history and display pixels. The converter itself
 accepts the other observed integer and packed-decimal matrices. The local `.build/` files are
 disposable; the CBOR fixtures, compact JSON results, and screenshot are kept
 under `demo/flowce/evidence/` and this page.
 
 This is a **host-side conversion** of a guest OS resource. FlowEVO still
-does not look up an Evo OS Matrix A directly from its native callback, and
+does not look up an Evo OS matrix directly from its native callback, and
 no physical calculator has run this path. A full 1:1 port needs the OS
 matrix lookup contract, remaining numeric element types, precision behavior, writes back
-to OS variables, other matrix names, and hardware verification. The
+to OS variables, UI routes for C–J, and hardware verification. The
 separate first-key RAM reset of the full image remains unresolved.

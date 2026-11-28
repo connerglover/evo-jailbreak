@@ -58,11 +58,20 @@ def main() -> None:
     sources = {}
     for label, expected in CASES.items():
         source = EVIDENCE / f"flowevo-os-matrix-a-{label}.cbor"
-        rows = read_matrix(source)
-        if rows != expected:
-            raise RuntimeError(f"{label}: decoded {rows}, expected {expected}")
+        name, rows = read_matrix(source)
+        if (name, rows) != ("A", expected):
+            raise RuntimeError(f"{label}: decoded {name} {rows}, expected {expected}")
         sources[label] = digest(source.read_bytes())
-    converted = build_carrier("A", read_matrix(EVIDENCE / "flowevo-os-matrix-a-one-four.cbor"),
+    name_sources = {}
+    name_carriers = {}
+    for letter in "ABCDEFGHIJ":
+        source = EVIDENCE / f"flowevo-os-matrix-{letter}.cbor"
+        decoded_name, rows = read_matrix(source)
+        if (decoded_name, rows) != (letter, [[1., 2.], [3., 4.]]):
+            raise RuntimeError(f"Matrix {letter} name or values differed")
+        name_sources[letter] = digest(source.read_bytes())
+        name_carriers[letter] = digest(build_carrier(letter, rows, DEFAULT_MPY))
+    converted = build_carrier("A", read_matrix(EVIDENCE / "flowevo-os-matrix-a-one-four.cbor")[1],
                               DEFAULT_MPY)
     if digest(converted) != EXPECTED_CARRIER_SHA256:
         raise RuntimeError("Evo integer matrix carrier differs from guest-validated image")
@@ -94,6 +103,8 @@ def main() -> None:
         "firmware_version": "7.1.0.4421", "emulator_only": True,
         "physical_hardware_tested": False,
         "guest_source_sha256": sources,
+        "matrix_name_source_sha256": name_sources,
+        "matrix_name_carrier_sha256": name_carriers,
         "decoded_numeric_cases": CASES,
         "damaged_metadata_length_token_bcd_and_sign_rejected": True,
         "converted_carrier_sha256": digest(converted),
