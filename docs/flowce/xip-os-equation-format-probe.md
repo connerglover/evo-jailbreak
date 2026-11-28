@@ -46,7 +46,10 @@ offsets are observations from this OS build and equation type, not an
 established public ABI. The direct probe checks them rather than assuming the
 record's absolute RAM address.
 
-This is **format and lookup evidence**, not an implemented OS equation import.
+This probe establishes the format and lookup evidence. The later
+[native import trial](xip-os-equation-import-trial.md) uses that lookup to
+bring the controlled Y1 into FlowEVO's File menu and evaluate it in the
+emulator.
 The wrapper's observed arguments and return value are verified in this
 emulator state, but record lifetime, token conversion to FlowCE's CE equation
 format, deletion and replacement behavior, and physical hardware behavior

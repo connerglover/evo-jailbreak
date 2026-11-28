@@ -112,8 +112,12 @@ through the original UI, including a fresh emulator boot, but uses private
 FlowEVO Archive records rather than Evo OS equation variables.
 The [OS equation format probe](xip-os-equation-format-probe.md) created Y1 in
 the native Evo graph editor, exported its type-7 token record through guest
-USB, and traced the firmware name read in RAM. A direct callable lookup and
-Evo-to-FlowCE token bridge remain to be implemented and validated.
+USB, traced the firmware name read, and directly called the firmware lookup
+from two saved emulator guest states. The [native equation import trial](xip-os-equation-import-trial.md)
+then sent that Y1 resource through guest USB, imported it through FlowEVO's
+original File menu, and evaluated it with Giac. The token bridge covers only
+a small observed vocabulary; broader equations, persistent OS storage,
+deletion, replacement, and hardware execution remain open.
 The [matrix import trial](xip-matrix-archive-trial.md) takes a host CSV through
 guest USB into another private Archive record, then uses the original File
 menu and native Giac to import and evaluate Matrix A across emulator boots.

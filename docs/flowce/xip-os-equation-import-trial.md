@@ -1,0 +1,78 @@
+---
+title: Native Evo OS equation import trial
+sidebar_position: 52
+---
+
+# Native Evo OS equation import trial
+
+This emulator trial takes an equation through the Evo OS variable service and
+FlowEVO's original **File → Import expression Y0–Y9** menu. It calls the
+firmware's Y-equation lookup from native ARM code, translates the observed
+Evo tokens to FlowCE tokens, and runs the result through Giac. It does not
+replace the earlier private `EQY*` Archive path; that remains a fallback.
+
+## Result
+
+On OS 7.1.0.4421 in the emulator, Y1 was created in the native Evo editor
+and exported as a type-7 resource by the [format probe](xip-os-equation-format-probe.md).
+The validator sent that exact resource back to a running guest through USB
+with `memtarget=0`, then opened FlowEVO through its installed SmartPad hook.
+The original File menu imported Y1. The native `evo_os_equation_read_hits`
+counter was **1**, unsupported token count was **0**, and the editor held
+`x^2+1=>y1`. Pressing Enter produced `x^2+1` in FlowEVO's history. The
+[checked report](../../demo/flowce/evidence/flowevo-os-equation-import.json)
+records zero guest resets and the screenshot hashes.
+
+![FlowEVO editor after importing Evo OS Y1](evidence/os-equation-imported.png)
+
+![Giac result after evaluating the imported equation](evidence/os-equation-evaluated.png)
+
+The native [reader](../../demo/flowce/phase3_main_os_equation.c) currently
+handles **Y1 only** and calls the
+OS 7.1.0.4421 wrapper at `0x004578e0`. It checks that the returned handle,
+object, Y1 name, word count, and token data lie within the observed RAM
+layout. The current bridge accepts X, decimal digits, basic arithmetic,
+parentheses, comma, and the decimal point. An unrecognized token causes the
+reader to decline the equation and increment a diagnostic counter. This
+limited vocabulary is an explicit gap from FlowCE's full CE token set.
+
+## Reproduce
+
+Build the trial image from the repository root with the pinned FlowCE source,
+OS bundle, ARM toolchain, Python dependencies, and sibling emulator checkout:
+
+```powershell
+$env:EVO_MAIN_PIC_TRIAL='1'
+$env:EVO_MAIN_PIC_OWNED_DATA_TRIAL='1'
+$env:EVO_MAIN_PIC_OWNED_WORK_TRIAL='1'
+$env:EVO_MAIN_XIP_RELOC_TRIAL='1'
+$env:EVO_MAIN_XIP_SCAN_TRIAL='1'
+$env:EVO_MAIN_ON_TRIAL='1'
+$env:EVO_MAIN_HEAP_BYTES_TRIAL='200000'
+$env:EVO_MAIN_RAM_FILE_TRIAL='1'
+$env:EVO_MAIN_ARCHIVE_FILE_TRIAL='1'
+$env:EVO_MAIN_RTC_SET_TRIAL='1'
+$env:EVO_MAIN_OS_MATRIX_TRIAL='1'
+$env:EVO_MAIN_OS_EQUATION_TRIAL='1'
+python demo/flowce/probe_phase3_guest.py --main-direct
+```
+
+Use the printed `evidence_dir` as `$run`:
+
+```powershell
+$run='.build/flowce/giac-guest-<printed-run-id>'
+python demo/flowce/validate_os_equation_import.py $run
+```
+
+The validator copies the image's pre-launch flash, transfers the retained
+Y1 resource into guest RAM, opens SmartPad, dismisses the splash, navigates
+the original File menu, imports Y1, evaluates it, and checks the native
+counter, editor text, history and zero resets. The transfer uses the guest
+USB service; an attempted Archive target (`memtarget=1`) returned `PM` for
+this equation resource, while RAM target (`memtarget=0`) succeeded. The
+resource's persistence across a fresh OS boot has not been established.
+
+This is an **emulator-only** full-image trial. The owner's calculator still
+clears RAM on the first key after the full FlowEVO splash. The native OS
+lookup, token bridge, and File menu path have not run on physical hardware;
+the trial image is not a hardware release.

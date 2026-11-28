@@ -49,6 +49,7 @@ def main() -> None:
     ram_file_trial = os.environ.get("EVO_MAIN_RAM_FILE_TRIAL") == "1"
     archive_file_trial = os.environ.get("EVO_MAIN_ARCHIVE_FILE_TRIAL") == "1"
     os_matrix_trial = os.environ.get("EVO_MAIN_OS_MATRIX_TRIAL") == "1"
+    os_equation_trial = os.environ.get("EVO_MAIN_OS_EQUATION_TRIAL") == "1"
     os_stack_trial = os.environ.get("EVO_MAIN_OS_STACK_TRIAL") == "1"
     owned_pic_data_trial = os.environ.get("EVO_MAIN_PIC_OWNED_DATA_TRIAL") == "1"
     owned_work_trial = os.environ.get("EVO_MAIN_PIC_OWNED_WORK_TRIAL") == "1"
@@ -90,6 +91,8 @@ def main() -> None:
         raise RuntimeError("Archive file trial requires EVO_MAIN_RAM_FILE_TRIAL=1")
     if os_matrix_trial and not archive_file_trial:
         raise RuntimeError("OS matrix trial requires EVO_MAIN_ARCHIVE_FILE_TRIAL=1")
+    if os_equation_trial and not archive_file_trial:
+        raise RuntimeError("OS equation trial requires EVO_MAIN_ARCHIVE_FILE_TRIAL=1")
     if os_stack_trial and not (args.direct_poll and restore_trial):
         raise RuntimeError("OS stack trial requires direct poll and RAM restore trial")
     DIAG.mkdir(parents=True, exist_ok=True)
@@ -350,6 +353,7 @@ def main() -> None:
                  *(["-DEVO_MAIN_RAM_FILE_TRIAL"] if ram_file_trial else []),
                  *(["-DEVO_MAIN_ARCHIVE_FILE_TRIAL"] if archive_file_trial else []),
                  *(["-DEVO_MAIN_OS_MATRIX_TRIAL"] if os_matrix_trial else []),
+                 *(["-DEVO_MAIN_OS_EQUATION_TRIAL"] if os_equation_trial else []),
                  *(["-DEVO_MAIN_OS_STACK_TRIAL"] if os_stack_trial else []),
                  *(["-DEVO_MAIN_PIC_OWNED_DATA_TRIAL"] if owned_pic_data_trial else []),
                  *(["-DEVO_MAIN_PIC_OWNED_WORK_TRIAL"] if owned_work_trial else []),
@@ -390,6 +394,13 @@ def main() -> None:
                  "-fdata-sections", *pic_flags, "-c",
                  str(DEMO / "phase3_main_os_matrix.c"), "-o", str(os_matrix)])
         objects.append(os_matrix)
+    if os_equation_trial:
+        os_equation = DIAG / "phase3_main_os_equation.o"
+        checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
+                 "-ffreestanding", "-fno-builtin", "-ffunction-sections",
+                 "-fdata-sections", *pic_flags, "-c",
+                 str(DEMO / "phase3_main_os_equation.c"), "-o", str(os_equation)])
+        objects.append(os_equation)
 
     linker = DIAG / "main_guest.ld"
     original_linker = (DEMO / "phase3_guest.ld").read_text(encoding="ascii")
@@ -450,6 +461,7 @@ def main() -> None:
                "ram_file_trial": ram_file_trial,
                "archive_file_trial": archive_file_trial,
                "os_matrix_trial": os_matrix_trial,
+               "os_equation_trial": os_equation_trial,
                "linked_address": f"0x{args.base:08x}",
                "object_count": len(objects), "image_bytes": binary.stat().st_size,
                "size": size,

@@ -255,6 +255,10 @@ int os_file_browser(const char **names, int maximum, const char *extension, int 
 int evo_equation_read(const char *name, const unsigned char **data, int *length) {
     if (data) *data = 0;
     if (length) *length = 0;
+#ifdef EVO_MAIN_OS_EQUATION_TRIAL
+    extern int evo_os_equation_read(const char *, const unsigned char **, int *);
+    if (evo_os_equation_read(name, data, length)) return 1;
+#endif
 #ifdef EVO_MAIN_ARCHIVE_FILE_TRIAL
     extern int evo_archive_read_named_bytes(const char *, const unsigned char **, int *);
     char archive_name[5];

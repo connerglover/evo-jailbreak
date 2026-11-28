@@ -25,12 +25,12 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     let mut machine = Machine::from_nv(NvState::read_file(Path::new(&args[1]))?, &Layout::EVO_7_1)?;
     machine.load_state(&fs::read(&args[2])?)?;
-    let matches: Vec<_> = (0x2000_0000u32..0x2018_0000 - Y1_DATA.len() as u32)
+    let matches: Vec<_> = (0x2000_0014u32..0x2018_0000 - Y1_DATA.len() as u32)
         .filter(|&address| {
-            Y1_DATA
-                .iter()
-                .enumerate()
-                .all(|(offset, &byte)| read_byte(&machine, address + offset as u32) == Some(byte))
+            read_word(&machine, address - 20) == Some(0x0000_e840)
+                && Y1_DATA.iter().enumerate().all(|(offset, &byte)| {
+                    read_byte(&machine, address + offset as u32) == Some(byte)
+                })
         })
         .collect();
     let [data_address] = matches.as_slice() else {
