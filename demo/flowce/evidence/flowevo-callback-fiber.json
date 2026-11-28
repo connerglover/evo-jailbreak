@@ -22,6 +22,24 @@
   ],
   "quit_archive_record_sha256": "090febe367abb6c9aa98b56e0ae7d72f7d023d6f68a6d85c9f4d5d1b98b17e80",
   "fresh_boot_session_restored": true,
+  "callback_calculation_passed": true,
+  "callback_calculation_history": [
+    "1+1",
+    "2"
+  ],
+  "callback_calculation_input_returns": 5,
+  "callback_calculation_key_events": 5,
+  "callback_calculation_saved_on_quit": true,
+  "callback_calculation_archive_generations": {
+    "2": [
+      "1+1",
+      "2"
+    ],
+    "1": [
+      "1+1"
+    ]
+  },
+  "callback_calculation_screen_sha256": "37c741aba5b385f158c47f44f537ee3df5fd9a2387dafcc8804a59f0eeaa8b3a",
   "quit_released_category0_allocation": true,
   "usual_smartpad_reopened": true,
   "guest_resets_each_step": 0,

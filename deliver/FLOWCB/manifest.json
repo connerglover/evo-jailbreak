@@ -15,6 +15,11 @@
     "saved_history": [
       "1"
     ],
+    "calculation_history": [
+      "1+1",
+      "2"
+    ],
+    "calculation_saved_on_quit": true,
     "fresh_boot_session_restored": true,
     "guest_resets_each_step": 0
   },

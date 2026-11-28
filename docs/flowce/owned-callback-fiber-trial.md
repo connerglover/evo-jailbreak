@@ -39,7 +39,9 @@ program, opens SmartPad, traces upstream `main1()`, and saves the splash
 state. The second command replays `5`, `1`, and SmartPad's `Y=` Quit key,
 then opens usual SmartPad. It also boots a fresh emulator from the saved
 flash, reinstalls the guest scanner, and checks the callback image loads the
-same session bytes. It checks native key counters, the retained allocation
+same session bytes. A separate replay enters `1+1` through five callback
+key events, checks the result `2`, and saves both history rows on Quit. It
+checks native key counters, the retained allocation
 base, the callback slot, the category 0 descriptor, the normal `main1()`
 return, a CRC-valid Archive session containing the typed `1`, and zero guest
 resets at each step. Full flash, state, logs, and screenshots remain in
@@ -56,6 +58,8 @@ and representative screens are committed here.
 | Press `Y=` | FlowCE's console Quit path returned from `main1()` and saved session generation 1 with history `1`; no save failures. Home returned; SmartPad slot was `0x00674390`, guard and cached pointers were zero, category 0 descriptor was zero. |
 | Reopen SmartPad | [Usual SmartPad screen](evidence/flowevo-callback-smartpad.png) appeared. |
 | Fresh boot and guest reinstall | The scanner reattached the callback image; `evo_archive_load_calls=1`, generation 1, and restored session bytes matched the saved record. |
+| Calculate `1+1` | [Native result `2`](evidence/flowevo-callback-calculation.png) appeared. The five input returns and five OS key events left the fiber waiting, the allocation live, and the hook installed. |
+| Quit after calculation | Archive generation 1 held `1+1`; generation 2 held `1+1`, `2`. Normal Quit restored usual SmartPad's slot. |
 
 All replay stages reported zero guest-requested resets. The image was found
 at Archive address `0x00e11ed0` in this rebuilt image; the scanner did not rely on that address.

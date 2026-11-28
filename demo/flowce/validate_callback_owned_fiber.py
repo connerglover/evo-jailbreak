@@ -163,6 +163,42 @@ def main() -> None:
             word(fresh_splash, address("Last_Line"), fresh_flash) != 1 or
             restored != saved[0]["bytes"]):
         raise RuntimeError("fresh callback launch did not restore the saved session")
+
+    # Exercise the native CAS after four separate callback key deliveries.
+    # The session test above only proves that an editor can accept one digit.
+    calc_flash = source / "callback-calc.flash"
+    shutil.copyfile(source / "before-smartpad.flash", calc_flash)
+    calc = step("calc", state, "5 wait=300 1 add 1 enter wait=700",
+                1_200_000_000, calc_flash)
+    line_count = word(calc, address("Last_Line"), calc_flash)
+    if line_count != 2:
+        raise RuntimeError(f"callback calculation produced {line_count} history rows")
+    line_base = word(calc, address("Line"), calc_flash)
+    calc_rows = []
+    for index in range(line_count):
+        row_pointer = word(calc, line_base + 16 * index, calc_flash)
+        row_bytes = dump_state(calc, calc_flash, row_pointer, row_pointer + 64,
+                               source / f"callback-calc-row-{index}.bin")
+        calc_rows.append(row_bytes.split(b"\0", 1)[0].decode("latin1"))
+    calc_input_returns = word(calc, address("evo_input_returns"), calc_flash)
+    calc_key_events = word(calc, address("evo_main_guest_key_events"), calc_flash)
+    if (calc_rows != ["1+1", "2"] or calc_input_returns < 5 or
+            calc_key_events < 5 or
+            word(calc, address("evo_main_fiber_state_code"), calc_flash) != 1 or
+            word(calc, 0x2009B21C, calc_flash) != actual_data - 8 or
+            word(calc, 0x200A75E0, calc_flash) != 0x2009C7A0):
+        raise RuntimeError(f"callback CAS result or fiber state differed: {calc_rows}")
+    calc_quit = step("calc-quit", calc, "yequ wait=300", 250_000_000, calc_flash)
+    calc_saved = records(calc_flash.read_bytes())
+    calc_saved_history = {
+        item["generation"]: [row["text"] for row in
+                             parse_record(item["bytes"])["rows"]]
+        for item in calc_saved
+    }
+    if (word(calc_quit, 0x2009C798, calc_flash) != 0x71 or
+            word(calc_quit, 0x200A75E0, calc_flash) != 0x00674390 or
+            calc_saved_history != {1: ["1+1"], 2: calc_rows}):
+        raise RuntimeError("callback calculation was not saved on normal Quit")
     result = {
         "firmware_version": "7.1.0.4421", "emulator_only": True,
         "guest_usb_delivery": True, "main1_traced": True,
@@ -180,6 +216,14 @@ def main() -> None:
         "quit_saved_history": saved_rows,
         "quit_archive_record_sha256": hashlib.sha256(saved[0]["bytes"]).hexdigest(),
         "fresh_boot_session_restored": True,
+        "callback_calculation_passed": True,
+        "callback_calculation_history": calc_rows,
+        "callback_calculation_input_returns": calc_input_returns,
+        "callback_calculation_key_events": calc_key_events,
+        "callback_calculation_saved_on_quit": True,
+        "callback_calculation_archive_generations": calc_saved_history,
+        "callback_calculation_screen_sha256": hashlib.sha256(
+            (source / "callback-calc.png").read_bytes()).hexdigest(),
         "quit_released_category0_allocation": True,
         "usual_smartpad_reopened": True, "guest_resets_each_step": 0,
         "screenshots_sha256": hashes,
