@@ -1,0 +1,19 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "physical_hardware_tested": false,
+  "mirror_name": "EQY1",
+  "mirror_generation": 1,
+  "mirror_data_hex": "0300c25811",
+  "preboot_live_os_equation": "cos(X)",
+  "fresh_boot_os_equation": "NF",
+  "reinstalled_from_archived_image": true,
+  "original_file_menu_import": "sin(x)=>y1",
+  "evaluated_history_tail": [
+    "sin(x)=>y1",
+    "sin(x)"
+  ],
+  "native_os_read_hits_after_boot": 0,
+  "import_screen_sha256": "c063c95bcd0a405e8f82ff1a16f774a728838d902e74b63ff03e8f88ed2f794f",
+  "guest_reset_count": 0
+}

@@ -5,6 +5,7 @@
   "mirror_name": "EQY9",
   "mirror_generation": 1,
   "mirror_data_hex": "010039",
+  "preboot_live_os_equation": "9",
   "fresh_boot_os_equation": "NF",
   "reinstalled_from_archived_image": true,
   "original_file_menu_import": "9=>y9",

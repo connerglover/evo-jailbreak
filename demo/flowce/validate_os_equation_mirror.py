@@ -18,6 +18,7 @@ if sys.path and pathlib.Path(sys.path[0]).resolve() == pathlib.Path(__file__).re
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 
 from demo.flowce.audit_main_memory import BUNDLE, ROOT, dump_state
+import cbor2
 from demo.flowce.probe_os_equation import guest as boot_guest
 from demo.flowce.validate_xip_archive_named import named_records
 from demo.flowce.validate_xip_archive_session import SENDER, checked, guest
@@ -34,7 +35,11 @@ def main() -> None:
     parser.add_argument("run_dir", type=pathlib.Path,
                         help="opt-in mirror build after equation export validation")
     parser.add_argument("--slot", type=int, choices=CASES, default=1)
+    parser.add_argument("--replace-with-cos", action="store_true",
+                        help="change live OS Y1 through guest USB before cold boot")
     args = parser.parse_args()
+    if args.replace_with_cos and args.slot != 1:
+        parser.error("--replace-with-cos applies only to Y1")
     run = args.run_dir.resolve()
     source_name, record_hex, expected_edit, expected_result = CASES[args.slot]
     ce_record = bytes.fromhex(record_hex)
@@ -49,6 +54,27 @@ def main() -> None:
         raise RuntimeError(f"FlowEVO did not mirror {archive_name}: {records}")
     out = pathlib.Path(tempfile.mkdtemp(prefix="os-equation-mirror-",
                                         dir=ROOT / ".build/flowce"))
+    if args.replace_with_cos:
+        replaced = out / "replaced.flash"
+        shutil.copyfile(source_flash, replaced)
+        send = checked([str(ROOT / "target/release/send_os_equation.exe"),
+                        str(replaced),
+                        str(ROOT / "demo/flowce/evidence/flowevo-os-equation-cos.cbor"),
+                        str(out / "replaced.state"), "0",
+                        str(run / "archive-xip-os-equation-export-sin-quit.state")],
+                       out / "replace.log")
+        replacement = out / "replaced.cbor"
+        readback = checked([str(ROOT / "target/release/export_os_equation.exe"),
+                            str(replaced), str(out / "replaced.state"),
+                            str(replacement), str(out / "replaced-usb.state"), "Y1"],
+                           out / "replace-usb.log")
+        if ("guest resets=0" not in send or "guest resets=0" not in readback or
+                cbor2.loads(replacement.read_bytes()).get("data") !=
+                bytes.fromhex("41e417e811e40000") or
+                [r["data"] for r in named_records(replaced.read_bytes())
+                 if r["filename"] == "EQY1"] != [ce_record]):
+            raise RuntimeError("live OS cosine replacement changed the private mirror")
+        source_flash = replaced
     flash = out / "cold.flash"
     shutil.copyfile(source_flash, flash)
     cold = boot_guest(out, "cold-home", flash, None, None, 1_250_000_000)
@@ -131,6 +157,8 @@ def main() -> None:
         "mirror_name": archive_name,
         "mirror_generation": records[0]["generation"],
         "mirror_data_hex": ce_record.hex(),
+        "preboot_live_os_equation": ("cos(X)" if args.replace_with_cos else
+                                       "sin(X)" if args.slot == 1 else "9"),
         "fresh_boot_os_equation": "NF",
         "reinstalled_from_archived_image": True,
         "original_file_menu_import": edit,
@@ -140,7 +168,8 @@ def main() -> None:
             (out / "archive-xip-imported.png").read_bytes()).hexdigest(),
         "guest_reset_count": 0,
     }
-    suffix = "" if args.slot == 1 else f"-y{args.slot}"
+    suffix = ("-stale" if args.replace_with_cos else
+              "" if args.slot == 1 else f"-y{args.slot}")
     evidence = ROOT / f"demo/flowce/evidence/flowevo-os-equation-mirror{suffix}.json"
     evidence.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))

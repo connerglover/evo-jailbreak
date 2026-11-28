@@ -29,6 +29,12 @@ The same endpoint check for Y9 started with `9=>y9`, found a CRC-valid
 records zero guest resets. Intermediate Y slots have not been checked for
 mirror recovery.
 
+A [stale-copy replay](../../demo/flowce/evidence/flowevo-os-equation-mirror-stale.json)
+then replaced live OS Y1 with `cos(X)` through guest USB while `EQY1` still
+held `sin(X)`. After a fresh boot, OS Y1 was `NF` and the original FlowEVO
+File menu recovered `sin(x)=>y1`. This directly demonstrates the conflict a
+default mirror would need to resolve.
+
 ![Recovered Y1 in FlowEVO's original editor](evidence/os-equation-mirror-import.png)
 
 ![Recovered Y1 evaluated by Giac](evidence/os-equation-mirror-evaluated.png)
@@ -48,18 +54,21 @@ python demo/flowce/validate_os_equation_export.py $run --case sin
 python demo/flowce/validate_os_equation_mirror.py $run
 python demo/flowce/validate_os_equation_export.py $run --case new --slot 9
 python demo/flowce/validate_os_equation_mirror.py $run --slot 9
+python demo/flowce/validate_os_equation_mirror.py $run --replace-with-cos
 ```
 
 The mirror validator copies the source flash, boots without a saved RAM
-state, requires guest USB `NF` for OS Y1, reinstalls the archived FlowEVO
-image, and uses the original File menu to import and evaluate Y1. It retains
+state, requires guest USB `NF` for the selected OS Y variable, reinstalls the
+archived FlowEVO image, and uses the original File menu to import and evaluate
+the recovered equation. It retains
 disposable flash and states under `.build/flowce/os-equation-mirror-*`.
 
 ## Limits
 
 This recovers a **FlowEVO private copy** after reinstall; it does not restore
-Y1 in the OS Y= menu automatically. A later edit made in the native Y= menu
-could leave the private copy stale across a RAM-clearing boot. Mirror failure
+Y1 in the OS Y= menu automatically. A later OS Y1 replacement through guest
+USB left the private copy stale across a RAM-clearing boot. A native Y= edit
+could do the same, but that exact sequence has not been checked. Mirror failure
 is counted in the native image but does not undo an already successful OS
 write. The trial is off by default, and its Archive write path has not run on
 physical hardware. The full image still has a separate first-key RAM reset
