@@ -73,6 +73,9 @@ def main() -> None:
     on_trial = os.environ.get("EVO_MAIN_ON_TRIAL") == "1"
     oom_trial = os.environ.get("EVO_MAIN_OOM_TRIAL") == "1"
     heap_bytes = int(os.environ.get("EVO_MAIN_HEAP_BYTES_TRIAL", "100000"))
+    oom_headroom = int(os.environ.get("EVO_MAIN_OOM_HEADROOM_TRIAL", "24576"))
+    if oom_trial and not 8192 <= oom_headroom < heap_bytes:
+        raise RuntimeError("OOM headroom trial must fit inside the bounded heap")
     if heap_bytes != 100000 and not (owned_work_trial and
                                       100000 < heap_bytes <= 250000 and
                                       heap_bytes % 16 == 0):
@@ -510,6 +513,7 @@ def main() -> None:
                    "xip_scan_trial": xip_scan_trial,
                    "on_trial": on_trial,
                    "oom_trial": oom_trial,
+                   "oom_headroom_bytes": oom_headroom if oom_trial else None,
                    "heap_bytes": heap_bytes if owned_work_trial else None,
                    "scanner_native_bytes": scanner_bytes,
                    "actual_data_base": f"0x{actual_data:08x}",

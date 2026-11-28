@@ -55,6 +55,9 @@ def main() -> None:
     on_trial = os.environ.get("EVO_MAIN_ON_TRIAL") == "1"
     oom_trial = os.environ.get("EVO_MAIN_OOM_TRIAL") == "1"
     heap_bytes = int(os.environ.get("EVO_MAIN_HEAP_BYTES_TRIAL", "100000"))
+    oom_headroom = int(os.environ.get("EVO_MAIN_OOM_HEADROOM_TRIAL", "24576"))
+    if oom_trial and not 8192 <= oom_headroom < heap_bytes:
+        raise RuntimeError("OOM headroom trial must fit inside the bounded heap")
     if heap_bytes != 100000 and not (owned_work_trial and
                                       100000 < heap_bytes <= 250000 and
                                       heap_bytes % 16 == 0):
@@ -346,7 +349,8 @@ def main() -> None:
         oom_object = DIAG / "phase3_main_oom_trial.o"
         checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
                  "-ffreestanding", "-fno-builtin", "-ffunction-sections",
-                 "-fdata-sections", *pic_flags, "-c",
+                 "-fdata-sections", *pic_flags,
+                 f"-DEVO_MAIN_OOM_HEADROOM={oom_headroom}", "-c",
                  str(DEMO / "phase3_main_oom_trial.c"), "-o", str(oom_object)])
         objects.append(oom_object)
     if archive_file_trial:
@@ -414,6 +418,7 @@ def main() -> None:
                "owned_pic_data_trial": owned_pic_data_trial,
                "owned_work_trial": owned_work_trial,
                "oom_trial": oom_trial,
+               "oom_headroom_bytes": oom_headroom if oom_trial else None,
                "xip_reloc_trial": xip_reloc_trial,
                "direct_poll": args.direct_poll,
                "ram_restore_trial": restore_trial,

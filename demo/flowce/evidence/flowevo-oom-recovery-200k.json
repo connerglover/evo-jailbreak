@@ -1,0 +1,44 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "image_sha256": "df9a01abfbd1deca829a0a811cce6f1a1d2bcaa785a2f9720d2bff5e4730bd19",
+  "heap_bytes": 200000,
+  "headroom_bytes": 60000,
+  "factor_result": [
+    "factor(ans())",
+    "Out of memory"
+  ],
+  "pressure_signal": {
+    "evo_oom_pressure_triggers": 1,
+    "evo_oom_free_at_trigger": 58848,
+    "evo_oom_reserve_releases": 1,
+    "evo_oom_retry_failures": 0,
+    "oom_reserve": 538121296,
+    "oom_hit": 0
+  },
+  "subsequent_result": [
+    "1+1",
+    "2"
+  ],
+  "factor30_control_result": [
+    "factor(ans())",
+    "(X-1)*(X+1)*(X^2+X+1)*(X^2-X+1)*(X^4+X^3+X^2+X+1)*(X^4-X^3+X^2-X+1)*(X^8-X^7+X^5-X^4+X^3-X+1)*(X^8+X^7-X^5-X^4-X^3+X+1)"
+  ],
+  "factor30_pressure_signals": 0,
+  "os_allocation_baseline": [
+    0,
+    694
+  ],
+  "os_allocation_active": [
+    537862632,
+    695
+  ],
+  "os_allocation_released": [
+    0,
+    694
+  ],
+  "normal_quit_marker": "0x52535452",
+  "usual_smartpad_restored": true,
+  "guest_reset_count": 0
+}

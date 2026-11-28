@@ -53,7 +53,7 @@ result. This confirms the early signal occurred; it does not establish why
 Giac did not unwind before the later fault. The trial remains excluded from
 the hardware kit.
 
-To reproduce that diagnostic after building the owned XIP image with a
+To reproduce the 24 KB diagnostic after building the owned XIP image with a
 100 KB heap, enable `$env:EVO_MAIN_OOM_TRIAL='1'` for the build and run:
 
 ```powershell
@@ -65,6 +65,54 @@ The validator enters the expression through FlowEVO's menu, stops on the
 `oom_hit` write, reads the reserve and pressure counters, traces the secure
 fault, then confirms the guest reset. The `EVO_MAIN_OOM_TRIAL` option is for
 emulator diagnosis only.
+
+## Earlier signal with sufficient unwind room
+
+The opt-in bridge now accepts an OOM headroom threshold at build time. With
+the same **150 KB** Newlib heap as the earlier null-write failure, a **60 KB**
+threshold interrupted `factor(X^99−1)` before the heap was exhausted. The
+native console showed **Out of memory** instead of reaching the secure-fault
+reset. The signal fired with 58,000 bytes free, released its 8 KB reserve
+once, and rearmed the reserve after the result. The next `1+1` returned `2`;
+normal Quit released FlowEVO's one OS allocation and reopened usual SmartPad.
+The separate `factor(X^30−1)` control completed all factors with no pressure
+signal. Every stage reported zero guest resets.
+
+![Graceful Factor OOM at 150 KB](evidence/flowevo-oom-recovery-150k-message.png)
+
+![Arithmetic after the OOM result](evidence/flowevo-oom-recovery-150k-arithmetic.png)
+
+The [150 KB record](../../demo/flowce/evidence/flowevo-oom-recovery-150k.json)
+checks the pressure counters, console rows, subsequent arithmetic, allocation
+release, and SmartPad restoration. The same 60 KB threshold also yielded a
+graceful result in a [200 KB diagnostic](../../demo/flowce/evidence/flowevo-oom-recovery-200k.json).
+At 200 KB, however, the unguarded image already completes this factorization;
+the guard deliberately stops useful work. The 150 KB result is the meaningful
+comparison with the earlier unguarded reset.
+
+This is a **tested recovery for one pressure case**, not a universal allocator
+fix. `USTL_THROW` remains empty; another allocation pattern could still
+consume the headroom and reach the null-copy path. The threshold also changes
+which calculations complete. Wider CAS, graph, file, and storage-pressure
+tests are needed before choosing release memory policy or hardware delivery.
+
+To reproduce the 150 KB diagnostic, set the existing owned XIP build options
+from the [ON trial](xip-on-interrupt-trial.md#reproduce), then add:
+
+```powershell
+$env:EVO_MAIN_OOM_TRIAL='1'
+$env:EVO_MAIN_HEAP_BYTES_TRIAL='150000'
+$env:EVO_MAIN_OOM_HEADROOM_TRIAL='60000'
+python demo/flowce/probe_phase3_guest.py --main-direct
+python demo/flowce/validate_xip_oom_recovery.py `
+  .build/flowce/giac-guest-<run-id>
+```
+
+The builder records both heap size and threshold in `startup-summary.json`.
+The validator rejects a different configuration, enters both Factor cases
+through the original menu, checks the OOM and recovery state in guest RAM,
+and requires normal Quit and one OS allocation release. Use `200000` in the
+heap variable to repeat the 200 KB mechanism check.
 
 ## Larger-heap result
 
@@ -92,8 +140,8 @@ python demo/flowce/validate_xip_factor_stress.py .build/flowce/giac-guest-<run-i
 The validator enters `X^99−1` with calculator keys, selects F1 Algebra →
 Factor, checks the complete original console result, and verifies normal
 Quit and OS allocation release. The default remains 100 KB when the heap
-variable is absent. The optional OOM bridge is recorded above as a failed
-experiment, not a release option.
+variable is absent. The optional OOM bridge has a tested 150 KB recovery case,
+but is still a diagnostic, not a release option.
 
 The [431,044-byte bounded kit](hardware-owned-arena-431k-probe.md) passed on
 physical OS 7.1.0.4421 in one short callback, by the owner's report. That

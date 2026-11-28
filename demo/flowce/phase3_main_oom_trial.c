@@ -22,9 +22,13 @@ volatile unsigned evo_oom_trigger_size;
 volatile unsigned evo_oom_pressure_triggers;
 volatile unsigned evo_oom_free_at_trigger;
 
+#ifndef EVO_MAIN_OOM_HEADROOM
+#define EVO_MAIN_OOM_HEADROOM 24576u
+#endif
+
 void evo_oom_heap_pressure(uintptr_t cursor, uintptr_t limit) {
     // Giac needs spare space to unwind its vectors and render an OOM result.
-    if (cursor > limit || limit - cursor >= 24576u || !oom_reserve || oom_hit ||
+    if (cursor > limit || limit - cursor >= EVO_MAIN_OOM_HEADROOM || !oom_reserve || oom_hit ||
         oom_soft) return;
     void *reserve = oom_reserve;
     oom_reserve = NULL;
