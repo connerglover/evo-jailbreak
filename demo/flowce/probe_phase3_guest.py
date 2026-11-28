@@ -68,10 +68,16 @@ def main() -> None:
     pic_trial = os.environ.get("EVO_MAIN_PIC_TRIAL") == "1"
     owned_pic_data_trial = os.environ.get("EVO_MAIN_PIC_OWNED_DATA_TRIAL") == "1"
     owned_work_trial = os.environ.get("EVO_MAIN_PIC_OWNED_WORK_TRIAL") == "1"
+    xip_reloc_trial = os.environ.get("EVO_MAIN_XIP_RELOC_TRIAL") == "1"
+    xip_scan_trial = os.environ.get("EVO_MAIN_XIP_SCAN_TRIAL") == "1"
     if owned_pic_data_trial and not pic_trial:
         raise RuntimeError("owned PIC data trial requires EVO_MAIN_PIC_TRIAL=1")
     if owned_work_trial and not owned_pic_data_trial:
         raise RuntimeError("owned PIC work trial requires owned PIC data")
+    if xip_reloc_trial and not owned_work_trial:
+        raise RuntimeError("XIP relocation trial requires owned PIC work mode")
+    if xip_scan_trial and not xip_reloc_trial:
+        raise RuntimeError("XIP scanner trial requires XIP relocation mode")
     if pic_trial and not args.main_direct:
         raise RuntimeError("PIC main trial requires --main-direct")
     if args.main_key:
@@ -311,25 +317,39 @@ def main() -> None:
             raise RuntimeError(f"attempt {attempt}: no unique aligned Archive image")
         actual, flash, sent, native, elf, image = hits[0]
         print(f"attempt {attempt}: linked {base:#010x}, archived {actual:#010x}, bytes {len(image)}", flush=True)
-        if actual == base:
+        if actual == base or xip_reloc_trial:
             selected = hits[0]
             break
         base = actual
     if selected is None:
         raise RuntimeError("address-fixed image did not converge in four iterations")
     actual, flash, sent, native, elf, image = selected
-    hook = out / "hook.S"
-    template = (DEMO / "xip_hook_template.S").read_text(encoding="ascii")
-    hook.write_text(template.replace("cmp r2, #97", "cmp r2, #79")
-                    .replace("__CODE_BASE__", f"0x{actual:08x}")
-                    .replace("__CODE_POINTER__", f"0x{actual | 1:08x}")
-                    .replace("__FIRST_WORD__", f"0x{int.from_bytes(image[:4], 'little'):08x}"),
-                    encoding="ascii")
-    program = out / "XIPLONG.py"
+    if xip_scan_trial:
+        hook = out / "xip_scan_hook.c"
+        template = (DEMO / "xip_scan_hook_template.c").read_text(encoding="ascii")
+        image_hash = 2166136261
+        for byte in image:
+            image_hash = ((image_hash ^ byte) * 16777619) & 0xffffffff
+        template = template.replace("__IMAGE_BYTES__", str(len(image)))
+        template = template.replace("__IMAGE_HASH__", f"0x{image_hash:08x}")
+        for index in range(4):
+            word = int.from_bytes(image[index * 4:index * 4 + 4], "little")
+            template = template.replace(f"__SIG{index}__", f"0x{word:08x}")
+        hook.write_text(template, encoding="ascii")
+    else:
+        hook = out / "hook.S"
+        template = (DEMO / "xip_hook_template.S").read_text(encoding="ascii")
+        hook.write_text(template.replace("cmp r2, #97", "cmp r2, #79")
+                        .replace("__CODE_BASE__", f"0x{actual:08x}")
+                        .replace("__CODE_POINTER__", f"0x{actual | 1:08x}")
+                        .replace("__FIRST_WORD__", f"0x{int.from_bytes(image[:4], 'little'):08x}"),
+                        encoding="ascii")
+    program = out / ("XIPSCAN.py" if xip_scan_trial else "XIPLONG.py")
     checked([sys.executable, str(ROOT / "tools/build.py"), str(hook),
              "--output", str(program)], ROOT)
     installed_source = out / "installed.state"
-    checked([sender, str(BUNDLE), str(flash), str(program), "XIPLONG",
+    checked([sender, str(BUNDLE), str(flash), str(program),
+             "XIPSCAN" if xip_scan_trial else "XIPLONG",
              str(installed_source)], ROOT)
 
     def step(label: str, previous: pathlib.Path, keys: str, cycles: int,
@@ -357,9 +377,17 @@ def main() -> None:
 
     listing, _ = step("listing", installed_source,
                       "on wait=300 right right right down down enter wait=300", 450_000_000)
-    installed, _ = step("install", listing, "enter wait=500", 180_000_000)
+    installed, _ = step("install", listing, "enter wait=500",
+                        450_000_000 if xip_scan_trial else 180_000_000)
     if read_word(cli, BUNDLE, flash, installed, 0x200a75e0)[0] != 0x2009c7a0:
         raise RuntimeError("SmartPad hook did not install")
+    scanner_bytes = None
+    if xip_scan_trial:
+        scanner_bytes = (out / "payload.bin").stat().st_size
+        scanner_pointer = read_word(cli, BUNDLE, flash, installed, 0x2009c7ac)[0]
+        if (scanner_bytes > 4096 or scanner_pointer != (actual | 1) or
+                f"0x{actual:08x}" in hook.read_text(encoding="ascii")):
+            raise RuntimeError("guest scanner did not discover the unique Archive image")
     prompt, _ = step("quit-prompt", installed, "on wait=300", 120_000_000)
     home, _ = step("home", prompt, "enter wait=300", 120_000_000)
     startup_entry = None
@@ -370,6 +398,11 @@ def main() -> None:
         if not match:
             raise RuntimeError("diagnostic image has no upstream main1 symbol")
         startup_entry = int(match[1], 16)
+        if xip_reloc_trial:
+            entry_match = re.search(r"^([0-9a-f]+) T evo_entry$", start_symbols, re.M)
+            if not entry_match:
+                raise RuntimeError("diagnostic image has no evo_entry symbol")
+            startup_entry += actual - int(entry_match[1], 16)
         startup_trace_range = f"{startup_entry:08x}..{startup_entry + 4:08x}"
     if args.watch_address or pic_trial:
         shutil.copy2(flash, out / "before-smartpad.flash")
@@ -395,6 +428,8 @@ def main() -> None:
 
         linked_data = raw_address("__data_start")
         linked_ram_end = raw_address("__bss_end")
+        linked_flash = raw_address("evo_entry")
+        flash_delta = actual - linked_flash
         actual_data = linked_data
         if owned_pic_data_trial:
             process = subprocess.Popen(
@@ -429,7 +464,9 @@ def main() -> None:
         def address(name: str) -> int:
             linked = raw_address(name)
             return (actual_data + linked - linked_data
-                    if linked_data <= linked < linked_ram_end else linked)
+                    if linked_data <= linked < linked_ram_end else
+                    linked + flash_delta if xip_reloc_trial and
+                    linked_flash <= linked < raw_address("__data_load_start") else linked)
 
         heap_low = (actual_data + linked_ram_end - linked_data + 76800
                     if owned_work_trial else 0x200c4c00)
@@ -458,9 +495,14 @@ def main() -> None:
         summary = {"diagnostic_only": True, "direct_poll": args.main_direct,
                    "owned_pic_data_trial": owned_pic_data_trial,
                    "owned_work_trial": owned_work_trial,
+                   "xip_reloc_trial": xip_reloc_trial,
+                   "xip_scan_trial": xip_scan_trial,
+                   "scanner_native_bytes": scanner_bytes,
                    "actual_data_base": f"0x{actual_data:08x}",
                    "linked_data_base": f"0x{linked_data:08x}",
-                   "linked_address": f"0x{actual:08x}",
+                   "linked_address": f"0x{linked_flash:08x}",
+                   "archive_address": f"0x{actual:08x}",
+                   "flash_delta": flash_delta,
                    "image_bytes": len(image), "main1_traced": main_traced,
                    "startup_phase": phase, "fiber_state": fiber,
                    "key_waits": waits,

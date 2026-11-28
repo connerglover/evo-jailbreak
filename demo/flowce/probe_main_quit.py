@@ -66,7 +66,8 @@ def main() -> None:
     run = args.evidence_dir.resolve()
     if bool(args.start_flash) != bool(args.start_state):
         parser.error("--start-flash and --start-state must be supplied together")
-    if not (run / "attempt-1.elf").is_file():
+    if not ((run / "attempt-1.elf").is_file() or
+            (run / "attempt-0.elf").is_file()):
         raise RuntimeError("missing linked FlowEVO diagnostic ELF")
     owned_record = run / "pic-owned-verify.json"
     owned_work = (owned_record.is_file() and

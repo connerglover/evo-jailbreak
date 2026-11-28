@@ -48,7 +48,7 @@ void *_sbrk(ptrdiff_t increment) {
     return (void *)old;
 }
 
-static void initialize_image(void) {
+static void initialize_image(uintptr_t flash_delta) {
 #ifndef EVO_MAIN_PIC_OWNED_DATA_TRIAL
     uint8_t *dst = &__data_start;
     const uint8_t *src = &__data_load_start;
@@ -62,7 +62,13 @@ static void initialize_image(void) {
         (uintptr_t)(&__bss_end - &__data_start)));
 #endif
     for (void (**ctor)(void) = __init_array_start;
-         ctor < __init_array_end; ++ctor) (*ctor)();
+         ctor < __init_array_end; ++ctor) {
+#ifdef EVO_MAIN_XIP_RELOC_TRIAL
+        ((void (*)(void))((uintptr_t)*ctor + flash_delta))();
+#else
+        (*ctor)();
+#endif
+    }
 }
 
 #ifdef EVO_MAIN_RAM_RESTORE_TRIAL
@@ -120,7 +126,7 @@ void evo_fiber_body(void) {
     evo_main_startup_phase = 3;
 }
 
-int evo_app_main(uint8_t *event, void *context) {
+int evo_app_main(uint8_t *event, void *context, uintptr_t flash_delta) {
     volatile uint32_t *guard = (volatile uint32_t *)0x2009c7b8u;
 #ifdef EVO_MAIN_RAM_RESTORE_TRIAL
     if (*guard != 0x4d41494eu) {
@@ -134,7 +140,7 @@ int evo_app_main(uint8_t *event, void *context) {
     if (event) evo_main_last_event_word = (unsigned)event[0] | (unsigned)event[1] << 8 |
                                           (unsigned)event[2] << 16 | (unsigned)event[3] << 24;
     if (*guard != 0x4d41494eu) {
-        initialize_image();
+        initialize_image(flash_delta);
         *guard = 0x4d41494eu;
         evo_main_startup_phase = 1;
         evo_flowce_display_init();

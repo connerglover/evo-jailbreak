@@ -1,0 +1,32 @@
+{
+  "diagnostic_only": true,
+  "os_version": "7.1.0.4421",
+  "upstream_quit_to_original_smartpad": true,
+  "native_restore_marker": "0x52535452",
+  "smartpad_quit_to_home": true,
+  "reopen_screen_matches": true,
+  "smartpad_callback_slot": "0x00674390",
+  "aircr_resets": 0,
+  "smartpad_screen_sha256": "4272f3c6005446a8e47a692233b34e49261124fd42edea340baafa64fcea016a",
+  "home_screen_sha256": "a9e46fe62a7024878c4efe26ccd08f247e0ab0c06e2983e6d41504fce91b8e44",
+  "hardware_ready": false,
+  "os_allocator_lifecycle": {
+    "before": {
+      "category0_slot": 0,
+      "handle_count": 694
+    },
+    "active": {
+      "category0_slot": 537862632,
+      "handle_count": 695
+    },
+    "after_quit": {
+      "category0_slot": 0,
+      "handle_count": 694
+    },
+    "after_reopen": {
+      "category0_slot": 0,
+      "handle_count": 694
+    },
+    "firmware_release_traced": true
+  }
+}

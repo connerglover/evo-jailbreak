@@ -1,0 +1,18 @@
+{
+  "diagnostic_only": true,
+  "guest_side_archive_scan": true,
+  "firmware_version": "7.1.0.4421",
+  "hardware_ready": false,
+  "scanner_native_bytes": 332,
+  "scanner_sha256": "0638812fc046a2b19d9aed577e4692f019fa4e6f3966bac33bda8deba4e31224",
+  "image_bytes": 2018748,
+  "image_fnv32": "0xae5f2e41",
+  "image_sha256": "e521cdf28ca30abb02e2ce2d4eab4536e83b1e4121b3e8907c48f31bc1e48e13",
+  "linked_xip_base": "0x00ee2f60",
+  "archive_xip_base": "0x00e13210",
+  "installed_code_pointer": "0x00e13211",
+  "full_guest_sequence": true,
+  "relocated_ram_byte_match": true,
+  "console_and_graph_quit": true,
+  "aircr_resets": 0
+}

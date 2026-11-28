@@ -1,5 +1,5 @@
-/* Emulator-only fixed-RAM bootstrap for testing the full r9 PIC link.
- * A real loader must allocate RAM and apply dynamic relocations instead.
+/* Emulator-only PIC bootstrap for the guest-delivered diagnostic image.
+ * The owned-data mode allocates RAM and applies dynamic relocations.
  */
 #include <stdint.h>
 
@@ -8,6 +8,9 @@ extern uint8_t __data_start, __data_end, __data_load_start;
 #ifdef EVO_MAIN_PIC_OWNED_DATA_TRIAL
 extern uint8_t __bss_start, __bss_end;
 extern uint8_t __rel_dyn_start, __rel_dyn_end;
+#ifdef EVO_MAIN_XIP_RELOC_TRIAL
+extern uint8_t __image_base;
+#endif
 typedef uint32_t (*allocate_fn)(uint32_t kind, uint32_t bytes);
 #ifdef EVO_MAIN_PIC_OWNED_WORK_TRIAL
 #define WORK_BYTES (76800u + 100000u + 32768u)
@@ -22,7 +25,19 @@ __attribute__((noreturn)) static void fail(uint32_t code) {
 }
 
 /* Returns the OS handle; its first word is the movable RAM base. */
-uint32_t evo_pic_bootstrap(void) {
+uint32_t evo_pic_bootstrap(
+#ifdef EVO_MAIN_XIP_RELOC_TRIAL
+    uintptr_t actual_entry
+#else
+    void
+#endif
+) {
+#ifdef EVO_MAIN_XIP_RELOC_TRIAL
+    uintptr_t linked_flash = (uintptr_t)&__image_base;
+    uintptr_t flash_delta = actual_entry - linked_flash;
+#else
+    uintptr_t flash_delta = 0;
+#endif
     uintptr_t linked_data = (uintptr_t)&__data_start;
     uintptr_t linked_end = (uintptr_t)&__bss_end;
     uintptr_t initialized_end = (uintptr_t)&__bss_start;
@@ -37,12 +52,15 @@ uint32_t evo_pic_bootstrap(void) {
         (actual_data & 3u) != 0u) fail(0x103u);
 
     uint8_t *destination = (uint8_t *)actual_data;
-    const uint8_t *source = &__data_load_start;
+    const uint8_t *source = (const uint8_t *)((uintptr_t)&__data_load_start +
+                                              flash_delta);
     for (uint32_t i = 0; i < initialized_end - linked_data; ++i)
         destination[i] = source[i];
 
-    const uint32_t *rel = (const uint32_t *)&__rel_dyn_start;
-    const uint32_t *rel_end = (const uint32_t *)&__rel_dyn_end;
+    const uint32_t *rel = (const uint32_t *)((uintptr_t)&__rel_dyn_start +
+                                              flash_delta);
+    const uint32_t *rel_end = (const uint32_t *)((uintptr_t)&__rel_dyn_end +
+                                                  flash_delta);
     for (; rel < rel_end; rel += 2) {
         uintptr_t site = rel[0];
         if (rel[1] != 23u) fail(0x104u); /* R_ARM_RELATIVE */
@@ -51,6 +69,11 @@ uint32_t evo_pic_bootstrap(void) {
         uintptr_t value = *word;
         if (value >= linked_data && value <= linked_end)
             *word = (uint32_t)(actual_data + value - linked_data);
+#ifdef EVO_MAIN_XIP_RELOC_TRIAL
+        else if (value >= linked_flash &&
+                 value <= (uintptr_t)&__data_load_start + initialized_end - linked_data)
+            *word = (uint32_t)(value + flash_delta);
+#endif
     }
     return handle;
 }

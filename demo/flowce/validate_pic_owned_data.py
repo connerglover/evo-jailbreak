@@ -34,7 +34,8 @@ def main() -> None:
     parser.add_argument("run_dir", type=pathlib.Path)
     args = parser.parse_args()
     run = args.run_dir.resolve()
-    elf, binary = run / "attempt-1.elf", run / "attempt-1.bin"
+    attempt = 1 if (run / "attempt-1.elf").is_file() else 0
+    elf, binary = run / f"attempt-{attempt}.elf", run / f"attempt-{attempt}.bin"
     start_flash, home = run / "before-smartpad.flash", run / "home.state"
     if any(not path.is_file() for path in (elf, binary, start_flash, home)):
         raise RuntimeError("need a completed PIC owned-data guest run")
@@ -46,12 +47,17 @@ def main() -> None:
     if any(name not in sym for name in required):
         raise RuntimeError("linked image is missing an owned-data symbol")
     xip, data, load = sym["evo_entry"], sym["__data_start"], sym["__data_load_start"]
+    startup = json.loads((run / "startup-summary.json").read_text())
+    archive_xip = int(startup.get("archive_address", startup["linked_address"]), 16)
+    flash_delta = archive_xip - xip
+    xip_trial = bool(startup.get("xip_reloc_trial"))
+    if xip_trial != (flash_delta != 0):
+        raise RuntimeError("XIP relocation flag and placement disagree")
     bss, end = sym["__bss_start"], sym["__bss_end"]
     rel_start, rel_end = sym["__rel_dyn_start"], sym["__rel_dyn_end"]
     image = binary.read_bytes()
     init_bytes = bss - data
-    if (xip != int(json.loads((run / "startup-summary.json").read_text())
-                   ["linked_address"], 16)
+    if (xip != int(startup["linked_address"], 16)
             or len(image) != load - xip + init_bytes
             or (rel_start, rel_end) != (sec[".rel.dyn"][0],
                                         sec[".rel.dyn"][0] + sec[".rel.dyn"][1])
@@ -60,6 +66,7 @@ def main() -> None:
 
     initialized = bytearray(image[load - xip:load - xip + init_bytes])
     records = []
+    flash_records = []
     metadata = []
     for at in range(rel_start - xip, rel_end - xip, 8):
         site, info = struct.unpack_from("<II", image, at)
@@ -76,7 +83,10 @@ def main() -> None:
         value = struct.unpack_from("<I", initialized, offset)[0]
         if data <= value <= end:
             records.append((offset, value))
-        elif not xip <= value <= load + init_bytes:
+        elif xip <= value <= load + init_bytes:
+            if xip_trial:
+                flash_records.append((offset, value))
+        else:
             raise RuntimeError(f"relocation addend outside image: {value:#x}")
     expected_metadata = ((data, data, bss, end, end) if work_trial
                          else (data, bss, end))
@@ -92,7 +102,8 @@ def main() -> None:
     command = [str(CLI), "run", str(BUNDLE), "--flash-file", str(flash),
                "--load-state", str(home),
                "--keys", "down down down right right enter wait=300",
-               "--max-cycles", "450000000", "--break", f"0x{sym['evo_app_main']:08x}",
+               "--max-cycles", "450000000", "--break",
+               f"0x{sym['evo_app_main'] + flash_delta:08x}",
                "--save-state", str(state)]
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     trace = result.stdout + result.stderr
@@ -132,7 +143,7 @@ def main() -> None:
         handle_word = re.search(rf"^0x{handle:08x}:\s+0x([0-9a-f]+)",
                                 gdb.stdout, re.M)
         slot = re.search(r"^0x2009b21c:\s+0x([0-9a-f]+)", gdb.stdout, re.M)
-        if (registers["pc"] != sym["evo_app_main"] or actual == data or
+        if (registers["pc"] != sym["evo_app_main"] + flash_delta or actual == data or
                 not 0x20000000 <= actual < 0x20180000 or
                 not handle_word or int(handle_word[1], 16) != actual or
                 not slot or int(slot[1], 16) == 0):
@@ -150,6 +161,8 @@ def main() -> None:
 
     for offset, value in records:
         struct.pack_into("<I", initialized, offset, actual + value - data)
+    for offset, value in flash_records:
+        struct.pack_into("<I", initialized, offset, value + flash_delta)
     observed = captured.read_bytes()
     if observed != initialized:
         mismatch = next((i for i, (a, b) in enumerate(zip(initialized, observed))
@@ -188,6 +201,10 @@ def main() -> None:
               "linked_data_base": f"0x{data:08x}",
               "os_data_base": f"0x{actual:08x}",
               "os_handle": f"0x{handle:08x}",
+              "xip_reloc_trial": xip_trial,
+              "linked_xip_base": f"0x{xip:08x}",
+              "archive_xip_base": f"0x{archive_xip:08x}",
+              "flash_delta": flash_delta,
               "owned_work_trial": work_trial,
               "os_allocation_bytes": allocation_bytes,
               "os_allocation_end": f"0x{actual + allocation_bytes:08x}",
@@ -196,6 +213,7 @@ def main() -> None:
               "initialized_bytes_compared": init_bytes,
               "relocation_records": (rel_end - rel_start) // 8,
               "ram_pointer_relocations_compared": len(records),
+              "flash_pointer_relocations_compared": len(flash_records),
               "loader_metadata_literals": len(metadata),
               "initialized_ram_sha256": sha(observed),
               "image_sha256": sha(image), "firmware_bundle_sha256": sha(BUNDLE.read_bytes()),

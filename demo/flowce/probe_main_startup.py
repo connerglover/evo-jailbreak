@@ -51,12 +51,15 @@ def main() -> None:
     os_stack_trial = os.environ.get("EVO_MAIN_OS_STACK_TRIAL") == "1"
     owned_pic_data_trial = os.environ.get("EVO_MAIN_PIC_OWNED_DATA_TRIAL") == "1"
     owned_work_trial = os.environ.get("EVO_MAIN_PIC_OWNED_WORK_TRIAL") == "1"
+    xip_reloc_trial = os.environ.get("EVO_MAIN_XIP_RELOC_TRIAL") == "1"
     if owned_pic_data_trial and not args.pic:
         raise RuntimeError("owned PIC data trial requires --pic")
     if owned_work_trial and not owned_pic_data_trial:
         raise RuntimeError("owned PIC work trial requires owned PIC data")
     if owned_work_trial and (restore_trial or os_stack_trial):
         raise RuntimeError("owned PIC work trial cannot use RAM restore or OS stack trial")
+    if xip_reloc_trial and not owned_work_trial:
+        raise RuntimeError("XIP relocation trial requires owned PIC work mode")
     if args.pic and not args.direct_poll:
         raise RuntimeError("PIC trial requires direct poll")
     if restore_trial and not args.direct_poll:
@@ -212,7 +215,9 @@ def main() -> None:
         if entry_text.count(app_site) != 1:
             raise RuntimeError("PIC entry app call site changed")
         if owned_pic_data_trial:
-            bootstrap_call = ("    bl evo_pic_bootstrap\n"
+            bootstrap_call = (("    adr r0, evo_entry\n"
+                               "    bic r0, r0, #1\n" if xip_reloc_trial else "") +
+                              "    bl evo_pic_bootstrap\n"
                               "    mov r6, r0\n"
                               "    ldr r9, [r6]\n")
         else:
@@ -222,16 +227,11 @@ def main() -> None:
                               "    ldr r9, =__data_start\n")
         entry_text = entry_text.replace(app_site, bootstrap_call + app_site, 1)
         if owned_work_trial:
-            stack_site = ("    ldr sp, =0x2016fff0\n"
-                          "    bl evo_pic_bootstrap\n"
-                          "    mov r6, r0\n"
-                          "    ldr r9, [r6]\n")
+            stack_site = "    ldr sp, =0x2016fff0\n" + bootstrap_call
             if entry_text.count(stack_site) != 1:
                 raise RuntimeError("owned PIC work stack site changed")
             entry_text = entry_text.replace(stack_site,
-                "    bl evo_pic_bootstrap\n"
-                "    mov r6, r0\n"
-                "    ldr r9, [r6]\n"
+                bootstrap_call +
                 "    ldr r3, =__bss_end\n"
                 "    ldr r2, =__data_start\n"
                 "    sub r3, r2\n"
@@ -240,6 +240,12 @@ def main() -> None:
                 "    add r3, r9\n"
                 "    bic r3, r3, #7\n"
                 "    mov sp, r3\n", 1)
+        if xip_reloc_trial:
+            entry_text = entry_text.replace(app_site,
+                "    adr r2, evo_entry\n"
+                "    bic r2, r2, #1\n"
+                "    ldr r3, =__image_base\n"
+                "    sub r2, r3\n" + app_site, 1)
         return_site = ("    mov sp, r4\n    mov r0, r6\n" if os_stack_trial
                        else "    mov sp, r4\n    mov r0, r5\n")
         if entry_text.count(return_site) != 1:
@@ -272,6 +278,7 @@ def main() -> None:
                  "-ffreestanding", "-fno-builtin",
                  *(["-DEVO_MAIN_PIC_OWNED_DATA_TRIAL"] if owned_pic_data_trial else []), "-c",
                  *(["-DEVO_MAIN_PIC_OWNED_WORK_TRIAL"] if owned_work_trial else []),
+                 *(["-DEVO_MAIN_XIP_RELOC_TRIAL"] if xip_reloc_trial else []),
                  str(DEMO / "phase3_pic_bootstrap.c"), "-o", str(bootstrap)])
         objects.append(bootstrap)
     if archive_file_trial:
@@ -309,6 +316,7 @@ def main() -> None:
                  *(["-DEVO_MAIN_OS_STACK_TRIAL"] if os_stack_trial else []),
                  *(["-DEVO_MAIN_PIC_OWNED_DATA_TRIAL"] if owned_pic_data_trial else []),
                  *(["-DEVO_MAIN_PIC_OWNED_WORK_TRIAL"] if owned_work_trial else []),
+                 *(["-DEVO_MAIN_XIP_RELOC_TRIAL"] if xip_reloc_trial else []),
                  "-I", str(DEMO), "-c", str(DEMO / f"{stem}.c"),
                  "-o", str(target)])
         objects.append(target)
@@ -368,6 +376,7 @@ def main() -> None:
                "pic_trial": args.pic,
                "owned_pic_data_trial": owned_pic_data_trial,
                "owned_work_trial": owned_work_trial,
+               "xip_reloc_trial": xip_reloc_trial,
                "direct_poll": args.direct_poll,
                "ram_restore_trial": restore_trial,
                "os_stack_trial": os_stack_trial,

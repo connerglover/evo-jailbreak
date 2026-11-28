@@ -39,6 +39,8 @@ currently require a Docusaurus installation to read or build its software.
 - [PIC Newlib guest execution trial](flowce/pic-guest-trial.md)
 - [OS allocated PIC data trial](flowce/pic-owned-data-trial.md)
 - [OS allocated FlowEVO work memory trial](flowce/pic-owned-work-trial.md)
+- [FlowEVO relocated Archive execution trial](flowce/xip-relocation-trial.md)
+- [Guest-side FlowEVO Archive scanner trial](flowce/xip-scanner-trial.md)
 - [96,624-byte OS memory calculator test](flowce/hardware-owned-arena-96k-probe.md)
 - [306,196-byte OS memory calculator test](flowce/hardware-owned-arena-306k-probe.md)
 - [SmartPad OS memory hardware probe](flowce/hardware-owned-arena-probe.md)

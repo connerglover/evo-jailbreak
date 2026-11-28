@@ -55,7 +55,8 @@ def main() -> None:
                 raise RuntimeError("missing owned-work graph state or flash")
             flash = run / "graph-owned-quit.flash"
             shutil.copyfile(source_flash, flash)
-            elf = run / "attempt-1.elf"
+            elf = (run / "attempt-1.elf" if (run / "attempt-1.elf").is_file()
+                   else run / "attempt-0.elf")
             nm = subprocess.run(["arm-none-eabi-nm", str(elf)], cwd=ROOT,
                                 capture_output=True, text=True, check=True).stdout
             match = re.search(r"^([0-9a-f]+) [A-Za-z] cursor\.0$", nm, re.M)

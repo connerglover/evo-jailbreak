@@ -69,6 +69,14 @@ allocation remains emulator-only. Other scratch areas, stable code placement,
 handle movement, hardware execution of the full image, and full platform
 services remain open.
 
+The [relocated Archive trial](xip-relocation-trial.md) ran that work image
+at an Archive address 851,280 bytes below its linked base, with byte-checked
+RAM and flash pointer relocation. The installer still gets the actual
+Archive address from a host-side emulator scan; calculator-side discovery
+was then proved by a [332-byte guest-side scanner](xip-scanner-trial.md) in
+the emulator. Physical transfer and execution of the large image remain
+open.
+
 ## 0. Feasibility gates — resolve before promising a full on-device port
 
 - [ ] **Measure Evo memory and storage on OS 7.1.0.4421.** Determine available
