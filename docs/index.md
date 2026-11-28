@@ -47,6 +47,7 @@ currently require a Docusaurus installation to read or build its software.
 - [ON interrupt and cancellation trial](flowce/xip-on-interrupt-trial.md)
 - [Giac memory pressure trial](flowce/xip-memory-pressure-trial.md)
 - [Core math through FlowEVO menus](flowce/xip-core-math-parity.md)
+- [Graph tangent and key points](flowce/xip-graph-tools-trial.md)
 - [431,044-byte OS memory calculator test](flowce/hardware-owned-arena-431k-probe.md)
 - [Full-image Archive transfer check](flowce/hardware-xip-transfer-probe.md)
 - [96,624-byte OS memory calculator test](flowce/hardware-owned-arena-96k-probe.md)

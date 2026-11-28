@@ -1,0 +1,29 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "image_sha256": "4321a33f0a4ea323069a0d117a81b82adc00e50228800c78f1b33975b795ada8",
+  "input": "X^2+1 through original FlowCE Graph action",
+  "tangent_at_x0": {
+    "enabled": true,
+    "mode": 1,
+    "trace_x": 0.0,
+    "screen": "Tangent y=1"
+  },
+  "key_point": {
+    "kind": "Local min",
+    "mode": 1,
+    "trace_x": 0.0,
+    "screen": "(0,1)"
+  },
+  "screen_sha256": {
+    "menu": "86ed95b81922adefd7df6fb46ab78069164299c571ef61b1712ceec217df55dc",
+    "tangent": "36c9bc8423d381f12ed9db992d4389962377cba7ccec842156c5d0be2653ace4",
+    "points-menu": "fc2d3aaac4dd69ec90e0fc3b11ba08ace94f865aa49f98781eab5fd006d43fa5",
+    "minimum": "caaf2b4ea81247fea3f15f605745c6724b95fdcd35bf3b03ca8b6bdb8f942221"
+  },
+  "placeholder_calls_before": 1,
+  "placeholder_calls_after": 1,
+  "normal_quit_and_os_release": true,
+  "guest_reset_count": 0
+}
