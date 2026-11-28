@@ -1,0 +1,21 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "physical_hardware_tested": false,
+  "image_sha256": "a865bcc56d9e6b6d955708f2da7a6a09c284c83bbde9cda8d08c477740aa2871",
+  "key": "5",
+  "firmware_matrix_irq_entry": "0x0010e05c",
+  "irq_cycle": 2318700034,
+  "first_input_return_cycle": 2318700637,
+  "irq_before_input_return_cycles": 603,
+  "irq_msp": "0x20046d20",
+  "flowevo_psp_at_irq": "0x2015b6d0",
+  "flowevo_psp_at_return": "0x2015b6f8",
+  "os_allocation_stack_range": [
+    "0x201537c8",
+    "0x2015b7c8"
+  ],
+  "descriptor_header": "0x200f21e8",
+  "returned_key_code": "0x35",
+  "input_returns": 1,
+  "guest_reset_count": 0
+}
