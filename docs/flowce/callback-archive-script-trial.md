@@ -62,8 +62,8 @@ script ID.
 ## Limits
 
 The full callback image and downloaded script path have not run on the
-owner's calculator. Only one short script was checked here; the prior
-direct-keypad trials cover more syntax, but do not prove those cases in
-callback mode. USB transfer under physical storage pressure, longer scripts,
-errors, and interruption remain open. This file transport is a FlowCE script
-feature, not a general C/ASM application loader.
+owner's calculator. A later [eight-command callback corpus](callback-math-script-corpus.md)
+covers more single-expression CAS syntax through this same File route.
+USB transfer under physical storage pressure, longer scripts, errors, and
+interruption remain open. This file transport is a FlowCE script feature,
+not a general C/ASM application loader.

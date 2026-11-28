@@ -61,6 +61,7 @@ $env:EVO_MAIN_ARCHIVE_FILE_TRIAL='1'
 python demo/flowce/probe_phase3_guest.py --main-fiber
 python demo/flowce/validate_callback_owned_fiber.py <evidence_dir>
 python demo/flowce/validate_callback_archive_script.py <evidence_dir>
+python demo/flowce/validate_callback_math_scripts.py <evidence_dir>
 python demo/flowce/package_callback_trial.py <evidence_dir>
 ```
 
@@ -78,7 +79,9 @@ from that viewer. The guest's Alpha+Y= route also opened F1 Algebra and
 evaluated `factor(2) → 2`; the guest's 2nd+Y= route saved and quit from the
 editor. The [callback File trial](callback-archive-script-trial.md) also
 transferred a downloaded `2+3` script over guest USB, ran it through the
-original File menu and native `do_run()`, and displayed `5`. These menu,
+original File menu and native `do_run()`, and displayed `5`. The
+[callback CAS corpus](callback-math-script-corpus.md) also matched eight
+pinned host results through independent downloaded-script runs. These menu,
 script, and modified-key routes have not been checked on physical hardware
 with this image. All replay stages
 reported zero guest resets. Those results

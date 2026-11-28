@@ -37,6 +37,8 @@
     "downloaded_script_result": [
       "5"
     ],
+    "standard_cas_script_cases": 8,
+    "standard_cas_script_results_retained": true,
     "fresh_boot_session_restored": true,
     "guest_resets_each_step": 0
   },
