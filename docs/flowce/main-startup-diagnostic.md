@@ -71,6 +71,12 @@ resource reload that overwrites the hook, not an explicit write by FlowEVO.
 The emulator reported zero AIRCR system resets. Why the OS reloads that
 resource after FlowEVO's key work is still unknown.
 
+The [callback resource-reload replay](callback-resource-reload.md) captures
+the firmware loader entry and the overwrite in separate saved-state runs.
+A cooperative-yield variant preserves the hook after one key but reaches
+an emulator `RAM Cleared` screen after the next key. This variant is also
+emulator-only and does not explain the hardware first-key reset.
+
 To repeat the write observation after `--main-key`, use the evidence directory
 printed by that command:
 

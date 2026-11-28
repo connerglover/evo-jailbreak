@@ -1,0 +1,20 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "physical_hardware_tested": false,
+  "source_image_sha256": "9558232108184234927df6867a426edf4f555c23fd10859360c4a36b8f407c74",
+  "first_key_already_delivered": "1",
+  "follow_up_key_injected": false,
+  "resource_loader_stub": "0x00380208",
+  "resource_loader_caller_lr": "0x00102605",
+  "resource_destination_start": "0x20093000",
+  "callback_slot": "0x200a75e0",
+  "callback_overwrite_pc": "0x0047d112",
+  "callback_new_first_byte": "0x90",
+  "compressed_source_cursor_after_read": "0x00613323",
+  "destination_cursor_after_write": "0x200a75e1",
+  "destination_end": "0x200a7e30",
+  "guest_reset_count": 0,
+  "post_reload_callback_slot": "0x00674390",
+  "cause_of_loader_request_identified": false
+}
