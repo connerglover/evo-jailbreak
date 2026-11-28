@@ -76,13 +76,17 @@ void statuslinemsg(const char *message, int color) {
     focus_status_msg(message);
 }
 #ifdef EVO_MAIN_RAM_FILE_TRIAL
-// Diagnostic session storage. The data vanishes when .bss is restored on Quit.
-// This exercises upstream serialization, but cannot stand in for Evo Archive.
+// Diagnostic session and theme buffers. Without Archive mode they vanish on
+// Quit; the opt-in Archive adapter writes the corresponding OS modules.
 #ifdef EVO_MAIN_ARCHIVE_FILE_TRIAL
 extern int evo_archive_save_session(const char *data, unsigned length);
 extern int evo_archive_load_session(char *destination, unsigned capacity, unsigned *length);
 extern int evo_archive_save_theme(const char *data, unsigned length);
 extern int evo_archive_load_theme(char *destination, unsigned capacity, unsigned *length);
+extern const char *evo_archive_read_named(const char *name);
+extern int evo_archive_exists_named(const char *name);
+extern int evo_archive_save_named(const char *name, const char *data, unsigned length);
+extern int evo_archive_list_named(const char *extension, const char **names, int maximum);
 static int evo_archive_checked;
 static int evo_theme_archive_checked;
 #endif
@@ -102,6 +106,9 @@ static int same_name(const char *a, const char *b) {
 static int file_slot(const char *name) {
     if (same_name(name, "session.xw")) return 1;
     if (same_name(name, "FocusUI")) return 2;
+#ifdef EVO_MAIN_ARCHIVE_FILE_TRIAL
+    if (name && name[0]) return 3;
+#endif
     return 0;
 }
 
@@ -119,6 +126,9 @@ int file_exists(const char *name) {
         evo_archive_load_theme(evo_theme_bytes, sizeof evo_theme_bytes - 1u,
                                (unsigned *)&evo_theme_length);
     }
+#endif
+#ifdef EVO_MAIN_ARCHIVE_FILE_TRIAL
+    if (slot == 3) return evo_archive_exists_named(name);
 #endif
     return slot == 1 ? evo_session_length != 0u :
            slot == 2 ? evo_theme_length != 0u : 0;
@@ -138,6 +148,9 @@ const char *read_file(const char *name) {
                                (unsigned *)&evo_theme_length);
     }
 #endif
+#ifdef EVO_MAIN_ARCHIVE_FILE_TRIAL
+    if (slot == 3) return evo_archive_read_named(name);
+#endif
     if (slot == 1 && evo_session_length) return evo_session_bytes;
     if (slot == 2 && evo_theme_length) return evo_theme_bytes;
     return 0;
@@ -145,12 +158,15 @@ const char *read_file(const char *name) {
 int write_file(const char *name, const char *data, int length) {
     ++evo_diagnostic_file_writes;
     int slot = file_slot(name);
-    unsigned capacity = slot == 1 ? EVO_SESSION_CAPACITY :
+    unsigned capacity = slot == 1 || slot == 3 ? EVO_SESSION_CAPACITY :
                         slot == 2 ? sizeof evo_theme_bytes - 1u : 0u;
     if (!data || length <= 0 || (unsigned)length > capacity) {
         ++evo_file_rejected_writes;
         return 0;
     }
+#ifdef EVO_MAIN_ARCHIVE_FILE_TRIAL
+    if (slot == 3) return evo_archive_save_named(name, data, (unsigned)length);
+#endif
     char *destination = slot == 1 ? evo_session_bytes : evo_theme_bytes;
     for (int i = 0; i < length; ++i) destination[i] = data[i];
     destination[length] = 0;
@@ -193,9 +209,14 @@ int os_file_browser(const char **names, int maximum, const char *extension, int 
                                  (unsigned *)&evo_session_length);
     }
 #endif
-    if (names && maximum > 0 && same_name(extension, "*.xw") && evo_session_length) {
-        names[0] = "session.xw";
-        return 1;
+    if (names && maximum > 1) {
+        int count = 0;
+        if (same_name(extension, "*.xw") && evo_session_length)
+            names[count++] = "session.xw";
+#ifdef EVO_MAIN_ARCHIVE_FILE_TRIAL
+        count += evo_archive_list_named(extension, names + count, maximum - count);
+#endif
+        if (count) return count;
     }
 #else
     (void)names; (void)maximum; (void)extension; (void)storage;

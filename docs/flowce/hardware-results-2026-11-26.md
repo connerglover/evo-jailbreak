@@ -61,7 +61,7 @@ earlier About report; it was not repeated alongside this test message.
 The later bounded OS arena probes strengthen the physical evidence for the
 firmware allocator path, up to 306,196 bytes in one short callback. They do
 not resolve long-session RAM stability, pressure, relocation, or the
-330,924-byte requirement of the newer theme-enabled FlowEVO image. Their procedures
+330,980-byte requirement of the newer named-file FlowEVO image. Their procedures
 and emulator traces are linked in the table above.
 
 ## Longer loading-screen boot result
@@ -87,6 +87,6 @@ interval; it does not demonstrate a saved theme or session across a
 loading-screen boot.
 There is no transferable full FlowEVO physical package. The combined Giac
 guest diagnostic now uses OS-owned RAM in the emulator, but its 2 MB image,
-330,888-byte session allocation, its 330,924-byte theme-enabled successor,
-and Archive storage adapters are untested on
-physical hardware.
+330,888-byte session allocation, 330,924-byte theme-enabled successor,
+330,980-byte named-file successor, and Archive storage adapters are untested
+on physical hardware.

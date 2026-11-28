@@ -292,6 +292,15 @@ byte-checked its initialized data against the ELF relocations. Its heap,
 framebuffer, stack, scratch, service gaps, and hardware behavior remain
 unresolved.
 
+Later emulator work moved the heap, framebuffer, and stack into the OS
+allocation, relocated the large Archive image, and installed it through a
+small [guest-side scanner](xip-scanner-trial.md). The [session](xip-archive-session-trial.md),
+[theme](xip-archive-theme-trial.md), and [named-file](xip-archive-named-trial.md)
+trials now restore their respective data after emulator fresh boots. The
+latest image requests 330,980 bytes and has not run on physical hardware.
+The standard release's remaining platform services and feature rows are
+still open.
+
 **Work**
 
 1. Run upstream host tests and differential CE/Evo cases for exact results,

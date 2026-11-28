@@ -299,6 +299,8 @@ def main() -> None:
         filename_digit = prefix.index(b"FESESS0.py") + 6
         header = (f"#define EVO_PREFIX_NAME_DIGIT_OFFSET 18u\n"
                   f"#define EVO_PREFIX_FILENAME_DIGIT_OFFSET {filename_digit}u\n"
+                  f"#define EVO_PREFIX_NAME_OFFSET {prefix.index(name)}u\n"
+                  f"#define EVO_PREFIX_FILENAME_OFFSET {prefix.index(b'FESESS0.py')}u\n"
                   f"#define EVO_PREFIX_NAME_FAMILY_OFFSET {prefix.index(name) + 4}u\n"
                   f"#define EVO_PREFIX_FILENAME_FAMILY_OFFSET {prefix.index(b'FESESS0.py') + 4}u\n"
                   f"#define EVO_MPY_BASE_BYTES {len(mpy) + 2}u\n"
@@ -329,6 +331,12 @@ def main() -> None:
                  "-fdata-sections", *pic_flags, "-I", str(DIAG), "-c",
                  str(DEMO / "phase3_main_archive.c"), "-o", str(archive)])
         objects.append(archive)
+        named = DIAG / "phase3_main_archive_named.o"
+        checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
+                 "-ffreestanding", "-fno-builtin", "-ffunction-sections",
+                 "-fdata-sections", *pic_flags, "-I", str(DIAG), "-c",
+                 str(DEMO / "phase3_main_archive_named.c"), "-o", str(named)])
+        objects.append(named)
 
     linker = DIAG / "main_guest.ld"
     original_linker = (DEMO / "phase3_guest.ld").read_text(encoding="ascii")

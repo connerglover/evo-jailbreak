@@ -66,7 +66,8 @@ moved the heap, indexed framebuffer, and callback stack into the same category
 0 block and passed the emulator main-loop interaction set. A bounded
 96,624- and 306,196-byte requests passed on hardware, but the 306,204-byte
 Quit-enabled request, 330,888-byte session request, and 330,924-byte
-theme-enabled request remain emulator-only. Other scratch areas, stable code placement,
+theme-enabled request, and 330,980-byte named-file request remain
+emulator-only. Other scratch areas, stable code placement,
 handle movement, hardware execution of the full image, and full platform
 services remain open.
 
@@ -79,6 +80,8 @@ the emulator. The [combined Archive session trial](xip-archive-session-trial.md)
 also survived fresh guest boots and recovered from a corrupt newest slot.
 The [theme Archive trial](xip-archive-theme-trial.md) persists the original
 `FocusUI` setting across emulator boots, with a separate two-slot fallback.
+The [named-file trial](xip-archive-named-trial.md) saves and reopens multiple
+`.xw` sessions through the original File menu after emulator fresh boots.
 Physical transfer and execution of the large image remain open.
 
 ## 0. Feasibility gates — resolve before promising a full on-device port
