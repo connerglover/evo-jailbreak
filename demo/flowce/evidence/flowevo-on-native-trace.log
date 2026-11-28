@@ -1,0 +1,18 @@
+  4318700049 N 00f970c0: push.w {r4, r5, r9, lr}
+  4318700054 N 00f970c4: ldr r4, [pc, #20]
+  4318700055 N 00f970c6: ldr r4, [r4]
+  4318700056 N 00f970c8: cbz r4, 0xf970d2
+  4318700057 N 00f970ca: add.w r9, r4, #8
+  4318700058 N 00f970ce: bl 0xf970e4
+  4318700060 N 00f970e4: ldr r3, [pc, #12]
+  4318700061 N 00f970e6: ldr.w r2, [r9, r3]
+  4318700062 N 00f970ea: ldr r3, [r2]
+  4318700063 N 00f970ec: adds r3, #1
+  4318700064 N 00f970ee: str r3, [r2]
+  4318700065 N 00f970f0: bx lr
+  4318700067 N 00f970d2: pop.w {r4, r5, r9, lr}
+  4318700072 N 00f970d6: ldr r3, [pc, #8]
+  4318700073 N 00f970d8: bx r3
+stop: cycle-limit pc=0x00e78208 cycles=4333700022
+resets: 0 (system resets the guest requested through AIRCR.SYSRESETREQ)
+unmapped: 11 distinct accesses logged

@@ -52,6 +52,7 @@ def main() -> None:
     owned_pic_data_trial = os.environ.get("EVO_MAIN_PIC_OWNED_DATA_TRIAL") == "1"
     owned_work_trial = os.environ.get("EVO_MAIN_PIC_OWNED_WORK_TRIAL") == "1"
     xip_reloc_trial = os.environ.get("EVO_MAIN_XIP_RELOC_TRIAL") == "1"
+    on_trial = os.environ.get("EVO_MAIN_ON_TRIAL") == "1"
     if owned_pic_data_trial and not args.pic:
         raise RuntimeError("owned PIC data trial requires --pic")
     if owned_work_trial and not owned_pic_data_trial:
@@ -60,6 +61,8 @@ def main() -> None:
         raise RuntimeError("owned PIC work trial cannot use RAM restore or OS stack trial")
     if xip_reloc_trial and not owned_work_trial:
         raise RuntimeError("XIP relocation trial requires owned PIC work mode")
+    if on_trial and not (owned_work_trial and xip_reloc_trial and args.direct_poll):
+        raise RuntimeError("ON trial requires relocated owned-work direct mode")
     if args.pic and not args.direct_poll:
         raise RuntimeError("PIC trial requires direct poll")
     if restore_trial and not args.direct_poll:
@@ -73,7 +76,10 @@ def main() -> None:
     DIAG.mkdir(parents=True, exist_ok=True)
     checked([sys.executable, str(DEMO / "probe_main_link.py")])
     report = json.loads((AUDIT / "report.json").read_text(encoding="utf-8"))
-    if report["linked"] or report["missing_count"] != 30:
+    expected_services = 30 + (2 if on_trial else 0)
+    if report["linked"] or report["missing_count"] != expected_services or (
+            on_trial and not {"evo_on_reset", "evo_on_take"}.issubset(
+                report["missing_services"])):
         raise RuntimeError("main-loop service inventory changed; review diagnostic stubs")
 
     units = json.loads((UI / "report.json").read_text(encoding="utf-8"))
@@ -321,6 +327,7 @@ def main() -> None:
                  *(["-DEVO_MAIN_PIC_OWNED_DATA_TRIAL"] if owned_pic_data_trial else []),
                  *(["-DEVO_MAIN_PIC_OWNED_WORK_TRIAL"] if owned_work_trial else []),
                  *(["-DEVO_MAIN_XIP_RELOC_TRIAL"] if xip_reloc_trial else []),
+                 *(["-DEVO_MAIN_ON_TRIAL"] if on_trial else []),
                  "-I", str(DEMO), "-c", str(DEMO / f"{stem}.c"),
                  "-o", str(target)])
         objects.append(target)

@@ -1,0 +1,15 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "hardware_tested": false,
+  "original_callback": "0x0015f121",
+  "installed_callback": "0x00f970c1",
+  "on_press_count_before": 0,
+  "on_press_count_after": 1,
+  "install_failures": 0,
+  "quit_callback": "0x0015f121",
+  "reopen_callback": "0x0015f121",
+  "guest_reset_count": 0,
+  "native_irq_trace": true,
+  "giac_cancellation_proven": false
+}

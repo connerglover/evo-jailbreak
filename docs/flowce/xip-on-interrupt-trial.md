@@ -1,0 +1,80 @@
+---
+title: ON interrupt and cancellation trial
+sidebar_position: 46
+---
+
+# ON interrupt and cancellation trial
+
+FlowCE's Giac cancellation hook expects the UI to report ON while a calculation
+is running. On the Evo, the normal keypad rows used by FlowEVO do not report
+ON. The OS handles it through IRQ 0 and a firmware callback. The opt-in
+FlowEVO trial installs a callback at `0x200102b4`, counts ON presses in native
+code, and chains the original callback at `0x0015f121`. Its busy-calculation
+hook consumes the counter and asks Giac to cancel.
+
+**This is an emulator diagnostic, not a physical calculator release.** The
+callback addresses and allocator descriptor layout apply only to the supplied
+OS 7.1.0.4421 bundle. The full image, long calculations, and callback
+replacement have not been tested on hardware.
+
+## Firmware and execution evidence
+
+The supplied firmware's keypad path and the emulator's IRQ behavior identify
+the callback slot and original function address. The OS enters the callback
+with its own `r9`, so the native wrapper saves that register and derives the
+FlowEVO data base from the active category 0 allocation descriptor at
+`0x2009b21c`. In the tested guest state, that descriptor points eight bytes
+before the allocation's data at `0x200f21f0`. The wrapper restores `r9` before
+branching to the original callback. Normal Quit restores the slot before
+releasing FlowEVO's OS-owned RAM.
+
+The [recorded emulator result](../../demo/flowce/evidence/flowevo-on-irq.json)
+has zero guest resets. The installed callback was the relocated native
+function at `0x00f970c1`; one ON press changed the native count from 0 to 1.
+An [instruction trace](../../demo/flowce/evidence/flowevo-on-native-trace.log)
+entered the wrapper, loaded the allocated data base,
+incremented the count, restored registers, and branched to the original
+callback. After Quit and reopening normal SmartPad, the callback slot held
+`0x0015f121`. The regular Quit validator also verified SmartPad and OS-handle
+restoration.
+
+This establishes interrupt delivery and cleanup **in the emulator**. The
+trial's source connects the count to FlowCE's `focus_busy_tick()` and Giac's
+`control_c_hook`, but the recorded run pressed ON at an idle prompt. It does
+not demonstrate interruption of a running Giac calculation. The earlier
+hardware `ON CANCEL` result came from the small Phase 5 scaffold, not this
+full FlowEVO image.
+
+## Reproduce
+
+From the repository root, build the owned XIP scanner image with the ON trial:
+
+```powershell
+$env:EVO_MAIN_PIC_TRIAL='1'
+$env:EVO_MAIN_PIC_OWNED_DATA_TRIAL='1'
+$env:EVO_MAIN_PIC_OWNED_WORK_TRIAL='1'
+$env:EVO_MAIN_XIP_RELOC_TRIAL='1'
+$env:EVO_MAIN_XIP_SCAN_TRIAL='1'
+$env:EVO_MAIN_RAM_FILE_TRIAL='1'
+$env:EVO_MAIN_ARCHIVE_FILE_TRIAL='1'
+$env:EVO_MAIN_ON_TRIAL='1'
+python demo/flowce/probe_phase3_guest.py --main-direct
+```
+
+Use the `evidence_dir` printed by the build for validation:
+
+```powershell
+python demo/flowce/validate_xip_on_irq.py .build/flowce/giac-guest-<run-id>
+```
+
+The validator requires the installed callback to equal the relocated ELF
+symbol, requires exactly one counted press and no guest reset, then runs the
+existing owned-data and normal-Quit checks. It records `on-irq-verify.json`
+and the supporting guest states and logs in the run directory.
+
+The image in the recorded run was **2,025,228 bytes** and requested
+**331,044 bytes** of OS-owned RAM. The largest bounded physical allocator
+probe reported so far covered **330,980 bytes**. That probe supports only its
+short allocation/read/write/release sequence, not this image's size or
+long-running safety. A physical callback trial needs a separate bounded kit
+before any full-image transfer.

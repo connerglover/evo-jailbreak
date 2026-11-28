@@ -70,6 +70,7 @@ def main() -> None:
     owned_work_trial = os.environ.get("EVO_MAIN_PIC_OWNED_WORK_TRIAL") == "1"
     xip_reloc_trial = os.environ.get("EVO_MAIN_XIP_RELOC_TRIAL") == "1"
     xip_scan_trial = os.environ.get("EVO_MAIN_XIP_SCAN_TRIAL") == "1"
+    on_trial = os.environ.get("EVO_MAIN_ON_TRIAL") == "1"
     if owned_pic_data_trial and not pic_trial:
         raise RuntimeError("owned PIC data trial requires EVO_MAIN_PIC_TRIAL=1")
     if owned_work_trial and not owned_pic_data_trial:
@@ -78,6 +79,8 @@ def main() -> None:
         raise RuntimeError("XIP relocation trial requires owned PIC work mode")
     if xip_scan_trial and not xip_reloc_trial:
         raise RuntimeError("XIP scanner trial requires XIP relocation mode")
+    if on_trial and not (xip_scan_trial and args.main_direct):
+        raise RuntimeError("ON trial requires XIP scanner and direct polling")
     if pic_trial and not args.main_direct:
         raise RuntimeError("PIC main trial requires --main-direct")
     if args.main_key:
@@ -497,6 +500,7 @@ def main() -> None:
                    "owned_work_trial": owned_work_trial,
                    "xip_reloc_trial": xip_reloc_trial,
                    "xip_scan_trial": xip_scan_trial,
+                   "on_trial": on_trial,
                    "scanner_native_bytes": scanner_bytes,
                    "actual_data_base": f"0x{actual_data:08x}",
                    "linked_data_base": f"0x{linked_data:08x}",

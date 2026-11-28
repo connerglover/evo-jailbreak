@@ -13,6 +13,7 @@ if sys.path and pathlib.Path(sys.path[0]).resolve() == pathlib.Path(__file__).re
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 
@@ -60,6 +61,14 @@ def main() -> None:
     replace(focus, "rtc_Minutes", "evo_rtc_minutes()", 2)
     replace(focus, "rtc_Hours", "evo_rtc_hours()")
     replace(focus, "boot_GetBatteryStatus()", "evo_battery_level()")
+    if os.environ.get("EVO_MAIN_ON_TRIAL") == "1":
+        focus.write_text('extern "C" void evo_on_reset(void);\n'
+                         'extern "C" int evo_on_take(void);\n' +
+                         focus.read_text(encoding="utf-8"), encoding="utf-8")
+        replace(focus, "void focus_busy(int on) {",
+                "void focus_busy(int on) {\n  if (on) evo_on_reset();")
+        replace(focus, "bool focus_busy_tick() {",
+                "bool focus_busy_tick() {\n  if (evo_on_take()) return true;")
     focus.write_text('extern "C" int evo_get_angle_mode(void);\n' +
                      focus.read_text(encoding="utf-8"), encoding="utf-8")
     replace(focus,

@@ -20,6 +20,57 @@ extern unsigned evo_main_fiber_state(void);
 extern void evo_input_offer(uint16_t raw);
 extern int flowce_main1(void) __asm__("_Z5main1v");
 
+#ifdef EVO_MAIN_ON_TRIAL
+// IRQ 0 calls the ON callback through this firmware-owned keypad slot. Chain
+// the original so the OS still receives its event. This is an emulator trial;
+// the pointer and its lifetime have not been confirmed on physical hardware.
+#define EVO_ON_SLOT ((volatile uintptr_t *)0x200102b4u)
+#define EVO_ON_ORIGINAL 0x0015f121u
+static uintptr_t evo_on_callback_address;
+volatile unsigned evo_on_presses;
+volatile unsigned evo_on_consumed;
+volatile unsigned evo_on_install_failures;
+__attribute__((used, noinline)) static void evo_on_irq_body(void) {
+    ++evo_on_presses;
+}
+// The firmware may enter IRQ 0 with r9 set for its own code. Save that value
+// and load the current category-0 allocation's data base before calling PIC C.
+// The descriptor slot points eight bytes before the user data in OS 7.1.0.4421.
+// Chain the original callback only after the interrupted r9 is restored.
+__attribute__((naked, noinline)) static void evo_on_irq(void) {
+    __asm volatile(
+        "push {r4, r5, r9, lr}\n"
+        "ldr r4, =0x2009b21c\n"
+        "ldr r4, [r4]\n"
+        "cbz r4, 1f\n"
+        "add.w r9, r4, #8\n"
+        "bl evo_on_irq_body\n"
+        "1:\n"
+        "ldmia.w sp!, {r4, r5, r9, lr}\n"
+        "ldr r3, =0x0015f121\n"
+        "bx r3\n");
+}
+void evo_on_reset(void) { evo_on_consumed = evo_on_presses; }
+int evo_on_take(void) {
+    if (evo_on_consumed == evo_on_presses) return 0;
+    evo_on_consumed = evo_on_presses;
+    return 1;
+}
+static void evo_on_install(void) {
+    if (*EVO_ON_SLOT != EVO_ON_ORIGINAL) {
+        ++evo_on_install_failures;
+        return;
+    }
+    // The PIC loader has already relocated function pointers obtained in C.
+    evo_on_callback_address = (uintptr_t)evo_on_irq;
+    *EVO_ON_SLOT = evo_on_callback_address;
+}
+static void evo_on_restore(void) {
+    if (*EVO_ON_SLOT == evo_on_callback_address)
+        *EVO_ON_SLOT = EVO_ON_ORIGINAL;
+}
+#endif
+
 #define MARKER (*(volatile uint32_t *)0x2009c798u)
 volatile unsigned evo_main_startup_phase;
 volatile int evo_main_return_code;
@@ -142,6 +193,9 @@ int evo_app_main(uint8_t *event, void *context, uintptr_t flash_delta) {
     if (*guard != 0x4d41494eu) {
         initialize_image(flash_delta);
         *guard = 0x4d41494eu;
+#ifdef EVO_MAIN_ON_TRIAL
+        evo_on_install();
+#endif
         evo_main_startup_phase = 1;
         evo_flowce_display_init();
 #ifdef EVO_MAIN_DIRECT_POLL
@@ -164,6 +218,9 @@ int evo_app_main(uint8_t *event, void *context, uintptr_t flash_delta) {
         if (context) *(volatile uint16_t *)context = 0xec07u;
         return 1;
 #elif defined(EVO_MAIN_PIC_OWNED_WORK_TRIAL)
+#ifdef EVO_MAIN_ON_TRIAL
+        evo_on_restore();
+#endif
         *(volatile uint32_t *)0x2009c7bcu = 0x52535452u; // RSTR
         volatile uint32_t *slot = (volatile uint32_t *)0x200a75e0u;
         if (*slot == 0x2009c7a0u) *slot = 0x00674390u;
