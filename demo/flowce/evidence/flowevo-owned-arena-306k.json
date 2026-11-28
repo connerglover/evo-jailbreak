@@ -1,0 +1,16 @@
+{
+  "os_version": "7.1.0.4421",
+  "guest_facing_delivery": true,
+  "firmware_allocation_traced": true,
+  "firmware_release_traced": true,
+  "callback_marker": 91,
+  "category0_slot_after": "0x00000000",
+  "original_smartpad_restored": true,
+  "aircr_resets": 0,
+  "physical_hardware_tested": false,
+  "sample_sha256": "9ddcca0fac8b8449fb669f321300e0cc03d92be5243a1721272160214a87506c",
+  "code_sha256": "e7932b2ff5a052fa3ad1fa693537cedc6d246b9ae19cdf26f27d932bed4ff89f",
+  "bundle_sha256": "86fe1b026bbea4538511f6b3241b19c77361dfb95259d0105c941a2459953a96",
+  "request_bytes": 306196,
+  "word_offsets_checked": [0, 153096, 306192]
+}
