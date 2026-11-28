@@ -1,0 +1,17 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "physical_hardware_tested": false,
+  "guest_ui_created": "Y1=X^2+1",
+  "guest_usb_export": true,
+  "resource_sha256": "b8af7802ac500a978f50e51e340715b5bf78f6c56adcdbce8ef4ae36d8d33c70",
+  "resource_type": 7,
+  "resource_name_token": "40e80000",
+  "token_words": 6,
+  "data_hex": "17e82ce403e428e402e40000",
+  "ram_token_address": "0x200f4158",
+  "firmware_name_read_pc": "0x0043e39e",
+  "firmware_name_read_address": "0x200f4144",
+  "guest_reset_count": 0,
+  "y1_screen_sha256": "cd14fbdc4b357bbea582fa7effd8894c181a8615eca97fba5cb11da6bc748b76"
+}
