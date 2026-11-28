@@ -1,0 +1,88 @@
+"""Check the bounded Evo Matrix A integer decoder against guest USB captures."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import pathlib
+import sys
+
+if sys.path and pathlib.Path(sys.path[0]).resolve() == pathlib.Path(__file__).resolve().parent:
+    sys.path.pop(0)
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+
+import cbor2
+
+from convert_evo_matrix import read_matrix
+from pack_flowevo_matrix import DEFAULT_MPY, build_carrier
+
+EVIDENCE = ROOT / "demo/flowce/evidence"
+OUT = ROOT / ".build/flowce/evo-matrix-conversion"
+CASES = {
+    "one-four": [[1., 2.], [3., 4.]],
+    "zeros": [[0., 0.], [0., 0.]],
+    "negative": [[-1., 0.], [0., 0.]],
+    "two-digit": [[12., 34.], [56., 78.]],
+    "large": [[255., 256.], [32767., 65535.]],
+    "negative-large": [[-12., -256.], [-32767., 0.]],
+}
+EXPECTED_CARRIER_SHA256 = "d68f7c6ac800f502fbb3fec376659792a0fdb340db2de09f7fcf5c2a86b0dad3"
+
+
+def digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def reject(path: pathlib.Path) -> None:
+    try:
+        read_matrix(path)
+    except ValueError:
+        return
+    raise RuntimeError(f"unsupported Evo matrix accepted: {path}")
+
+
+def main() -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    sources = {}
+    for label, expected in CASES.items():
+        source = EVIDENCE / f"flowevo-os-matrix-a-{label}.cbor"
+        rows = read_matrix(source)
+        if rows != expected:
+            raise RuntimeError(f"{label}: decoded {rows}, expected {expected}")
+        sources[label] = digest(source.read_bytes())
+    converted = build_carrier("A", read_matrix(EVIDENCE / "flowevo-os-matrix-a-one-four.cbor"),
+                              DEFAULT_MPY)
+    if digest(converted) != EXPECTED_CARRIER_SHA256:
+        raise RuntimeError("Evo integer matrix carrier differs from guest-validated image")
+    (OUT / "converted.8mp2").write_bytes(converted)
+
+    decimal = EVIDENCE / "flowevo-os-matrix-a-decimal.cbor"
+    reject(decimal)
+    valid = cbor2.loads((EVIDENCE / "flowevo-os-matrix-a-one-four.cbor").read_bytes())
+    for label, mutation in (
+        ("wrong-name", lambda value: value["metaData"].update(name=b"B\0\0\0")),
+        ("wrong-length", lambda value: value.update(arraylen=value["arraylen"] - 1)),
+        ("unknown-token", lambda value: value.update(
+            data=value["data"][:6] + b"\xff\xfe" + value["data"][8:])),
+    ):
+        copy = cbor2.loads(cbor2.dumps(valid))
+        mutation(copy)
+        path = OUT / f"{label}.cbor"
+        path.write_bytes(cbor2.dumps(copy))
+        reject(path)
+    report = {
+        "firmware_version": "7.1.0.4421", "emulator_only": True,
+        "physical_hardware_tested": False,
+        "guest_source_sha256": sources,
+        "decoded_integer_cases": CASES,
+        "decimal_rejected": True,
+        "damaged_metadata_length_and_token_rejected": True,
+        "converted_carrier_sha256": digest(converted),
+    }
+    (OUT / "summary.json").write_text(json.dumps(report, indent=2) + "\n")
+    print(json.dumps(report, indent=2))
+
+
+if __name__ == "__main__":
+    main()

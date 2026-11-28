@@ -15,7 +15,10 @@ conversion have **not** yet been ported.
 
 The separate [CE `.8xm` host converter](../flowce/xip-matrix-archive-trial.md#record-and-packer)
 can populate that private `EVM1` record from an ordinary real matrix file.
-It does not decode the Evo OS's distinct native matrix payload.
+A later [Evo Matrix A trial](../flowce/xip-os-matrix-conversion.md) decodes a
+bounded signed-integer subset of the OS's native token payload from its USB
+CBOR response, then imports the converted carrier through FlowEVO's guest
+File menu. It is a host converter, not a native OS variable reader.
 
 ## OS 7.1.0.4421 guest evidence
 
@@ -40,7 +43,9 @@ checked [record](../../demo/flowce/evidence/flowevo-os-matrix-a.json) and raw
 [1–4](../../demo/flowce/evidence/flowevo-os-matrix-a-one-four.cbor) and
 [zero](../../demo/flowce/evidence/flowevo-os-matrix-a-zeros.cbor) guest
 resources retain the exact bytes. These two cases do not define the general
-native matrix encoding.
+native matrix encoding. Additional 2×2 guest transfers isolated row/cell
+order, negative and larger integer tokens, and an unsupported decimal form
+in the [conversion trial](../flowce/xip-os-matrix-conversion.md).
 
 ## Firmware read path
 
@@ -76,9 +81,11 @@ the transfer. Its disposable flash, states, logs and CBOR files are under
 ## Porting boundary
 
 This is **emulator and supplied-firmware evidence**, not a physical
-calculator matrix test. The USB request uses the guest OS; it does not run
-FlowEVO's private matrix adapter. A 1:1 port still needs a verified firmware
-variable lookup/read contract, numeric element decoding and conversion to
-FlowCE's `real_t`, edits and exports back to Evo variables, persistence tests,
-and a hardware check. The observed Archive offsets are outcomes of these
-fresh emulator boots, not addresses for application code to hard-code.
+calculator matrix test. The USB request uses the guest OS. The later
+integer conversion does run FlowEVO's private matrix adapter after host
+packing, but it still does not fetch an OS matrix from inside the app.
+A 1:1 port still needs a verified firmware variable lookup/read contract,
+the remaining numeric element encodings and conversion to FlowCE's
+`real_t`, edits and exports back to Evo variables, and a hardware check.
+The observed Archive offsets are outcomes of these fresh emulator boots,
+not addresses for application code to hard-code.

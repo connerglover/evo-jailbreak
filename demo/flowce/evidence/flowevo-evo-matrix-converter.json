@@ -1,0 +1,78 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "physical_hardware_tested": false,
+  "guest_source_sha256": {
+    "one-four": "598705e657050dc780d04915463853fecce8c5ea4c1ea464796b632fd6d8efcb",
+    "zeros": "f03ad584f5f4d4d09bf869384929c7814ec06f136703451618fa24019c5589a9",
+    "negative": "4e9b97f6f688e707ec6698ea570f85d08d98503ee567cde63ceefd0acb4cf753",
+    "two-digit": "b42413a1c7031cc2437b92ed60bc1bd748838fc674bb13bc174addf5808e2284",
+    "large": "b218e9b8ba4c418642e02b0b8b6a7da5a5a234bfc9a75f5bb5b9b75dda8fe4e2",
+    "negative-large": "55d445f8a9af852b8e8973d7a2f02f14c786c31b60d0c91744a3aceb37e40e01"
+  },
+  "decoded_integer_cases": {
+    "one-four": [
+      [
+        1.0,
+        2.0
+      ],
+      [
+        3.0,
+        4.0
+      ]
+    ],
+    "zeros": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "negative": [
+      [
+        -1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "two-digit": [
+      [
+        12.0,
+        34.0
+      ],
+      [
+        56.0,
+        78.0
+      ]
+    ],
+    "large": [
+      [
+        255.0,
+        256.0
+      ],
+      [
+        32767.0,
+        65535.0
+      ]
+    ],
+    "negative-large": [
+      [
+        -12.0,
+        -256.0
+      ],
+      [
+        -32767.0,
+        0.0
+      ]
+    ]
+  },
+  "decimal_rejected": true,
+  "damaged_metadata_length_and_token_rejected": true,
+  "converted_carrier_sha256": "d68f7c6ac800f502fbb3fec376659792a0fdb340db2de09f7fcf5c2a86b0dad3"
+}

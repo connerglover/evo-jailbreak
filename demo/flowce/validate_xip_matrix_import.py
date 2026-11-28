@@ -25,11 +25,14 @@ from demo.flowce.validate_xip_archive_session import SENDER, checked, guest
 NATIVE_SENDER = ROOT.parent / "ti84evo-emu/target/release/send_native.exe"
 RAM_START, RAM_END = 0x200f0000, 0x20145000
 MATRIX_RESULT_PIXELS = "10ec564c37297118dab236af272f38a20853aefff1373467dd2aab0da7187603"
+MATRIX_EVO_RESULT_PIXELS = "7d6869312bb03fc94627d298168e1105d8014927101b3713f056091125f96c87"
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_dir", type=pathlib.Path)
+    parser.add_argument("--evo-resource", type=pathlib.Path,
+                        help="convert an archived OS Matrix A CBOR resource")
     args = parser.parse_args()
     run = args.run_dir.resolve()
     startup = json.loads((run / "startup-summary.json").read_text())
@@ -38,19 +41,35 @@ def main() -> None:
         raise RuntimeError("requires OS-owned XIP scanner guest run")
     image = (run / "attempt-0.bin").read_bytes()
     archive = int(startup["archive_address"], 16)
-    source = run / "matrix-source.csv"
-    source.write_text("1,2.5\n-3,4\n", encoding="ascii")
     carrier = run / "FEF9010.8mp2"
-    checked([sys.executable, str(ROOT / "tools/pack_flowevo_matrix.py"),
-             str(source), "--name", "A", "--output", str(carrier)],
-            run / "matrix-pack.log")
+    if args.evo_resource:
+        sys.path.insert(0, str(ROOT / "tools"))
+        from convert_evo_matrix import read_matrix
+        matrix_values = read_matrix(args.evo_resource)
+        if matrix_values != [[1., 2.], [3., 4.]]:
+            raise RuntimeError("guest replay expects the observed 1..4 Matrix A")
+        checked([sys.executable, str(ROOT / "tools/convert_evo_matrix.py"),
+                 str(args.evo_resource), "--output", str(carrier)],
+                run / "matrix-pack.log")
+        expected_edit = "[[1,2],[3,4]]=>a"
+        expected_result = "[[1,2],[3,4]]"
+    else:
+        source = run / "matrix-source.csv"
+        source.write_text("1,2.5\n-3,4\n", encoding="ascii")
+        checked([sys.executable, str(ROOT / "tools/pack_flowevo_matrix.py"),
+                 str(source), "--name", "A", "--output", str(carrier)],
+                run / "matrix-pack.log")
+        matrix_values = [[1., 2.5], [-3., 4.]]
+        expected_edit = "[[1,5/2],[-3,4]]=>a"
+        expected_result = "[[1,5/2],[-3,4]]"
     flash = run / "matrix-verify.flash"
     shutil.copyfile(run / "main-direct-third.flash", flash)
     sent = run / "matrix-module-sent.state"
     checked([str(NATIVE_SENDER), str(BUNDLE), str(flash), str(carrier), str(sent)],
             run / "matrix-module-send.log")
     records = [r for r in named_records(flash.read_bytes()) if r["filename"] == "MATA"]
-    expected = struct.pack("<4sBBBB4d", b"EVM1", 2, 2, 0, 0, 1., 2.5, -3., 4.)
+    expected = struct.pack("<4sBBBB4d", b"EVM1", 2, 2, 0, 0,
+                           *(value for row in matrix_values for value in row))
     if (len(records) != 1 or records[0]["id"] != 901 or
             records[0]["generation"] != 1 or records[0]["data"] != expected):
         raise RuntimeError("guest USB did not install the CRC-valid matrix carrier")
@@ -92,8 +111,7 @@ def main() -> None:
                             "evo_diagnostic_file_reads")}
     if (counters["evo_named_read_calls"] < 1 or
             counters["evo_named_last_id"] != 901 or
-            not edit_text.startswith("[[1,") or not edit_text.endswith("=>a") or
-            "-3,4" not in edit_text):
+            edit_text != expected_edit):
         raise RuntimeError(f"upstream matrix import did not use Archive: {counters}, {edit_text!r}")
     if flash.read_bytes()[archive + 16:archive + 16 + len(image)] != image:
         raise RuntimeError("matrix transfer changed the XIP executable")
@@ -124,11 +142,13 @@ def main() -> None:
             raise RuntimeError("matrix history points outside audited RAM")
         lines.append(evaluated_ram[pointer - RAM_START:pointer - RAM_START + 200]
                      .split(b"\0", 1)[0].decode("latin1"))
-    if lines[0] != "[[1,5/2],[-3,4]]=>a" or lines[1].replace(" ", "") != "[[1,5/2],[-3,4]]":
+    if lines[0] != expected_edit or lines[1].replace(" ", "") != expected_result:
         raise RuntimeError(f"native Giac matrix history differs: {lines}")
     with Image.open(run / "archive-xip-matrix-evaluated.png") as screen:
         result_pixels = hashlib.sha256(screen.convert("RGB").tobytes()).hexdigest()
-    if result_pixels != MATRIX_RESULT_PIXELS:
+    expected_pixels = (MATRIX_EVO_RESULT_PIXELS if args.evo_resource else
+                       MATRIX_RESULT_PIXELS)
+    if result_pixels != expected_pixels:
         raise RuntimeError(f"reviewed matrix result pixels changed: {result_pixels}")
 
     # A fresh emulator boot must still find the downloaded matrix carrier.
@@ -176,6 +196,11 @@ def main() -> None:
     if (len(max_records) != 1 or max_records[0]["id"] != 999 or
             max_records[0]["data"] != max_payload):
         raise RuntimeError("guest USB did not retain the maximum EVM1 carrier")
+    stage_logs = list(run.glob("archive-xip-matrix-*.log"))
+    if not stage_logs or any(not re.search(r"^resets: 0 ",
+                             log.read_text(encoding="utf-8"), re.M)
+                             for log in stage_logs):
+        raise RuntimeError("a matrix guest stage requested a system reset")
     report = {
         "diagnostic_only": True,
         "os_version": "7.1.0.4421",
@@ -184,7 +209,9 @@ def main() -> None:
         "carrier_sha256": hashlib.sha256(carrier.read_bytes()).hexdigest(),
         "matrix_name": "A",
         "matrix_dimensions": [2, 2],
-        "matrix_values": [[1, 2.5], [-3, 4]],
+        "matrix_values": matrix_values,
+        "source_evo_resource_sha256": (hashlib.sha256(args.evo_resource.read_bytes()).hexdigest()
+                                       if args.evo_resource else None),
         "archive_record_id": 901,
         "guest_usb_transfer": True,
         "upstream_file_menu_import": True,
@@ -198,6 +225,7 @@ def main() -> None:
         "max_private_payload_bytes": len(max_payload),
         "max_private_payload_guest_usb": True,
         "max_private_payload_ui_import_tested": False,
+        "zero_reset_guest_stages": len(stage_logs),
     }
     (run / "matrix-import-summary.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
