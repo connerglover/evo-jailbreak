@@ -155,6 +155,13 @@ arena includes the menu; its usable app budget is about 2.4 KiB with the
 current 1,264-byte menu. The independent 32 KiB probe does not prove that a
 large archived app can run in SmartPad. Raw framebuffer and callback
 addresses in `FLOWDEMO` are firmware-specific experiments, not SDK APIs.
+The owner's long loading-screen boot cleared the SmartPad hook while retaining
+Archive modules. The [launcher persistence investigation](../flowce/launcher-persistence-investigation.md)
+traced the firmware copy that restores the original tile and showed that a
+one-byte change to the OS or SmartPad firmware image is rejected at emulator
+cold boot. Reinstalling the volatile hook after such a boot is currently a
+manual step; an independent unsigned firmware app is not a supported SDK
+output.
 
 For an interactive or large app, the [FlowCE phased plan](../flowce/plan.md)
 specifies the next image format, memory strategy, runtime, platform services,
