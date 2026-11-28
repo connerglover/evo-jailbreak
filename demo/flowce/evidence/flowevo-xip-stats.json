@@ -1,0 +1,28 @@
+{
+  "diagnostic_only": true,
+  "os_version": "7.1.0.4421",
+  "values": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "host_reference": {
+    "n": 4,
+    "mean": 2.5,
+    "sum": 10,
+    "median": 2.5,
+    "q1": 1.5,
+    "q3": 3.5,
+    "sample_sd": 1.2909944487358056,
+    "population_sd": 1.118033988749895
+  },
+  "screen_sha256": {
+    "stats-four": "c68790b54a16d2f2ecc25f7c6d570a46311e1e956bd83b76b44fd786fe76ecde",
+    "stats-x-summary": "7f608dec392a6b886695bcb9299bf712650e2b1f77bb97bd9ab0d199990cf350"
+  },
+  "placeholder_calls_before": 59,
+  "placeholder_calls_after": 59,
+  "xip_image_unchanged": true,
+  "physical_hardware": "untested"
+}
