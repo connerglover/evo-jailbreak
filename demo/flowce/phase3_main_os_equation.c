@@ -35,6 +35,10 @@ static int ce_token(uint16_t token) {
     case 0xe411u: return 0x11; /* ) */
     case 0xe40bu: return 0x3a; /* decimal point */
     case 0xe417u: return 0x2b; /* comma */
+    case 0xe43fu: return 0xc2; /* sin( */
+    case 0xe441u: return 0xc4; /* cos( */
+    case 0xe443u: return 0xc6; /* tan( */
+    case 0xe43bu: return 0xbe; /* ln( */
     default: return -1;
     }
 }

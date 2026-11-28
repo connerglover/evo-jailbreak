@@ -1,0 +1,45 @@
+---
+title: Evo equation function tokens
+sidebar_position: 53
+---
+
+# Evo equation function tokens
+
+The [guest editor probe](../../demo/flowce/probe_os_equation_functions.py)
+entered five function expressions as native Y1 equations on OS 7.1.0.4421
+in a freshly provisioned emulator and exported each through the guest USB
+service. The [checked token report](../../demo/flowce/evidence/flowevo-os-equation-functions.json)
+retains resource hashes, token data and screen hashes; the exact CBOR
+resources are beside it.
+
+| Evo editor entry | Native function token | Evo data tokens | FlowEVO trial |
+| --- | --- | --- | --- |
+| `sin(X)` | `0xe43f` | `e43f e817 e411 0000` | Imported and evaluated |
+| `cos(X)` | `0xe441` | `e441 e817 e411 0000` | Imported and evaluated |
+| `tan(X)` | `0xe443` | `e443 e817 e411 0000` | Imported and evaluated |
+| `ln(X)` | `0xe43b` | `e43b e817 e411 0000` | Imported and evaluated |
+| `log10((X))` | `0xe43d` | `e43d e410 e410 e817 e411 e417 e402 e401 e411 0000` | Safely declined; translation pending |
+
+The first four map to FlowCE's CE function tokens `c2`, `c4`, `c6`, and
+`be`, respectively. Their native records were imported through the
+[original File menu](xip-os-equation-import-trial.md) and evaluated by Giac
+in the emulator. Evo's `log` key inserts a longer native template that
+encodes the base `10` as an argument. The [negative import replay](../../demo/flowce/evidence/flowevo-os-equation-import-log.json)
+confirmed the bridge rejects it, leaves the editor empty, and returns
+without a guest reset rather than converting it into a different expression.
+
+## Reproduce
+
+```powershell
+python demo/flowce/probe_os_equation_functions.py
+```
+
+The script provisions a fresh guest, enters each expression through Evo's
+Y= editor, exports the type-7 resource through guest USB, and checks the
+expected name, token sequence, resource size and zero resets. It prints a
+working directory under `.build/flowce/` and retains the compact results
+under `demo/flowce/evidence/`.
+
+This is emulator evidence for one OS version. The function token bridge
+has not run on the owner's calculator, where the larger FlowEVO image still
+clears RAM after its first splash key.

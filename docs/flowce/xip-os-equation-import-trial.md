@@ -32,7 +32,9 @@ handles **Y1 only** and calls the
 OS 7.1.0.4421 wrapper at `0x004578e0`. It checks that the returned handle,
 object, Y1 name, word count, and token data lie within the observed RAM
 layout. The current bridge accepts X, decimal digits, basic arithmetic,
-parentheses, comma, and the decimal point. An unrecognized token causes the
+parentheses, comma, the decimal point, and the observed `sin`, `cos`, `tan`,
+and `ln` function tokens. The [function-token probe](xip-os-equation-function-tokens.md)
+records their native bytes. An unrecognized token causes the
 reader to decline the equation and increment a diagnostic counter. This
 limited vocabulary is an explicit gap from FlowCE's full CE token set.
 
@@ -62,6 +64,10 @@ Use the printed `evidence_dir` as `$run`:
 ```powershell
 $run='.build/flowce/giac-guest-<printed-run-id>'
 python demo/flowce/validate_os_equation_import.py $run
+foreach ($case in @('sin','cos','tan','ln')) {
+  python demo/flowce/validate_os_equation_import.py $run --case $case
+}
+python demo/flowce/validate_os_equation_import.py $run --case log
 ```
 
 The validator copies the image's pre-launch flash, transfers the retained
@@ -71,6 +77,12 @@ counter, editor text, history and zero resets. The transfer uses the guest
 USB service; an attempted Archive target (`memtarget=1`) returned `PM` for
 this equation resource, while RAM target (`memtarget=0`) succeeded. The
 resource's persistence across a fresh OS boot has not been established.
+The four function cases also passed through the original File menu and Giac,
+each with one native read, zero unsupported tokens, and zero guest resets;
+their [reports](../../demo/flowce/evidence/flowevo-os-equation-import-sin.json)
+are stored alongside the polynomial case.
+The [log refusal report](../../demo/flowce/evidence/flowevo-os-equation-import-log.json)
+records one unsupported token, no imported text, and zero guest resets.
 
 This is an **emulator-only** full-image trial. The owner's calculator still
 clears RAM on the first key after the full FlowEVO splash. The native OS

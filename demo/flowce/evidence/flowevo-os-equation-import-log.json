@@ -1,0 +1,14 @@
+{
+  "diagnostic_only": true,
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "physical_hardware_tested": false,
+  "case": "log",
+  "path": "FlowEVO original File menu -> OS lookup -> token bridge refusal",
+  "os_lookup_address": "0x004578e0",
+  "native_read_hits": 0,
+  "unsupported_tokens": 1,
+  "imported_edit_text": "",
+  "guest_reset_count": 0,
+  "import_screenshot_sha256": "fffa8c44c4faf4b31eb816d41255238fa85152ffa8d7daef04fd6420eb465d87"
+}

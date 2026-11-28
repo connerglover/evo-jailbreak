@@ -1,0 +1,20 @@
+{
+  "diagnostic_only": true,
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "physical_hardware_tested": false,
+  "source": "Evo OS Y1 imported through guest USB into RAM",
+  "case": "sin",
+  "path": "FlowEVO original File menu -> OS lookup -> token bridge -> Giac",
+  "os_lookup_address": "0x004578e0",
+  "native_read_hits": 1,
+  "unsupported_tokens": 0,
+  "imported_edit_text": "sin(x)=>y1",
+  "evaluated_history_tail": [
+    "sin(x)=>y1",
+    "sin(x)"
+  ],
+  "guest_reset_count": 0,
+  "import_screenshot_sha256": "12bd60e76b098b443edc8505cb07f726887567ece953904f26ef63e518f5cb0c",
+  "evaluate_screenshot_sha256": "23286ad8cc719d9d2693b67afdff493210eafc696996c2d3bb65f453556a8e08"
+}

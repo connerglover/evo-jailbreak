@@ -20,42 +20,51 @@ from demo.flowce.audit_main_memory import ROOT, dump_state
 from demo.flowce.validate_xip_archive_session import checked, guest
 
 SENDER = ROOT / "target/release/send_os_equation.exe"
-RESOURCE = ROOT / "demo/flowce/evidence/flowevo-os-equation-y1.cbor"
 RAM_START, RAM_END = 0x200f0000, 0x20145000
+CASES = {
+    "polynomial": ("flowevo-os-equation-y1.cbor", "x^2+1"),
+    "sin": ("flowevo-os-equation-sin.cbor", "sin(x)"),
+    "cos": ("flowevo-os-equation-cos.cbor", "cos(x)"),
+    "tan": ("flowevo-os-equation-tan.cbor", "tan(x)"),
+    "ln": ("flowevo-os-equation-ln.cbor", "ln(x)"),
+    "log": ("flowevo-os-equation-log.cbor", None),
+}
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_dir", type=pathlib.Path)
+    parser.add_argument("--case", choices=CASES, default="polynomial")
     args = parser.parse_args()
     run = args.run_dir.resolve()
+    resource_name, expression = CASES[args.case]
+    resource_path = ROOT / "demo/flowce/evidence" / resource_name
+    label = f"os-equation-{args.case}"
     startup = json.loads((run / "startup-summary.json").read_text())
     if not (startup.get("xip_scan_trial") and startup.get("owned_work_trial") and
             startup.get("direct_poll")):
         raise RuntimeError("requires the OS-owned XIP direct-keypad trial")
-    flash = run / "os-equation-verify.flash"
+    flash = run / f"{label}.flash"
     shutil.copyfile(run / "before-smartpad.flash", flash)
     checked(["cargo", "build", "--release", "--bin", "send_os_equation"],
-            run / "os-equation-build.log")
-    sent = run / "os-equation-verify-sent.state"
-    checked([str(SENDER), str(flash), str(RESOURCE), str(sent), "0",
-             str(run / "home.state")], run / "os-equation-send.log")
-    launcher = guest(run, "os-equation-launcher", flash, sent,
+            run / f"{label}-build.log")
+    sent = run / f"{label}-sent.state"
+    checked([str(SENDER), str(flash), str(resource_path), str(sent), "0",
+             str(run / "home.state")], run / f"{label}-send.log")
+    launcher = guest(run, f"{label}-launcher", flash, sent,
                      "on wait=500", 300_000_000)
-    splash = guest(run, "os-equation-splash", flash, launcher,
+    splash = guest(run, f"{label}-splash", flash, launcher,
                    "down down down right right enter wait=300", 600_000_000)
-    console = guest(run, "os-equation-console", flash, splash,
+    console = guest(run, f"{label}-console", flash, splash,
                     "5 wait=300", 600_000_000)
-    file_menu = guest(run, "os-equation-file-menu", flash, console,
+    file_menu = guest(run, f"{label}-file-menu", flash, console,
                       "graph " + "down " * 6 + "enter wait=300", 650_000_000)
-    prompt = guest(run, "os-equation-prompt", flash, file_menu,
+    prompt = guest(run, f"{label}-prompt", flash, file_menu,
                    "down " * 7 + "enter wait=300", 750_000_000)
-    imported = guest(run, "os-equation-imported", flash, prompt,
+    imported = guest(run, f"{label}-imported", flash, prompt,
                      "1 wait=500", 650_000_000)
-    imported_flash = run / "os-equation-imported.flash"
+    imported_flash = run / f"{label}-imported.flash"
     shutil.copyfile(flash, imported_flash)
-    evaluated = guest(run, "os-equation-evaluated", flash, imported,
-                      "enter wait=500", 650_000_000)
 
     nm = subprocess.run(["arm-none-eabi-nm", str(run / "attempt-0.elf")],
                         cwd=ROOT, check=True, capture_output=True, text=True).stdout
@@ -69,7 +78,7 @@ def main() -> None:
         return actual_base + int(match[1], 16) - linked_base
 
     ram = dump_state(imported, imported_flash, RAM_START, RAM_END,
-                     run / "os-equation-imported-ram.bin")
+                     run / f"{label}-imported-ram.bin")
 
     def word(raw: bytes, at: int) -> int:
         return struct.unpack_from("<I", raw, at - RAM_START)[0]
@@ -81,12 +90,39 @@ def main() -> None:
         raise RuntimeError("imported editor pointer outside owned RAM")
     edit_text = ram[edit_pointer - RAM_START:edit_pointer - RAM_START + 100]
     edit_text = edit_text.split(b"\0", 1)[0].decode("latin1")
-    if reads != 1 or unsupported != 0 or edit_text != "x^2+1=>y1":
+    if expression is None:
+        if reads != 0 or unsupported != 1 or edit_text:
+            raise RuntimeError(f"unsupported OS equation was not safely declined: "
+                               f"reads={reads} unsupported={unsupported} edit={edit_text!r}")
+        report = {
+            "diagnostic_only": True,
+            "firmware_version": "7.1.0.4421",
+            "emulator_only": True,
+            "physical_hardware_tested": False,
+            "case": args.case,
+            "path": "FlowEVO original File menu -> OS lookup -> token bridge refusal",
+            "os_lookup_address": "0x004578e0",
+            "native_read_hits": reads,
+            "unsupported_tokens": unsupported,
+            "imported_edit_text": edit_text,
+            "guest_reset_count": 0,
+            "import_screenshot_sha256": hashlib.sha256(
+                (run / f"archive-xip-{label}-imported.png").read_bytes()).hexdigest(),
+        }
+        (run / f"os-equation-{args.case}-summary.json").write_text(
+            json.dumps(report, indent=2) + "\n")
+        retained = ROOT / f"demo/flowce/evidence/flowevo-os-equation-import-{args.case}.json"
+        retained.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps(report, indent=2))
+        return
+    if reads != 1 or unsupported != 0 or edit_text != f"{expression}=>y1":
         raise RuntimeError(f"OS Y1 did not reach editor: reads={reads} "
                            f"unsupported={unsupported} edit={edit_text!r}")
 
+    evaluated = guest(run, f"{label}-evaluated", flash, imported,
+                      "enter wait=500", 650_000_000)
     evaluated_ram = dump_state(evaluated, flash, RAM_START, RAM_END,
-                               run / "os-equation-evaluated-ram.bin")
+                               run / f"{label}-evaluated-ram.bin")
     count = word(evaluated_ram, address("Last_Line"))
     line_base = word(evaluated_ram, address("Line"))
     if not 2 <= count <= 100 or not RAM_START <= line_base < RAM_END - count * 16:
@@ -98,7 +134,7 @@ def main() -> None:
             raise RuntimeError("history pointer outside owned RAM")
         line = evaluated_ram[pointer - RAM_START:pointer - RAM_START + 100]
         lines.append(line.split(b"\0", 1)[0].decode("latin1"))
-    if lines[-2:] != ["x^2+1=>y1", "x^2+1"]:
+    if lines[-2:] != [f"{expression}=>y1", expression]:
         raise RuntimeError(f"imported equation did not evaluate as expected: {lines}")
 
     report = {
@@ -107,6 +143,7 @@ def main() -> None:
         "emulator_only": True,
         "physical_hardware_tested": False,
         "source": "Evo OS Y1 imported through guest USB into RAM",
+        "case": args.case,
         "path": "FlowEVO original File menu -> OS lookup -> token bridge -> Giac",
         "os_lookup_address": "0x004578e0",
         "native_read_hits": reads,
@@ -115,12 +152,14 @@ def main() -> None:
         "evaluated_history_tail": lines[-2:],
         "guest_reset_count": 0,
         "import_screenshot_sha256": hashlib.sha256(
-            (run / "archive-xip-os-equation-imported.png").read_bytes()).hexdigest(),
+            (run / f"archive-xip-{label}-imported.png").read_bytes()).hexdigest(),
         "evaluate_screenshot_sha256": hashlib.sha256(
-            (run / "archive-xip-os-equation-evaluated.png").read_bytes()).hexdigest(),
+            (run / f"archive-xip-{label}-evaluated.png").read_bytes()).hexdigest(),
     }
-    (run / "os-equation-summary.json").write_text(json.dumps(report, indent=2) + "\n")
-    retained = ROOT / "demo/flowce/evidence/flowevo-os-equation-import.json"
+    (run / f"os-equation-{args.case}-summary.json").write_text(
+        json.dumps(report, indent=2) + "\n")
+    suffix = "" if args.case == "polynomial" else f"-{args.case}"
+    retained = ROOT / f"demo/flowce/evidence/flowevo-os-equation-import{suffix}.json"
     retained.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
 
