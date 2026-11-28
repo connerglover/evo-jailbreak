@@ -17,6 +17,9 @@ runtime in [the phased plan](../flowce/plan.md). The
 [FlowCE Phase 0 baseline](../flowce/phase-0.md) shows how to
 freeze a CE reference before changing code.
 
+For CE programs built around CAS commands, the [FlowEVO script guide](native-cas-scripts.md)
+documents the separate emulator-validated text path through native Giac.
+
 ## 1. Freeze the CE reference
 
 Record the exact upstream source revision, submodule revisions, compiler and
