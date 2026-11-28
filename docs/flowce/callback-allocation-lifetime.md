@@ -52,12 +52,12 @@ contains the source and code hashes, event cycles, and screen hash.
 This establishes that **one OS-owned allocation can remain live across two
 SmartPad callbacks in this emulator run**. The Phase 2 loader still uses a
 small trial SRAM arena, and this test does not establish that a long-lived
-431,576-byte allocation stays fixed or survives physical callbacks. It
+431,576-byte allocation stays fixed or survives physical callbacks. A later
+[hardware kit](hardware-callback-lifetime-probe.md) returned the conditional
+`NATIVE 95` result for the small 32 KiB two-callback path. It
 also does not solve the [older full-image callback resource reload](callback-resource-reload.md)
 or the current calculator's first-key RAM reset. The
 [owned callback fiber trial](owned-callback-fiber-trial.md) now reuses the full
 image's allocation and relocated data across key callbacks, reserves owned
 callback and fiber stacks, and releases the allocation after SmartPad Quit
-in the emulator. Its physical lifecycle remains untested. The
-[hardware probe](hardware-callback-lifetime-probe.md) isolates the allocation
-prerequisite on a calculator.
+in the emulator. Its full-image physical lifecycle remains untested.

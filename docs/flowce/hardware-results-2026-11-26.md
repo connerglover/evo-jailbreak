@@ -104,3 +104,13 @@ launch reached FlowEVO's splash, then the first key caused `RAM Cleared`.
 The combined Giac guest diagnostic works in the emulator, but its editor,
 Archive adapters, normal Quit, and long-session behavior have not been
 demonstrated on hardware.
+
+## Callback allocation lifetime result — 2026-11-28
+
+The owner reported `42 and then 95` from the
+[CALLIFE kit](hardware-callback-lifetime-probe.md). In this kit the second
+number is conditional on a later SmartPad callback verifying the retained
+32 KiB OS allocation and releasing it. The owner did not separately report
+the SmartPad screens or provide a memory trace. This is bounded evidence
+for that two-callback allocation path, not for the full FlowEVO image or
+its first-key behavior on hardware.

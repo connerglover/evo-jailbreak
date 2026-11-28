@@ -18,6 +18,9 @@ extern void evo_main_fiber_start(void);
 extern void evo_main_fiber_resume(void);
 extern unsigned evo_main_fiber_state(void);
 extern void evo_input_offer(uint16_t raw);
+#ifdef EVO_MAIN_CALLBACK_FIBER_TRIAL
+extern volatile char getkey_console;
+#endif
 extern int flowce_main1(void) __asm__("_Z5main1v");
 
 #ifdef EVO_MAIN_ON_TRIAL
@@ -249,8 +252,15 @@ int evo_app_main(uint8_t *event, void *context, uintptr_t flash_delta) {
                                           (unsigned)event[2] << 16 | (unsigned)event[3] << 24;
 #ifdef EVO_MAIN_CALLBACK_FIBER_TRIAL
     if (*guard == 0x4d41494eu && evo4_event_key(event) == 0xe0c8u) {
-        /* SmartPad's OS Quit closes the app. Abandon the suspended fiber and
-           let the entry wrapper release its owned allocation after return. */
+        /* From the console, FlowCE's own Quit path saves the session and
+           returns from main1(). Other screens may need another key; abandon
+           them here so the OS can still close SmartPad and release RAM. */
+        if (evo_main_fiber_state() == 1 && getkey_console) {
+            evo_input_offer(0xfffdu);
+            evo_main_fiber_resume();
+        }
+        *(volatile uint32_t *)0x2009c798u =
+            evo_main_fiber_state() == 2 ? 0x71u : 0x72u;
         *(volatile uint32_t *)0x2009c7bcu = 0x52535452u;
         volatile uint32_t *slot = (volatile uint32_t *)0x200a75e0u;
         if (*slot == 0x2009c7a0u) *slot = 0x00674390u;

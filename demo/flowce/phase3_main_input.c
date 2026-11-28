@@ -343,7 +343,10 @@ int getkey(int allow_suspend) {
     for (;;) {
         ++getkey_polls;
         if (count) {
-            int code = evo_input_map(take());
+            uint16_t raw = take();
+            /* The callback supplies this internal token for OS Quit. It
+               returns through FlowCE's normal console/session-save path. */
+            int code = raw == 0xfffdu ? KEY_CTRL_QUIT : evo_input_map(raw);
             evo_input_last_code = code;
             ++evo_input_returns;
             return code;

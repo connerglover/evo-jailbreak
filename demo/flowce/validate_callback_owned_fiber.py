@@ -20,6 +20,9 @@ if sys.path and pathlib.Path(sys.path[0]).resolve() == pathlib.Path(__file__).re
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT))
+from demo.flowce.probe_main_session import parse_record
+from demo.flowce.probe_main_session_archive import records
 from validate_launcher_hook import read_word
 
 BUNDLE = ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2"
@@ -107,13 +110,22 @@ def main() -> None:
         raise RuntimeError("1 did not reach the editor through a second callback")
 
     quit_state = step("quit", one, "yequ wait=300", 250_000_000)
+    quit_path = word(quit_state, 0x2009C798)
+    save_calls = word(quit_state, address("evo_archive_save_calls"))
+    save_failures = word(quit_state, address("evo_archive_save_failures"))
+    save_generation = word(quit_state, address("evo_archive_last_generation"))
+    saved = records(flash.read_bytes())
+    saved_rows = [row["text"] for row in parse_record(saved[0]["bytes"])["rows"]] if len(saved) == 1 else []
     if (word(quit_state, 0x200A75E0) != 0x00674390 or
+            quit_path != 0x71 or
+            save_calls != 1 or save_failures != 0 or save_generation != 1 or
+            len(saved) != 1 or saved[0]["generation"] != 1 or saved_rows != ["1"] or
             word(quit_state, 0x2009C7B4) != 0 or
             word(quit_state, 0x2009C7B8) != 0 or
             word(quit_state, 0x2009C7BC) != 0x52535452 or
             word(quit_state, 0x2009C7C0) != 0 or
             word(quit_state, 0x2009B21C) != 0):
-        raise RuntimeError("Quit did not restore SmartPad and release the allocation")
+        raise RuntimeError(f"Quit did not save typed history, finish FlowCE normally, restore SmartPad, and release the allocation (path={quit_path:#x}, saves={save_calls}/{save_failures}, rows={saved_rows})")
 
     reopened = step("reopen", quit_state,
                     "down down down right right enter wait=300", 450_000_000)
@@ -129,11 +141,18 @@ def main() -> None:
         "firmware_version": "7.1.0.4421", "emulator_only": True,
         "guest_usb_delivery": True, "main1_traced": True,
         "archive_address": startup["archive_address"],
+        "image_sha256": hashlib.sha256((source / "attempt-0.bin").read_bytes()).hexdigest(),
         "owned_data_base": startup["actual_data_base"],
         "five_input_returns": five_returns, "five_key_events": five_events,
         "five_fiber_yields": five_yields, "five_fiber_resumes": five_resumes,
         "one_input_returns": one_returns, "one_key_events": one_events,
         "quit_restored_original_smartpad": True,
+        "quit_flowce_main_returned": True,
+        "quit_session_save_calls": save_calls,
+        "quit_session_save_failures": save_failures,
+        "quit_session_generation": save_generation,
+        "quit_saved_history": saved_rows,
+        "quit_archive_record_sha256": hashlib.sha256(saved[0]["bytes"]).hexdigest(),
         "quit_released_category0_allocation": True,
         "usual_smartpad_reopened": True, "guest_resets_each_step": 0,
         "screenshots_sha256": hashes,

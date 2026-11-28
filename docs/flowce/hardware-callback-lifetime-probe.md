@@ -52,10 +52,19 @@ and release the block. The first marker, return, and release occurred at
 guest cycles 1,581,270,690; 1,581,270,704; and 1,581,385,427. The
 second Python run displayed [NATIVE 95](evidence/callback-lifetime-hardware-kit-cleanup.png),
 usual SmartPad reopened, and the guest reported zero resets. These are
-emulator observations; the calculator result is pending.
+emulator observations.
 
-Even a physical `NATIVE 95` would cover one 32 KiB allocation across two
-callbacks. It would not establish a fixed base for the full roughly 430 KiB
+**Physical result (owner report, 2026-11-28):** The owner reported `42 and
+then 95` after receiving this three-file kit and procedure. `NATIVE 95` is
+conditional on the native second callback verifying the saved handle, data
+base, marker, and descriptor and releasing the allocation. The owner did not
+separately report the two SmartPad screens or supply a memory trace, so those
+visual steps are not recorded as observed hardware results. The report
+supports this exact 32 KiB two-callback lifetime path on the owner's OS
+7.1.0.4421 calculator, subject to the delivered files matching the kit.
+
+This physical `NATIVE 95` covers one 32 KiB allocation across two
+callbacks. It does not establish a fixed base for the full roughly 430 KiB
 FlowEVO allocation under memory pressure, safe use of the experimental
 metadata words, successful first-key execution of the full image, or
 persistence of the launcher across a loading-screen boot.

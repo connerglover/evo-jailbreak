@@ -38,8 +38,9 @@ The first command builds the roughly 2 MB native ARM image, transfers it as
 program, opens SmartPad, traces upstream `main1()`, and saves the splash
 state. The second command replays `5`, `1`, and SmartPad's `Y=` Quit key,
 then opens usual SmartPad. It checks native key counters, the retained
-allocation base, the callback slot, the category 0 descriptor, and zero
-guest resets at each step. Full flash, state, logs, and screenshots remain in
+allocation base, the callback slot, the category 0 descriptor, the normal
+`main1()` return, a CRC-valid Archive session containing the typed `1`, and
+zero guest resets at each step. Full flash, state, logs, and screenshots remain in
 the ignored evidence directory; a compact [result record](../../demo/flowce/evidence/flowevo-callback-fiber.json)
 and representative screens are committed here.
 
@@ -50,11 +51,11 @@ and representative screens are committed here.
 | Open SmartPad | [FlowEVO splash](evidence/flowevo-callback-splash.png) reached through native `main1()`; fiber state `1`, first input wait reached. |
 | Press `5` | [Editor](evidence/flowevo-callback-editor.png) appeared; one key event, one input return, two yields and one resume; same OS allocation base `0x200f21f0`. |
 | Press `1` | [Digit in editor](evidence/flowevo-callback-typed-one.png); two key events and two input returns. |
-| Press `Y=` | Home returned; SmartPad slot was `0x00674390`, guard and cached pointers were zero, category 0 descriptor was zero. |
+| Press `Y=` | FlowCE's console Quit path returned from `main1()` and saved session generation 1 with history `1`; no save failures. Home returned; SmartPad slot was `0x00674390`, guard and cached pointers were zero, category 0 descriptor was zero. |
 | Reopen SmartPad | [Usual SmartPad screen](evidence/flowevo-callback-smartpad.png) appeared. |
 
 All replay stages reported zero guest-requested resets. The image was found
-at Archive address `0x00e11f10`; the scanner did not rely on that address.
+at Archive address `0x00e11ed0` in this rebuilt image; the scanner did not rely on that address.
 The trial repaired three callback-specific errors discovered by replay: the
 new fiber initially lost the PIC `r9` base, the non-PIC input object read
 fixed RAM, and the entry wrapper passed an allocator handle instead of the
@@ -65,17 +66,21 @@ assuming a successful build implies a working keyboard.
 
 This **does not establish a working physical FlowEVO build**. The full
 callback-fiber image has not been transferred to Conner's calculator. The
-physical result remains the earlier direct-mode splash followed by RAM
-Cleared on the first key. The emulator has shown one small allocation
-surviving callbacks; hardware has only shown bounded allocation and release
-within a callback. The [new hardware probe](hardware-callback-lifetime-probe.md)
-targets that gap. The category 0 handle may move under pressure, and the
+physical result for a full image remains the earlier direct-mode splash
+followed by RAM Cleared on the first key. The emulator has shown the full
+image allocation surviving the replayed callbacks; the
+[small hardware probe](hardware-callback-lifetime-probe.md) returned a
+conditional `NATIVE 95` for one 32 KiB allocation across two callbacks.
+The category 0 handle may move under pressure, and the
 trial deliberately stops if its data base changes. Its cached handle and
 base occupy experimental RAM words at `0x2009c7b4` and `0x2009c7c0`; those
 are not firmware-defined extension slots. Long sessions, interrupts, ON
 cancellation, file writes, storage pressure, and physical cold boot remain
-unverified. `Y=` currently abandons the suspended main loop and releases its
-allocation; it does not run FlowCE's normal `kill` command or save a session.
+unverified. From the console's key wait, `Y=` now delivers FlowCE's Quit
+token, runs its normal session save, and returns from `main1()` before the
+allocation is released. The runtime still uses an immediate cleanup fallback
+when Quit occurs outside that console wait; saving on those other screens
+has not been validated.
 
 This runtime still uses the **volatile SmartPad tile**. A loading-screen
 boot rebuilt that tile from firmware on the owner's calculator while archived
