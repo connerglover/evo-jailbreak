@@ -18,7 +18,8 @@
   "second_key_callback_slot": "0x00674390",
   "second_key_yield_count": 0,
   "second_key_callback_returns": 0,
-  "second_key_screen": "RAM Cleared (visually inspected screenshot)",
+  "second_key_screen": "RAM Cleared (reviewed RGB pixels)",
+  "second_key_rgb_sha256": "a6d16cf3fd0e20d6cd648ad11b55623c130a09d1ff4a695167fa1f448bdcdc6b",
   "aircr_system_reset_count_in_guest_log": 0,
   "callback_survived_two_keys": false
 }

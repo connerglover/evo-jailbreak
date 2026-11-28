@@ -14,6 +14,7 @@ if sys.path and pathlib.Path(sys.path[0]).resolve() == pathlib.Path(__file__).re
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tools"))
 
+from PIL import Image
 from pack_module import package
 
 from demo.flowce.audit_main_memory import BUNDLE, CLI, ROOT, dump_state
@@ -24,6 +25,7 @@ EMU = ROOT.parent / "ti84evo-emu/target/release"
 SENDER = EMU / "evo-jailbreak.exe"
 NATIVE_SENDER = EMU / "send_native.exe"
 SLOT = 0x200a75e0
+RAM_CLEARED_PIXELS = "a6d16cf3fd0e20d6cd648ad11b55623c130a09d1ff4a695167fa1f448bdcdc6b"
 
 
 def thumb_bl(site: int, target: int) -> bytes:
@@ -127,6 +129,12 @@ def main() -> None:
     if ((first_slot, first_yields, first_returns) != (0x2009c7a0, 2, 1) or
             (second_slot, second_yields, second_returns) != (0x00674390, 0, 0)):
         raise RuntimeError("post-key yield diagnostic outcome changed")
+    with Image.open(out / "archive-xip-yield-second.png") as screen:
+        second_pixels = hashlib.sha256(screen.convert("RGB").tobytes()).hexdigest()
+    if second_pixels != RAM_CLEARED_PIXELS:
+        raise RuntimeError(f"second-key RAM Cleared screen changed: {second_pixels}")
+    if "resets: 0 (" not in (out / "archive-xip-yield-second.log").read_text():
+        raise RuntimeError("second-key AIRCR reset count changed")
     report = {
         "firmware_version": "7.1.0.4421",
         "emulator_only": True,
@@ -147,7 +155,8 @@ def main() -> None:
         "second_key_callback_slot": f"0x{second_slot:08x}",
         "second_key_yield_count": second_yields,
         "second_key_callback_returns": second_returns,
-        "second_key_screen": "RAM Cleared (visually inspected screenshot)",
+        "second_key_screen": "RAM Cleared (reviewed RGB pixels)",
+        "second_key_rgb_sha256": second_pixels,
         "aircr_system_reset_count_in_guest_log": 0,
         "callback_survived_two_keys": False,
     }

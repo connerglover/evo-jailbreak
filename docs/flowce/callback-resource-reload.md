@@ -45,6 +45,8 @@ fiber records two yields and one returned key. On key `2`, the guest reaches
 `focus_splash_exit()`, then upstream `Console_GetLine()` and its `GetKey()`.
 It subsequently displays [RAM Cleared](evidence/flowevo-callback-postkey-ram-cleared.png),
 the callback slot is `0x00674390`, and the trial counters read zero.
+The replay checks the reviewed RGB pixel hash of that screen, in addition
+to the callback slot and counters.
 The emulator reports zero AIRCR requests, so this appears to be a different
 reset or reboot path; that mechanism is still unproven. A prior trial
 yielded by **replacing** the `focus_hold` clear and survived two keys, but
