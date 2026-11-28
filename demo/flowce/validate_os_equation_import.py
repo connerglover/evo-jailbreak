@@ -24,8 +24,11 @@ RAM_START, RAM_END = 0x200f0000, 0x20145000
 CASES = {
     "polynomial": ("flowevo-os-equation-y1.cbor", "x^2+1"),
     "sin": ("flowevo-os-equation-sin.cbor", "sin(x)"),
+    "asin": ("flowevo-os-equation-asin.cbor", "asin(x)"),
     "cos": ("flowevo-os-equation-cos.cbor", "cos(x)"),
+    "acos": ("flowevo-os-equation-acos.cbor", "acos(x)"),
     "tan": ("flowevo-os-equation-tan.cbor", "tan(x)"),
+    "atan": ("flowevo-os-equation-atan.cbor", "atan(x)"),
     "ln": ("flowevo-os-equation-ln.cbor", "ln(x)"),
     "sqrt": ("flowevo-os-equation-sqrt.cbor", "sqrt(2)"),
     "negative-sqrt": ("flowevo-os-equation-negative-sqrt.cbor", "-sqrt(2)"),

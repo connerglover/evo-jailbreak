@@ -6,7 +6,7 @@ sidebar_position: 54
 # Native Evo function equation output
 
 This trial checks the reverse direction of the [function token
-probe](xip-os-equation-function-tokens.md): FlowEVO evaluates four expressions
+probe](xip-os-equation-function-tokens.md): FlowEVO evaluates seven expressions
 through its original editor and writes their Y1 results into Evo OS equation
 storage. The build is the OS 7.1.0.4421 XIP trial from the
 [equation export guide](xip-os-equation-export-trial.md).
@@ -22,13 +22,16 @@ recorded one native writer hit, no writer failure, and zero guest resets.
 | Original FlowEVO entry | Native Y1 tokens | OS Graph colored pixels | Evidence |
 | --- | --- | ---: | --- |
 | `sin(X)=>y1` | `e43f e817 e411 0000` | 741 | [Report](../../demo/flowce/evidence/flowevo-os-equation-export-sin.json) |
+| `asin(X)=>y1` | `e440 e817 e411 0000` | 67 | [Report](../../demo/flowce/evidence/flowevo-os-equation-export-asin.json) |
 | `cos(X)=>y1` | `e441 e817 e411 0000` | 738 | [Report](../../demo/flowce/evidence/flowevo-os-equation-export-cos.json) |
+| `acos(X)=>y1` | `e442 e817 e411 0000` | 84 | [Report](../../demo/flowce/evidence/flowevo-os-equation-export-acos.json) |
 | `tan(X)=>y1` | `e443 e817 e411 0000` | 4110 | [Report](../../demo/flowce/evidence/flowevo-os-equation-export-tan.json) |
+| `atan(X)=>y1` | `e444 e817 e411 0000` | 638 | [Report](../../demo/flowce/evidence/flowevo-os-equation-export-atan.json) |
 | `ln(X)=>y1` | `e43b e817 e411 0000` | 346 | [Report](../../demo/flowce/evidence/flowevo-os-equation-export-ln.json) |
 
 The graph counts are a coarse check. The retained screenshots show the actual
-curves, including tangent's repeated asymptotes and logarithm's positive-X
-domain.
+curves, including tangent's repeated asymptotes, logarithm's positive-X
+domain, and the inverse sine and cosine domains of -1 to 1.
 
 ![Evo Y= editor showing FlowEVO's sin(X)](evidence/os-equation-export-sin-yequ.png)
 
@@ -40,6 +43,12 @@ domain.
 
 ![Evo Graph showing FlowEVO's ln(X)](evidence/os-equation-export-ln-graph.png)
 
+![Evo Graph showing FlowEVO's asin(X)](evidence/os-equation-export-asin-graph.png)
+
+![Evo Graph showing FlowEVO's acos(X)](evidence/os-equation-export-acos-graph.png)
+
+![Evo Graph showing FlowEVO's atan(X)](evidence/os-equation-export-atan-graph.png)
+
 ## Reproduce
 
 Build the diagnostic image with the flags in the
@@ -49,8 +58,11 @@ Build the diagnostic image with the flags in the
 ```powershell
 $run='.build/flowce/giac-guest-<printed-run-id>'
 python demo/flowce/probe_os_equation_functions.py
-foreach ($case in @('sin','cos','tan','ln')) {
+foreach ($case in @('sin','asin','cos','acos','tan','atan','ln')) {
   python demo/flowce/validate_os_equation_export.py $run --case $case
+}
+foreach ($case in @('asin','acos','atan')) {
+  python demo/flowce/validate_os_equation_import.py $run --case $case
 }
 ```
 

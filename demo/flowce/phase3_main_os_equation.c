@@ -40,8 +40,11 @@ static int ce_token(uint16_t token) {
     case 0xe40bu: return 0x3a; /* decimal point */
     case 0xe417u: return 0x2b; /* comma */
     case 0xe43fu: return 0xc2; /* sin( */
+    case 0xe440u: return 0xc3; /* asin( */
     case 0xe441u: return 0xc4; /* cos( */
+    case 0xe442u: return 0xc5; /* acos( */
     case 0xe443u: return 0xc6; /* tan( */
+    case 0xe444u: return 0xc7; /* atan( */
     case 0xe43bu: return 0xbe; /* ln( */
     case 0xe439u: return 0xbc; /* sqrt( */
     default: return -1;
@@ -64,8 +67,11 @@ static uint16_t os_token(unsigned char token) {
     case 0x3a: return 0xe40bu;
     case 0x2b: return 0xe417u;
     case 0xc2: return 0xe43fu;
+    case 0xc3: return 0xe440u;
     case 0xc4: return 0xe441u;
+    case 0xc5: return 0xe442u;
     case 0xc6: return 0xe443u;
+    case 0xc7: return 0xe444u;
     case 0xbe: return 0xe43bu;
     case 0xbc: return 0xe439u;
     default: return 0;

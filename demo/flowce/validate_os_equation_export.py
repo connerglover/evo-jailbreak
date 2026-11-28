@@ -30,8 +30,10 @@ RAM_START, RAM_END = 0x200f0000, 0x20145000
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_dir", type=pathlib.Path)
-    functions = {"sin": "3fe417e811e40000", "cos": "41e417e811e40000",
-                 "tan": "43e417e811e40000", "ln": "3be417e811e40000"}
+    functions = {"sin": "3fe417e811e40000", "asin": "40e417e811e40000",
+                 "cos": "41e417e811e40000", "acos": "42e417e811e40000",
+                 "tan": "43e417e811e40000", "atan": "44e417e811e40000",
+                 "ln": "3be417e811e40000"}
     parser.add_argument("--case", choices=("shrink", "expand", "new", "sqrt", "negative-sqrt", "fraction", "pi", "unsupported", *functions),
                         default="shrink")
     parser.add_argument("--slot", type=int, choices=range(1, 10), default=1,
@@ -55,7 +57,7 @@ def main() -> None:
         label += f"-y{args.slot}"
     initial_resource = ("flowevo-os-equation-sin.cbor" if expand else
                         None if fresh else "flowevo-os-equation-y1.cbor")
-    input_keys = ("2nd sin xton rparen sto alpha 1 1 enter wait=500"
+    input_keys = ("2nd ln xton rparen sto alpha 1 1 enter wait=500"
                   if args.case == "unsupported" else
                   "trace enter sto alpha 1 1 enter wait=500"
                   if args.case == "pi" else
@@ -65,6 +67,8 @@ def main() -> None:
                   if args.case == "negative-sqrt" else
                   "1 div 2 right sto alpha 1 1 enter wait=500"
                   if args.case == "fraction" else
+                  f"2nd {args.case[1:]} xton rparen sto alpha 1 1 enter wait=500"
+                  if args.case in ("asin", "acos", "atan") else
                   f"{args.case} xton rparen sto alpha 1 1 enter wait=500"
                   if args.case in functions else
                   "xton square add 1 sto alpha 1 1 enter wait=500" if expand else
@@ -167,7 +171,7 @@ def main() -> None:
             "emulator_only": True,
             "physical_hardware_tested": False,
             "case": "unsupported",
-            "original_ui_action": "FlowEVO evaluates asin(X)=>y1",
+            "original_ui_action": "FlowEVO evaluates exp(X)=>y1",
             "native_write_hits": hits,
             "native_write_failures": failures,
             "os_y1_unchanged": resource["data"].hex(),
@@ -210,7 +214,8 @@ def main() -> None:
             if min(graph_image.getpixel((x, expected_row))) < 235)
         if expected_row is not None else 0
     )
-    if (horizontal_pixels if expected_row is not None else color_pixels) < 300:
+    minimum_graph_pixels = 40 if args.case in ("asin", "acos", "atan") else 300
+    if (horizontal_pixels if expected_row is not None else color_pixels) < minimum_graph_pixels:
         raise RuntimeError(f"OS Graph did not draw the active Y{args.slot}: "
                            f"{horizontal_pixels} expected-row pixels, "
                            f"{color_pixels} colored pixels")

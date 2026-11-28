@@ -11,6 +11,14 @@
       "screen_sha256": "bd02b5c4bb28416a2085db26d72fbcbd8cbdeaf2613f7a16bc7771773c6edcb0",
       "guest_reset_count": 0
     },
+    "asin": {
+      "input": "asin(X)",
+      "token": "0xe440",
+      "data_hex": "40e417e811e40000",
+      "resource_sha256": "80b79ad21ed4e61c1245f0e8c8c730cd38a748d1c7df1386f2a1965e2e3970cd",
+      "screen_sha256": "55fe6007930eda818c30e2ed1e022ddb9e805a72ed0491021c66f523c4b90a3c",
+      "guest_reset_count": 0
+    },
     "cos": {
       "input": "cos(X)",
       "token": "0xe441",
@@ -19,12 +27,28 @@
       "screen_sha256": "b860035c49e86ee54a6272f6d48b973e88d72f5c3208e96752092cb75b6c126d",
       "guest_reset_count": 0
     },
+    "acos": {
+      "input": "acos(X)",
+      "token": "0xe442",
+      "data_hex": "42e417e811e40000",
+      "resource_sha256": "77d3f5af757409ec671b106fbc596cff51bbf9897940891b6d82352c0f77dc0c",
+      "screen_sha256": "c876c12c0726e04a01ea0866030acbec0d4d293c55a6cddb972f33cf0e956494",
+      "guest_reset_count": 0
+    },
     "tan": {
       "input": "tan(X)",
       "token": "0xe443",
       "data_hex": "43e417e811e40000",
       "resource_sha256": "79918c0f7887f6375af4783d9d20452d1b7031e06c1d690150d387b87bfd5e0a",
       "screen_sha256": "d6a1ce58056c854a297e595b1ad260052e32fe41d1016fd65d21b2b6e20b0c9b",
+      "guest_reset_count": 0
+    },
+    "atan": {
+      "input": "atan(X)",
+      "token": "0xe444",
+      "data_hex": "44e417e811e40000",
+      "resource_sha256": "db17e70aeaf2d8f476422e17be587356c84552989d84ee41d15fd83cb994b959",
+      "screen_sha256": "d4b4f7ccc579e3039b4ede0fe385671e0dee0a8c90f2d1a0d9ee8f25455e3be5",
       "guest_reset_count": 0
     },
     "ln": {

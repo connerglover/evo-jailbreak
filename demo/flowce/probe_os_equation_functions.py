@@ -20,8 +20,11 @@ from demo.flowce.probe_os_equation import checked, guest
 
 CASES = {
     "sin": (0xe43f, "3fe417e811e40000"),
+    "asin": (0xe440, "40e417e811e40000"),
     "cos": (0xe441, "41e417e811e40000"),
+    "acos": (0xe442, "42e417e811e40000"),
     "tan": (0xe443, "43e417e811e40000"),
+    "atan": (0xe444, "44e417e811e40000"),
     "ln": (0xe43b, "3be417e811e40000"),
     "sqrt": (0xe439, "39e403e411e40000"),
     "negative-sqrt": (0xe42e, "2ee439e403e411e40000"),
@@ -56,6 +59,8 @@ def main() -> None:
                 "chs 2nd square 2 enter wait=500" if name == "negative-sqrt" else
                 "1 div 2 enter wait=500" if name == "fraction" else
                 "2nd div enter wait=500" if name == "pi" else
+                f"2nd {name[1:]} xton rparen enter wait=500"
+                if name in ("asin", "acos", "atan") else
                 f"{name} xton rparen enter wait=500")
         state = guest(out, name, case_flash, edit, keys, 400_000_000)
         resource_path = out / f"{name}.cbor"

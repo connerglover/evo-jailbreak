@@ -101,7 +101,7 @@ parabola check counted 399 colored pixels. The original File menu import also pa
 in this rebuilt image with one native read and zero resets.
 
 A separate [unsupported-token check](../../demo/flowce/evidence/flowevo-os-equation-export-unsupported.json)
-evaluated `asin(X)=>y1` with an existing OS Y1. The writer recorded one
+evaluated `exp(X)=>y1` with an existing OS Y1. The writer recorded one
 failure and no successful write; guest USB still returned the original
 `X²+1`, no conflicting private `EQY1` appeared, and the guest did not reset.
 

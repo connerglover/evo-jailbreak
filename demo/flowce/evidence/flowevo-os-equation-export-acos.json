@@ -1,0 +1,21 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "physical_hardware_tested": false,
+  "case": "acos",
+  "slot": "Y1",
+  "original_ui_action": "FlowEVO evaluates acos(X)=>y1",
+  "source_os_equation": "Y1 empty OS slot",
+  "written_os_equation": "Y1=acos(X)",
+  "native_write_hits": 1,
+  "native_write_failures": 0,
+  "os_usb_before": "NF",
+  "guest_usb_readback": "42e417e811e40000",
+  "os_usb_flags": 6,
+  "resource_sha256": "77d3f5af757409ec671b106fbc596cff51bbf9897940891b6d82352c0f77dc0c",
+  "y_editor_screenshot_sha256": "afbe28baa00b97611398477eebd396b94d561225573c2e28f57518a77f3dc565",
+  "graph_screenshot_sha256": "6a619cf6eb54f064c88e35186d7d2b3855c94d35c47b860d8a225342e1855963",
+  "os_graph_color_pixels": 84,
+  "os_graph_expected_row_pixels": null,
+  "guest_reset_count": 0
+}
