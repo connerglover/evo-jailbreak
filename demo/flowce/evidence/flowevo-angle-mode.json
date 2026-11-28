@@ -1,0 +1,59 @@
+{
+  "diagnostic_only": true,
+  "os_version": "7.1.0.4421",
+  "firmware_flag_pointers": [
+    "0x200a89f8",
+    "0x200a8a04",
+    "0x200a8a10"
+  ],
+  "firmware_pointer_offsets": [
+    "0x0054f8a8",
+    "0x0054ebd0",
+    "0x0054f3ec"
+  ],
+  "modes": {
+    "radian": {
+      "os_flags": [
+        0,
+        0,
+        0
+      ],
+      "console_rows": [
+        "sin(1.)",
+        "0.841471"
+      ],
+      "host_reference": 0.8414709848078965,
+      "result": 0.841471,
+      "screen": "archive-xip-angle-radian-result.png"
+    },
+    "degree": {
+      "os_flags": [
+        0,
+        1,
+        0
+      ],
+      "console_rows": [
+        "sin(1.)",
+        "0.0174524"
+      ],
+      "host_reference": 0.01745240643728351,
+      "result": 0.0174524,
+      "screen": "archive-xip-angle-degree-result.png"
+    },
+    "gradian": {
+      "os_flags": [
+        0,
+        0,
+        1
+      ],
+      "console_rows": [
+        "sin(1.)",
+        "0.0157073"
+      ],
+      "host_reference": 0.015707317311820675,
+      "result": 0.0157073,
+      "screen": "archive-xip-angle-gradian-result.png"
+    }
+  },
+  "physical_hardware": "untested"
+}

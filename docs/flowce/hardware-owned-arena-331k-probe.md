@@ -61,7 +61,7 @@ emulator trace; the owner did not inspect those words directly on hardware.
 The manifest was generated before this owner report, so its
 `physical_hardware_tested: false` field records the build-time status.
 
-The later modifier-enabled diagnostic image requests **331,004 bytes**.
+The later modifier- and angle-enabled diagnostic image requests **331,012 bytes**.
 This probe does not test that larger request.
 
 This physical pass establishes only this short callback's behavior at the

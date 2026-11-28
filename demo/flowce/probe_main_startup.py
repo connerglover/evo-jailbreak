@@ -395,7 +395,7 @@ def main() -> None:
                "linked_address": f"0x{args.base:08x}",
                "object_count": len(objects), "image_bytes": binary.stat().st_size,
                "size": size,
-               "missing_services_replaced_by_placeholders": 21 if ram_file_trial else 25,
+               "missing_services_replaced_by_placeholders": 20 if ram_file_trial else 24,
                "disabled_giac_functions_trapped": 4,
                "disabled_giac_sheetptr_null": True,
                "diagnostic_ram_file_services": 4 if ram_file_trial else 0,

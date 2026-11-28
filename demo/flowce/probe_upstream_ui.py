@@ -60,6 +60,16 @@ def main() -> None:
     replace(focus, "rtc_Minutes", "evo_rtc_minutes()", 2)
     replace(focus, "rtc_Hours", "evo_rtc_hours()")
     replace(focus, "boot_GetBatteryStatus()", "evo_battery_level()")
+    focus.write_text('extern "C" int evo_get_angle_mode(void);\n' +
+                     focus.read_text(encoding="utf-8"), encoding="utf-8")
+    replace(focus,
+            '} else strcpy(buf, os_get_angle_unit() ? "RAD    EXACT" : "DEG    EXACT");',
+            '#ifdef EVO_ARM\n'
+            '  } else strcpy(buf, evo_get_angle_mode() == 2 ? "GRD    EXACT" :\n'
+            '                     evo_get_angle_mode() == 1 ? "DEG    EXACT" : "RAD    EXACT");\n'
+            '#else\n'
+            '  } else strcpy(buf, os_get_angle_unit() ? "RAD    EXACT" : "DEG    EXACT");\n'
+            '#endif')
     replace(focus, 'ui_text_width(&ui_tb9, "FlowCE", -1)',
             'ui_text_width(&ui_tb9, "FlowEVO", -1)')
     replace(focus, 'ui_text(&ui_tb9, "CE", x, 12, UC_HEADINK, UC_HEAD, 0)',
@@ -129,6 +139,9 @@ def main() -> None:
             "#ifndef EVO_ARM\n#include <ti/info.h>\n#endif")
     main = OUT / "src/main.cc"
     replace(main, "#define KHICAS_STACK 1", "#define KHICAS_STACK 0 // Evo stack belongs to the guest launcher")
+    replace(main, "  angle_radian(os_get_angle_unit(),contextptr);",
+            "#ifdef EVO_ARM\n  angle_mode(evo_get_angle_mode(),contextptr);\n"
+            "#else\n  angle_radian(os_get_angle_unit(),contextptr);\n#endif")
     replace(main, "static void stack_reserve(){",
             "#ifndef EVO_ARM\nstatic void stack_reserve(){")
     replace(main, "static void stack_floor(){",
@@ -156,6 +169,7 @@ def main() -> None:
             "void console_output(const char * s,int l){")
     replace(main, '#include "main.h"',
             '#include "main.h"\n#ifdef EVO_ARM\n'
+            'extern "C" int evo_get_angle_mode(void);\n'
             'extern "C" int evo_equation_write(const char *, const unsigned char *, unsigned);\n'
             'extern "C" void evo_flowce_stop(const char *) __attribute__((noreturn));\n#endif')
     file = OUT / "src/file.cc"

@@ -92,5 +92,5 @@ loading-screen boot.
 There is no transferable full FlowEVO physical package. The combined Giac
 guest diagnostic now uses OS-owned RAM in the emulator, but its 2 MB image,
 330,888-byte session allocation, 330,924-byte theme-enabled successor,
-331,004-byte modifier-enabled named-file successor, and Archive storage adapters are untested
+331,012-byte modifier- and angle-enabled named-file successor, and Archive storage adapters are untested
 on physical hardware.

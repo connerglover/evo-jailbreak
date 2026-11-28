@@ -26,7 +26,19 @@ static void (*quit_handler)(void);
 void _fini(void) {}
 void SetQuitHandler(void (*handler)(void)) { quit_handler = handler; }
 int evo_battery_level(void) { ++evo_diagnostic_missing_calls; return 4; }
-int os_get_angle_unit(void) { ++evo_diagnostic_missing_calls; return 0; }
+// OS 7.1.0.4421's Mode page has three one-hot selection bytes. The firmware
+// image references each address; guest Mode/Calculator/Home state comparisons
+// identify their order. All zero is the observed untouched default (radians).
+// This address binding is an emulator trial until read on physical hardware.
+int evo_get_angle_mode(void) {
+    volatile const uint8_t *radian = (volatile const uint8_t *)0x200a89f8u;
+    volatile const uint8_t *degree = (volatile const uint8_t *)0x200a8a04u;
+    volatile const uint8_t *gradian = (volatile const uint8_t *)0x200a8a10u;
+    if (*degree == 1u && *radian == 0u && *gradian == 0u) return 1;
+    if (*gradian == 1u && *radian == 0u && *degree == 0u) return 2;
+    return 0;
+}
+int os_get_angle_unit(void) { return evo_get_angle_mode() == 0; }
 int iskeydown(int key) { (void)key; ++evo_diagnostic_missing_calls; return 0; }
 void evo_keyboard_scan(void) {
 #ifndef EVO_MAIN_DIRECT_POLL

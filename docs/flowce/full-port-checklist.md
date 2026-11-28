@@ -66,8 +66,8 @@ moved the heap, indexed framebuffer, and callback stack into the same category
 0 block and passed the emulator main-loop interaction set. A bounded
 96,624-, 306,196-, and 330,888-byte bounded requests passed on hardware.
 The corresponding full-image session, theme, and named-file paths remain
-emulator-only; the named-file image with the modifier bridge requests
-331,004 bytes. A short physical allocator probe passed at 330,980 bytes
+emulator-only; the named-file image with modifier and angle adapters requests
+331,012 bytes. A short physical allocator probe passed at 330,980 bytes
 for the preceding image. Other scratch areas, stable code placement,
 handle movement, hardware execution of the full image, and full platform
 services remain open.
@@ -170,7 +170,7 @@ Physical transfer and execution of the large image remain open.
 | Screen and palette | `ui_gfx.c`, `ui_font*.c`, `graphic.c`, `k_csdk.c` | Adapt 8 bpp palette banks, ramps, bands, fonts and scan timing to the Evo's observed RGB565 drawing buffer; determine ownership and redraw contract on hardware. |
 | Keys and events | `k_csdk.c`, `focus.cc`, `focus_graph.cc`, `tiinput*` | Map every Evo key, 2nd/alpha states, repeat and held keys, F keys, ON/cancel, quit, wake, and buffered input to FlowCE's event model. Replace CE keypad registers and `os_GetCSC`. |
 | Files and variables | `file.cc`, `k_csdk.c`, `main.cc` | Replace `ti_Open`/`ti_Read`/`ti_Write`, AppVars, symbol-table enumeration, lists, matrices, equations, archive/RAM moves, and file browser with an Evo storage adapter. |
-| OS state | `k_csdk.c`, `focus.cc`, `main.cc` | Map angle mode, battery/status, clock/RTC, idle shutdown, exam state, locale, and calculator settings through verified Evo interfaces. |
+| OS state | `k_csdk.c`, `focus.cc`, `main.cc` | The [angle trial](xip-angle-mode-trial.md) maps three OS 7.1.0.4421 modes in the emulator. Verify its private addresses on hardware; map battery/status, idle shutdown, exam state, locale, and remaining calculator settings through verified Evo interfaces. Clock/RTC already has a separate adapter. |
 | Cancellation and lifecycle | `main.cc`, `k_csdk.c`, Giac hooks | Keep ON interrupt responsive during long CAS work; implement suspend/resume, out-of-memory recovery, normal exit, and SmartPad restoration. |
 | Device fonts | `ui_font_ti.c` | Replace CE ROM glyph-loading assembly/addresses with bundled or verified Evo glyphs; check 2D math symbols and metrics. |
 

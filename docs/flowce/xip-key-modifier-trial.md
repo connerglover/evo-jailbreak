@@ -44,7 +44,7 @@ The [checked guest result](../../demo/flowce/evidence/flowevo-key-modifiers.json
 records the individual return counts and state bytes. The [captured screen](evidence/flowevo-key-modifiers.png)
 shows the original FlowCE editor receiving the shifted and alpha characters,
 with its alpha-lock status indicator.
-The rebuilt guest image was **2,024,516 bytes** and its OS-owned mutable
+The modifier-only guest image was **2,024,516 bytes** and its OS-owned mutable
 allocation was **331,004 bytes**. The existing physical allocator probe
 covered 330,980 bytes for the preceding image, so it does not establish
 allocation of this build on the calculator.
