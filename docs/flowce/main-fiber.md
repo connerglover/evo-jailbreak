@@ -38,3 +38,9 @@ The [main-loop link audit](main-link-audit.md) now has 201 objects and 30
 unresolved services, down from 31 when the scheduler hook was separate. The
 trial fiber stack at `0x20160000` and callback stack are not OS-reserved;
 this image is emulator-only. The actual `main1()` has not linked or run.
+
+The later [callback allocation trial](callback-allocation-lifetime.md) used a
+small native callback to keep a firmware-owned 32 KiB block live across one
+callback return and release it in the next callback. That supports an
+OS-owned fiber design in the emulator, but the full `main1()` fiber still
+needs allocation reuse, owned stack partitioning, and a safe Quit lifecycle.
