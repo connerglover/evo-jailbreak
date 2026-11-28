@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import os
@@ -51,6 +52,13 @@ def word(flash: pathlib.Path, state: pathlib.Path, address: int) -> int:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sample-source", type=pathlib.Path,
+                        default=ROOT / "demo/flowce/phase2_owned_arena.cc")
+    parser.add_argument("--build-output", type=pathlib.Path, default=BUILD)
+    args = parser.parse_args()
+    sample_source = args.sample_source.resolve()
+    build = args.build_output.resolve()
     check_firmware(BUNDLE)
     env = os.environ.copy()
     env["CARGO_TARGET_DIR"] = str(EMU / "target")
@@ -58,8 +66,7 @@ def main() -> None:
     checked(["cargo", "build", "--release", "--bin", "evo-jailbreak",
              "--bin", "send_native"], ROOT, env)
     checked([sys.executable, str(ROOT / "demo/flowce/build_phase2.py"),
-             "--output", str(BUILD), "--sample-source",
-             str(ROOT / "demo/flowce/phase2_owned_arena.cc"),
+             "--output", str(build), "--sample-source", str(sample_source),
              "--owned-arena-probe"], ROOT)
     run = pathlib.Path(tempfile.mkdtemp(prefix="owned-arena-callback-",
                                        dir=ROOT / ".build/flowce"))
@@ -67,9 +74,9 @@ def main() -> None:
     checked([str(CLI), "provision", str(BUNDLE), "--flash-file", str(flash)], ROOT)
     for name in ("EV2DATA", "EV2CODE"):
         checked([str(NATIVE_SENDER), str(BUNDLE), str(flash),
-                 str(BUILD / f"{name}.8mp2"), str(run / f"{name}.state")], ROOT)
+                 str(build / f"{name}.8mp2"), str(run / f"{name}.state")], ROOT)
     sent = run / "sent.state"
-    checked([str(SENDER), str(BUNDLE), str(flash), str(BUILD / "EV2LOAD.py"),
+    checked([str(SENDER), str(BUNDLE), str(flash), str(build / "EV2LOAD.py"),
              "EV2LOAD", str(sent)], ROOT)
     listing, _ = step(run, flash, sent, "listing",
                       "on wait=300 right right right down down enter wait=300",
@@ -109,9 +116,8 @@ def main() -> None:
               "callback_marker": 91, "category0_slot_after": "0x00000000",
               "original_smartpad_restored": True, "aircr_resets": 0,
               "physical_hardware_tested": False,
-              "sample_sha256": hashlib.sha256(
-                  (ROOT / "demo/flowce/phase2_owned_arena.cc").read_bytes()).hexdigest(),
-              "code_sha256": hashlib.sha256((BUILD / "sample.text").read_bytes()).hexdigest(),
+              "sample_sha256": hashlib.sha256(sample_source.read_bytes()).hexdigest(),
+              "code_sha256": hashlib.sha256((build / "sample.text").read_bytes()).hexdigest(),
               "bundle_sha256": hashlib.sha256(BUNDLE.read_bytes()).hexdigest(),
               "evidence_dir": str(run)}
     (run / "summary.json").write_text(json.dumps(report, indent=2) + "\n",

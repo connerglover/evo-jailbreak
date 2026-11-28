@@ -38,6 +38,7 @@ currently require a Docusaurus installation to read or build its software.
 - [FlowEVO position independent RAM audit](flowce/pic-relocation-audit.md)
 - [PIC Newlib guest execution trial](flowce/pic-guest-trial.md)
 - [OS allocated PIC data trial](flowce/pic-owned-data-trial.md)
+- [96,624-byte OS memory calculator test](flowce/hardware-owned-arena-96k-probe.md)
 - [SmartPad OS memory hardware probe](flowce/hardware-owned-arena-probe.md)
 - [Full FlowEVO phased plan](flowce/plan.md)
 - [Publish this documentation in Docusaurus](site-migration.md)

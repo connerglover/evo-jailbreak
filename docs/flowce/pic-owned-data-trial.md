@@ -85,8 +85,11 @@ flash-to-RAM relocation site.
 
 This is still **emulator-only**. The owner's physical calculator passed a
 separate **32 KiB** category 0 allocation/release test; it has not run this
-96,624-byte allocation or large image. The OS handle can move under other
-conditions, and this trial has not proved a lock or long-session stability.
+96,624-byte allocation or large image. A
+[bounded 96,624-byte calculator probe](hardware-owned-arena-96k-probe.md)
+is packaged for that capacity check, but its physical result is pending.
+The OS handle can move under other conditions, and this trial has not proved
+a lock or long-session stability.
 The callback stack, indexed framebuffer, heap, and scratch still use fixed
 unowned addresses. Code still requires an exact measured Archive address;
 30 platform services are placeholders and four Giac functions remain
