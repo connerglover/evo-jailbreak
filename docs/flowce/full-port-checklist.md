@@ -114,6 +114,8 @@ The [matrix import trial](xip-matrix-archive-trial.md) takes a host CSV through
 guest USB into another private Archive record, then uses the original File
 menu and native Giac to import and evaluate Matrix A across emulator boots.
 It does not read Evo OS matrix variables or convert CE matrix files.
+The [Catalog trial](xip-catalog-search-trial.md) searches `sin`, inserts its
+original template, and evaluates `sin(0)` through native Giac in the emulator.
 Physical execution of the large image remains open.
 The [read-only transfer kit](hardware-xip-transfer-probe.md) carries a
 2,025,244-byte image through guest USB and hashes it from Archive in the

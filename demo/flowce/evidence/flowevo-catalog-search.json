@@ -1,0 +1,22 @@
+{
+  "diagnostic_only": true,
+  "os_version": "7.1.0.4421",
+  "physical_hardware_tested": false,
+  "image_sha256": "55cbf4d9090396e836e443f2621682e96a55f674b9200e8dfdb4922fa9c45026",
+  "input_path": "guest keypad to upstream Catalog to native Giac",
+  "catalog_query": "sin",
+  "catalog_matches": 19,
+  "inserted_expression": "sin(0)",
+  "history_tail": [
+    "sin(0)",
+    "0"
+  ],
+  "native_input_returns": 28,
+  "screen_pixels_sha256": {
+    "catalog-open": "86695cecbb74f0f42e7006c0d0bbf13f30f599b4ad8890e167348d50ff67866f",
+    "catalog-search-sin": "b532944384e6edcbe8a3a31fe1f67ffca57d7c2265a0894fac958c7b29397646",
+    "catalog-insert-sin": "bf980ceba3a8e9a6b2f7c77a419f1977d4f29f069d9ffe7233320954da5c7e95",
+    "catalog-evaluate-sin": "4b6fd086f77083e23d8a623af7687c37f03688d265e3c0dbabd1ffe7f7a96757"
+  },
+  "guest_reset_count": 0
+}
