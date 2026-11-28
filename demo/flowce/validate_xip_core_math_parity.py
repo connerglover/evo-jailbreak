@@ -109,6 +109,14 @@ def main() -> None:
                 for row in csv.DictReader(stream, delimiter="\t")}
     source_state = run / "main-direct-third.state"
     source_flash = run / "main-direct-third.flash"
+    missing_address = data("evo_diagnostic_missing_calls")
+
+    def missing_calls(state: pathlib.Path, flash: pathlib.Path, label: str) -> int:
+        raw = dump_state(state, flash, missing_address, missing_address + 4,
+                         run / f"core-{label}-missing.bin")
+        return int.from_bytes(raw, "little")
+
+    baseline_missing = missing_calls(source_state, source_flash, "before")
     image = (run / "attempt-0.bin").read_bytes()
     archive = int(startup["archive_address"], 16)
     cases = {}
@@ -134,12 +142,18 @@ def main() -> None:
         raw_flash = flash.read_bytes()
         if raw_flash[archive + 16:archive + 16 + len(image)] != image:
             raise RuntimeError(f"{name} changed the Archive image")
+        missing = missing_calls(state, flash, name)
+        if missing != baseline_missing:
+            raise RuntimeError(f"{name} called placeholder service: "
+                               f"{baseline_missing} -> {missing}")
         cases[name] = {"reference_expression": spec["reference"],
                        "reference_output": reference,
                        "guest_console": lines,
                        "host_text_match": text_match,
                        "route_note": spec.get("route_note", "original FlowCE menu or key route"),
                        "guest_screen_sha256": screen_sha,
+                       "placeholder_calls_before": baseline_missing,
+                       "placeholder_calls_after": missing,
                        "guest_reset_count": 0}
         final_flash, final_state = flash, state
     assert final_flash is not None and final_state is not None

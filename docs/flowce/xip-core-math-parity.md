@@ -52,8 +52,9 @@ python demo/flowce/validate_xip_core_math_parity.py .build/flowce/giac-guest-<ru
 ```
 
 The validator checks the original Archive image remains byte-exact, each
-guest step has zero resets, and Quit restores usual SmartPad and releases the
-category 0 OS allocation. It does not claim the published CE application's
+guest step has zero resets, and none of the eight cases increments the
+placeholder-service counter beyond its startup value of one. Quit restores
+usual SmartPad and releases the category 0 OS allocation. It does not claim the published CE application's
 screens were captured for visual comparison. These cases are emulator-only;
 full feature parity, other calculus methods, and execution of this large
 image on physical Evo hardware remain open.

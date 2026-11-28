@@ -14,6 +14,8 @@
       "host_text_match": true,
       "route_note": "original FlowCE menu or key route",
       "guest_screen_sha256": "c593a24a803acfd283ae4f03b136717ccbf708e1c355b1cd9fe305d99ee368d5",
+      "placeholder_calls_before": 1,
+      "placeholder_calls_after": 1,
       "guest_reset_count": 0
     },
     "diff3": {
@@ -26,6 +28,8 @@
       "host_text_match": true,
       "route_note": "original FlowCE menu or key route",
       "guest_screen_sha256": "c746be58cb10d12b903ff28abb14d8ba635c73c5d8d9a994784ad075a2e513cb",
+      "placeholder_calls_before": 1,
+      "placeholder_calls_after": 1,
       "guest_reset_count": 0
     },
     "intx": {
@@ -38,6 +42,8 @@
       "host_text_match": true,
       "route_note": "original FlowCE menu or key route",
       "guest_screen_sha256": "ebd3cf4fc63cc7ebfd8f23add25d44abfc9b819fda96e95418424c1096687eac",
+      "placeholder_calls_before": 1,
+      "placeholder_calls_after": 1,
       "guest_reset_count": 0
     },
     "intfrac": {
@@ -50,6 +56,8 @@
       "host_text_match": true,
       "route_note": "original FlowCE menu or key route",
       "guest_screen_sha256": "a609217c7c0ce18d3a419345629b2523dd3785d76ba599acc45429bc88cfd294",
+      "placeholder_calls_before": 1,
+      "placeholder_calls_after": 1,
       "guest_reset_count": 0
     },
     "partfrac": {
@@ -62,6 +70,8 @@
       "host_text_match": false,
       "route_note": "original FlowCE menu or key route",
       "guest_screen_sha256": "fea8b39a392eccf54a517d4d16008e40b4437fe532acae9b908e6c2a92f802af",
+      "placeholder_calls_before": 1,
+      "placeholder_calls_after": 1,
       "guest_reset_count": 0
     },
     "solve": {
@@ -74,6 +84,8 @@
       "host_text_match": false,
       "route_note": "Entering X^2=2 directly invokes the original equation solver",
       "guest_screen_sha256": "58c33eebc2933c0a4b09d8b1b0140662aacfa729477772feeefc1ed214cdad2e",
+      "placeholder_calls_before": 1,
+      "placeholder_calls_after": 1,
       "guest_reset_count": 0
     },
     "normal": {
@@ -86,6 +98,8 @@
       "host_text_match": true,
       "route_note": "Raw rational evaluation; explicit normal() command not tested",
       "guest_screen_sha256": "3f9aaa2cbaca09b1767fb1f50bf35f795b5bc5bdca55c348d312d2f2a64c5bc7",
+      "placeholder_calls_before": 1,
+      "placeholder_calls_after": 1,
       "guest_reset_count": 0
     },
     "sinpi": {
@@ -98,6 +112,8 @@
       "host_text_match": true,
       "route_note": "original FlowCE menu or key route",
       "guest_screen_sha256": "10c6a34357b30e7666bb7c4e6bb82b68e9b6e37fc7d35c9f53694f5450889750",
+      "placeholder_calls_before": 1,
+      "placeholder_calls_after": 1,
       "guest_reset_count": 0
     }
   },
