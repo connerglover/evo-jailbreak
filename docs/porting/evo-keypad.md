@@ -41,7 +41,10 @@ SmartPad callbacks, the other branch of that file accepts OS key events
 instead. The event route respects the OS keyboard processing, but the
 current callback hook is overwritten by an OS resource reload after the
 first upstream `main1()` key. Direct mode stays inside the callback to keep
-the native main loop running in the emulator.
+the native main loop running in the emulator. On hardware, the owner reached
+the large image's splash, but the first key caused a RAM reset in three
+[controlled variants](../flowce/hardware-key-return-checkpoint.md). The cause
+has not been isolated to direct keypad reads, an IRQ, or subsequent app code.
 
 FlowCE's graph also reads key rows while an arrow or `+`/`-` is held. The
 diagnostic shim maps Evo row 7's four arrow bits directly and shifts row 6's
