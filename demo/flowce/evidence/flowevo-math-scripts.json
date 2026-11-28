@@ -1,0 +1,61 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "image_sha256": "1ba0910a38ed0a00767852628d8154346a779b55e2b3b5a1e3e9d00fb4c21886",
+  "guest_delivery": "USB native module -> Archive -> File -> Run Script",
+  "native_do_run_address": "0x00e4c418",
+  "native_do_run_traced": true,
+  "normal_quit_released_os_allocation": true,
+  "usual_smartpad_restored": true,
+  "cases": {
+    "factor4": {
+      "source": "factor(X^4-1)",
+      "pinned_host_result": "(x-1)*(x+1)*(x^2+1)",
+      "guest_console": [
+        "(2+3)*2",
+        "(X-1)*(X+1)*(X^2+1)"
+      ],
+      "file_reads": 2,
+      "carrier_sha256": "39a74a14a3dce7e89901bd53ebef6866ebb898eda03c0926f7065f2c9f8d1618",
+      "screen_sha256": "1ecdf4815ccfe94e48eb894f4468247ee28ba90c833322607ac7d03375525937",
+      "guest_reset_count": 0
+    },
+    "diffsin": {
+      "source": "diff(sin(X),X)",
+      "pinned_host_result": "cos(x)",
+      "guest_console": [
+        "(2+3)*2",
+        "cos(X)"
+      ],
+      "file_reads": 2,
+      "carrier_sha256": "975421960215e76bb95c0fc7242c205b6b7fcd14ebe68925b05d02a78a8aab7a",
+      "screen_sha256": "f723df75c7e4ba94b49da03944ace80c0f7f23f8c1fcd27d576aecb062afe107",
+      "guest_reset_count": 0
+    },
+    "intsin": {
+      "source": "integrate(sin(X),X)",
+      "pinned_host_result": "-cos(x)",
+      "guest_console": [
+        "(2+3)*2",
+        "-cos(X)"
+      ],
+      "file_reads": 2,
+      "carrier_sha256": "cc27e2a3f9a8f2592b198b76f9a53d647ee93d0980af2e2b2d8df8eb83b18c17",
+      "screen_sha256": "1d4665f4de93d11601dbe90b9e3de6554ca79ba1246502e6fb0b0f136a0ba748",
+      "guest_reset_count": 0
+    },
+    "sum10": {
+      "source": "sum(k,k,1,10)",
+      "pinned_host_result": "55",
+      "guest_console": [
+        "(2+3)*2",
+        "55"
+      ],
+      "file_reads": 2,
+      "carrier_sha256": "e46636e79590d88687da4a182f189069f8f55f2c6ec258d01afe7e3e6a417e96",
+      "screen_sha256": "1667ca0f4474ed4dd3a131c40aece10884bc059b95850153254085b1b00b8f93",
+      "guest_reset_count": 0
+    }
+  }
+}
