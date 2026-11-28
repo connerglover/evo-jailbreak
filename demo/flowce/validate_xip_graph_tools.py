@@ -167,7 +167,7 @@ def main() -> None:
     report = {"firmware_version": "7.1.0.4421", "diagnostic_only": True,
               "physical_hardware_tested": False,
               "image_sha256": hashlib.sha256(image).hexdigest(),
-              "input": "X^2+1 through original FlowCE Graph action",
+              "input": "x^2+1 through original FlowCE Graph action",
               "tangent_at_x0": {"enabled": True, "mode": mode_tangent,
                                  "trace_x": tx_tangent, "screen": "Tangent y=1"},
               "key_point": {"kind": "Local min", "mode": mode_minimum,

@@ -6,21 +6,21 @@ sidebar_position: 49
 # Graph tangent, key points, area, and derivative
 
 The original FlowCE graph tools now have a repeatable Evo guest replay for
-`X²+1`. Starting from the upstream answer screen, calculator keys open Graph,
+`x²+1`. Starting from the upstream answer screen, calculator keys open Graph,
 then the [More menu](evidence/flowevo-graph-tools-menu.png). Selecting
 **Tangent line here** switches to trace mode at `x=0` and shows
-[`y=1`](evidence/flowevo-graph-tools-tangent.png), the tangent of `X²+1`
+[`y=1`](evidence/flowevo-graph-tools-tangent.png), the tangent of `x²+1`
 there. The [Points menu](evidence/flowevo-graph-tools-points-menu.png) lists a
 local minimum; selecting it jumps to the
 [(0, 1) readout](evidence/flowevo-graph-tools-minimum.png). A separate More
 branch opens [Area from x](evidence/flowevo-graph-tools-area-form.png), takes
 bounds 0 and 1, shades the region, and shows
 [`Integral = 4/3`](evidence/flowevo-graph-tools-area-result.png). This is the
-expected integral of `X²+1` on that interval. **Graph f′ too** adds a
+expected integral of `x²+1` on that interval. **Graph f′ too** adds a
 [second red curve](evidence/flowevo-graph-tools-derivative.png). The pinned
-source derives `X²+1` to `2X` for this command; the guest's curve and color
+source derives `x²+1` to `2x` for this command; the guest's curve and color
 group counts both rise from one to two, and the graph gains 441 red plot
-pixels. The visual line is consistent with `y=2X`. This checks one derivative
+pixels. The visual line is consistent with `y=2x`. This checks one derivative
 graph, not numerical accuracy across the whole view or other functions.
 
 The [validator](../../demo/flowce/validate_xip_graph_tools.py) checks the
@@ -30,7 +30,7 @@ zero guest resets, no additional placeholder-service calls, and a byte-exact
 Archive image. Clear returns to the answer. Normal Quit then restores usual
 SmartPad and releases the category 0 OS allocation. The
 [record](../../demo/flowce/evidence/flowevo-graph-tools.json) identifies the
-2025244-byte image and result hashes.
+2,027,008-byte image and result hashes.
 
 ## Reproduce
 

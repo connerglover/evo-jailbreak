@@ -1,0 +1,51 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "image_sha256": "a865bcc56d9e6b6d955708f2da7a6a09c284c83bbde9cda8d08c477740aa2871",
+  "guest_route": "Evo keypad -> original FlowCE F2 Applications cards",
+  "cases": {
+    "volume-discs": {
+      "native_form_input": "volume(x,0,1,y=0)",
+      "native_first_field": "x",
+      "exact_result": "pi/3",
+      "decimal_result": "1.0472",
+      "exact_screen_sha256": "28f14e23ca4324ea860a3dc6860f0f9318ba599371d67df39d23f66c2f358383",
+      "guest_reset_count": 0
+    },
+    "volume-shells": {
+      "native_form_input": "volume(x,0,1,x=0)",
+      "native_first_field": "x",
+      "exact_result": "2*pi/3",
+      "decimal_result": "2.0944",
+      "exact_screen_sha256": "d9234a911d37607e6d0d4e4b1d90b1c2f7e750ed15d44cceadc7ad609169116c",
+      "guest_reset_count": 0
+    },
+    "arclength": {
+      "native_form_input": "arclength(x,0,1)",
+      "native_first_field": "x",
+      "exact_result": "sqrt(2)",
+      "decimal_result": "1.41421",
+      "exact_screen_sha256": "a72f83c467f83592b218397eb6dfd6c7079a22891486abfbc2226de49b34e7c5",
+      "guest_reset_count": 0
+    },
+    "surfacearea": {
+      "native_form_input": "surfacearea(x,0,1,y=0)",
+      "native_first_field": "x",
+      "exact_result": "pi*sqrt(2)",
+      "decimal_result": "4.44288",
+      "exact_screen_sha256": "76b74163815af7dd2502218372825e4b871c9dff1cbd189c6cd6d76d2d774252",
+      "guest_reset_count": 0
+    },
+    "average": {
+      "native_form_input": "average(x^(2),0,3)",
+      "native_first_field": "x^(2)",
+      "exact_result": "3",
+      "decimal_result": null,
+      "exact_screen_sha256": "3a2047f1a2dc4c9cd03ed2f14533873d7164f12eacd7be4d523ee2df40f8efe3",
+      "guest_reset_count": 0
+    }
+  },
+  "normal_quit_released_os_allocation": true,
+  "usual_smartpad_restored": true
+}

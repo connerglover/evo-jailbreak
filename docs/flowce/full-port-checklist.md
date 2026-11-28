@@ -86,7 +86,7 @@ unguarded 200 KB image completes, so it is not a release policy. A bounded
 431,044-byte hardware allocation test passed by the owner's report. General
 OOM safety and full-image hardware behavior remain open.
 The [core math UI replay](xip-core-math-parity.md) now exercises eight pinned
-cases. Six results match host text after variable case normalization; partial
+cases. Six results match host text with the corrected lowercase X/T/θ key; partial
 fractions and Solve use different display forms. The two integral screens add
 `+ C`. Equation entry directly produced Solve's two roots; rational
 simplification through the editor used ordinary evaluation. A later
@@ -298,7 +298,10 @@ does not establish a complete or stable public Evo OS API.
   this full-feature checklist item.
 - [ ] **Calculus applications:** the `focus_menu*`, `focus_graph.cc`, and
   answer/steps paths for area, volumes, arc length, surface area, average
-  value, auto-found bounds, form editing, and worked solutions.
+  value, auto-found bounds, form editing, and worked solutions. The
+  [six original cards](xip-application-cards.md) now match pinned host exact
+  answers for one input each in the emulator; four card decimal forms and
+  the Area decimal form also match. Other bounds, editing and steps remain.
 - [ ] **Statistics/probability:** `focus_stats.cc` and Giac command paths:
   data entry, descriptive statistics, fits/plots, distributions, inverse
   functions, intervals, and tests that the standard release exposes.
