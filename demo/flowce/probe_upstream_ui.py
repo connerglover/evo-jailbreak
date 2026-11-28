@@ -212,6 +212,22 @@ def main() -> None:
             "    const equ_t * eqptr=os_GetEquationData(varname,nullptr);")
     replace(file, "    len=eqptr->len;",
             "    len=eqptr->len;\n#endif")
+    # The CE implementation reads the sign bit from real_t's first byte.
+    # This overlay uses IEEE binary64 instead, whose sign is in the last byte.
+    # Keep the pinned CE path for non-ARM builds and rationalize the absolute
+    # value before restoring the sign on Evo.
+    replace(file, "bool dfc2s(real_t x,double eps,char * buf){",
+            "#ifdef EVO_ARM\n"
+            "bool dfc2s(real_t x,double eps,char * buf){\n"
+            "  const bool negative=x<0;\n"
+            "  int numerator,denominator;\n"
+            "  if (!dfc2f(negative?-x:x,eps,numerator,denominator)) return false;\n"
+            "  sprintf(buf,negative?\"-%d/%d\":\"%d/%d\",numerator,denominator);\n"
+            "  return true;\n"
+            "}\n"
+            "#else\n"
+            "bool dfc2s(real_t x,double eps,char * buf){")
+    replace(file, "// ti/vars.h", "#endif // EVO_ARM real_t bridge\n// ti/vars.h")
     about = OUT / "src/menufr.cc"
     replace(about,
             'const char apropos_string[]="FlowCE " FLOWCE_VERSION " (2026): computer algebra for the TI-84 Plus CE, made for calculus, with step-by-step solutions. By Tommy Bell.',

@@ -66,6 +66,10 @@ def main() -> None:
             expected_edit = "[[3/2,0],[0,0]]=>a"
             expected_result = "[[3/2,0],[0,0]]"
             evo_pixels = MATRIX_EVO_DECIMAL_RESULT_PIXELS
+        elif matrix_name == "A" and matrix_values == [[-1.5, 0.], [0., 0.]] and args.native_os_flash:
+            expected_edit = "[[-3/2,0],[0,0]]=>a"
+            expected_result = "[[-3/2,0],[0,0]]"
+            evo_pixels = None
         elif matrix_name == "A" and matrix_values == [[0., 0.], [0., 0.]] and args.native_os_flash:
             expected_edit = "[[0,0],[0,0]]=>a"
             expected_result = "[[0,0],[0,0]]"
@@ -75,7 +79,7 @@ def main() -> None:
             expected_result = "[[1,2],[3,4]]"
             evo_pixels = MATRIX_EVO_B_RESULT_PIXELS
         elif (args.native_os_flash and matrix_name == "A" and
-              all(value.is_integer() and 0 <= value <= 1000000
+              all(value.is_integer() and -1000000 <= value <= 1000000
                   for row in matrix_values for value in row)):
             expected_result = "[" + ",".join(
                 "[" + ",".join(str(int(value)) for value in row) + "]"

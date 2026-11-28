@@ -56,6 +56,22 @@ native dimension/element counters matched its shape, and twelve guest stages
 per case reported zero resets. The XIP image was unchanged during each run.
 
 ![FlowEVO 4×4 OS matrix result](evidence/flowevo-native-os-matrix-four-four.png)
+
+Signed values also crossed the native path. The [negative integer replay](../../demo/flowce/evidence/flowevo-native-os-matrix-negative.json)
+imported `-1`; the [negative decimal replay](../../demo/flowce/evidence/flowevo-native-os-matrix-negative-decimal.json)
+imported `-1.5` as `-3/2`, evaluated it, and reimported it after a fresh boot.
+The [positive decimal control](../../demo/flowce/evidence/flowevo-native-os-matrix-decimal.json)
+still imports `1.5` as `3/2` on the same rebuilt image. The pinned CE
+`dfc2s()` reads the sign from CE's `real_t` byte layout; the Evo ARM overlay
+uses binary64. Its ARM-only bridge now rationalizes the absolute value and
+restores the sign. The upstream source remains pinned and unchanged. No CE
+screen comparison or physical test has established display parity.
+The [eight-case core math replay](../../demo/flowce/evidence/flowevo-native-matrix-sign-core-math.json)
+also passed on that rebuilt image, including normal Quit and OS allocation
+release. See the [number-format porting guide](../porting/real-number-bridge.md)
+for the format boundary.
+
+![FlowEVO negative decimal matrix result](evidence/flowevo-native-os-matrix-negative-decimal.png)
 These results are emulator and supplied-firmware evidence, **not a physical
 calculator test**. The separate full-image first-key RAM clear on hardware
 remains unresolved.
@@ -68,7 +84,7 @@ ARM toolchain, MPY compiler, Python dependencies and Rust build used by the
 
 ```powershell
 python demo/flowce/validate_os_matrix_a.py
-python demo/flowce/probe_matrix_tokens.py decimal
+python demo/flowce/probe_matrix_tokens.py negative decimal negative-decimal
 python demo/flowce/probe_matrix_names.py
 python demo/flowce/probe_matrix_shapes.py
 
@@ -94,6 +110,12 @@ python demo/flowce/validate_xip_matrix_import.py $run `
   --evo-resource demo/flowce/evidence/flowevo-os-matrix-a-decimal.cbor `
   --native-os-flash .build/flowce/matrix-token-probe/decimal.flash
 python demo/flowce/validate_xip_matrix_import.py $run `
+  --evo-resource demo/flowce/evidence/flowevo-os-matrix-a-negative-decimal.cbor `
+  --native-os-flash .build/flowce/matrix-token-probe/negative-decimal.flash
+python demo/flowce/validate_xip_matrix_import.py $run `
+  --evo-resource demo/flowce/evidence/flowevo-os-matrix-a-negative.cbor `
+  --native-os-flash .build/flowce/matrix-token-probe/negative.flash
+python demo/flowce/validate_xip_matrix_import.py $run `
   --evo-resource demo/flowce/evidence/flowevo-os-matrix-B.cbor `
   --native-os-flash .build/flowce/matrix-name-probe/matrix-B.flash
 foreach ($shape in @('one-one','two-three','three-one','four-four')) {
@@ -114,6 +136,9 @@ python demo/flowce/validate_xip_matrix_import.py $run `
   --evo-resource demo/flowce/evidence/flowevo-os-matrix-a-zeros.cbor `
   --native-os-flash "$replace/update.flash" `
   --older-evo-resource demo/flowce/evidence/flowevo-os-matrix-a-one-four.cbor
+
+python demo/flowce/validate_pic_owned_data.py $run
+python demo/flowce/validate_xip_core_math_parity.py $run
 ```
 
 The validator checks the source OS bytes, XIP image alignment after transfer,

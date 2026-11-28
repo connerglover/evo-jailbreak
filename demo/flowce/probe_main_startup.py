@@ -110,8 +110,13 @@ def main() -> None:
                  (["-mno-pic-data-is-text-relative"] if owned_pic_data_trial else [])
                  if args.pic else [])
     if args.pic:
+        # probe_main_link regenerates the Evo overlay above. Rebuild these
+        # PIC objects from that exact source so changed UI adapters cannot
+        # silently link an older object from a previous run.
+        checked([sys.executable, str(DEMO / "probe_pic_compile.py"),
+                 "--scope", "ui", *(["--nontext-data"] if owned_pic_data_trial else [])])
         if len(list((pic / "ui").glob("*.o"))) != 22:
-            raise RuntimeError("run probe_pic_compile.py --scope all first")
+            raise RuntimeError("PIC UI rebuild did not produce 22 objects")
         objects = [pic / "ui" / f"{unit['unit']}.o" for unit in units]
     fast_splash = DIAG / "focus_menu_fast.o"
     checked([CXX[0], "-I", str(OUT), "-I", str(DEMO), *CXX[1:],

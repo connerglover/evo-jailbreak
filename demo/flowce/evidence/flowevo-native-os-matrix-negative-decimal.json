@@ -1,0 +1,49 @@
+{
+  "diagnostic_only": true,
+  "os_version": "7.1.0.4421",
+  "physical_hardware_tested": false,
+  "image_sha256": "ab3845143371746961fbae4ce900d5c1cf13e8bea288f4118c781582941c4868",
+  "carrier_sha256": null,
+  "native_os_matrix_read": true,
+  "native_module_sha256": "0849319f8eb9eaa2273707e7bd460f9ceefeabf9dc38ac0f3f91aac3652d1224",
+  "matrix_name": "A",
+  "matrix_dimensions": [
+    2,
+    2
+  ],
+  "matrix_values": [
+    [
+      -1.5,
+      0.0
+    ],
+    [
+      0.0,
+      0.0
+    ]
+  ],
+  "source_evo_resource_sha256": "eaf4f4d26b578ed7ab48dbb8202860baf60876bbdaf6d9e67cd4e852ad4b699e",
+  "older_evo_resource_sha256": null,
+  "archive_record_id": null,
+  "guest_usb_transfer": true,
+  "upstream_file_menu_import": true,
+  "native_counters": {
+    "evo_named_read_calls": 0,
+    "evo_named_last_id": 0,
+    "evo_diagnostic_file_reads": 8,
+    "evo_os_matrix_dim_hits": 1,
+    "evo_os_matrix_element_hits": 4
+  },
+  "imported_edit_text": "[[-3/2,0],[0,0]]=>a",
+  "evaluated_history_tail": [
+    "[[-3/2,0],[0,0]]=>a",
+    "[[-3/2, 0],   [0, 0]]"
+  ],
+  "result_pixels_sha256": "c78c8427cbc578e8ad18158f5f88e0478f9a6aefc3c24de42b3ec7fbca703b64",
+  "fresh_boot_imported_edit_text": "[[-3/2,0],[0,0]]=>a",
+  "fresh_boot_archive_record_retained": true,
+  "xip_image_unchanged": true,
+  "max_private_payload_bytes": null,
+  "max_private_payload_guest_usb": false,
+  "max_private_payload_ui_import_tested": false,
+  "zero_reset_guest_stages": 12
+}
