@@ -49,5 +49,7 @@ python demo/flowce/validate_xip_script_normal.py `
 The script transfer and native calculation were verified only in the
 emulator. The physical full-image launcher still clears RAM at the first
 splash key, so this does not establish calculator execution of the explicit
-command or broader script compatibility. Multi-line programs, error behavior,
-and CE visual comparison remain open.
+command or broader script compatibility. A separate
+[multi-line trial](xip-script-multiline-trial.md) covers two line endings and
+one parser error; broader programs, error behavior, and CE visual comparison
+remain open.

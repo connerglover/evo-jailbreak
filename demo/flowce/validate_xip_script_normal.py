@@ -44,7 +44,7 @@ def main() -> None:
                 for row in csv.DictReader(stream, delimiter="\t")}
     expected = host[HOST_EXPRESSION]
     source = run / "normal-script-source.py"
-    source.write_text(EXPRESSION, encoding="ascii")
+    source.write_bytes(EXPRESSION.encode("ascii"))
     carrier = run / "FEF9000-normal.8mp2"
     checked([sys.executable, str(ROOT / "tools/pack_flowevo_script.py"),
              str(source), "--filename", FILENAME, "--output", str(carrier)],

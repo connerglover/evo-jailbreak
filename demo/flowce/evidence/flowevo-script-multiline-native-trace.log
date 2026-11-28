@@ -1,0 +1,4 @@
+  4008305555 N 00e4d588: push.w {r4, r5, r6, r7, r8, r10, r11, lr}
+stop: cycle-limit pc=0x00e7815c cycles=4828700032
+resets: 0 (system resets the guest requested through AIRCR.SYSRESETREQ)
+unmapped: 10 distinct accesses logged

@@ -75,7 +75,9 @@ transport is therefore part of the method.
 A later [explicit command trial](xip-script-normal-trial.md) transfers
 `normal((X^2-1)/(X-1))` through the same path, traces native `do_run()`,
 and displays `X+1` in the emulator. It verifies a second syntax shape but
-does not establish arbitrary script compatibility.
+does not establish arbitrary script compatibility. A further
+[multi-line trial](xip-script-multiline-trial.md) checks LF and CRLF statement
+sequences plus recovery from one parser error.
 
 ## Limits
 
@@ -83,7 +85,7 @@ This run is **emulator-only**. The physical calculator has passed the
 330,888-byte bounded allocator probe, while this image requests 330,980
 bytes and has not been transferred to hardware. The carrier's USB acceptance
 on physical OS 7.1.0.4421, file ID collision behavior, storage pressure,
-interrupted transfers, other scripts, script errors, and long-session
+interrupted transfers, broader scripts and errors, and long-session
 stability are unproven. The published steps build has no script editor; a
 source-default build with one would be a different parity target. Full
 FlowCE v2.4 feature parity and physical release packaging remain open.

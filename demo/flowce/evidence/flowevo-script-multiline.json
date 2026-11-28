@@ -1,0 +1,76 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "image_sha256": "4321a33f0a4ea323069a0d117a81b82adc00e50228800c78f1b33975b795ada8",
+  "native_do_run_address": "0x00e4d588",
+  "native_do_run_traced": true,
+  "cases": {
+    "lf": {
+      "script_hex": "613a3d323b0a623a3d333b0a612b62",
+      "console": [
+        "(2+3)*2",
+        "2, 3, 5"
+      ],
+      "read_calls": 2,
+      "carrier_sha256": "64c717e21b0a75b89b70123e9cf88837d2d36dbf3a1b48d5c0621bf7c1f36c44",
+      "screen_sha256": "19dc31b36f9f9570d7fdfe96f313fd44e8251248469ec398a51aa9ceb0b13ecc",
+      "recovery_console": null,
+      "os_allocation_active": [
+        537862632,
+        700
+      ],
+      "os_allocation_released": [
+        0,
+        699
+      ],
+      "usual_smartpad_restored": true,
+      "guest_reset_count": 0
+    },
+    "crlf": {
+      "script_hex": "613a3d323b0d0a623a3d333b0d0a612b62",
+      "console": [
+        "(2+3)*2",
+        "2, 3, 5"
+      ],
+      "read_calls": 2,
+      "carrier_sha256": "42d41c7fb238cb1d6df77777b3cb07f47947ab8e9aa2eb12bf2bba7e7f0722e3",
+      "screen_sha256": "19dc31b36f9f9570d7fdfe96f313fd44e8251248469ec398a51aa9ceb0b13ecc",
+      "recovery_console": null,
+      "os_allocation_active": [
+        537862632,
+        700
+      ],
+      "os_allocation_released": [
+        0,
+        699
+      ],
+      "usual_smartpad_restored": true,
+      "guest_reset_count": 0
+    },
+    "missing-separators": {
+      "script_hex": "613a3d320a623a3d330a612b62",
+      "console": [
+        "(2+3)*2",
+        "\"// sto 2*b not allowed! Error: Bad Argument Type\""
+      ],
+      "read_calls": 2,
+      "carrier_sha256": "6e737ffe4eb9b3e31bdce5ca83ffaa502acb567c361cce278e8e56abf299c3e5",
+      "screen_sha256": "d0bb752143d80500ef81760626caae8e3214787831ad7a41d66fa32525e636a0",
+      "recovery_console": [
+        "1+1",
+        "2"
+      ],
+      "os_allocation_active": [
+        537862632,
+        700
+      ],
+      "os_allocation_released": [
+        0,
+        699
+      ],
+      "usual_smartpad_restored": true,
+      "guest_reset_count": 0
+    }
+  }
+}
