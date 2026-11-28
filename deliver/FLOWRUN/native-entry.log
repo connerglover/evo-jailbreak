@@ -1,0 +1,5 @@
+  1853078445 N 00e4dd30: push {r4, r5, r6, r7, lr}
+  1853078451 N 00e4dd32: sub sp, #20
+stop: cycle-limit pc=0x00e78158 cycles=2218700022
+resets: 0 (system resets the guest requested through AIRCR.SYSRESETREQ)
+unmapped: 10 distinct accesses logged

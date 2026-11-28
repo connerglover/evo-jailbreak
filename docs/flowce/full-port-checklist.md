@@ -109,7 +109,9 @@ emulator. On physical OS 7.1.0.4421 hardware, TI Connect Evo rejected the
 and usual SmartPad from the [alignment probe](hardware-xip-alignment-probe.md),
 which scans and hashes the image and reports its Archive address modulo 4.
 The initial `XIPCHK` success report was later withdrawn because the module
-had not been installed. Full-image execution is still a separate gate.
+had not been installed. The [full-image launch trial](hardware-full-image-launch-trial.md)
+is packaged and validated through fresh guest USB in the emulator; physical
+execution is still a separate gate.
 
 ## 0. Feasibility gates — resolve before promising a full on-device port
 

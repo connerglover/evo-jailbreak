@@ -1,0 +1,18 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "requires_aligned_image": true,
+  "carrier": "deliver/FLOWXFER/GIACTXT.8mp2",
+  "carrier_sha256": "94ea72fd4a9827d0bd97354be5f697a7853828996211287900e8bbffe86a9bf1",
+  "image_bytes": 2025244,
+  "image_sha256": "4321a33f0a4ea323069a0d117a81b82adc00e50228800c78f1b33975b795ada8",
+  "image_fnv32": "0x8b239865",
+  "installer": "FLOWRUN.py",
+  "installer_sha256": "2e70c44958a802d8785df1efad4bffa95bc9eed824a3a6f12e1ee37ad8f99ee7",
+  "scanner_bytes": 332,
+  "scanner_sha256": "1aabc36d9db20a3c2663bb5fee83cc1b5379ade8074039a30536e9b2d90dce9b",
+  "expected_install": "NATIVE 42",
+  "expected_remove": "NATIVE 97",
+  "source_run_image_sha256": "4321a33f0a4ea323069a0d117a81b82adc00e50228800c78f1b33975b795ada8"
+}
