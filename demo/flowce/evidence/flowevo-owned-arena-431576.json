@@ -1,0 +1,15 @@
+{
+  "os_version": "7.1.0.4421",
+  "guest_facing_delivery": true,
+  "firmware_allocation_traced": true,
+  "firmware_release_traced": true,
+  "callback_marker": 91,
+  "category0_slot_after": "0x00000000",
+  "original_smartpad_restored": true,
+  "aircr_resets": 0,
+  "physical_hardware_tested": false,
+  "sample_sha256": "8b1c361a568ee8661d548e29c285045a3b8c27248c14e4a0c50e6d14b0d0b27b",
+  "code_sha256": "86ad36d70ddf65ce0c8a6e5add5374e82473a7e56091708a469760981474c3d6",
+  "bundle_sha256": "86fe1b026bbea4538511f6b3241b19c77361dfb95259d0105c941a2459953a96",
+  "evidence_dir": "C:\\Users\\conner\\Documents\\Projects\\evo-jailbreak\\.build\\flowce\\owned-arena-callback-v39um29_"
+}

@@ -118,8 +118,10 @@ heap variable to repeat the 200 KB mechanism check.
 
 With **200 KB** for the Newlib heap, the same key sequence displayed the
 complete factorization, then normal Quit restored usual SmartPad and released
-the OS allocation with zero guest resets. The [200 KB result](../../demo/flowce/evidence/flowevo-factor99-200k.json)
-identifies the executable image and the **431,044-byte** OS request. A
+the OS allocation with zero guest resets. The latest
+[200 KB replay](../../demo/flowce/evidence/flowevo-factor99-200k.json) also
+passes after correcting the X/T/θ key to lowercase `x`; its OS request is
+**431,576 bytes**. The earlier 200 KB image requested 431,044 bytes. A
 [250 KB run](../../demo/flowce/evidence/flowevo-factor99-250k.json) also
 completed the calculation in the emulator, requesting 481,044 bytes.
 These are emulator observations, not a measurement of a CE device's memory
@@ -128,21 +130,23 @@ memory, and neither larger heap has a proven graceful failure path.
 
 ## Reproduce the 200 KB result
 
-Build the [owned XIP scanner image](xip-on-interrupt-trial.md#reproduce) with
-this additional variable set before the build command:
+Build the current image with the
+[OS matrix trial flags](xip-native-os-matrix-trial.md#reproduce), which include
+the 200 KB heap and leave the IRQ 13 mask trial disabled. Then run:
 
 ```powershell
-$env:EVO_MAIN_HEAP_BYTES_TRIAL='200000'
-python demo/flowce/probe_phase3_guest.py --main-direct
 python demo/flowce/validate_xip_factor_stress.py .build/flowce/giac-guest-<run-id>
 ```
 
-The validator enters `X^99−1` with calculator keys, selects F1 Algebra →
+The current validator enters `x^99−1` with calculator keys, selects F1 Algebra →
 Factor, checks the complete original console result, and verifies normal
 Quit and OS allocation release. The default remains 100 KB when the heap
 variable is absent. The optional OOM bridge has a tested 150 KB recovery case,
 but is still a diagnostic, not a release option.
 
 The [431,044-byte bounded kit](hardware-owned-arena-431k-probe.md) passed on
-physical OS 7.1.0.4421 in one short callback, by the owner's report. That
+physical OS 7.1.0.4421 in one short callback, by the owner's report. The
+current image's 431,576-byte request has not been measured on hardware. That
 leaves full-image transfer, long sessions, and safe OOM behavior unverified.
+An [exact-size bounded kit](hardware-owned-arena-431576-probe.md) is built
+and emulator-validated for a later calculator check.

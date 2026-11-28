@@ -77,14 +77,18 @@ firmware callback after Quit in the emulator. It has not run on hardware.
 The [memory pressure trial](xip-memory-pressure-trial.md) found that
 `factor(X^99−1)` resets the 100 and 150 KB Newlib-heap diagnostics after a
 null destination reaches Giac's copy constructor. A 200 KB heap completes
-that one case and cleanly quits in the emulator, requesting 431,044 bytes
-from the OS. The OOM bridge still reset when it signaled at 24,384 bytes of
+that one case and cleanly quits in the emulator. The corrected-key image
+requests 431,576 bytes from the OS; the earlier image requested 431,044.
+The OOM bridge still reset when it signaled at 24,384 bytes of
 free heap. A 60 KB guard on the 150 KB heap instead displayed **Out of
 memory**, then evaluated `1+1`, completed a smaller Factor control, and quit
 cleanly in the emulator. The same guard stops a Factor case that the
 unguarded 200 KB image completes, so it is not a release policy. A bounded
-431,044-byte hardware allocation test passed by the owner's report. General
-OOM safety and full-image hardware behavior remain open.
+431,044-byte hardware allocation test passed by the owner's report. That
+result does not cover the current 431,576-byte request; a
+[matching bounded kit](hardware-owned-arena-431576-probe.md) passes in the
+emulator and awaits a physical check. General OOM safety
+and full-image hardware behavior remain open.
 The [core math UI replay](xip-core-math-parity.md) now exercises eight pinned
 cases. Six results match host text with the corrected lowercase X/T/θ key; partial
 fractions and Solve use different display forms. The two integral screens add

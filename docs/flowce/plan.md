@@ -298,9 +298,11 @@ small [guest-side scanner](xip-scanner-trial.md). The [session](xip-archive-sess
 [theme](xip-archive-theme-trial.md), and [named-file](xip-archive-named-trial.md)
 trials now restore their respective data after emulator fresh boots. The
 modifier- and angle-enabled image requested 331,012 bytes; the later 200 KB
-heap diagnostic requests about 431 KB. Short bounded callbacks passed at
-330,980 and 431,044 bytes on physical hardware, but those measurements do
-not establish that the full image runs there.
+heap diagnostic now requests 431,576 bytes after the X/T/θ key correction.
+Short bounded callbacks passed at 330,980 and 431,044 bytes on physical
+hardware. A [431,576-byte bounded kit](hardware-owned-arena-431576-probe.md)
+passes in the emulator but awaits a physical check. None of these short
+callbacks establishes that the full image runs there.
 The earlier full-image transfer report was corrected: that module had not
 been installed. TI Connect Evo rejected it as invalid; the owner then sent
 the same 2 MB module with WebTILP. The read-only

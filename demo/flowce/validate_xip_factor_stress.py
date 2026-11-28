@@ -1,4 +1,4 @@
-"""Replay the FlowEVO X^99-1 Factor memory-pressure case in the emulator."""
+"""Replay the FlowEVO x^99-1 Factor memory-pressure case in the emulator."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ EXPECTED = (
     "(X^10+X^9+X^8+X^7+X^6+X^5+X^4+X^3+X^2+X+1)*"
     "(X^20-X^19+X^17-X^16+X^14-X^13+X^11-X^10+X^9-X^7+X^6-X^4+X^3-X+1)*"
     "(X^60-X^57+X^51-X^48+X^42-X^39+X^33-X^30+X^27-X^21+X^18-X^12+X^9-X^3+1)"
-)
+).lower()
 
 
 def main() -> None:
@@ -74,7 +74,7 @@ def main() -> None:
         "heap_bytes": startup["heap_bytes"],
         "os_allocation_bytes": owned["os_allocation_bytes"],
         "image_sha256": hashlib.sha256((run / "attempt-0.bin").read_bytes()).hexdigest(),
-        "input": "factor(X^99-1) through X^99-1, F1 algebra Factor",
+        "input": "factor(x^99-1) through x^99-1, F1 algebra Factor",
         "console_result": lines[1],
         "normal_quit_and_os_release": True,
         "guest_reset_count": 0,

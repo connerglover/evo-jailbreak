@@ -3,10 +3,10 @@
   "diagnostic_only": true,
   "physical_hardware_tested": false,
   "heap_bytes": 200000,
-  "os_allocation_bytes": 431044,
-  "image_sha256": "4321a33f0a4ea323069a0d117a81b82adc00e50228800c78f1b33975b795ada8",
-  "input": "factor(X^99-1) through X^99-1, F1 algebra Factor",
-  "console_result": "(X-1)*(X^2+X+1)*(X^6+X^3+1)*(X^10+X^9+X^8+X^7+X^6+X^5+X^4+X^3+X^2+X+1)*(X^20-X^19+X^17-X^16+X^14-X^13+X^11-X^10+X^9-X^7+X^6-X^4+X^3-X+1)*(X^60-X^57+X^51-X^48+X^42-X^39+X^33-X^30+X^27-X^21+X^18-X^12+X^9-X^3+1)",
+  "os_allocation_bytes": 431576,
+  "image_sha256": "a865bcc56d9e6b6d955708f2da7a6a09c284c83bbde9cda8d08c477740aa2871",
+  "input": "factor(x^99-1) through x^99-1, F1 algebra Factor",
+  "console_result": "(x-1)*(x^2+x+1)*(x^6+x^3+1)*(x^10+x^9+x^8+x^7+x^6+x^5+x^4+x^3+x^2+x+1)*(x^20-x^19+x^17-x^16+x^14-x^13+x^11-x^10+x^9-x^7+x^6-x^4+x^3-x+1)*(x^60-x^57+x^51-x^48+x^42-x^39+x^33-x^30+x^27-x^21+x^18-x^12+x^9-x^3+1)",
   "normal_quit_and_os_release": true,
   "guest_reset_count": 0
 }
