@@ -1,0 +1,26 @@
+{
+  "diagnostic_only": true,
+  "os_version": "7.1.0.4421",
+  "saved_session_generation": 4,
+  "saved_giac_state_bytes": 98,
+  "input_lists_visibly_restored": {
+    "L1": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "L2": [
+      3,
+      5,
+      7,
+      9
+    ]
+  },
+  "restored_screen_sha256": "e014834d90eae9e3f7960cea7291b76c623f130f0531da857e1d9fb49b306caf",
+  "firmware_release_traced": true,
+  "os_handle_count_restored": true,
+  "fresh_boot_scanner_reinstalled": true,
+  "xip_image_unchanged": true,
+  "physical_hardware": "untested"
+}
