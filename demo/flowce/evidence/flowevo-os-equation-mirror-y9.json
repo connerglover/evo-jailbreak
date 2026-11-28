@@ -1,0 +1,18 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "physical_hardware_tested": false,
+  "mirror_name": "EQY9",
+  "mirror_generation": 1,
+  "mirror_data_hex": "010039",
+  "fresh_boot_os_equation": "NF",
+  "reinstalled_from_archived_image": true,
+  "original_file_menu_import": "9=>y9",
+  "evaluated_history_tail": [
+    "9=>y9",
+    "9"
+  ],
+  "native_os_read_hits_after_boot": 0,
+  "import_screen_sha256": "b571258cdafeeef9d73f48b054539fd2494136dcd5cc407d40cbd1ce5040e212",
+  "guest_reset_count": 0
+}

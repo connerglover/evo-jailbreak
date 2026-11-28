@@ -1,4 +1,4 @@
-"""Check opt-in EQY1 Archive recovery after OS Y1 disappears on a fresh boot."""
+"""Check opt-in EQY Archive recovery after an OS Y variable disappears."""
 
 from __future__ import annotations
 
@@ -23,23 +23,30 @@ from demo.flowce.validate_xip_archive_named import named_records
 from demo.flowce.validate_xip_archive_session import SENDER, checked, guest
 
 RAM_START, RAM_END = 0x200f0000, 0x20145000
-CE_RECORD = bytes.fromhex("0300c25811")  # FlowCE sin(X) Y1 payload
+CASES = {
+    1: ("os-equation-export-sin.flash", "0300c25811", "sin(x)=>y1", "sin(x)"),
+    9: ("os-equation-export-new-y9.flash", "010039", "9=>y9", "9"),
+}
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_dir", type=pathlib.Path,
-                        help="opt-in mirror build after --case sin export validation")
+                        help="opt-in mirror build after equation export validation")
+    parser.add_argument("--slot", type=int, choices=CASES, default=1)
     args = parser.parse_args()
     run = args.run_dir.resolve()
+    source_name, record_hex, expected_edit, expected_result = CASES[args.slot]
+    ce_record = bytes.fromhex(record_hex)
+    archive_name = f"EQY{args.slot}"
     startup = json.loads((run / "startup-summary.json").read_text())
     if not (startup.get("xip_scan_trial") and startup.get("owned_work_trial")):
         raise RuntimeError("requires an OS-owned XIP scanner guest build")
-    source_flash = run / "os-equation-export-sin.flash"
+    source_flash = run / source_name
     records = [r for r in named_records(source_flash.read_bytes())
-               if r["filename"] == "EQY1"]
-    if len(records) != 1 or records[0]["data"] != CE_RECORD:
-        raise RuntimeError(f"FlowEVO did not mirror sin(X) as EQY1: {records}")
+               if r["filename"] == archive_name]
+    if len(records) != 1 or records[0]["data"] != ce_record:
+        raise RuntimeError(f"FlowEVO did not mirror {archive_name}: {records}")
     out = pathlib.Path(tempfile.mkdtemp(prefix="os-equation-mirror-",
                                         dir=ROOT / ".build/flowce"))
     flash = out / "cold.flash"
@@ -47,11 +54,12 @@ def main() -> None:
     cold = boot_guest(out, "cold-home", flash, None, None, 1_250_000_000)
     exporter = ROOT / "target/release/export_os_equation.exe"
     absent = subprocess.run([str(exporter), str(flash), str(cold),
-                             str(out / "cold-y1.cbor"), str(out / "cold-usb.state")],
+                             str(out / "cold-y.cbor"), str(out / "cold-usb.state"),
+                             f"Y{args.slot}"],
                             cwd=ROOT, capture_output=True, text=True)
     (out / "cold-usb.log").write_text(absent.stdout + absent.stderr)
     if absent.returncode == 0 or 'Remote("NF")' not in absent.stderr:
-        raise RuntimeError(f"cold boot retained unexpected OS Y1: {absent.stderr}")
+        raise RuntimeError(f"cold boot retained unexpected OS Y{args.slot}: {absent.stderr}")
     sent = out / "sent.state"
     checked([str(SENDER), str(BUNDLE), str(flash), str(run / "XIPSCAN.py"),
              "XIPSCAN", str(sent)], out / "send.log")
@@ -68,7 +76,8 @@ def main() -> None:
                  "graph " + "down " * 6 + "enter wait=300", 650_000_000)
     prompt = guest(out, "prompt", flash, menu,
                    "down " * 7 + "enter wait=300", 750_000_000)
-    imported = guest(out, "imported", flash, prompt, "1 wait=500", 650_000_000)
+    imported = guest(out, "imported", flash, prompt,
+                     f"{args.slot} wait=500", 650_000_000)
 
     nm = subprocess.run(["arm-none-eabi-nm", str(run / "attempt-0.elf")],
                         cwd=ROOT, check=True, capture_output=True, text=True).stdout
@@ -91,10 +100,10 @@ def main() -> None:
         raise RuntimeError("imported editor pointer outside owned RAM")
     text = ram[edit_pointer - RAM_START:edit_pointer - RAM_START + 100]
     edit = text.split(b"\0", 1)[0].decode("latin1")
-    if (edit != "sin(x)=>y1" or word("evo_os_equation_read_hits") != 0 or
+    if (edit != expected_edit or word("evo_os_equation_read_hits") != 0 or
             word("evo_os_equation_mirror_hits") != 0 or
             word("evo_os_equation_mirror_failures") != 0):
-        raise RuntimeError(f"Archive fallback did not restore Y1: {edit!r}")
+        raise RuntimeError(f"Archive fallback did not restore Y{args.slot}: {edit!r}")
     evaluated = guest(out, "evaluated", flash, imported,
                       "enter wait=500", 650_000_000)
     result_ram = dump_state(evaluated, flash, RAM_START, RAM_END,
@@ -113,16 +122,16 @@ def main() -> None:
             raise RuntimeError("evaluated line pointer outside owned RAM")
         raw = result_ram[pointer - RAM_START:pointer - RAM_START + 100]
         history.append(raw.split(b"\0", 1)[0].decode("latin1"))
-    if history != ["sin(x)=>y1", "sin(x)"]:
+    if history != [expected_edit, expected_result]:
         raise RuntimeError(f"recovered equation did not evaluate: {history}")
     report = {
         "firmware_version": "7.1.0.4421",
         "emulator_only": True,
         "physical_hardware_tested": False,
-        "mirror_name": "EQY1",
+        "mirror_name": archive_name,
         "mirror_generation": records[0]["generation"],
-        "mirror_data_hex": CE_RECORD.hex(),
-        "fresh_boot_os_y1": "NF",
+        "mirror_data_hex": ce_record.hex(),
+        "fresh_boot_os_equation": "NF",
         "reinstalled_from_archived_image": True,
         "original_file_menu_import": edit,
         "evaluated_history_tail": history,
@@ -131,7 +140,8 @@ def main() -> None:
             (out / "archive-xip-imported.png").read_bytes()).hexdigest(),
         "guest_reset_count": 0,
     }
-    evidence = ROOT / "demo/flowce/evidence/flowevo-os-equation-mirror.json"
+    suffix = "" if args.slot == 1 else f"-y{args.slot}"
+    evidence = ROOT / f"demo/flowce/evidence/flowevo-os-equation-mirror{suffix}.json"
     evidence.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
     print(f"work_dir: {out}")

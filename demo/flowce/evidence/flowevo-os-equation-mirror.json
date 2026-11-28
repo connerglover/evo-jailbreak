@@ -5,7 +5,7 @@
   "mirror_name": "EQY1",
   "mirror_generation": 1,
   "mirror_data_hex": "0300c25811",
-  "fresh_boot_os_y1": "NF",
+  "fresh_boot_os_equation": "NF",
   "reinstalled_from_archived_image": true,
   "original_file_menu_import": "sin(x)=>y1",
   "evaluated_history_tail": [

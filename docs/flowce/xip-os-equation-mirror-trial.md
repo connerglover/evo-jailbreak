@@ -22,9 +22,18 @@ After the guest installer reattached FlowEVO, the original File menu imported
 All stages recorded zero guest resets. The [checked report](../../demo/flowce/evidence/flowevo-os-equation-mirror.json)
 contains the resource, Archive, screen, and evaluation checks.
 
+The same endpoint check for Y9 started with `9=>y9`, found a CRC-valid
+`EQY9` record containing `01 00 39`, booted to OS Y9 `NF`, then imported
+`9=>y9` through the original File menu and evaluated to `9`. The
+[Y9 report](../../demo/flowce/evidence/flowevo-os-equation-mirror-y9.json)
+records zero guest resets. Intermediate Y slots have not been checked for
+mirror recovery.
+
 ![Recovered Y1 in FlowEVO's original editor](evidence/os-equation-mirror-import.png)
 
 ![Recovered Y1 evaluated by Giac](evidence/os-equation-mirror-evaluated.png)
+
+![Recovered Y9 in FlowEVO's original editor](evidence/os-equation-mirror-y9-import.png)
 
 ## Reproduce
 
@@ -37,6 +46,8 @@ python demo/flowce/probe_phase3_guest.py --main-direct
 $run='.build/flowce/giac-guest-<printed-run-id>'
 python demo/flowce/validate_os_equation_export.py $run --case sin
 python demo/flowce/validate_os_equation_mirror.py $run
+python demo/flowce/validate_os_equation_export.py $run --case new --slot 9
+python demo/flowce/validate_os_equation_mirror.py $run --slot 9
 ```
 
 The mirror validator copies the source flash, boots without a saved RAM
