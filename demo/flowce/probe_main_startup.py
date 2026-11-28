@@ -73,7 +73,7 @@ def main() -> None:
     DIAG.mkdir(parents=True, exist_ok=True)
     checked([sys.executable, str(DEMO / "probe_main_link.py")])
     report = json.loads((AUDIT / "report.json").read_text(encoding="utf-8"))
-    if report["linked"] or report["missing_count"] != 35:
+    if report["linked"] or report["missing_count"] != 30:
         raise RuntimeError("main-loop service inventory changed; review diagnostic stubs")
 
     units = json.loads((UI / "report.json").read_text(encoding="utf-8"))
@@ -395,7 +395,7 @@ def main() -> None:
                "linked_address": f"0x{args.base:08x}",
                "object_count": len(objects), "image_bytes": binary.stat().st_size,
                "size": size,
-               "missing_services_replaced_by_placeholders": 26 if ram_file_trial else 30,
+               "missing_services_replaced_by_placeholders": 21 if ram_file_trial else 25,
                "disabled_giac_functions_trapped": 4,
                "disabled_giac_sheetptr_null": True,
                "diagnostic_ram_file_services": 4 if ram_file_trial else 0,

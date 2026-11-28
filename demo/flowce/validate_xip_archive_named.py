@@ -133,7 +133,7 @@ def main() -> None:
                  "graph wait=300 down down down down down down enter wait=300",
                  700_000_000)
     first = guest(run, "named-first", flash, menu,
-                  "down enter wait=300 1 wait=300 enter wait=300", 900_000_000)
+                  "down enter wait=300 alpha 1 wait=300 enter wait=300", 900_000_000)
     first_records = named_records(flash.read_bytes())
     first_result = inspect("first", flash, first)
     if (len(first_records) != 1 or first_records[0]["filename"] != "1.xw" or
@@ -164,7 +164,7 @@ def main() -> None:
     multi_flash = run / "named-multiple.flash"
     shutil.copyfile(flash, multi_flash)
     multi = guest(run, "named-multiple", multi_flash, second,
-                  "graph enter wait=300 down enter wait=300 2 enter wait=300",
+                  "graph enter wait=300 down enter wait=300 alpha 2 enter wait=300",
                   900_000_000)
     multiple = named_records(multi_flash.read_bytes())
     multi_result = inspect("multiple", multi_flash, multi)

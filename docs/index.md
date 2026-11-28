@@ -60,6 +60,8 @@ states each observed result. The owner also reported successful 96,624-
 and 306,196-byte bounded OS allocation tests. The combined upstream
 `main1()` diagnostic has emulator traces for Archive execution, OS-owned RAM,
 session and theme persistence, and clean return to SmartPad. The latest
-named-file image requests 330,980 bytes and has not run on hardware;
+named-file image with the modifier bridge requests **331,004 bytes**. A
+short bounded hardware allocator probe passed at **330,980 bytes** for the
+preceding image; the full image has not run on hardware;
 placeholder services and untested hardware lifecycle preclude a
 hardware-ready or 1:1 claim.

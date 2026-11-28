@@ -1,0 +1,108 @@
+{
+  "diagnostic_only": true,
+  "os_version": "7.1.0.4421",
+  "source": "pinned FlowCE v2.4 keyboard state and Evo OS keypad labels",
+  "observations": [
+    {
+      "key": "second",
+      "code": 30006,
+      "state": [
+        1,
+        0,
+        0
+      ],
+      "returns": 18
+    },
+    {
+      "key": "asin",
+      "code": 145,
+      "state": [
+        0,
+        0,
+        0
+      ],
+      "returns": 19
+    },
+    {
+      "key": "alpha",
+      "code": 30007,
+      "state": [
+        0,
+        2,
+        0
+      ],
+      "returns": 20
+    },
+    {
+      "key": "letter-e",
+      "code": 101,
+      "state": [
+        0,
+        0,
+        0
+      ],
+      "returns": 21
+    },
+    {
+      "key": "alpha-again",
+      "code": 30007,
+      "state": [
+        0,
+        2,
+        0
+      ],
+      "returns": 22
+    },
+    {
+      "key": "alpha-lock",
+      "code": 30007,
+      "state": [
+        0,
+        2,
+        2
+      ],
+      "returns": 23
+    },
+    {
+      "key": "letter-a",
+      "code": 97,
+      "state": [
+        0,
+        2,
+        2
+      ],
+      "returns": 24
+    },
+    {
+      "key": "uppercase",
+      "code": 30006,
+      "state": [
+        0,
+        1,
+        2
+      ],
+      "returns": 25
+    },
+    {
+      "key": "letter-e-upper",
+      "code": 69,
+      "state": [
+        0,
+        1,
+        2
+      ],
+      "returns": 26
+    },
+    {
+      "key": "unlock",
+      "code": 30007,
+      "state": [
+        0,
+        0,
+        0
+      ],
+      "returns": 27
+    }
+  ],
+  "physical_hardware": "untested"
+}

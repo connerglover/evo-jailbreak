@@ -50,7 +50,10 @@ the guest 32,768 Hz timer. A short Right press moved the upstream graph by
 one visible step in the emulator. This timing is a provisional adapter;
 physical responsiveness and CE parity are unmeasured.
 
-Applications must still validate all remaining keys, 2nd/alpha state, held
-keys, repeat, ON cancellation, standby, and normal exit. Polling the matrix
+The later [direct modifier trial](../flowce/xip-key-modifier-trial.md)
+replays selected 2nd, alpha, lock, and case changes through the guest and
+checks the returned FlowCE codes. Applications must still validate the
+remaining keys, OS callback-mode modifiers, held keys, repeat, ON
+cancellation, standby, and normal exit. Polling the matrix
 does not supply those behaviors by itself. Do not infer that this matrix
 mapping is a general keyboard SDK or safe hardware takeover.

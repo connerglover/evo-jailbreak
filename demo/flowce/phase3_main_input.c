@@ -17,6 +17,27 @@ volatile unsigned evo_input_unmapped;
 volatile unsigned evo_input_waits;
 volatile unsigned evo_input_returns;
 volatile int evo_input_last_code;
+static uint8_t shift, alpha, alpha_lock;
+
+int os_key_flags(void) {
+    return (shift ? 1 : 0) | (alpha ? 2 : 0) |
+           (alpha_lock ? 4 : 0) | (alpha == 2 ? 8 : 0);
+}
+
+int GetSetupSetting(int setting) {
+    if (setting != 0x14) return -1;
+    if (!alpha) return shift ? 1 : 0;
+    if (!alpha_lock) return alpha == 2 ? 8 : 4;
+    return alpha == 2 ? 0x88 : 0x84;
+}
+
+void lock_alpha(void) { alpha = 2; alpha_lock = 1; shift = 0; }
+void reset_kbd(void) { shift = alpha = alpha_lock = 0; }
+int handle_f5(void) {
+    alpha_lock = alpha_lock ? 3 - alpha_lock : 2;
+    alpha = 1;
+    return alpha;
+}
 
 void evo_input_offer(uint16_t raw) {
     if (!raw) return;
@@ -37,8 +58,8 @@ static uint16_t take(void) {
 #ifdef EVO_MAIN_DIRECT_POLL
 // Diagnostic takeover of the BSP-scanned, guest-visible keypad rows. The
 // most ordinary positions mirror the OS 7.1.0.4421 callback-token audit;
-// Y= is a candidate F1 mapping. Modifiers, ON, repeat and full menu behavior
-// are not yet at parity.
+// Y= is a candidate F1 mapping. Selected modifier transitions are checked;
+// ON, repeat and full menu behavior are not yet at parity.
 static uint16_t direct_raw(void) {
     static const uint16_t token[8][8] = {
         {0, 0, 0, 0, 0, 0, 0, 0},
@@ -119,6 +140,100 @@ int evo_input_map(uint16_t raw) {
     }
 }
 
+#ifdef EVO_MAIN_DIRECT_POLL
+// Use Evo's verified alpha legends, rather than the CE's different physical
+// positions. State transitions follow the pinned FlowCE k_csdk.c getkey().
+static int direct_alpha(uint16_t raw) {
+    static const struct { uint16_t raw; int code; } letters[] = {
+        {0xe031u, 'A'}, {0xe6c2u, 'B'}, {0xe02cu, 'C'}, {0xe42cu, 'D'},
+        {0xe43fu, 'E'}, {0xe441u, 'F'}, {0xe443u, 'G'}, {0xe42bu, 'H'},
+        {0xe41fu, 'I'}, {0xe417u, 'J'}, {0xe410u, 'K'}, {0xe411u, 'L'},
+        {0xe42au, 'M'}, {0xe43du, 'N'}, {0xe408u, 'O'}, {0xe409u, 'P'},
+        {0xe40au, 'Q'}, {0xe429u, 'R'}, {0xe43bu, 'S'}, {0xe405u, 'T'},
+        {0xe406u, 'U'}, {0xe407u, 'V'}, {0xe428u, 'W'}, {0xe41du, 'X'},
+        {0xe402u, 'Y'}, {0xe403u, 'Z'},
+    };
+    for (unsigned i = 0; i < sizeof letters / sizeof letters[0]; ++i)
+        if (raw == letters[i].raw)
+            return letters[i].code + (alpha == 2 ? 32 : 0);
+    switch (raw) {
+    case 0xe404u: return KEY_CHAR_THETA;
+    case 0xe401u: return KEY_CHAR_SPACE;
+    case 0xe40bu: return ':';
+    case 0xe42eu: return '?';
+    case 0xe104u: return '"';
+    default: return evo_input_map(raw);
+    }
+}
+
+static int direct_shift(uint16_t raw) {
+    if (raw >= 0xe402u && raw <= 0xe40au)
+        return KEY_LIST1 + raw - 0xe402u;
+    switch (raw) {
+    case 0xe025u: return KEY_CTRL_F6;
+    case 0xe0c7u: return KEY_CTRL_F7;
+    case 0xe02du: return KEY_CTRL_F8;
+    case 0xe680u: return KEY_CTRL_F9;
+    case 0xe0c3u: return KEY_CTRL_F10;
+    case 0xe0c4u: return KEY_CTRL_QUIT;
+    case 0xe00eu: return KEY_CTRL_PASTE;
+    case 0xe005u: return KEY_CTRL_PAGEDOWN;
+    case 0xe003u: return KEY_SHIFT_LEFT;
+    case 0xe002u: return KEY_SHIFT_RIGHT;
+    case 0xe004u: return KEY_CTRL_PAGEUP;
+    case 0xe41cu: return KEY_CHAR_CR;
+    case 0xe030u: return KEY_CHAR_LIST;
+    case 0xe031u: return KEY_CHAR_EQUAL;
+    case 0xe43fu: return KEY_CHAR_ASIN;
+    case 0xe441u: return KEY_CHAR_ACOS;
+    case 0xe443u: return KEY_CHAR_ATAN;
+    case 0xe42cu: return KEY_CHAR_POWROOT;
+    case 0xe41fu: return KEY_CHAR_ROOT;
+    case 0xe417u: return KEY_CHAR_E;
+    case 0xe410u: return KEY_CHAR_LBRACE;
+    case 0xe411u: return KEY_CHAR_RBRACE;
+    case 0xe43du: return KEY_CHAR_EXPN10;
+    case 0xe43bu: return KEY_CHAR_EXPN;
+    case 0xe42au: return KEY_CHAR_LBRCKT;
+    case 0xe429u: return KEY_CHAR_RBRCKT;
+    case 0xe41du: return KEY_SHIFT_ANS;
+    case 0xe401u: return KEY_CTRL_CATALOG;
+    case 0xe40bu: return KEY_CHAR_IMGNRY;
+    case 0xe42eu: return KEY_CHAR_ANS;
+    default: return evo_input_map(raw);
+    }
+}
+
+static int direct_translate(uint16_t raw) {
+    int was_alpha = alpha, was_shift = shift;
+    shift = 0;
+    if (!alpha_lock) alpha = 0;
+    if (raw == 0xfffeu) {
+        if (alpha_lock) alpha = alpha_lock = 0;
+        else if (was_shift) alpha = alpha_lock = 2;
+        else {
+            alpha = 2;
+            if (was_alpha) alpha_lock = alpha = was_alpha;
+        }
+        return KEY_CTRL_ALPHA;
+    }
+    if (raw == 0xffffu) {
+        if (alpha_lock) alpha = 3 - alpha;
+        else shift = !was_shift;
+        return KEY_CTRL_SHIFT;
+    }
+    if (was_alpha) {
+        // The letter case belongs to the state before this key was consumed.
+        int next_alpha = alpha;
+        alpha = was_alpha;
+        int code = direct_alpha(raw);
+        alpha = next_alpha;
+        return code;
+    }
+    return was_shift ? direct_shift(raw) : evo_input_map(raw);
+}
+#endif
+
 int getkey(int allow_suspend) {
     (void)allow_suspend;
 #ifdef EVO_MAIN_DIRECT_POLL
@@ -149,8 +264,7 @@ int getkey(int allow_suspend) {
             continue;
         }
 #endif
-        int code = (raw == 0xffffu ? KEY_CTRL_SHIFT :
-                    raw == 0xfffeu ? KEY_CTRL_ALPHA : evo_input_map(raw));
+        int code = direct_translate(raw);
         evo_input_last_code = code;
         ++evo_input_returns;
         return code;

@@ -5,7 +5,7 @@ sidebar_position: 40
 
 # 330,980-byte OS memory calculator test
 
-The combined FlowEVO named-file and script image requests **330,980 bytes**
+The preceding FlowEVO named-file and script image requested **330,980 bytes**
 from the OS allocator. This bounded SmartPad callback requests that same
 amount, writes and checks the first, middle, and last word, restores those
 words, releases the OS allocation, and returns to usual SmartPad. It does
@@ -52,9 +52,19 @@ The [emulator result](../../demo/flowce/evidence/flowevo-owned-arena-331k.json)
 records guest USB delivery, allocation and release firmware traces, marker
 91, a cleared category 0 slot, restored SmartPad, and zero guest resets.
 The [manifest](../../deliver/OSARENA331/manifest.json) records checked word
-offsets **0, 165,488, and 330,976**. Physical result is pending.
+offsets **0, 165,488, and 330,976**. On **2026-11-27**, the calculator owner
+reported the four expected physical results in order: **`NATIVE 42`**, usual
+SmartPad, **`NATIVE 91`**, usual SmartPad. This is a screen and interaction
+report from OS **7.1.0.4421**, not an on-device memory trace. The callback's
+checked words and allocation size are established by the package source and
+emulator trace; the owner did not inspect those words directly on hardware.
+The manifest was generated before this owner report, so its
+`physical_hardware_tested: false` field records the build-time status.
 
-A physical pass would establish only this short callback's behavior at the
-exact allocation size. It would not prove the full image's 2 MB Archive
+The later modifier-enabled diagnostic image requests **331,004 bytes**.
+This probe does not test that larger request.
+
+This physical pass establishes only this short callback's behavior at the
+exact allocation size. It does not prove the full image's 2 MB Archive
 transfer, long Giac session, XIP relocation, script USB carrier, theme or
 session persistence, or OS handle behavior under sustained memory pressure.

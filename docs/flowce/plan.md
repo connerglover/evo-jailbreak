@@ -297,7 +297,9 @@ allocation, relocated the large Archive image, and installed it through a
 small [guest-side scanner](xip-scanner-trial.md). The [session](xip-archive-session-trial.md),
 [theme](xip-archive-theme-trial.md), and [named-file](xip-archive-named-trial.md)
 trials now restore their respective data after emulator fresh boots. The
-latest image requests 330,980 bytes and has not run on physical hardware.
+latest modifier-enabled image requests 331,004 bytes. A short bounded
+callback passed at 330,980 bytes for the preceding image on physical
+hardware; the full image has not run there.
 The standard release's remaining platform services and feature rows are
 still open.
 

@@ -24,6 +24,7 @@ post-boot reinstall: NATIVE 42, PAPER/empty editor, NATIVE 95, usual SmartPad (r
 96,624-byte OS arena probe: NATIVE 42, usual SmartPad, NATIVE 91, usual SmartPad (reported 2026-11-27)
 306,196-byte OS arena probe: NATIVE 42, usual SmartPad, NATIVE 91, usual SmartPad (reported 2026-11-27)
 330,888-byte OS arena probe: NATIVE 42, usual SmartPad, NATIVE 91, usual SmartPad (reported 2026-11-27)
+330,980-byte OS arena probe: NATIVE 42, usual SmartPad, NATIVE 91, usual SmartPad (reported 2026-11-27)
 ```
 
 | Test | Owner-reported result | What the checklist exercised |
@@ -42,6 +43,7 @@ post-boot reinstall: NATIVE 42, PAPER/empty editor, NATIVE 95, usual SmartPad (r
 | 96,624-byte OS arena probe | Pass | The [bounded kit](hardware-owned-arena-96k-probe.md) showed `NATIVE 42`, usual SmartPad, `NATIVE 91`, and usual SmartPad. |
 | 306,196-byte OS arena probe | Pass | The [bounded kit](hardware-owned-arena-306k-probe.md) showed `NATIVE 42`, usual SmartPad, `NATIVE 91`, and usual SmartPad. It checked first, middle, and last words, released the block, and restored SmartPad. |
 | 330,888-byte OS arena probe | Pass | The [bounded kit](hardware-owned-arena-330k-probe.md) showed `NATIVE 42`, usual SmartPad, `NATIVE 91`, and usual SmartPad. It checks the first, middle, and last words and releases the block. This is a screen report, not an on-device memory trace. |
+| 330,980-byte OS arena probe | Pass | The [exact-size bounded kit](hardware-owned-arena-331k-probe.md) showed `NATIVE 42`, usual SmartPad, `NATIVE 91`, and usual SmartPad. Its source checks first, middle, and last words and releases the block; the physical evidence is the owner's screen sequence. |
 
 The word **pass** is the owner's result against the guide, which specified
 `NATIVE 42` on installation and `NATIVE 95` on removal for these five tests.
@@ -61,9 +63,9 @@ is safe under every operation. The stated OS version came from the owner's
 earlier About report; it was not repeated alongside this test message.
 
 The later bounded OS arena probes strengthen the physical evidence for the
-firmware allocator path, up to 330,888 bytes in one short callback. They do
-not resolve long-session RAM stability, pressure, relocation, or the
-330,980-byte requirement of the newer named-file FlowEVO image. Their procedures
+firmware allocator path, up to the 330,980-byte requirement of the named-file
+FlowEVO image in one short callback. They do not resolve long-session RAM
+stability, pressure, relocation, or the behavior of the full image. Their procedures
 and emulator traces are linked in the table above.
 
 ## Longer loading-screen boot result
@@ -90,5 +92,5 @@ loading-screen boot.
 There is no transferable full FlowEVO physical package. The combined Giac
 guest diagnostic now uses OS-owned RAM in the emulator, but its 2 MB image,
 330,888-byte session allocation, 330,924-byte theme-enabled successor,
-330,980-byte named-file successor, and Archive storage adapters are untested
+331,004-byte modifier-enabled named-file successor, and Archive storage adapters are untested
 on physical hardware.

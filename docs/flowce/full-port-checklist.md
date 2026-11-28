@@ -66,7 +66,9 @@ moved the heap, indexed framebuffer, and callback stack into the same category
 0 block and passed the emulator main-loop interaction set. A bounded
 96,624-, 306,196-, and 330,888-byte bounded requests passed on hardware.
 The corresponding full-image session, theme, and named-file paths remain
-emulator-only; the named-file image requests 330,980 bytes. Other scratch areas, stable code placement,
+emulator-only; the named-file image with the modifier bridge requests
+331,004 bytes. A short physical allocator probe passed at 330,980 bytes
+for the preceding image. Other scratch areas, stable code placement,
 handle movement, hardware execution of the full image, and full platform
 services remain open.
 

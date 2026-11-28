@@ -25,13 +25,8 @@ static void (*quit_handler)(void);
 
 void _fini(void) {}
 void SetQuitHandler(void (*handler)(void)) { quit_handler = handler; }
-int GetSetupSetting(int setting) { (void)setting; ++evo_diagnostic_missing_calls; return 0; }
 int evo_battery_level(void) { ++evo_diagnostic_missing_calls; return 4; }
 int os_get_angle_unit(void) { ++evo_diagnostic_missing_calls; return 0; }
-int os_key_flags(void) { ++evo_diagnostic_missing_calls; return 0; }
-void lock_alpha(void) { ++evo_diagnostic_missing_calls; }
-void reset_kbd(void) { ++evo_diagnostic_missing_calls; }
-int handle_f5(void) { ++evo_diagnostic_missing_calls; return 0; }
 int iskeydown(int key) { (void)key; ++evo_diagnostic_missing_calls; return 0; }
 void evo_keyboard_scan(void) {
 #ifndef EVO_MAIN_DIRECT_POLL

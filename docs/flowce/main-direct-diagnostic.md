@@ -110,7 +110,8 @@ the position to a FlowCE code, and presents the indexed FlowCE frame before
 each input wait. Y= currently uses the observed F1 token; its ordinary Quit
 behavior is not reproduced. The firmware evidence supports the register
 layout; this poll inside a hijacked SmartPad callback has **not** been tested
-on a calculator.
+on a calculator. A later [modifier replay](xip-key-modifier-trial.md) checks
+selected 2nd, alpha, lock, and case transitions in the emulator.
 
 The image still links a diagnostic shim for 30 originally unresolved service
 symbols. Most remain placeholders. Six file writes were attempted during the
