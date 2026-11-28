@@ -299,6 +299,8 @@ def main() -> None:
         filename_digit = prefix.index(b"FESESS0.py") + 6
         header = (f"#define EVO_PREFIX_NAME_DIGIT_OFFSET 18u\n"
                   f"#define EVO_PREFIX_FILENAME_DIGIT_OFFSET {filename_digit}u\n"
+                  f"#define EVO_PREFIX_NAME_FAMILY_OFFSET {prefix.index(name) + 4}u\n"
+                  f"#define EVO_PREFIX_FILENAME_FAMILY_OFFSET {prefix.index(b'FESESS0.py') + 4}u\n"
                   f"#define EVO_MPY_BASE_BYTES {len(mpy) + 2}u\n"
                   "static const unsigned char evo_module_prefix[] = {\n" +
                   "".join("    " + ",".join(f"0x{value:02x}" for value in prefix[i:i + 12]) + ",\n"

@@ -1,0 +1,88 @@
+{
+  "diagnostic_only": true,
+  "os_version": "7.1.0.4421",
+  "image_bytes": 2021020,
+  "os_allocation_bytes": 330924,
+  "first_write": {
+    "theme_index": 1,
+    "theme_bytes": [
+      49,
+      0
+    ],
+    "load_calls": 1,
+    "save_calls": 1,
+    "save_failures": 0,
+    "loaded_generation": 1,
+    "session_generation": 3,
+    "slots": [
+      {
+        "slot": 0,
+        "generation": 1
+      }
+    ]
+  },
+  "second_write": {
+    "theme_index": 2,
+    "theme_bytes": [
+      50,
+      0
+    ],
+    "load_calls": 1,
+    "save_calls": 2,
+    "save_failures": 0,
+    "loaded_generation": 2,
+    "session_generation": 3,
+    "slots": [
+      {
+        "slot": 1,
+        "generation": 2
+      },
+      {
+        "slot": 0,
+        "generation": 1
+      }
+    ]
+  },
+  "fresh_boot": {
+    "theme_index": 2,
+    "theme_bytes": [
+      50,
+      0
+    ],
+    "load_calls": 1,
+    "save_calls": 0,
+    "save_failures": 0,
+    "loaded_generation": 2,
+    "session_generation": 3,
+    "slots": [
+      {
+        "slot": 1,
+        "generation": 2
+      },
+      {
+        "slot": 0,
+        "generation": 1
+      }
+    ]
+  },
+  "corrupt_latest_fallback": {
+    "theme_index": 1,
+    "theme_bytes": [
+      49,
+      0
+    ],
+    "load_calls": 1,
+    "save_calls": 0,
+    "save_failures": 0,
+    "loaded_generation": 1,
+    "session_generation": 3,
+    "slots": [
+      {
+        "slot": 0,
+        "generation": 1
+      }
+    ]
+  },
+  "quit_released_os_ram_and_restored_smartpad": true,
+  "hardware_ready": false
+}

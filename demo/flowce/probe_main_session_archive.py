@@ -25,17 +25,19 @@ from demo.flowce.probe_main_session import parse_record
 
 SENDER = ROOT.parent / "ti84evo-emu/target/release/evo-jailbreak.exe"
 NAME = bytes.fromhex("05e804e812e804e812e812e8")
+THEME_NAME = bytes.fromhex("05e804e812e804e813e813e8")
 RAM_START, RAM_END = 0x20090000, 0x20110000
 
 
-def records(flash: bytes) -> list[dict]:
+def records(flash: bytes, name_tokens: bytes = NAME,
+            minimum_length: int = 8) -> list[dict]:
     found = []
     magic = bytes.fromhex("32544523")
     at = 0
     while (at := flash.find(magic, at)) >= 0:
         p = at
         at += 1
-        if p + 44 > len(flash) or p & 3 or flash[p + 28:p + 40] != NAME:
+        if p + 44 > len(flash) or p & 3 or flash[p + 28:p + 40] != name_tokens:
             continue
         status, _, kind, total, prefix, name_bytes = struct.unpack_from("<6I", flash, p + 4)
         slot = flash[p + 40:p + 42]
@@ -54,7 +56,7 @@ def records(flash: bytes) -> list[dict]:
             "<5I", flash, marker + 4)
         data = flash[marker + 24:marker + 24 + length]
         if (version != 2 or not generation or record_slot != index or
-                length < 8 or length > 24576 or len(data) != length or
+                length < minimum_length or length > 24576 or len(data) != length or
                 zlib.crc32(data) != crc or marker + 24 + length + 1 != body + total):
             continue
         found.append({"slot": index, "generation": generation, "bytes": data,

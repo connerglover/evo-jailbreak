@@ -65,8 +65,8 @@ relocation. The [OS allocated work memory trial](pic-owned-work-trial.md) then
 moved the heap, indexed framebuffer, and callback stack into the same category
 0 block and passed the emulator main-loop interaction set. A bounded
 96,624- and 306,196-byte requests passed on hardware, but the 306,204-byte
-Quit-enabled request and 330,888-byte session-enabled request remain
-emulator-only. Other scratch areas, stable code placement,
+Quit-enabled request, 330,888-byte session request, and 330,924-byte
+theme-enabled request remain emulator-only. Other scratch areas, stable code placement,
 handle movement, hardware execution of the full image, and full platform
 services remain open.
 
@@ -77,6 +77,8 @@ Archive address from a host-side emulator scan; calculator-side discovery
 was then proved by a [332-byte guest-side scanner](xip-scanner-trial.md) in
 the emulator. The [combined Archive session trial](xip-archive-session-trial.md)
 also survived fresh guest boots and recovered from a corrupt newest slot.
+The [theme Archive trial](xip-archive-theme-trial.md) persists the original
+`FocusUI` setting across emulator boots, with a separate two-slot fallback.
 Physical transfer and execution of the large image remain open.
 
 ## 0. Feasibility gates — resolve before promising a full on-device port

@@ -1,5 +1,6 @@
 // Diagnostic-only unresolved services for reaching upstream main1() startup.
-// These do not provide persistence, OS settings, power, matrix, or graph keys.
+// Most are placeholders. The opt-in Archive trial provides session and theme
+// persistence, but not OS settings, power, matrix, or graph-key services.
 // Never put this object into a hardware package or call its link a full port.
 #include <stdint.h>
 #include <stddef.h>
@@ -80,7 +81,10 @@ void statuslinemsg(const char *message, int color) {
 #ifdef EVO_MAIN_ARCHIVE_FILE_TRIAL
 extern int evo_archive_save_session(const char *data, unsigned length);
 extern int evo_archive_load_session(char *destination, unsigned capacity, unsigned *length);
+extern int evo_archive_save_theme(const char *data, unsigned length);
+extern int evo_archive_load_theme(char *destination, unsigned capacity, unsigned *length);
 static int evo_archive_checked;
+static int evo_theme_archive_checked;
 #endif
 #define EVO_SESSION_CAPACITY 24576u
 static char evo_session_bytes[EVO_SESSION_CAPACITY + 1u];
@@ -110,6 +114,11 @@ int file_exists(const char *name) {
         evo_archive_load_session(evo_session_bytes, EVO_SESSION_CAPACITY,
                                  (unsigned *)&evo_session_length);
     }
+    if (slot == 2 && !evo_theme_archive_checked) {
+        evo_theme_archive_checked = 1;
+        evo_archive_load_theme(evo_theme_bytes, sizeof evo_theme_bytes - 1u,
+                               (unsigned *)&evo_theme_length);
+    }
 #endif
     return slot == 1 ? evo_session_length != 0u :
            slot == 2 ? evo_theme_length != 0u : 0;
@@ -122,6 +131,11 @@ const char *read_file(const char *name) {
         evo_archive_checked = 1;
         evo_archive_load_session(evo_session_bytes, EVO_SESSION_CAPACITY,
                                  (unsigned *)&evo_session_length);
+    }
+    if (slot == 2 && !evo_theme_archive_checked) {
+        evo_theme_archive_checked = 1;
+        evo_archive_load_theme(evo_theme_bytes, sizeof evo_theme_bytes - 1u,
+                               (unsigned *)&evo_theme_length);
     }
 #endif
     if (slot == 1 && evo_session_length) return evo_session_bytes;
@@ -147,7 +161,13 @@ int write_file(const char *name, const char *data, int length) {
         if (!evo_archive_save_session(data, (unsigned)length)) return 0;
 #endif
     }
-    else evo_theme_length = (unsigned)length;
+    else {
+        evo_theme_length = (unsigned)length;
+#ifdef EVO_MAIN_ARCHIVE_FILE_TRIAL
+        evo_theme_archive_checked = 1;
+        if (!evo_archive_save_theme(data, (unsigned)length)) return 0;
+#endif
+    }
     return 1;
 }
 #else
