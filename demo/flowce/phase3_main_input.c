@@ -6,6 +6,8 @@
 extern void evo_input_yield(void);
 #ifdef EVO_MAIN_DIRECT_POLL
 extern void sync_screen(void);
+extern uint32_t evo4_ticks_32768(void);
+extern void focus_idle(void);
 #endif
 
 static uint16_t queue[8];
@@ -17,6 +19,9 @@ volatile unsigned evo_input_unmapped;
 volatile unsigned evo_input_waits;
 volatile unsigned evo_input_returns;
 volatile int evo_input_last_code;
+#ifdef EVO_MAIN_DIRECT_POLL
+volatile unsigned evo_input_idle_calls;
+#endif
 static uint8_t shift, alpha, alpha_lock;
 
 int os_key_flags(void) {
@@ -246,6 +251,8 @@ int getkey(int allow_suspend) {
 #ifdef EVO_MAIN_DIRECT_POLL
     sync_screen();
     ++evo_input_waits;
+    uint32_t last_idle = evo4_ticks_32768();
+    unsigned idle_poll = 0;
     for (;;) {
 #if defined(EVO_MAIN_RAM_RESTORE_TRIAL) || defined(EVO_MAIN_PIC_OWNED_WORK_TRIAL)
         if (trial_kill_index) {
@@ -261,6 +268,15 @@ int getkey(int allow_suspend) {
         uint16_t raw = direct_raw();
         if (!raw) {
             direct_latched = 0;
+            if (!(++idle_poll & 4095u)) {
+                uint32_t now = evo4_ticks_32768();
+                if ((uint32_t)(now - last_idle) >= 5u * 32768u) {
+                    focus_idle();
+                    sync_screen();
+                    ++evo_input_idle_calls;
+                    last_idle = now;
+                }
+            }
             continue;
         }
         if (direct_latched) continue;

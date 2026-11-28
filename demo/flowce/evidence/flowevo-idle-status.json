@@ -1,0 +1,14 @@
+{
+  "diagnostic_only": true,
+  "os_version": "7.1.0.4421",
+  "image_sha256": "38c1cd7381b3ddc84e2bbd0e5a7dd4ea4878c7992ba32df8f4674bcacf041c6b",
+  "idle_callbacks_before": 0,
+  "idle_callbacks_after": 1,
+  "key_returns_before": 17,
+  "key_returns_after": 18,
+  "key_after_idle": 53,
+  "ordinary_quit_restored_smartpad": true,
+  "os_handle_count_before_quit": 695,
+  "os_handle_count_after_quit": 694,
+  "physical_hardware": "untested"
+}
