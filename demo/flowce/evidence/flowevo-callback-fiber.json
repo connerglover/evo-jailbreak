@@ -3,8 +3,8 @@
   "emulator_only": true,
   "guest_usb_delivery": true,
   "main1_traced": true,
-  "archive_address": "0x00e11ed0",
-  "image_sha256": "5171eb22b65ff05003d3321ef39251fd01dc33b5fd9486c08919c49df1adb631",
+  "archive_address": "0x00e11ee0",
+  "image_sha256": "fcbe4735876c4d9ccc25f78f0b32a66de6ca5e2bbbcd1fdb6573d72908366223",
   "owned_data_base": "0x200f21f0",
   "five_input_returns": 1,
   "five_key_events": 1,
@@ -40,6 +40,15 @@
     ]
   },
   "callback_calculation_screen_sha256": "37c741aba5b385f158c47f44f537ee3df5fd9a2387dafcc8804a59f0eeaa8b3a",
+  "callback_graph_quit_saved": true,
+  "callback_graph_history": [
+    "x^(2)+1",
+    "x^2+1",
+    "plot(x^2+1)",
+    "Graph"
+  ],
+  "callback_graph_reopened_smartpad": true,
+  "callback_graph_screen_sha256": "a8ca7cd8679de00d867ddea8a7b11b832cf9cfe1a288ee4819e5583641bab871",
   "quit_released_category0_allocation": true,
   "usual_smartpad_reopened": true,
   "guest_resets_each_step": 0,

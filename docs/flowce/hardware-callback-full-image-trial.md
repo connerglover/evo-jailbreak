@@ -71,6 +71,8 @@ the resulting hashes. In the emulator, the image accepted `5` and `1`,
 saved typed history `1` on normal console Quit, released its OS allocation,
 reopened usual SmartPad, and loaded identical session bytes after a fresh
 boot and explicit scanner reinstall. A separate five-key callback replay
-calculated `1+1 → 2` and saved both history rows on Quit. All replay stages
+calculated `1+1 → 2` and saved both history rows on Quit. Another replay
+opened the native `x²+1` graph and saved its history when Quit was pressed
+from that viewer. All replay stages
 reported zero guest resets. Those results
 do not override the earlier physical first-key RAM reset from direct mode.

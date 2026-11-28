@@ -41,6 +41,8 @@ then opens usual SmartPad. It also boots a fresh emulator from the saved
 flash, reinstalls the guest scanner, and checks the callback image loads the
 same session bytes. A separate replay enters `1+1` through five callback
 key events, checks the result `2`, and saves both history rows on Quit. It
+also opens the original graph viewer for `x²+1` and checks that Quit unwinds
+through the graph and saves before releasing memory. It
 checks native key counters, the retained allocation
 base, the callback slot, the category 0 descriptor, the normal `main1()`
 return, a CRC-valid Archive session containing the typed `1`, and zero guest
@@ -60,6 +62,8 @@ and representative screens are committed here.
 | Fresh boot and guest reinstall | The scanner reattached the callback image; `evo_archive_load_calls=1`, generation 1, and restored session bytes matched the saved record. |
 | Calculate `1+1` | [Native result `2`](evidence/flowevo-callback-calculation.png) appeared. The five input returns and five OS key events left the fiber waiting, the allocation live, and the hook installed. |
 | Quit after calculation | Archive generation 1 held `1+1`; generation 2 held `1+1`, `2`. Normal Quit restored usual SmartPad's slot. |
+| Graph `x²+1` | The [native graph viewer](evidence/flowevo-callback-graph.png) appeared while the fiber was waiting outside the console. |
+| Quit from graph | The bounded upstream unwind returned from `main1()`, saved generation 3 with `x^(2)+1`, `x^2+1`, `plot(x^2+1)`, and `Graph`, released the OS allocation, and reopened usual SmartPad. |
 
 All replay stages reported zero guest-requested resets. The image was found
 at Archive address `0x00e11ed0` in this rebuilt image; the scanner did not rely on that address.
@@ -83,11 +87,12 @@ trial deliberately stops if its data base changes. Its cached handle and
 base occupy experimental RAM words at `0x2009c7b4` and `0x2009c7c0`; those
 are not firmware-defined extension slots. Long sessions, interrupts, ON
 cancellation, file writes, storage pressure, and physical cold boot remain
-unverified. From the console's key wait, `Y=` now delivers FlowCE's Quit
-token, runs its normal session save, and returns from `main1()` before the
-allocation is released. The runtime still uses an immediate cleanup fallback
-when Quit occurs outside that console wait; saving on those other screens
-has not been validated.
+unverified. From the console's key wait, `Y=` delivers FlowCE's Quit token,
+runs its normal session save, and returns from `main1()` before the
+allocation is released. From the graph viewer, Quit first closes the graph,
+then reaches the console's save path. The callback allows at most three
+upstream Quit deliveries before immediate cleanup; other nested screens and
+the fallback path have not been validated for session saving.
 
 This runtime still uses the **volatile SmartPad tile**. A loading-screen
 boot rebuilt that tile from firmware on the owner's calculator while archived

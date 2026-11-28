@@ -3,12 +3,12 @@
   "diagnostic_only": true,
   "physical_hardware_tested": false,
   "carrier": "GIACTXT.8mp2",
-  "carrier_sha256": "87c394159475a6f791bb20f22b8f974d65f8241aa32d3fbb6f8109899336ae34",
-  "image_bytes": 2023676,
-  "image_sha256": "5171eb22b65ff05003d3321ef39251fd01dc33b5fd9486c08919c49df1adb631",
-  "archive_address_in_emulator": "0x00e11ed0",
+  "carrier_sha256": "79c77532b6215fbbe692437ac4227b8ba26e22520f0713d7828b43061c059bd7",
+  "image_bytes": 2023660,
+  "image_sha256": "fcbe4735876c4d9ccc25f78f0b32a66de6ca5e2bbbcd1fdb6573d72908366223",
+  "archive_address_in_emulator": "0x00e11ee0",
   "scanner": "XIPSCAN.py",
-  "scanner_sha256": "e2902eb1934fd5e3bd5ea9ae6a16577ed67c131a276eb84e395ae8aa7485007c",
+  "scanner_sha256": "9c96ee8c9e19e8deae579e2232e38ca453da70c7428dec7fad4aae14c02a1714",
   "scanner_native_bytes": 332,
   "emulator_replay": {
     "guest_usb_delivery": true,
@@ -20,6 +20,13 @@
       "2"
     ],
     "calculation_saved_on_quit": true,
+    "graph_quit_saved": true,
+    "graph_history": [
+      "x^(2)+1",
+      "x^2+1",
+      "plot(x^2+1)",
+      "Graph"
+    ],
     "fresh_boot_session_restored": true,
     "guest_resets_each_step": 0
   },

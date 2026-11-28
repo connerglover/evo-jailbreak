@@ -199,6 +199,41 @@ def main() -> None:
             word(calc_quit, 0x200A75E0, calc_flash) != 0x00674390 or
             calc_saved_history != {1: ["1+1"], 2: calc_rows}):
         raise RuntimeError("callback calculation was not saved on normal Quit")
+
+    graph_flash = source / "callback-graph.flash"
+    shutil.copyfile(source / "before-smartpad.flash", graph_flash)
+    graph_formula = step("graph-formula", state,
+                         "5 wait=300 xton square add 1 enter wait=300",
+                         1_200_000_000, graph_flash)
+    graph_view = step("graph-view", graph_formula,
+                      "right right right enter wait=500", 700_000_000,
+                      graph_flash)
+    graph_wait = dump_state(graph_view, graph_flash,
+                            address("getkey_console"),
+                            address("getkey_console") + 1,
+                            source / "callback-graph-console-wait.bin")
+    if (graph_wait != b"\0" or
+            word(graph_view, address("evo_main_fiber_state_code"), graph_flash) != 1 or
+            word(graph_view, 0x2009B21C, graph_flash) != actual_data - 8):
+        raise RuntimeError("graph was not waiting outside the console on the owned fiber")
+    graph_quit = step("graph-quit", graph_view, "yequ wait=300",
+                      300_000_000, graph_flash)
+    graph_saved = {
+        item["generation"]: [row["text"] for row in
+                             parse_record(item["bytes"])["rows"]]
+        for item in records(graph_flash.read_bytes())
+    }
+    expected_graph = ["x^(2)+1", "x^2+1", "plot(x^2+1)"]
+    if (word(graph_quit, 0x2009C798, graph_flash) != 0x71 or
+            word(graph_quit, 0x200A75E0, graph_flash) != 0x00674390 or
+            word(graph_quit, 0x2009B21C, graph_flash) != 0 or
+            graph_saved != {2: expected_graph, 3: expected_graph + ["Graph"]}):
+        raise RuntimeError(f"graph Quit did not unwind and save: {graph_saved}")
+    graph_reopen = step("graph-reopen", graph_quit,
+                        "down down down right right enter wait=300",
+                        450_000_000, graph_flash)
+    if word(graph_reopen, 0x200A75E0, graph_flash) != 0x00674390:
+        raise RuntimeError("graph Quit did not preserve usual SmartPad")
     result = {
         "firmware_version": "7.1.0.4421", "emulator_only": True,
         "guest_usb_delivery": True, "main1_traced": True,
@@ -224,6 +259,11 @@ def main() -> None:
         "callback_calculation_archive_generations": calc_saved_history,
         "callback_calculation_screen_sha256": hashlib.sha256(
             (source / "callback-calc.png").read_bytes()).hexdigest(),
+        "callback_graph_quit_saved": True,
+        "callback_graph_history": graph_saved[3],
+        "callback_graph_reopened_smartpad": True,
+        "callback_graph_screen_sha256": hashlib.sha256(
+            (source / "callback-graph-view.png").read_bytes()).hexdigest(),
         "quit_released_category0_allocation": True,
         "usual_smartpad_reopened": True, "guest_resets_each_step": 0,
         "screenshots_sha256": hashes,

@@ -44,7 +44,8 @@ def main() -> None:
             "guest_usb_delivery", "quit_flowce_main_returned",
             "quit_released_category0_allocation", "usual_smartpad_reopened",
             "fresh_boot_session_restored", "callback_calculation_passed",
-            "callback_calculation_saved_on_quit")) or replay.get("guest_resets_each_step") != 0:
+            "callback_calculation_saved_on_quit", "callback_graph_quit_saved",
+            "callback_graph_reopened_smartpad")) or replay.get("guest_resets_each_step") != 0:
         raise RuntimeError("callback replay or fresh-boot session check did not pass")
     image = source / "attempt-0.bin"
     expected_image = image.read_bytes()
@@ -87,6 +88,8 @@ def main() -> None:
             "saved_history": replay["quit_saved_history"],
             "calculation_history": replay["callback_calculation_history"],
             "calculation_saved_on_quit": True,
+            "graph_quit_saved": True,
+            "graph_history": replay["callback_graph_history"],
             "fresh_boot_session_restored": True,
             "guest_resets_each_step": 0,
         },
