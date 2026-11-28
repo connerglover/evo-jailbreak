@@ -1,0 +1,22 @@
+{
+  "os_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "masked_image_sha256": "1694621f923a9c340966e7fc10ec26dcd52818e4fc321cacacf26a78d7d50132",
+  "control_image_sha256": "55cbf4d9090396e836e443f2621682e96a55f674b9200e8dfdb4922fa9c45026",
+  "nvic_iser0_home": "0x11006001",
+  "nvic_iser0_control_splash": "0x11006001",
+  "nvic_iser0_masked_splash": "0x11004001",
+  "nvic_iser0_masked_first_key": "0x11004001",
+  "nvic_iser0_control_first_key": "0x11006001",
+  "nvic_iser0_after_quit": "0x11006001",
+  "native_mask_count": 1,
+  "native_restore_count_after_quit": 1,
+  "native_input_returns_after_first_key": 1,
+  "first_key": "5",
+  "first_key_editor_pixels_sha256": "22abf67fddb23f5e4aa02db0a260b09d7f9b7a04527b57f90470c8ae13bdb224",
+  "control_and_masked_first_key_pixels_equal": true,
+  "on_interrupt_and_giac_cancel_still_work": true,
+  "named_archive_and_os_ram_restored_on_quit": true,
+  "guest_reset_count": 0
+}

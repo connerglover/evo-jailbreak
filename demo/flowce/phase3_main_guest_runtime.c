@@ -72,6 +72,33 @@ static void evo_on_restore(void) {
 #endif
 
 #define MARKER (*(volatile uint32_t *)0x2009c798u)
+#ifdef EVO_MAIN_IRQ13_MASK_TRIAL
+/* Diagnostic direct-poll mode: the app reads keypad rows itself while its
+ * SmartPad callback stays active. Keep the firmware's matrix IRQ 13 from
+ * re-entering keypad work during that interval, then restore its enable bit.
+ * The ON-key IRQ 0 and every other interrupt remain unchanged. */
+#define EVO_NVIC_ISER0 ((volatile uint32_t *)0xe000e100u)
+#define EVO_NVIC_ICER0 ((volatile uint32_t *)0xe000e180u)
+#define EVO_MATRIX_IRQ_BIT (1u << 13)
+static unsigned evo_irq13_was_enabled;
+volatile unsigned evo_irq13_mask_count;
+volatile unsigned evo_irq13_restore_count;
+static void evo_mask_matrix_irq(void) {
+    evo_irq13_was_enabled = (*EVO_NVIC_ISER0 & EVO_MATRIX_IRQ_BIT) != 0;
+    if (evo_irq13_was_enabled) {
+        *EVO_NVIC_ICER0 = EVO_MATRIX_IRQ_BIT;
+        __asm volatile("dsb\n isb" ::: "memory");
+        ++evo_irq13_mask_count;
+    }
+}
+static void evo_restore_matrix_irq(void) {
+    if (evo_irq13_was_enabled) {
+        *EVO_NVIC_ISER0 = EVO_MATRIX_IRQ_BIT;
+        __asm volatile("dsb\n isb" ::: "memory");
+        ++evo_irq13_restore_count;
+    }
+}
+#endif
 #ifndef EVO_MAIN_HEAP_BYTES
 #define EVO_MAIN_HEAP_BYTES 100000u
 #endif
@@ -206,6 +233,9 @@ int evo_app_main(uint8_t *event, void *context, uintptr_t flash_delta) {
         evo_main_startup_phase = 1;
         evo_flowce_display_init();
 #ifdef EVO_MAIN_DIRECT_POLL
+#ifdef EVO_MAIN_IRQ13_MASK_TRIAL
+        evo_mask_matrix_irq();
+#endif
         evo_main_startup_phase = 2;
 #if defined(EVO_MAIN_OS_STACK_TRIAL) || defined(EVO_MAIN_PIC_OWNED_WORK_TRIAL)
         uintptr_t stack_now;
@@ -216,6 +246,9 @@ int evo_app_main(uint8_t *event, void *context, uintptr_t flash_delta) {
 #endif
         evo_main_return_code = flowce_main1();
         evo_main_startup_phase = 3;
+#ifdef EVO_MAIN_IRQ13_MASK_TRIAL
+        evo_restore_matrix_irq();
+#endif
 #ifdef EVO_MAIN_RAM_RESTORE_TRIAL
         trial_copy_work(1);
         trial_copy_ram(1);

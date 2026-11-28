@@ -1,0 +1,19 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "purpose": "isolate firmware keypad IRQ 13 while direct-poll FlowEVO runs",
+  "irq13_mask_trial": true,
+  "carrier": "deliver/FLOWIRQ/GIACTXT.8mp2",
+  "carrier_sha256": "652e85f1a99ec030e2c65b6515050828bd8f3d44d26ce7a2b7ab97f11892ac8a",
+  "image_bytes": 2025836,
+  "image_offset_in_module": 137,
+  "image_sha256": "1694621f923a9c340966e7fc10ec26dcd52818e4fc321cacacf26a78d7d50132",
+  "installer": "FLOWIRQ.py",
+  "installer_sha256": "8ea0e52b8f32a50e7c5ab26468de03e17e3908d5cb21a5292badb08ddb4f0223",
+  "scanner_bytes": 332,
+  "scanner_sha256": "d54b487699486123243898c7b60365c4dab87b9c987127a3cd356bc4a7433b34",
+  "expected_install": "NATIVE 42",
+  "linked_address": "0x00ee2f60",
+  "archive_address_in_source_run": "0x00e11660"
+}

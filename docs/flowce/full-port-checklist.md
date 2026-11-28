@@ -137,6 +137,10 @@ is emulator-validated and removes that physical key wait; its calculator
 result is still unknown. The [ON-hook isolation](hardware-no-on-hook-checkpoint.md)
 keeps the first-key wait but skips the separate interrupt hook; its emulator
 replay returns normally, and its physical result is still unknown.
+The [matrix IRQ isolation](hardware-irq13-mask-trial.md) instead keeps the
+full image and ON callback while masking keypad IRQ 13 during direct input.
+It passes first-key, ON cancellation and Quit replays in the emulator, but
+has not run on the calculator.
 
 ## 0. Feasibility gates — resolve before promising a full on-device port
 

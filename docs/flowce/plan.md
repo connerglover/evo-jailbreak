@@ -319,6 +319,10 @@ RAM on hardware, while both pass in the emulator. A
 leaves the firmware interrupt callback untouched. Both are emulator-validated
 and await physical results. The first-key hardware mismatch remains the
 immediate release gate.
+The [full-image matrix IRQ trial](hardware-irq13-mask-trial.md) masks only
+IRQ 13 while FlowEVO directly polls keys, then restores it on Quit. Its
+packaged guest USB replay, first key and ON cancellation pass in the emulator;
+the physical result is unknown.
 The standard release's remaining platform services and feature rows are
 still open.
 

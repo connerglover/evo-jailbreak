@@ -45,6 +45,11 @@ the native main loop running in the emulator. On hardware, the owner reached
 the large image's splash, but the first key caused a RAM reset in four
 [controlled variants](../flowce/hardware-key-return-checkpoint.md). The cause
 has not been isolated to direct keypad reads, an IRQ, or subsequent app code.
+An [opt-in IRQ 13 isolation](../flowce/hardware-irq13-mask-trial.md) now
+disables only the matrix interrupt while direct FlowEVO input runs and
+restores its prior enable state on normal Quit. The original 5-key editor,
+ON cancellation, and cleanup passed in the emulator. No physical result
+establishes that masking IRQ 13 is safe or fixes the RAM reset.
 
 FlowCE's graph also reads key rows while an arrow or `+`/`-` is held. The
 diagnostic shim maps Evo row 7's four arrow bits directly and shifts row 6's

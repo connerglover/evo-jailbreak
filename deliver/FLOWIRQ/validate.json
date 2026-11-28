@@ -1,0 +1,36 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "physical_hardware_tested": false,
+  "carrier_sha256": "652e85f1a99ec030e2c65b6515050828bd8f3d44d26ce7a2b7ab97f11892ac8a",
+  "installer_sha256": "8ea0e52b8f32a50e7c5ab26468de03e17e3908d5cb21a5292badb08ddb4f0223",
+  "image_sha256": "1694621f923a9c340966e7fc10ec26dcd52818e4fc321cacacf26a78d7d50132",
+  "archive_address": "0x00e11660",
+  "native_main1_entry": "0x00e4dae8",
+  "native_main1_traced": true,
+  "smartpad_hook_installed": true,
+  "splash_pixels_sha256": "8b5b0a3129403fc4c3759cabf7519649940e681d89c99fb8686248a2cece88bc",
+  "normal_quit_marker": "0x52535452",
+  "os_allocation_baseline": [
+    0,
+    694
+  ],
+  "os_allocation_active": [
+    537862632,
+    695
+  ],
+  "os_allocation_released": [
+    0,
+    694
+  ],
+  "smartpad_callback_restored": true,
+  "first_key": "5",
+  "first_key_editor_pixels_sha256": "22abf67fddb23f5e4aa02db0a260b09d7f9b7a04527b57f90470c8ae13bdb224",
+  "irq13_mask_trial": true,
+  "nvic_iser0_before": "0x11006001",
+  "nvic_iser0_during_splash": "0x11004001",
+  "nvic_iser0_after_first_key": "0x11000001",
+  "nvic_iser0_after_quit": "0x11006001",
+  "reopened_smartpad_pixels_sha256": "7c8cd133c07867c7a17f5b38ec478a2436111fda1687b375641916b5a57c8162",
+  "guest_reset_count": 0
+}
