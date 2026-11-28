@@ -30,20 +30,21 @@ deletion is excluded. The original Quit path calls `evo_flowce_stop()`.
 
 `file.cc` routes equation and matrix access through `evo_equation_read()`,
 `evo_equation_write()`, `evo_matrix_dims()`, and `evo_matrix_element()`.
-These services remain placeholders. The ARM `double` substitute for CE
-`real_t` has not been compared across all matrix values. `read_file()`,
-`write_file()`, and `file_exists()` have an optional diagnostic implementation
-for `session.xw` and `FocusUI`, described in the [RAM session
-record](session-ram-diagnostic.md). The separate [live Archive
-trial](session-archive-transport.md#live-upstream-sessionxw-save-and-fresh-boot-restore)
-connects the upstream session file calls to two OS Archive modules in the
-emulator. `FocusUI`, other filenames and variable types still lack persistent
-implementations.
+The [equation Archive trial](xip-equation-archive-trial.md) implements
+FlowCE-local Y0–Y9 export and import in the emulator. It does not expose OS
+equation variables; matrix services remain placeholders. The ARM `double` substitute for CE
+`real_t` has not been compared across all matrix values. The current emulator
+diagnostic stores the upstream `session.xw`, `FocusUI` theme, named `.xw`
+sessions, downloaded scripts, and FlowEVO-local equations in versioned
+Archive modules. The [named-file trial](xip-archive-named-trial.md),
+[script trial](xip-archive-script-trial.md), and
+[equation trial](xip-equation-archive-trial.md) record guest UI and fresh boot
+checks. Evo OS variables and matrix access remain open.
 
-The image uses address-fixed Archive code plus trial RAM whose ownership by
-the OS is unproven. The RAM-only session buffer is erased during Quit;
-the Archive trial restores a saved session after a fresh guest boot and
-falls back to the older slot when the newest record's CRC is damaged. These
-results do not grant hardware RAM ownership or establish safe behavior under
-power loss and storage pressure. Those gates and the remaining compatibility
-services are prerequisites for a full port.
+The current image executes from Archive through a guest-side relocation
+scanner and requests its mutable RAM from the firmware allocator in the
+emulator. Its session and theme adapters select the newest valid generation
+and recover an older one after deliberate corruption. The physical
+calculator has verified smaller allocator probes, but not this large image,
+the storage adapter, or long-session memory pressure. Interrupted writes,
+power loss during replacement, and storage pressure remain untested.

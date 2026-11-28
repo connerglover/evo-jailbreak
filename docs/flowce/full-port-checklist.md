@@ -83,6 +83,9 @@ The [theme Archive trial](xip-archive-theme-trial.md) persists the original
 `FocusUI` setting across emulator boots, with a separate two-slot fallback.
 The [named-file trial](xip-archive-named-trial.md) saves and reopens multiple
 `.xw` sessions through the original File menu after emulator fresh boots.
+The [equation trial](xip-equation-archive-trial.md) exports and reimports Y1
+through the original UI, including a fresh emulator boot, but uses private
+FlowEVO Archive records rather than Evo OS equation variables.
 Physical transfer and execution of the large image remain open.
 
 ## 0. Feasibility gates — resolve before promising a full on-device port

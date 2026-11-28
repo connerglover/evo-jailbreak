@@ -80,6 +80,12 @@ def named_records(flash: bytes) -> list[dict]:
     return found
 
 
+def session_records(flash: bytes) -> list[dict]:
+    """Ignore FlowCE Y-variable records when checking session generations."""
+    return [record for record in named_records(flash)
+            if record["filename"].endswith(".xw")]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_dir", type=pathlib.Path)
@@ -129,31 +135,33 @@ def main() -> None:
 
     flash = run / "named-verify.flash"
     shutil.copyfile(run / "main-direct-third.flash", flash)
+    baseline = inspect("baseline", flash, run / "main-direct-third.state")
     menu = guest(run, "named-menu", flash, run / "main-direct-third.state",
                  "graph wait=300 down down down down down down enter wait=300",
                  700_000_000)
     first = guest(run, "named-first", flash, menu,
                   "down enter wait=300 alpha 1 wait=300 enter wait=300", 900_000_000)
-    first_records = named_records(flash.read_bytes())
+    first_records = session_records(flash.read_bytes())
     first_result = inspect("first", flash, first)
     if (len(first_records) != 1 or first_records[0]["filename"] != "1.xw" or
             first_records[0]["generation"] != 1 or
             [row["text"] for row in parse_record(first_records[0]["data"])["rows"]] != FIRST_ROWS or
-            first_result["evo_named_save_calls"] != 1 or
+            first_result["evo_named_save_calls"] != baseline["evo_named_save_calls"] + 1 or
             first_result["evo_named_save_failures"] != 0 or
             first_result["active_filename"] != "1"):
         raise RuntimeError(f"Save as did not create the first named session: {first_result}")
 
     changed = guest(run, "named-changed", flash, first,
                     "1 add 1 enter wait=300", 600_000_000)
+    changed_result = inspect("changed", flash, changed)
     second = guest(run, "named-second", flash, changed,
                    "graph enter wait=300 enter wait=300", 900_000_000)
-    saved = named_records(flash.read_bytes())
+    saved = session_records(flash.read_bytes())
     second_result = inspect("second", flash, second)
     if (len(saved) != 2 or sorted(row["generation"] for row in saved) != [1, 2] or
             len({row["id"] for row in saved}) != 1 or
             second_result["rows"] != SECOND_ROWS or
-            second_result["evo_named_save_calls"] != 2 or
+            second_result["evo_named_save_calls"] != changed_result["evo_named_save_calls"] + 1 or
             second_result["evo_named_save_failures"] != 0):
         raise RuntimeError(f"second named session generation failed: {second_result}")
     latest = max(saved, key=lambda row: row["generation"])
@@ -166,13 +174,16 @@ def main() -> None:
     multi = guest(run, "named-multiple", multi_flash, second,
                   "graph enter wait=300 down enter wait=300 alpha 2 enter wait=300",
                   900_000_000)
-    multiple = named_records(multi_flash.read_bytes())
+    multiple = session_records(multi_flash.read_bytes())
     multi_result = inspect("multiple", multi_flash, multi)
+    second_file = next((row for row in multiple if row["filename"] == "2.xw"), None)
     if (sorted((row["filename"], row["id"], row["generation"])
                for row in multiple) !=
-            [("1.xw", 0, 1), ("1.xw", 0, 2), ("2.xw", 1, 1)] or
+            [("1.xw", latest["id"], 1), ("1.xw", latest["id"], 2),
+             ("2.xw", second_file["id"] if second_file else -1, 1)] or
+            second_file is None or second_file["id"] == latest["id"] or
             multi_result["active_filename"] != "2" or
-            multi_result["evo_named_save_calls"] != 3 or
+            multi_result["evo_named_save_calls"] != second_result["evo_named_save_calls"] + 1 or
             multi_result["evo_named_save_failures"] != 0):
         raise RuntimeError(f"second filename did not get a distinct Archive ID: {multi_result}")
     multi_browser = guest(run, "named-multiple-browser", multi_flash, multi,
@@ -182,7 +193,7 @@ def main() -> None:
                          "down enter wait=500", 900_000_000)
     multi_loaded_result = inspect("multiple-loaded", multi_flash, multi_loaded)
     if (multi_loaded_result["active_filename"] != "1" or
-            multi_loaded_result["evo_named_last_id"] != 0 or
+            multi_loaded_result["evo_named_last_id"] != latest["id"] or
             multi_loaded_result["evo_named_last_generation"] != 2 or
             multi_loaded_result["rows"] != SECOND_ROWS or
             multi_loaded_result["evo_named_list_calls"] < 1 or
@@ -224,14 +235,13 @@ def main() -> None:
         return result
 
     fresh = boot_and_load("fresh", flash, latest, SECOND_ROWS)
-    second_file = next(row for row in multiple if row["filename"] == "2.xw")
     multi_fresh = boot_and_load("multi-fresh", multi_flash, second_file,
                                 SECOND_ROWS, "down down enter wait=500")
     damaged = bytearray(flash.read_bytes())
     damaged[latest["data_offset"]] ^= 1
     corrupt = run / "named-corrupt-source.flash"
     corrupt.write_bytes(damaged)
-    remaining = named_records(damaged)
+    remaining = session_records(damaged)
     if len(remaining) != 1 or remaining[0]["generation"] != 1:
         raise RuntimeError("damage did not leave the prior named-file generation")
     fallback = boot_and_load("fallback", corrupt, older, FIRST_ROWS)
@@ -241,7 +251,7 @@ def main() -> None:
     checked(quit_command, run / "named-quit.log")
     quit_report = json.loads((run / "quit-summary.json").read_text())
     lifecycle = quit_report.get("os_allocator_lifecycle")
-    quit_records = named_records((run / "quit-home.flash").read_bytes())
+    quit_records = session_records((run / "quit-home.flash").read_bytes())
     if (not quit_report["reopen_screen_matches"] or not lifecycle or
             not lifecycle["firmware_release_traced"] or
             lifecycle["before"] != lifecycle["after_quit"] or

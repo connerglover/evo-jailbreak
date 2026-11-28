@@ -180,6 +180,22 @@ const char *evo_archive_read_named(const char *name) {
     return found.data;
 }
 
+// Equations contain binary TI tokens, so strlen() cannot recover their size.
+int evo_archive_read_named_bytes(const char *name, const unsigned char **data,
+                                 int *length) {
+    if (data) *data = 0;
+    if (length) *length = 0;
+    ++evo_named_read_calls;
+    if (!data || !length || !name_length(name)) return 0;
+    struct named_record found;
+    if (!find_named(name, &found, 0)) return 0;
+    evo_named_last_id = found.id;
+    evo_named_last_generation = found.generation;
+    *data = (const unsigned char *)found.data;
+    *length = (int)found.length;
+    return 1;
+}
+
 static int suffix_match(const char *name, unsigned length, const char *extension) {
     if (!extension || !extension[0]) return 1;
     if (extension[0] != '*') return 0;

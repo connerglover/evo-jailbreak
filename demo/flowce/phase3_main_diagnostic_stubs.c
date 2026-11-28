@@ -232,13 +232,50 @@ int os_file_browser(const char **names, int maximum, const char *extension, int 
     return 0;
 }
 int evo_equation_read(const char *name, const unsigned char **data, int *length) {
-    (void)name;
     if (data) *data = 0;
     if (length) *length = 0;
+#ifdef EVO_MAIN_ARCHIVE_FILE_TRIAL
+    extern int evo_archive_read_named_bytes(const char *, const unsigned char **, int *);
+    char archive_name[5];
+    if (name && name[0] == '^' && (unsigned char)name[1] >= 0x10u &&
+        (unsigned char)name[1] <= 0x19u && name[2] == 0) {
+        const unsigned char *record_data = 0;
+        int record_length = 0;
+        archive_name[0] = 'E'; archive_name[1] = 'Q'; archive_name[2] = 'Y';
+        archive_name[3] = (unsigned char)name[1] == 0x19u ? '0' :
+                          '1' + (char)((unsigned char)name[1] - 0x10u);
+        archive_name[4] = 0;
+        ++evo_diagnostic_file_reads;
+        if (!evo_archive_read_named_bytes(archive_name, &record_data, &record_length) ||
+            record_length < 3 ||
+            ((unsigned)record_data[0] | ((unsigned)record_data[1] << 8)) !=
+                (unsigned)(record_length - 2)) return 0;
+        if (data) *data = record_data + 2;
+        if (length) *length = record_length - 2;
+        return 1;
+    }
+#endif
+    (void)name;
     ++evo_diagnostic_file_reads;
     return 0;
 }
 int evo_equation_write(const char *name, const unsigned char *data, unsigned length) {
+#ifdef EVO_MAIN_ARCHIVE_FILE_TRIAL
+    extern int evo_archive_save_named(const char *, const char *, unsigned);
+    char archive_name[5];
+    if (name && name[0] == '^' && (unsigned char)name[1] >= 0x10u &&
+        (unsigned char)name[1] <= 0x19u && name[2] == 0 && data && length) {
+        if (length < 3 ||
+            ((unsigned)data[0] | ((unsigned)data[1] << 8)) != length - 2u)
+            return 0;
+        archive_name[0] = 'E'; archive_name[1] = 'Q'; archive_name[2] = 'Y';
+        archive_name[3] = (unsigned char)name[1] == 0x19u ? '0' :
+                          '1' + (char)((unsigned char)name[1] - 0x10u);
+        archive_name[4] = 0;
+        ++evo_diagnostic_file_writes;
+        return evo_archive_save_named(archive_name, (const char *)data, length);
+    }
+#endif
     (void)name; (void)data; (void)length;
     ++evo_diagnostic_file_writes;
     return 0;

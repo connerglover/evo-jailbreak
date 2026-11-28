@@ -1,0 +1,49 @@
+{
+  "diagnostic_only": true,
+  "os_version": "7.1.0.4421",
+  "image_bytes": 2024944,
+  "equation": "Y1",
+  "archive_record": "EQY1",
+  "record_generation": 1,
+  "token_bytes": 3,
+  "native_counters_before": {
+    "evo_named_save_calls": 3,
+    "evo_named_read_calls": 0,
+    "evo_named_last_id": 0,
+    "evo_named_last_generation": 3,
+    "evo_named_save_failures": 0,
+    "evo_diagnostic_file_reads": 3,
+    "evo_diagnostic_file_writes": 6
+  },
+  "native_counters_after_export": {
+    "evo_named_save_calls": 4,
+    "evo_named_read_calls": 0,
+    "evo_named_last_id": 1,
+    "evo_named_last_generation": 1,
+    "evo_named_save_failures": 0,
+    "evo_diagnostic_file_reads": 3,
+    "evo_diagnostic_file_writes": 8
+  },
+  "native_counters_after_import": {
+    "evo_named_save_calls": 4,
+    "evo_named_read_calls": 1,
+    "evo_named_last_id": 1,
+    "evo_named_last_generation": 1,
+    "evo_named_save_failures": 0,
+    "evo_diagnostic_file_reads": 4,
+    "evo_diagnostic_file_writes": 8
+  },
+  "imported_edit_text": "1=>y1",
+  "fresh_boot_native_counters": {
+    "evo_named_save_calls": 0,
+    "evo_named_read_calls": 1,
+    "evo_named_last_id": 1,
+    "evo_named_last_generation": 1,
+    "evo_named_save_failures": 0,
+    "evo_diagnostic_file_reads": 4,
+    "evo_diagnostic_file_writes": 0
+  },
+  "fresh_boot_edit_text": "1=>y1",
+  "executable_unchanged": true,
+  "hardware_ready": false
+}

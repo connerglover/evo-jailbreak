@@ -42,11 +42,16 @@ OS-processed tokens, not the raw keypad's GetCSC scan numbers. `2nd` and
 tokens. Lock, lowercase, exact modifier flags, and idle/wake need more work.
 All of these emulator mappings need physical confirmation.
 
-There is currently **no persistent storage API** in this adapter.
-FlowCE's sessions, history, settings, lists, matrices, equations, and file
-browser require a versioned guest file/variable interface with integrity and
-fresh-boot checks. The archived code and data modules survive a fresh guest
-boot, but that does not save mutable state. Battery/exam/status and power also
+This Phase 4 adapter itself has no persistent storage API. A later
+[FlowEVO diagnostic](../flowce/xip-equation-archive-trial.md) adds app owned
+Archive records for sessions, themes, scripts, and Y equations in the emulator.
+Those records are not Evo OS variables and the large image has not run on
+hardware.
+Full compatibility for sessions, history, settings, lists, matrices,
+equations, and the OS file browser still requires a guest file/variable
+contract with integrity and fresh-boot checks. The Phase 4 demo's archived
+code and data modules survive a fresh guest boot, but that alone does not
+save mutable state. Battery/exam/status and power also
 require explicit firmware-backed contracts. Do not implement these by writing
 guessed OS RAM or flash structures or by treating an emulator flash file as an
 on-calculator API. See the [storage boundary](../flowce/phase-4-storage-audit.md)
