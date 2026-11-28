@@ -1,0 +1,22 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "physical_hardware_tested": false,
+  "fresh_boot_method": "same flash, no saved RAM state",
+  "cases": {
+    "flowevo": {
+      "in_session_y1": "sin(X)",
+      "in_session_resource_sha256": "20dfbe8741b1946b7961408b1869c7f279e184839adc44a46265ccc22b501cf8",
+      "fresh_boot_usb": "NF",
+      "fresh_boot_screen_sha256": "a9e46fe62a7024878c4efe26ccd08f247e0ab0c06e2983e6d41504fce91b8e44",
+      "fresh_boot_guest_resets": 0
+    },
+    "native_editor": {
+      "in_session_y1": "sin(X)",
+      "in_session_resource_sha256": "20dfbe8741b1946b7961408b1869c7f279e184839adc44a46265ccc22b501cf8",
+      "fresh_boot_usb": "NF",
+      "fresh_boot_screen_sha256": "a9e46fe62a7024878c4efe26ccd08f247e0ab0c06e2983e6d41504fce91b8e44",
+      "fresh_boot_guest_resets": 0
+    }
+  }
+}

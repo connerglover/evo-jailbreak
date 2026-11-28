@@ -193,9 +193,13 @@ This is **emulator-only** evidence. The owner's calculator runs OS
 splash key on physical hardware. None of these native OS equation calls or
 flag writes has passed that hardware checkpoint. The writer recognizes only
 the mapped token subset. Y1–Y9 were exercised for constant native output;
-only Y1 was checked with square-root, negative square-root, fraction, and polynomial expressions. Y0, broader
-token grammar, deletion, Archive movement, fresh-boot equation persistence,
-interrupted writes, and source-compatible CE file conversion remain open.
+only Y1 was checked with square-root, negative square-root, fraction,
+polynomial, trigonometric, and logarithmic expressions. Y0, broader token
+grammar, deletion, Archive movement, durable equation storage, interrupted
+writes, and source-compatible CE file conversion remain open.
+The [fresh-boot check](xip-os-equation-fresh-boot.md) has since found that
+both FlowEVO-written and native-editor Y1 equations disappear after a new
+emulator boot from their unchanged flash, with no explicit Archive move.
 The private `EQY*` fallback is used only when no usable OS Y slot is found.
 An unsupported token instead fails the OS write to avoid saving a private
 record that shadows a stale OS equation. The pinned FlowCE evaluation path

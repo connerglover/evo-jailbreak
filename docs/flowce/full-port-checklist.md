@@ -130,8 +130,10 @@ graphable OS equation; shrinking and expanding existing Y1 equations also
 passed OS USB, Y=, and Graph readback. The OS writer covers only a small
 token subset; Y1 has checked square-root, fractional, polynomial, and
 trigonometric/logarithmic outputs. Broader equations,
-persistent OS storage, deletion, Archive movement, and hardware execution
-remain open.
+deletion, Archive movement, and hardware execution remain open. A
+[fresh-boot check](xip-os-equation-fresh-boot.md) found that OS Y1 written by
+FlowEVO or by Evo's native editor returns USB `NF` after a new emulator boot
+from the same flash; durable OS equation storage is not yet implemented.
 The [matrix import trial](xip-matrix-archive-trial.md) takes a host CSV through
 guest USB into another private Archive record, then uses the original File
 menu and native Giac to import and evaluate Matrix A across emulator boots.
