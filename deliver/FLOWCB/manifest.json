@@ -1,0 +1,22 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "carrier": "GIACTXT.8mp2",
+  "carrier_sha256": "87c394159475a6f791bb20f22b8f974d65f8241aa32d3fbb6f8109899336ae34",
+  "image_bytes": 2023676,
+  "image_sha256": "5171eb22b65ff05003d3321ef39251fd01dc33b5fd9486c08919c49df1adb631",
+  "archive_address_in_emulator": "0x00e11ed0",
+  "scanner": "XIPSCAN.py",
+  "scanner_sha256": "e2902eb1934fd5e3bd5ea9ae6a16577ed67c131a276eb84e395ae8aa7485007c",
+  "scanner_native_bytes": 332,
+  "emulator_replay": {
+    "guest_usb_delivery": true,
+    "saved_history": [
+      "1"
+    ],
+    "fresh_boot_session_restored": true,
+    "guest_resets_each_step": 0
+  },
+  "physical_prerequisite": "CALLIFE owner report: 42 then conditional 95"
+}

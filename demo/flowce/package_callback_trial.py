@@ -1,0 +1,98 @@
+"""Package a validated FlowEVO callback-fiber image for a later hardware trial.
+
+The selected Archive carrier must be the one whose guest flash contains the
+exact tested native image at the address recorded by the startup run.
+"""
+
+from __future__ import annotations
+
+import pathlib
+import sys
+
+if sys.path and pathlib.Path(sys.path[0]).resolve() == pathlib.Path(__file__).resolve().parent:
+    sys.path.pop(0)
+
+import argparse
+import hashlib
+import json
+import shutil
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+FLASH_HEADER_BYTES = 16
+
+
+def sha256(path: pathlib.Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("run_dir", type=pathlib.Path)
+    parser.add_argument("--output", type=pathlib.Path,
+                        default=ROOT / "deliver/FLOWCB")
+    args = parser.parse_args()
+    source = args.run_dir.resolve()
+    output = args.output.resolve()
+    startup = json.loads((source / "startup-summary.json").read_text())
+    replay = json.loads((source / "callback-fiber-summary.json").read_text())
+    required = ("callback_fiber_trial", "owned_pic_data_trial",
+                "owned_work_trial", "xip_reloc_trial", "xip_scan_trial",
+                "main1_traced")
+    if not all(startup.get(key) for key in required):
+        raise RuntimeError("source is not a tested owned callback-fiber build")
+    if not all(replay.get(key) for key in (
+            "guest_usb_delivery", "quit_flowce_main_returned",
+            "quit_released_category0_allocation", "usual_smartpad_reopened",
+            "fresh_boot_session_restored")) or replay.get("guest_resets_each_step") != 0:
+        raise RuntimeError("callback replay or fresh-boot session check did not pass")
+    image = source / "attempt-0.bin"
+    expected_image = image.read_bytes()
+    if sha256(image) != replay.get("image_sha256"):
+        raise RuntimeError("tested image hash differs from replay record")
+    archive_address = int(startup["archive_address"], 16)
+    matches = []
+    for carrier in source.glob("attempt-0-pad-*.8mp2"):
+        guest_flash = carrier.with_suffix(".flash")
+        if not guest_flash.is_file():
+            continue
+        flash = guest_flash.read_bytes()[FLASH_HEADER_BYTES:]
+        if (flash.find(expected_image) == archive_address
+                and flash.find(expected_image, archive_address + 1) < 0):
+            matches.append(carrier)
+    if len(matches) != 1:
+        raise RuntimeError(f"expected one tested Archive carrier, found {len(matches)}")
+    scanner = source / "XIPSCAN.py"
+    if not scanner.is_file() or not 0 < (source / "payload.bin").stat().st_size <= 4096:
+        raise RuntimeError("tested scanner or bounded native payload is missing")
+    output.mkdir(parents=True, exist_ok=True)
+    carrier_out = output / "GIACTXT.8mp2"
+    scanner_out = output / "XIPSCAN.py"
+    shutil.copyfile(matches[0], carrier_out)
+    shutil.copyfile(scanner, scanner_out)
+    manifest = {
+        "firmware_version": "7.1.0.4421",
+        "diagnostic_only": True,
+        "physical_hardware_tested": False,
+        "carrier": carrier_out.name,
+        "carrier_sha256": sha256(carrier_out),
+        "image_bytes": len(expected_image),
+        "image_sha256": sha256(image),
+        "archive_address_in_emulator": startup["archive_address"],
+        "scanner": scanner_out.name,
+        "scanner_sha256": sha256(scanner_out),
+        "scanner_native_bytes": startup["scanner_native_bytes"],
+        "emulator_replay": {
+            "guest_usb_delivery": True,
+            "saved_history": replay["quit_saved_history"],
+            "fresh_boot_session_restored": True,
+            "guest_resets_each_step": 0,
+        },
+        "physical_prerequisite": "CALLIFE owner report: 42 then conditional 95",
+    }
+    (output / "manifest.json").write_text(
+        json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(manifest, indent=2))
+
+
+if __name__ == "__main__":
+    main()

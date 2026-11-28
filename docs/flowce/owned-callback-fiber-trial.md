@@ -92,3 +92,6 @@ shows why a permanent Home tile or unsigned app is a separate firmware
 problem: the observed launcher has eight fixed positions, and the emulator's
 boot path refused modified OS and SmartPad image bytes. An automatic
 reattachment path from retained Archive data has not been demonstrated.
+The exact tested image and scanner are packaged in the
+[later hardware trial](hardware-callback-full-image-trial.md); that guide
+does not record a physical run of the full callback image.

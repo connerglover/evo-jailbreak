@@ -1,0 +1,74 @@
+---
+title: Full-image callback trial for later hardware testing
+sidebar_position: 29
+---
+
+# Full-image callback trial for later hardware testing
+
+This is a **diagnostic build** for TI-84 Evo OS 7.1.0.4421, prepared for a
+later calculator test. The full callback image has **not** run on physical
+hardware. The earlier direct-mode FlowEVO image showed its splash, then
+cleared RAM on the first key. The new runtime returns from each SmartPad
+callback while waiting for a key. The owner's smaller [CALLIFE probe](hardware-callback-lifetime-probe.md)
+reported `42` then a conditional `95` for one retained 32 KiB allocation;
+that result does not establish the safety of this larger build.
+
+## Files and later calculator procedure
+
+The two files in [`deliver/FLOWCB`](../../deliver/FLOWCB/manifest.json) belong
+to one tested emulator build. Check their hashes against the manifest before
+transfer. `GIACTXT.8mp2` is the roughly 2 MB Archive carrier;
+`XIPSCAN.py` is the small scanner/installer. **Do not run `GIACTXT` as a
+Python program.**
+
+1. Check that SmartPad opens its usual screen. If it does not, stop. From
+   Mem Management/Delete, remove an older `GIACTXT MPY` before replacing it.
+   Remove an older `XIPSCAN` program if present. The `CALLIFE` files need not
+   be removed.
+2. Transfer `GIACTXT.8mp2` with WebTILP as a Python module, then transfer
+   `XIPSCAN.py` as a Python program. The earlier 2 MB direct-mode carrier
+   transferred with WebTILP; TI Connect Evo rejected that earlier carrier.
+3. Run `XIPSCAN` once. Expected: `NATIVE 42`. If it reports anything else,
+   stop without opening SmartPad.
+4. Quit Python and open SmartPad. Expected: FlowEVO splash. Press `5` once.
+   Expected: editor. Press `1` once and check that it appears in the editor.
+   If the screen freezes, turns black, or shows a reset, stop and report the
+   exact screen. Do not repeat the launch.
+5. From the editor, use **2nd + Y=** to quit. Expected: normal Home. Open
+   SmartPad again and check its usual screen. Record the exact sequence.
+
+This procedure is **not an automatic cold-boot installer**. A loading-screen
+boot previously removed the in-RAM SmartPad hook while Archive carriers
+survived. The emulator restored a saved FlowEVO session only after explicit
+guest reinstall; no physical session or automatic hook recovery has been
+shown for this build.
+
+## Rebuild and validate
+
+From the repository root on Windows, using the bundled OS 7.1.0.4421, ARM
+toolchain, Python and sibling `ti84evo-emu` checkout described in the
+[owned callback trial](owned-callback-fiber-trial.md):
+
+```powershell
+$env:EVO_MAIN_PIC_TRIAL='1'
+$env:EVO_MAIN_PIC_OWNED_DATA_TRIAL='1'
+$env:EVO_MAIN_PIC_OWNED_WORK_TRIAL='1'
+$env:EVO_MAIN_XIP_RELOC_TRIAL='1'
+$env:EVO_MAIN_XIP_SCAN_TRIAL='1'
+$env:EVO_MAIN_HEAP_BYTES_TRIAL='200000'
+$env:EVO_MAIN_RAM_FILE_TRIAL='1'
+$env:EVO_MAIN_ARCHIVE_FILE_TRIAL='1'
+python demo/flowce/probe_phase3_guest.py --main-fiber
+python demo/flowce/validate_callback_owned_fiber.py <evidence_dir>
+python demo/flowce/package_callback_trial.py <evidence_dir>
+```
+
+The packager rejects a build without a passing callback and fresh-boot
+replay. It locates the exact carrier whose guest flash contained the tested
+image at the recorded Archive address and copies that carrier with the
+tested scanner. The [manifest](../../deliver/FLOWCB/manifest.json) pins
+the resulting hashes. In the emulator, the image accepted `5` and `1`,
+saved typed history `1` on normal console Quit, released its OS allocation,
+reopened usual SmartPad, and loaded identical session bytes after a fresh
+boot and explicit scanner reinstall, with zero guest resets. Those results
+do not override the earlier physical first-key RAM reset from direct mode.
