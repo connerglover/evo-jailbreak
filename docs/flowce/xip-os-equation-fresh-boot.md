@@ -66,8 +66,11 @@ screen, and retains its screenshots under `.build/flowce/os-equation-archive-att
 ## Porting implication
 
 FlowEVO still needs a tested equation recovery path for a RAM-clearing boot.
-The existing private `EQY*` Archive fallback preserves its own records, but
-the current native writer does not also archive OS Y1. The OS's Y-Vars menu
+The existing private `EQY*` Archive fallback preserves its own records. An
+[opt-in mirror trial](xip-os-equation-mirror-trial.md) now saves a private
+FlowEVO copy after a successful native write and recovers it through the
+original File menu after a fresh emulator boot. The standard native writer
+does not enable that trial. The OS's Y-Vars menu
 does not offer a working Archive toggle for Y1 in this emulator check. A
 future bridge must define how to archive or replay the latest value without
 letting a stale private record shadow a newer OS equation. This trial does not establish the

@@ -10,6 +10,8 @@ volatile unsigned evo_os_equation_read_hits;
 volatile unsigned evo_os_equation_unsupported_tokens;
 volatile unsigned evo_os_equation_write_hits;
 volatile unsigned evo_os_equation_write_failures;
+volatile unsigned evo_os_equation_mirror_hits;
+volatile unsigned evo_os_equation_mirror_failures;
 
 static uint16_t half(const uint8_t *p) {
     return (uint16_t)p[0] | ((uint16_t)p[1] << 8);

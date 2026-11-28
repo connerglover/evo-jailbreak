@@ -50,6 +50,7 @@ def main() -> None:
     archive_file_trial = os.environ.get("EVO_MAIN_ARCHIVE_FILE_TRIAL") == "1"
     os_matrix_trial = os.environ.get("EVO_MAIN_OS_MATRIX_TRIAL") == "1"
     os_equation_trial = os.environ.get("EVO_MAIN_OS_EQUATION_TRIAL") == "1"
+    os_equation_mirror_trial = os.environ.get("EVO_MAIN_OS_EQUATION_MIRROR_TRIAL") == "1"
     os_stack_trial = os.environ.get("EVO_MAIN_OS_STACK_TRIAL") == "1"
     owned_pic_data_trial = os.environ.get("EVO_MAIN_PIC_OWNED_DATA_TRIAL") == "1"
     owned_work_trial = os.environ.get("EVO_MAIN_PIC_OWNED_WORK_TRIAL") == "1"
@@ -93,6 +94,8 @@ def main() -> None:
         raise RuntimeError("OS matrix trial requires EVO_MAIN_ARCHIVE_FILE_TRIAL=1")
     if os_equation_trial and not archive_file_trial:
         raise RuntimeError("OS equation trial requires EVO_MAIN_ARCHIVE_FILE_TRIAL=1")
+    if os_equation_mirror_trial and not os_equation_trial:
+        raise RuntimeError("OS equation mirror trial requires EVO_MAIN_OS_EQUATION_TRIAL=1")
     if os_stack_trial and not (args.direct_poll and restore_trial):
         raise RuntimeError("OS stack trial requires direct poll and RAM restore trial")
     DIAG.mkdir(parents=True, exist_ok=True)
@@ -354,6 +357,7 @@ def main() -> None:
                  *(["-DEVO_MAIN_ARCHIVE_FILE_TRIAL"] if archive_file_trial else []),
                  *(["-DEVO_MAIN_OS_MATRIX_TRIAL"] if os_matrix_trial else []),
                  *(["-DEVO_MAIN_OS_EQUATION_TRIAL"] if os_equation_trial else []),
+                 *(["-DEVO_MAIN_OS_EQUATION_MIRROR_TRIAL"] if os_equation_mirror_trial else []),
                  *(["-DEVO_MAIN_OS_STACK_TRIAL"] if os_stack_trial else []),
                  *(["-DEVO_MAIN_PIC_OWNED_DATA_TRIAL"] if owned_pic_data_trial else []),
                  *(["-DEVO_MAIN_PIC_OWNED_WORK_TRIAL"] if owned_work_trial else []),
@@ -462,6 +466,7 @@ def main() -> None:
                "archive_file_trial": archive_file_trial,
                "os_matrix_trial": os_matrix_trial,
                "os_equation_trial": os_equation_trial,
+               "os_equation_mirror_trial": os_equation_mirror_trial,
                "linked_address": f"0x{args.base:08x}",
                "object_count": len(objects), "image_bytes": binary.stat().st_size,
                "size": size,

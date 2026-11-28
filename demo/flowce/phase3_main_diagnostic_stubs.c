@@ -289,6 +289,17 @@ int evo_equation_write(const char *name, const unsigned char *data, unsigned len
     extern int evo_os_equation_write(const char *, const unsigned char *, unsigned);
     int os_result = evo_os_equation_write(name, data, length);
     if (os_result > 0) {
+#if defined(EVO_MAIN_OS_EQUATION_MIRROR_TRIAL) && defined(EVO_MAIN_ARCHIVE_FILE_TRIAL)
+        extern int evo_archive_save_named(const char *, const char *, unsigned);
+        extern volatile unsigned evo_os_equation_mirror_hits;
+        extern volatile unsigned evo_os_equation_mirror_failures;
+        char archive_name[5] = {'E', 'Q', 'Y',
+            (char)('1' + (unsigned char)name[1] - 0x10u), 0};
+        if (evo_archive_save_named(archive_name, (const char *)data, length))
+            ++evo_os_equation_mirror_hits;
+        else
+            ++evo_os_equation_mirror_failures;
+#endif
         ++evo_diagnostic_file_writes;
         return 1;
     }
