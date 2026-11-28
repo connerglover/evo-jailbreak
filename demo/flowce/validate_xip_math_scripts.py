@@ -28,6 +28,10 @@ CASES = (
     ("diffsin", "diff(sin(X),X)", "cos(x)"),
     ("intsin", "integrate(sin(X),X)", "-cos(x)"),
     ("sum10", "sum(k,k,1,10)", "55"),
+    ("limit0", "limit(sin(X)/X,X,0)", "1"),
+    ("det2", "det([[1,2],[3,4]])", "-2"),
+    ("complexabs", "abs(3+4*i)", "5"),
+    ("expand3", "expand((X+1)^3)", "x^3+3*x^2+3*x+1"),
 )
 
 

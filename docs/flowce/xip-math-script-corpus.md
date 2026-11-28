@@ -6,7 +6,7 @@ sidebar_position: 55
 # Downloaded CAS script comparison
 
 This emulator trial extends the pinned FlowCE v2.4 math comparison beyond the
-initial nine-case corpus. Four native Giac commands were packaged as separate
+initial nine-case corpus. Eight native Giac commands were packaged as separate
 `MATH.py` script records, sent through the Evo guest USB receiver, selected in
 FlowEVO's original **File → Run Script** menu, and evaluated by `do_run()`.
 The `.py` extension is the original FlowCE script convention here. The text
@@ -18,8 +18,12 @@ is not run by MicroPython.
 | `diff(sin(X),X)` | `cos(x)` | `cos(X)` |
 | `integrate(sin(X),X)` | `-cos(x)` | `-cos(X)` |
 | `sum(k,k,1,10)` | `55` | `55` |
+| `limit(sin(X)/X,X,0)` | `1` | `1` |
+| `det([[1,2],[3,4]])` | `-2` | `-2` |
+| `abs(3+4*i)` | `5` | `5` |
+| `expand((X+1)^3)` | `x^3+3*x^2+3*x+1` | `X^3+3*X^2+3*X+1` |
 
-Only the variable's display case differs in these four results. The host
+Only the variable's display case differs in these eight results. The host
 values came from the pinned Giac host driver with `-p -k -e`, which follows
 FlowCE's `do_run()` calculation path. The host executable used here has SHA-256
 `9f4a0035e06a1b57a33105a6fb1ee83f9af5aa7c9cd44b9ba840748ffcdbc660`.
@@ -49,10 +53,10 @@ For an independent host result, build the pinned host Giac driver as in
 [Phase 0](phase-0.md#reproduce), then run:
 
 ```powershell
-wsl -d Ubuntu -- bash -lc 'ASAN_OPTIONS=detect_leaks=0 /home/conner/flowce-phase0-host/bin/hostgiac-phase0 -p -k -e "factor(x^4-1)" -e "diff(sin(x),x)" -e "integrate(sin(x),x)" -e "sum(k,k,1,10)"'
+wsl -d Ubuntu -- bash -lc 'ASAN_OPTIONS=detect_leaks=0 /home/conner/flowce-phase0-host/bin/hostgiac-phase0 -p -k -e "factor(x^4-1)" -e "diff(sin(x),x)" -e "integrate(sin(x),x)" -e "sum(k,k,1,10)" -e "limit(sin(x)/x,x,0)" -e "det([[1,2],[3,4]])" -e "abs(3+4*i)" -e "expand((x+1)^3)"'
 ```
 
-This comparison proves only these four calculations and their guest delivery
+This comparison proves only these eight calculations and their guest delivery
 path in the emulator. It does not establish visual identity with a running CE
 release or execution of this full image on physical Evo hardware. The physical
 full-image trials still clear RAM after the first splash key, so these File

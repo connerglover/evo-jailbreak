@@ -56,6 +56,54 @@
       "carrier_sha256": "e46636e79590d88687da4a182f189069f8f55f2c6ec258d01afe7e3e6a417e96",
       "screen_sha256": "1667ca0f4474ed4dd3a131c40aece10884bc059b95850153254085b1b00b8f93",
       "guest_reset_count": 0
+    },
+    "limit0": {
+      "source": "limit(sin(X)/X,X,0)",
+      "pinned_host_result": "1",
+      "guest_console": [
+        "(2+3)*2",
+        "1"
+      ],
+      "file_reads": 2,
+      "carrier_sha256": "02b283f108b30257c7289c3f60b12a512ce96f878a7f26410510a3564ffa21e8",
+      "screen_sha256": "c21e8dcfdba97b5a2ac5aefac90e1690a0552646077518840146ea7503b5106e",
+      "guest_reset_count": 0
+    },
+    "det2": {
+      "source": "det([[1,2],[3,4]])",
+      "pinned_host_result": "-2",
+      "guest_console": [
+        "(2+3)*2",
+        "-2"
+      ],
+      "file_reads": 2,
+      "carrier_sha256": "63d526c15412f96668951854cf3b32ff1c55603f6d8e5dfe451db07fcd6bae4d",
+      "screen_sha256": "4e3efe792d498e6ac3751b7a1605362eeec1dc5626f81293d8c408dbf39a12d1",
+      "guest_reset_count": 0
+    },
+    "complexabs": {
+      "source": "abs(3+4*i)",
+      "pinned_host_result": "5",
+      "guest_console": [
+        "(2+3)*2",
+        "5"
+      ],
+      "file_reads": 2,
+      "carrier_sha256": "d23ef8cde1345fffd9fc66d08c9843c1e2a8641f21f29e9e32f075b4d67d486f",
+      "screen_sha256": "a6d6fa0be66e68351a757a7eb95d98ea0e322ed1906ebc0135be93ed3a6cda48",
+      "guest_reset_count": 0
+    },
+    "expand3": {
+      "source": "expand((X+1)^3)",
+      "pinned_host_result": "x^3+3*x^2+3*x+1",
+      "guest_console": [
+        "(2+3)*2",
+        "X^3+3*X^2+3*X+1"
+      ],
+      "file_reads": 2,
+      "carrier_sha256": "dd15885ce3379b2adc8f7f6bd74d280d6a5d33393e9a407bfbfc5bd7b25eab92",
+      "screen_sha256": "6f4f31227f0144f81e61f774b69e5ea63ee21a583aacd9117497fd2e7fcf2644",
+      "guest_reset_count": 0
     }
   }
 }
