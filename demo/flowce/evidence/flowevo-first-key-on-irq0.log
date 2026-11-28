@@ -1,0 +1,3 @@
+stop: cycle-limit pc=0x00e781fa cycles=2618700022
+resets: 0 (system resets the guest requested through AIRCR.SYSRESETREQ)
+unmapped: 11 distinct accesses logged

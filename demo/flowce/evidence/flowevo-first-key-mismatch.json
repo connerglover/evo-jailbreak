@@ -3,6 +3,10 @@
   "image_sha256": "4321a33f0a4ea323069a0d117a81b82adc00e50228800c78f1b33975b795ada8",
   "emulator_only": true,
   "physical_hardware_result": "first key reset RAM after splash",
+  "five_key_firmware_irq_entries": {
+    "matrix_irq13": 12,
+    "on_irq0": 0
+  },
   "cases": {
     "cos": {
       "key": "cos",

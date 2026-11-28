@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import pathlib
+import re
 import shutil
 import sys
 
@@ -15,7 +16,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 
 from PIL import Image
 
-from demo.flowce.validate_xip_archive_session import guest
+from demo.flowce.audit_main_memory import BUNDLE, CLI, ROOT
+from demo.flowce.validate_xip_archive_session import checked, guest
 
 EDITOR_PIXELS = "424175098e19ce316b19367127ee6469ed3e335e1be67c56e3c472d6e8bd8913"
 
@@ -29,8 +31,15 @@ def main() -> None:
     if not (startup.get("xip_scan_trial") and startup.get("owned_work_trial") and
             startup.get("direct_poll") and startup["heap_bytes"] == 200000):
         raise RuntimeError("requires the physical-trial image and direct-keypad mode")
+    image = (run / "attempt-0.bin").read_bytes()
+    image_hash = hashlib.sha256(image).hexdigest()
+    manifest = json.loads((ROOT / "deliver/FLOWRUN/manifest.json").read_text())
+    if image_hash != manifest["image_sha256"]:
+        raise RuntimeError("run image differs from the physically tried FLOWRUN image")
     source_state = run / "startup-progress-0.state"
     source_flash = run / "before-smartpad.flash"
+    if source_flash.read_bytes()[16:].find(image) < 0:
+        raise RuntimeError("matching full image is absent from source Archive")
     result = {}
     for label, key in (("cos", "cos"), ("five", "5")):
         flash = run / f"first-key-{label}.flash"
@@ -48,10 +57,26 @@ def main() -> None:
                          "guest_reset_count": 0,
                          "screenshot_sha256": hashlib.sha256(
                              screenshot.read_bytes()).hexdigest()}
+    irq_entries = {}
+    for label, address, end in (("matrix_irq13", 0x0010E05C, 0x0010E1DA),
+                                ("on_irq0", 0x00114188, 0x001141E0)):
+        flash = run / f"first-key-{label}.flash"
+        shutil.copyfile(source_flash, flash)
+        trace = checked([str(CLI), "run", str(BUNDLE), "--flash-file",
+                         str(flash), "--load-state", str(source_state),
+                         "--keys", "5 wait=300", "--max-cycles", "300000000",
+                         "--trace-range", f"{address:08x}..{end:08x}"],
+                        run / f"first-key-{label}-trace.log")
+        if "resets: 0 (" not in trace:
+            raise RuntimeError(f"{label}: guest reset during first-key trace")
+        irq_entries[label] = len(re.findall(rf"N {address:08x}:", trace))
+    if irq_entries["matrix_irq13"] < 1 or irq_entries["on_irq0"] != 0:
+        raise RuntimeError(f"first key used unexpected firmware IRQs: {irq_entries}")
     report = {"firmware_version": "7.1.0.4421",
-              "image_sha256": hashlib.sha256((run / "attempt-0.bin").read_bytes()).hexdigest(),
+              "image_sha256": image_hash,
               "emulator_only": True,
               "physical_hardware_result": "first key reset RAM after splash",
+              "five_key_firmware_irq_entries": irq_entries,
               "cases": result}
     (run / "first-key-mismatch.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))

@@ -93,7 +93,13 @@ separate emulator states. Both reached the
 [editor screen](evidence/flowevo-first-key-emulator-editor.png) with zero
 guest resets and identical reviewed pixels. Its
 [result](../../demo/flowce/evidence/flowevo-first-key-mismatch.json) records
-the image hash and screen hashes. Reproduce with:
+the image hash and screen hashes. A new 5-key trace enters the supplied
+firmware's [matrix IRQ 13 handler](../../demo/flowce/evidence/flowevo-first-key-matrix-irq13.log)
+12 times and never enters its [ON IRQ 0 handler](../../demo/flowce/evidence/flowevo-first-key-on-irq0.log).
+The emulator therefore does execute the firmware's matrix interrupt path
+during this replay. The 12 entries depend on the emulator's unmeasured 1 ms
+scan period and do not establish the calculator's interrupt timing. Reproduce
+with:
 
 ```powershell
 python demo/flowce/validate_flowevo_splash_keys.py `
