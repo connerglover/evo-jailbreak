@@ -1,0 +1,16 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "physical_hardware_tested": false,
+  "image_sha256": "a865bcc56d9e6b6d955708f2da7a6a09c284c83bbde9cda8d08c477740aa2871",
+  "key": "5",
+  "hold_ms": 1000,
+  "post_release_wait_ms": 300,
+  "guest_reset_count": 0,
+  "descriptor_and_launcher_slot_writes": 0,
+  "descriptor_before_after": "0x200f21e8",
+  "launcher_slot_before_after": "0x2009c7a0",
+  "input_returns_before": 0,
+  "input_returns_after": 1,
+  "editor_rgb_sha256": "ab49d602e5a342da3506f2f0647e04dfed065e113629e01edc27ded224579e0c",
+  "scope": "current image is emulator-only; earlier physical full-image variants reset at first key"
+}
