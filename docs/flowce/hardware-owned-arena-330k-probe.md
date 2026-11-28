@@ -55,5 +55,7 @@ python demo/flowce/validate_owned_arena_callback.py `
 The [emulator record](../../demo/flowce/evidence/flowevo-owned-arena-330k.json)
 records the firmware allocation and release traces, marker 91, cleared
 category 0 slot, restored SmartPad, and zero resets. The manifest names the
-checked word offsets: 0, 165,444, and 330,884 bytes. **Physical result is
-pending.**
+checked word offsets: 0, 165,444, and 330,884 bytes. On 2026-11-27, the
+owner reported **`NATIVE 42`, usual SmartPad, `NATIVE 91`, usual SmartPad**
+for this exact kit. That is a physical screen observation for the bounded
+callback, not an on-device trace of the allocator or the full FlowEVO image.

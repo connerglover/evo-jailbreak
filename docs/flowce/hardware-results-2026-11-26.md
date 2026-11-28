@@ -23,6 +23,7 @@ post-boot reinstall: NATIVE 42, PAPER/empty editor, NATIVE 95, usual SmartPad (r
 32 KiB OS arena probe: NATIVE 42, usual SmartPad, NATIVE 91, usual SmartPad (reported 2026-11-27)
 96,624-byte OS arena probe: NATIVE 42, usual SmartPad, NATIVE 91, usual SmartPad (reported 2026-11-27)
 306,196-byte OS arena probe: NATIVE 42, usual SmartPad, NATIVE 91, usual SmartPad (reported 2026-11-27)
+330,888-byte OS arena probe: NATIVE 42, usual SmartPad, NATIVE 91, usual SmartPad (reported 2026-11-27)
 ```
 
 | Test | Owner-reported result | What the checklist exercised |
@@ -40,6 +41,7 @@ post-boot reinstall: NATIVE 42, PAPER/empty editor, NATIVE 95, usual SmartPad (r
 | 32 KiB OS arena probe | Pass | The new [guest-facing callback kit](hardware-owned-arena-probe.md) showed `NATIVE 42`, usual SmartPad, `NATIVE 91`, and usual SmartPad. The callback checks allocate, one-word read/write, release, and allocator-slot clear; the owner reported screens, not a memory trace. |
 | 96,624-byte OS arena probe | Pass | The [bounded kit](hardware-owned-arena-96k-probe.md) showed `NATIVE 42`, usual SmartPad, `NATIVE 91`, and usual SmartPad. |
 | 306,196-byte OS arena probe | Pass | The [bounded kit](hardware-owned-arena-306k-probe.md) showed `NATIVE 42`, usual SmartPad, `NATIVE 91`, and usual SmartPad. It checked first, middle, and last words, released the block, and restored SmartPad. |
+| 330,888-byte OS arena probe | Pass | The [bounded kit](hardware-owned-arena-330k-probe.md) showed `NATIVE 42`, usual SmartPad, `NATIVE 91`, and usual SmartPad. It checks the first, middle, and last words and releases the block. This is a screen report, not an on-device memory trace. |
 
 The word **pass** is the owner's result against the guide, which specified
 `NATIVE 42` on installation and `NATIVE 95` on removal for these five tests.
@@ -59,7 +61,7 @@ is safe under every operation. The stated OS version came from the owner's
 earlier About report; it was not repeated alongside this test message.
 
 The later bounded OS arena probes strengthen the physical evidence for the
-firmware allocator path, up to 306,196 bytes in one short callback. They do
+firmware allocator path, up to 330,888 bytes in one short callback. They do
 not resolve long-session RAM stability, pressure, relocation, or the
 330,980-byte requirement of the newer named-file FlowEVO image. Their procedures
 and emulator traces are linked in the table above.

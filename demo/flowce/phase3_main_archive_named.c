@@ -9,7 +9,7 @@
 #define FLASH_END 0x01000000u
 #define MAX_FILE_BYTES 24576u
 #define MAX_NAME_BYTES 32u
-#define MAX_FILE_ID 999u
+#define MAX_FILE_ID 899u /* 900..999 reserved for downloaded carriers */
 #define HEADER_BYTES 32u
 #define MODULE_TYPE 19u
 #define MODULE_NAME_BYTES 14u
@@ -141,7 +141,8 @@ static int find_named(const char *name, struct named_record *best,
         const uint8_t *p = (const uint8_t *)at;
         unsigned id, slot;
         if (!metadata_id(p, &id, &slot)) continue;
-        if (maximum_id && (*maximum_id == 0xffffffffu || id > *maximum_id))
+        if (maximum_id && id <= MAX_FILE_ID &&
+            (*maximum_id == 0xffffffffu || id > *maximum_id))
             *maximum_id = id;
         struct named_record candidate;
         if (parse_record(p, &candidate) && same_name(candidate.name, name) &&

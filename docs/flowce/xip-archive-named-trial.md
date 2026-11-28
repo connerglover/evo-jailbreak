@@ -74,17 +74,17 @@ contains the exact rows, file IDs, generations, counters, and reload results.
 ## Limits and next porting work
 
 The current adapter accepts printable ASCII filenames up to 32 bytes and
-allocates IDs monotonically from 0 to 999. The upstream File browser accepts
-at most 31 entries in one list. The tested route is named `.xw` sessions;
-the script editor is still disabled in this build, so `.py` script editing
-and execution have not been validated. File deletion, ID reuse, more than
+allocates saved-file IDs monotonically from 0 to 899; IDs 900–999 are reserved
+for [downloaded script carriers](xip-archive-script-trial.md). The upstream File browser accepts
+at most 31 entries in one list. The tested route here is named `.xw` sessions;
+the published steps build excludes the script editor, while the separate
+script trial exercises its Run script path. File deletion, ID reuse, more than
 31 listed files, storage pressure, interrupted writes, and long-term
 garbage collection are open. The firmware service addresses and 4 MiB
 Archive scan window remain experimental.
 
-The owner's physical calculator has passed a bounded 306,196-byte OS
-allocation; the [330,888-byte test](hardware-owned-arena-330k-probe.md) is
-packaged separately. This image requests **92 bytes more** than that test
+The owner's physical calculator has passed a bounded [330,888-byte OS
+allocation](hardware-owned-arena-330k-probe.md). This image requests **92 bytes more** than that test
 and has not been transferred to hardware. Named Archive persistence after
 a physical loading-screen boot remains unproven. This is progress on
 FlowEVO's real File menu, not a complete 1:1 file or app port.

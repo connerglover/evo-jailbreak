@@ -1,0 +1,29 @@
+{
+  "diagnostic_only": true,
+  "os_version": "7.1.0.4421",
+  "file": "SAMPLE.py",
+  "file_id": 900,
+  "script": "2+3",
+  "archive_record_crc_valid": true,
+  "guest_usb_transfer": true,
+  "original_file_menu_listed": true,
+  "guest_run_read": 2,
+  "before": {
+    "evo_named_read_calls": 0,
+    "evo_named_list_calls": 1,
+    "evo_named_last_id": 0,
+    "evo_named_last_generation": 0
+  },
+  "after": {
+    "evo_named_read_calls": 2,
+    "evo_named_list_calls": 1,
+    "evo_named_last_id": 900,
+    "evo_named_last_generation": 1
+  },
+  "browser_screenshot_sha256": "69c19288bf532707070083837df08f6eb91b98b6a03c919bee69af79621afdf6",
+  "result_screenshot_sha256": "5248497572f4632cf1b263a1f85bfbe69eb8cd6fe6b8599a81dca5d8ecf54fe1",
+  "result_screen_matches_pinned_five": true,
+  "new_session_after_import_id": 0,
+  "xip_image_unchanged": true,
+  "hardware_ready": false
+}

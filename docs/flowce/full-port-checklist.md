@@ -64,10 +64,9 @@ mutable image into a firmware-returned block and byte-checked the runtime
 relocation. The [OS allocated work memory trial](pic-owned-work-trial.md) then
 moved the heap, indexed framebuffer, and callback stack into the same category
 0 block and passed the emulator main-loop interaction set. A bounded
-96,624- and 306,196-byte requests passed on hardware, but the 306,204-byte
-Quit-enabled request, 330,888-byte session request, and 330,924-byte
-theme-enabled request, and 330,980-byte named-file request remain
-emulator-only. Other scratch areas, stable code placement,
+96,624-, 306,196-, and 330,888-byte bounded requests passed on hardware.
+The corresponding full-image session, theme, and named-file paths remain
+emulator-only; the named-file image requests 330,980 bytes. Other scratch areas, stable code placement,
 handle movement, hardware execution of the full image, and full platform
 services remain open.
 
