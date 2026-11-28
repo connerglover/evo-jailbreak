@@ -65,13 +65,11 @@ CASES = {
     },
     "solve": {
         "reference": "solve(x^2=2,x)",
-        "stages": (("input", "xton square sub 2 enter wait=300", 600_000_000),
-                   ("menu", "yequ wait=300 enter wait=300", 300_000_000),
-                   ("result", "enter wait=600", 600_000_000)),
-        "console": ("solve(ans(),X)", "X=-sqrt(2), X=sqrt(2)"),
+        "stages": (("result", "xton square trace down down down enter 2 enter wait=300", 800_000_000),),
+        "console": ("X^(2)=2", "X=-sqrt(2), X=sqrt(2)"),
         "host_text_match": False,
-        "route_note": "Solve for X on X^2-2=0; exact equation-entry route not tested",
-        "screen_sha256": "b83c6874974e46e5809025d14a4fd01e0e9cc339d203b9c5dff29dbe1d170c88",
+        "route_note": "Entering X^2=2 directly invokes the original equation solver",
+        "screen_sha256": "58c33eebc2933c0a4b09d8b1b0140662aacfa729477772feeefc1ed214cdad2e",
     },
     "normal": {
         "reference": "normal((x^2-1)/(x-1))",

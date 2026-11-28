@@ -68,12 +68,12 @@
       "reference_expression": "solve(x^2=2,x)",
       "reference_output": "list[-sqrt(2), sqrt(2)]",
       "guest_console": [
-        "solve(ans(),X)",
+        "X^(2)=2",
         "X=-sqrt(2), X=sqrt(2)"
       ],
       "host_text_match": false,
-      "route_note": "Solve for X on X^2-2=0; exact equation-entry route not tested",
-      "guest_screen_sha256": "b83c6874974e46e5809025d14a4fd01e0e9cc339d203b9c5dff29dbe1d170c88",
+      "route_note": "Entering X^2=2 directly invokes the original equation solver",
+      "guest_screen_sha256": "58c33eebc2933c0a4b09d8b1b0140662aacfa729477772feeefc1ed214cdad2e",
       "guest_reset_count": 0
     },
     "normal": {

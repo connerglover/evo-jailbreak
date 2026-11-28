@@ -84,8 +84,8 @@ by the owner's report. Safe OOM recovery remains open.
 The [core math UI replay](xip-core-math-parity.md) now exercises eight pinned
 cases. Six results match host text after variable case normalization; partial
 fractions and Solve use different display forms. The two integral screens add
-`+ C`. Solve used an equivalent equation, and rational simplification has not
-yet exercised the explicit `normal(...)` command.
+`+ C`. Equation entry directly produced Solve's two roots; rational
+simplification has not yet exercised the explicit `normal(...)` command.
 
 The [relocated Archive trial](xip-relocation-trial.md) ran that work image
 at an Archive address 851,280 bytes below its linked base, with byte-checked
