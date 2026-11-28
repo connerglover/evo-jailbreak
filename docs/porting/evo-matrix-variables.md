@@ -6,12 +6,13 @@ sidebar_position: 4
 # Evo matrix variables
 
 FlowCE's `get_timatrix()` asks the CE OS for dimensions and each numeric
-element of matrices A–J. The FlowEVO ARM adapter can now import a private
+element of matrices A–J. The FlowEVO ARM adapter can import a private
 `EVM1` Archive matrix record through the original FlowCE File menu. The
-[guest trial](../flowce/xip-matrix-archive-trial.md) proves that bridge, but
-it does **not** read an Evo OS matrix variable. An Evo OS matrix can be
-transferred through the real guest USB path; its native read API and element
-conversion have **not** yet been ported.
+[direct OS matrix trial](../flowce/xip-native-os-matrix-trial.md) now reads
+the **observed archived Evo matrix format** in the emulator, so the File
+menu can import an OS variable without first converting it on the computer.
+This is a read-only, OS 7.1.0.4421-specific Archive parser. A firmware
+matrix API and physical calculator behavior remain unverified.
 
 The separate [CE `.8xm` host converter](../flowce/xip-matrix-archive-trial.md#record-and-packer)
 can populate that private `EVM1` record from an ordinary real matrix file.
@@ -19,8 +20,8 @@ A later [Evo Matrix A trial](../flowce/xip-os-matrix-conversion.md) decodes
 observed integer and packed-decimal forms of the OS's native token payload
 from its USB CBOR response. Separate guest transfers established the name
 tokens for A–J. The converted A and B carriers were imported through
-FlowEVO's guest File menu. It is a host converter, not a native OS variable
-reader; the pinned FlowCE menu exposes A–I, not J.
+FlowEVO's guest File menu. That host converter remains an alternative route;
+the pinned FlowCE menu exposes A–I, not J.
 
 ## OS 7.1.0.4421 guest evidence
 
@@ -88,8 +89,10 @@ This is **emulator and supplied-firmware evidence**, not a physical
 calculator matrix test. The USB request uses the guest OS. The later
 integer conversion does run FlowEVO's private matrix adapter after host
 packing, but it still does not fetch an OS matrix from inside the app.
-A 1:1 port still needs a verified firmware variable lookup/read contract,
-the remaining numeric element encodings and conversion to FlowCE's
-`real_t`, edits and exports back to Evo variables, and a hardware check.
+A 1:1 port still needs a verified firmware variable lookup/read contract or
+a proven complete Archive parser, the remaining numeric element encodings,
+edits and exports back to Evo variables, and a hardware check. The direct
+read-only Archive trial covers only the observed integer and packed-decimal
+records in the emulator.
 The observed Archive offsets are outcomes of these fresh emulator boots,
 not addresses for application code to hard-code.

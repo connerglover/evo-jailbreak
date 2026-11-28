@@ -118,7 +118,11 @@ accepts ordinary real matrices. The [Evo OS resource converter](xip-os-matrix-co
 accepts observed integer and packed-decimal matrix A–J tokens from guest USB
 CBOR response and reaches that same original File menu and native Giac path.
 The A and B menu paths were replayed; J lacks a route in the pinned standard
-FlowCE menu. Neither converter reads a matrix from the Evo OS inside the app.
+FlowCE menu. The later [direct OS matrix trial](xip-native-os-matrix-trial.md)
+reads archived OS-created A and B variables from native FlowEVO code in the
+emulator, without the host conversion. It remains read-only and untested on
+physical hardware; Archive deletion, compaction and other numeric types are
+unresolved.
 The [Catalog trial](xip-catalog-search-trial.md) searches `sin`, inserts its
 original template, and evaluates `sin(0)` through native Giac in the emulator.
 Physical execution of the large image remains open.

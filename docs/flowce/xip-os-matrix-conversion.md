@@ -125,9 +125,11 @@ accepts the other observed integer and packed-decimal matrices. The local `.buil
 disposable; the CBOR fixtures, compact JSON results, and screenshot are kept
 under `demo/flowce/evidence/` and this page.
 
-This is a **host-side conversion** of a guest OS resource. FlowEVO still
-does not look up an Evo OS matrix directly from its native callback, and
-no physical calculator has run this path. A full 1:1 port needs the OS
-matrix lookup contract, remaining numeric element types, precision behavior, writes back
-to OS variables, UI routes for C–J, and hardware verification. The
+This page describes a **host-side conversion** of a guest OS resource. The
+later [direct OS matrix trial](xip-native-os-matrix-trial.md) reads the
+observed archived records in FlowEVO's native callback in the emulator.
+No physical calculator has run either matrix path. A full 1:1 port needs
+the OS matrix lookup contract or a complete Archive parser, remaining
+numeric element types, precision behavior, writes back to OS variables,
+UI routes for C–J, and hardware verification. The
 separate first-key RAM reset of the full image remains unresolved.

@@ -1,6 +1,7 @@
 // Diagnostic-only unresolved services for reaching upstream main1() startup.
 // Most are placeholders. The opt-in Archive trial provides session and theme
-// persistence, but not OS settings, power, matrix, or graph-key services.
+// persistence, but several OS settings, power and graph-key services remain
+// placeholders. Native OS matrix access is an opt-in read-only trial.
 // Never put this object into a hardware package or call its link a full port.
 #include <stdint.h>
 #include <stddef.h>
@@ -304,6 +305,11 @@ int evo_equation_write(const char *name, const unsigned char *data, unsigned len
 /* FEVN named file MATA..MATJ contains EVM1, dimensions, then LE binary64
  * elements in row-major order. An upstream import calls dims before elements;
  * caching avoids scanning the full Archive for every cell. */
+#ifdef EVO_MAIN_OS_MATRIX_TRIAL
+extern int evo_os_matrix_dims(const char *, int *, int *);
+extern int evo_os_matrix_element(const char *, int, int, double *);
+static unsigned evo_matrix_is_os;
+#endif
 static const unsigned char *evo_matrix_data;
 static char evo_matrix_name;
 static unsigned evo_matrix_rows, evo_matrix_columns;
@@ -322,6 +328,13 @@ int evo_matrix_dims(const char *name, int *rows, int *columns) {
     if (columns) *columns = 0;
     ++evo_diagnostic_file_reads;
 #ifdef EVO_MAIN_ARCHIVE_FILE_TRIAL
+#ifdef EVO_MAIN_OS_MATRIX_TRIAL
+    evo_matrix_is_os = 0;
+    if (evo_os_matrix_dims(name, rows, columns) == 0) {
+        evo_matrix_is_os = 1;
+        return 0;
+    }
+#endif
     evo_matrix_data = 0;
     evo_matrix_name = 0;
     evo_matrix_rows = evo_matrix_columns = 0;
@@ -352,6 +365,10 @@ int evo_matrix_element(const char *name, int row, int column, double *value) {
     if (value) *value = 0.0;
     ++evo_diagnostic_file_reads;
 #ifdef EVO_MAIN_ARCHIVE_FILE_TRIAL
+#ifdef EVO_MAIN_OS_MATRIX_TRIAL
+    if (evo_matrix_is_os)
+        return evo_os_matrix_element(name, row, column, value);
+#endif
     if (!name || !value || name[0] != evo_matrix_name || name[1] ||
         !evo_matrix_data || row < 1 || column < 1 ||
         (unsigned)row > evo_matrix_rows ||
