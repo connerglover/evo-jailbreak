@@ -77,7 +77,9 @@ SmartPad again showed the splash. Pressing **5** then produced a black screen,
 the TI startup screen, and **`TI-84 Evo; 7.1.0.4421; RAM Cleared; PRESS ANY
 KEY`**. The owner first recalled a cos key with the same reset behavior.
 After the reset, SmartPad opened normally and the PRGM Python program list
-was empty. Archive retention after this reset has not been checked.
+was empty. The owner subsequently found `GIACTXT MPY` still listed in
+**Mem Management/Delete → Python Programs**. This records different outcomes
+for the Python launcher and the archived native carrier.
 
 This establishes physical entry into the large native image far enough to
 render its splash. It does **not** establish a working editor or normal Quit
