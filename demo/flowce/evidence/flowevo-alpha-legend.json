@@ -1,0 +1,165 @@
+{
+  "diagnostic_only": true,
+  "os_version": "7.1.0.4421",
+  "image_sha256": "38c1cd7381b3ddc84e2bbd0e5a7dd4ea4878c7992ba32df8f4674bcacf041c6b",
+  "letters_checked": 26,
+  "special_checked": 5,
+  "observations": [
+    {
+      "legend": "A",
+      "physical_key": "math",
+      "code": 97
+    },
+    {
+      "legend": "B",
+      "physical_key": "frac",
+      "code": 98
+    },
+    {
+      "legend": "C",
+      "physical_key": "prgm",
+      "code": 99
+    },
+    {
+      "legend": "D",
+      "physical_key": "power",
+      "code": 100
+    },
+    {
+      "legend": "E",
+      "physical_key": "sin",
+      "code": 101
+    },
+    {
+      "legend": "F",
+      "physical_key": "cos",
+      "code": 102
+    },
+    {
+      "legend": "G",
+      "physical_key": "tan",
+      "code": 103
+    },
+    {
+      "legend": "H",
+      "physical_key": "div",
+      "code": 104
+    },
+    {
+      "legend": "I",
+      "physical_key": "square",
+      "code": 105
+    },
+    {
+      "legend": "J",
+      "physical_key": "comma",
+      "code": 106
+    },
+    {
+      "legend": "K",
+      "physical_key": "lparen",
+      "code": 107
+    },
+    {
+      "legend": "L",
+      "physical_key": "rparen",
+      "code": 108
+    },
+    {
+      "legend": "M",
+      "physical_key": "mul",
+      "code": 109
+    },
+    {
+      "legend": "N",
+      "physical_key": "log",
+      "code": 110
+    },
+    {
+      "legend": "O",
+      "physical_key": "7",
+      "code": 111
+    },
+    {
+      "legend": "P",
+      "physical_key": "8",
+      "code": 112
+    },
+    {
+      "legend": "Q",
+      "physical_key": "9",
+      "code": 113
+    },
+    {
+      "legend": "R",
+      "physical_key": "sub",
+      "code": 114
+    },
+    {
+      "legend": "S",
+      "physical_key": "ln",
+      "code": 115
+    },
+    {
+      "legend": "T",
+      "physical_key": "4",
+      "code": 116
+    },
+    {
+      "legend": "U",
+      "physical_key": "5",
+      "code": 117
+    },
+    {
+      "legend": "V",
+      "physical_key": "6",
+      "code": 118
+    },
+    {
+      "legend": "W",
+      "physical_key": "add",
+      "code": 119
+    },
+    {
+      "legend": "X",
+      "physical_key": "sto",
+      "code": 120
+    },
+    {
+      "legend": "Y",
+      "physical_key": "1",
+      "code": 121
+    },
+    {
+      "legend": "Z",
+      "physical_key": "2",
+      "code": 122
+    },
+    {
+      "legend": "theta",
+      "physical_key": "3",
+      "code": 206
+    },
+    {
+      "legend": "space",
+      "physical_key": "0",
+      "code": 32
+    },
+    {
+      "legend": "colon",
+      "physical_key": "decpnt",
+      "code": 58
+    },
+    {
+      "legend": "question",
+      "physical_key": "chs",
+      "code": 63
+    },
+    {
+      "legend": "quote",
+      "physical_key": "toggle",
+      "code": 34
+    }
+  ],
+  "physical_hardware": "untested"
+}
