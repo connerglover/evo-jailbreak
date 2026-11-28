@@ -1,0 +1,67 @@
+controlled Archive payload: guest address=0x00ffffa8
+matrix Archive read: pc=0x003ff2be addr=0x00ffffa8 value=0x000000e5
+   565001662 N 003a2cba: mov r1, r6
+   565001663 N 003a2cbc: bl 0x44c32c
+   565001665 N 0044c32c: push {r0, lr}
+   565001668 N 0044c32e: bl 0x3ff2b0
+   565001670 N 003ff2b0: cmp r2, #3
+   565001671 N 003ff2b2: bls.w 0x3ff316
+   565001673 N 003ff316: lsls r2, r2, #31
+   565001674 N 003ff318: itt cs
+   565001675 N 003ff31a: ldrb.w r3, [r1], #1
+   565001676 N 003ff31e: ldrb.w r12, [r1], #1
+   565001677 N 003ff322: it mi
+   565001678 N 003ff324: ldrb.w r2, [r1], #1
+   565001679 N 003ff328: itt cs
+   565001680 N 003ff32a: strb.w r3, [r0], #1
+   565001681 N 003ff32e: strb.w r12, [r0], #1
+   565001682 N 003ff332: it mi
+   565001683 N 003ff334: strb.w r2, [r0], #1
+   565001684 N 003ff338: bx lr
+   565001686 N 0044c332: pop {r0, pc}
+   565001689 N 003a2cc0: ldr r0, [r5, #4]
+   565001690 N 003a2cc2: add r0, r4
+   565001691 N 003a2cc4: str r0, [r5, #4]
+   565001692 N 003a2cc6: movs r0, #0
+   565001693 N 003a2cc8: pop {r3, r4, r5, r6, r7, pc}
+   565001700 N 003b71fc: cbnz r0, 0x3b7214
+   565001701 N 003b71fe: movw r1, #0xc950
+   565001702 N 003b7202: ldr r0, [sp, #20]
+   565001703 N 003b7204: bl 0x443228
+   565001705 N 00443228: movt r1, #0x2009
+   565001706 N 0044322c: ldr r1, [r1]
+   565001707 N 0044322e: cmp r1, r0
+   565001708 N 00443230: bx lr
+   565001710 N 003b7208: itt eq
+   565001711 N 003b720a: add sp, #24
+   565001712 N 003b720c: pop.w {r4, r5, r6, r7, r8, pc}
+   565001719 N 003aa41a: cbz r4, 0x3aa422
+   565001720 N 003aa41c: bl 0x3b0e2e
+   565001722 N 003b0e2e: ldrd r0, r3, [r6, #4]
+   565001724 N 003b0e32: mov r1, r5
+   565001725 N 003b0e34: mov r2, r4
+   565001726 N 003b0e36: bx r3
+   565001728 N 003a2c7a: push {r3, r4, r5, r6, r7, lr}
+   565001735 N 003a2c7c: cbz r0, 0x3a2cca
+   565001736 N 003a2c7e: mov r5, r0
+   565001737 N 003a2c80: mov r6, r1
+   565001738 N 003a2c82: ldr r0, [r0, #4]
+   565001739 N 003a2c84: mov r4, r2
+   565001740 N 003a2c86: ldr r1, [r5, #8]
+   565001741 N 003a2c88: subs r7, r1, r0
+   565001742 N 003a2c8a: cmp r4, r7
+   565001743 N 003a2c8c: bls 0x3a2cb0
+   565001745 N 003a2cb0: cbz r4, 0x3a2cca
+   565001746 N 003a2cb2: ldrd r0, r1, [r5]
+   565001748 N 003a2cb6: mov r2, r4
+   565001749 N 003a2cb8: add r0, r1
+   565001750 N 003a2cba: mov r1, r6
+   565001751 N 003a2cbc: bl 0x44c32c
+   565001753 N 0044c32c: push {r0, lr}
+   565001756 N 0044c32e: bl 0x3ff2b0
+   565001758 N 003ff2b0: cmp r2, #3
+   565001759 N 003ff2b2: bls.w 0x3ff316
+   565001760 N 003ff2b6: ands.w r12, r0, #3
+   565001761 N 003ff2ba: beq.w 0x3ff2e8
+   565001762 N 003ff2be: ldrb.w r3, [r1], #1
+cpu sp=0x2009a7f0 lr=0x0044c333

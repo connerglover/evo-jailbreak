@@ -18,6 +18,7 @@ import cbor2
 from demo.flowce.audit_main_memory import BUNDLE, CLI, ROOT
 
 PROBE = ROOT / "target/release/probe_matrix_a.exe"
+TRACE = ROOT / "target/release/trace_matrix_lookup.exe"
 CASES = {
     "one-four": {
         "csv": b"1,2\n3,4\n", "arraylen": 18,
@@ -46,7 +47,8 @@ def main() -> None:
     args = parser.parse_args()
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=True)
-    command(out, "build", ["cargo", "build", "--release", "--bin", "probe_matrix_a"])
+    command(out, "build", ["cargo", "build", "--release", "--bin", "probe_matrix_a",
+                            "--bin", "trace_matrix_lookup"])
     result = {}
     for label, spec in CASES.items():
         csv = out / f"{label}.csv"
@@ -89,10 +91,29 @@ def main() -> None:
             "native_payload_file_offset": f"0x{position:08x}",
             "guest_reset_count": 0,
         }
+    trace = command(out, "matrix-read-trace", [str(TRACE), str(out / "one-four.flash"),
+                                               str(out / "watch.flash"),
+                                               str(out / "watch.state")])
+    expected_address = int(result["one-four"]["native_payload_file_offset"], 16) - 16
+    if (f"controlled Archive payload: guest address=0x{expected_address:08x}" not in trace or
+            f"matrix Archive read: pc=0x003ff2be addr=0x{expected_address:08x} "
+            "value=0x000000e5" not in trace or
+            "003aa41c: bl 0x3b0e2e" not in trace or
+            "003a2cbc: bl 0x44c32c" not in trace or
+            "003ff2be: ldrb.w r3, [r1], #1" not in trace):
+        raise RuntimeError("Matrix A guest read path differs from the controlled firmware trace")
     report = {"firmware_version": "7.1.0.4421", "emulator_only": True,
               "physical_hardware_tested": False,
               "bundle_sha256": hashlib.sha256(BUNDLE.read_bytes()).hexdigest(),
-              "matrix_name_token_hex": "20e80000", "cases": result}
+              "matrix_name_token_hex": "20e80000", "cases": result,
+              "read_path": {
+                  "guest_archive_address": f"0x{expected_address:08x}",
+                  "stream_dispatch_pc": "0x003b0e2e",
+                  "flash_copy_call_pc": "0x003a2cbc",
+                  "first_payload_read_pc": "0x003ff2be",
+                  "trace_log": "matrix-read-trace.log",
+                  "native_matrix_api_identified": False,
+              }}
     (out / "matrix-a-verify.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
 

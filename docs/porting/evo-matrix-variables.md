@@ -36,6 +36,20 @@ checked [record](../../demo/flowce/evidence/flowevo-os-matrix-a.json) and raw
 resources retain the exact bytes. These two cases do not define the general
 native matrix encoding.
 
+## Firmware read path
+
+The [read tracer](../../src/bin/trace_matrix_lookup.rs) reboots the guest with
+the controlled 1–4 Matrix A still in Archive, sets a read watchpoint on its
+40-byte native payload, and requests that variable through the guest USB
+service. It finds the payload in the flash file rather than assuming a fixed
+Archive position. On the supplied OS, the first payload byte at guest address
+`0x00ffffa8` is read by `ldrb.w` at `0x003ff2be`. The preceding
+[instruction trace](../../demo/flowce/evidence/flowevo-os-matrix-read-trace.log)
+shows a call at `0x003aa41c` through the stream dispatch at `0x003b0e2e`,
+then a copy call at `0x003a2cbc`. This is a read on behalf of USB export,
+not evidence that `0x003b0e2e` is a public or stable matrix API.
+The `0x00ffffa8` address belongs only to this fresh guest Archive layout.
+
 ## Reproduce
 
 From the repository root, with Rust, Python and `cbor2`, the supplied OS
@@ -45,10 +59,12 @@ bundle, and sibling `../ti84evo-emu` checkout:
 python demo/flowce/validate_os_matrix_a.py
 ```
 
-The validator builds the [probe](../../src/bin/probe_matrix_a.rs), provisions
-two separate guest flash images, sends each CSV through guest USB, retrieves
-Matrix A, checks the typed resource and Archive payload, and requires zero
-guest resets. Its disposable flash, states, logs and CBOR files are under
+The validator builds the [probe](../../src/bin/probe_matrix_a.rs) and read
+tracer. It provisions two separate guest flash images, sends each CSV through
+guest USB, retrieves
+Matrix A, checks the typed resource and Archive payload, then stops on the
+first native payload read in a fresh guest. It requires zero guest resets for
+the transfer. Its disposable flash, states, logs and CBOR files are under
 `.build/flowce/matrix-a-validation/`.
 
 ## Porting boundary

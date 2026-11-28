@@ -29,5 +29,13 @@
       "native_payload_file_offset": "0x00ffffc0",
       "guest_reset_count": 0
     }
+  },
+  "read_path": {
+    "guest_archive_address": "0x00ffffa8",
+    "stream_dispatch_pc": "0x003b0e2e",
+    "flash_copy_call_pc": "0x003a2cbc",
+    "first_payload_read_pc": "0x003ff2be",
+    "trace_log": "matrix-read-trace.log",
+    "native_matrix_api_identified": false
   }
 }
