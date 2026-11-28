@@ -58,9 +58,26 @@ calculation. The earlier hardware `ON CANCEL` result came from the small
 Phase 5 scaffold, not this full FlowEVO image. ON callback replacement and
 Giac cancellation in the full image remain untested on physical hardware.
 
+The [corrected-key 200 KB image](../../demo/flowce/evidence/flowevo-on-cancel-200k-keyfix.json)
+was replayed separately. It entered lowercase `x^30−1`, completed the
+uncancelled factorization, and displayed **Interrupted** for the timed ON
+case. The native ON press and consumption counts were one; the watchpoint
+again found Giac evaluation phase 81. Normal Quit restored the original ON
+callback and released OS memory with zero guest resets. Its
+[interrupted screen](evidence/flowevo-on-cancel-200k-keyfix.png) is an Evo
+guest capture, not a physical result.
+
+To reproduce the corrected-key result, build with the
+[OS matrix trial flags](xip-native-os-matrix-trial.md#reproduce) and run:
+
+```powershell
+python demo/flowce/validate_xip_on_cancel.py .build/flowce/giac-guest-<run-id>
+```
+
 ## Reproduce
 
-From the repository root, build the owned XIP scanner image with the ON trial:
+From the repository root, build the historical owned XIP scanner image with
+the ON trial:
 
 ```powershell
 $env:EVO_MAIN_PIC_TRIAL='1'
@@ -90,9 +107,10 @@ ON runs, stops at the ON counter write to check the live Giac hook and
 evaluation phase, then verifies normal Quit. It records `cancel-verify.json`,
 the control and interrupted screenshots, guest states, and the watchpoint log.
 
-The image in the recorded run was **2,025,228 bytes** and requested
-**331,044 bytes** of OS-owned RAM. The largest bounded physical allocator
-probe reported so far covered **330,980 bytes**. That probe supports only its
-short allocation/read/write/release sequence, not this image's size or
-long-running safety. A physical callback trial needs a separate bounded kit
-before any full-image transfer.
+The historical image in that run was **2,025,228 bytes** and requested
+**331,044 bytes** of OS-owned RAM. A later 431,044-byte bounded allocation
+passed on the calculator, but it exercised only a short callback. The
+corrected-key 200 KB image requests **431,576 bytes**; a
+[matching bounded kit](hardware-owned-arena-431576-probe.md) passes only
+in the emulator so far. Neither short physical probe establishes that the
+full image or ON cancellation works on the calculator.

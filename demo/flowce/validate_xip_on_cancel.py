@@ -94,8 +94,8 @@ def main() -> None:
                     FACTOR_CONTROL, 1_200_000_000)
     control_lines = last_lines(run, control, control_flash, data, "control")
     if (control_lines[0] != "factor(ans())" or
-            not control_lines[1].startswith("(X-1)*(X+1)*") or
-            "X^8" not in control_lines[1]):
+            not control_lines[1].startswith("(x-1)*(x+1)*") or
+            "x^8" not in control_lines[1]):
         raise RuntimeError(f"uncancelled factorization did not finish: {control_lines}")
 
     timed = guest(run, "cancel-timed", timed_flash, ready,
@@ -151,7 +151,7 @@ def main() -> None:
         "diagnostic_only": True,
         "physical_hardware_tested": False,
         "image_sha256": hashlib.sha256((run / "attempt-0.bin").read_bytes()).hexdigest(),
-        "input": "factor(X^30-1) through X^30-1, F1 algebra Factor",
+        "input": "factor(x^30-1) through x^30-1, F1 algebra Factor",
         "control_result": control_lines[1],
         "on_result": timed_lines[1],
         "native_on_presses": presses,
