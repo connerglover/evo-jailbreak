@@ -34,7 +34,7 @@ Python program.**
    Expected: editor. Press `1` once and check that it appears in the editor.
    If the screen freezes, turns black, or shows a reset, stop and report the
    exact screen. Do not repeat the launch.
-5. From the editor, use **2nd + Y=** to quit. Expected: normal Home. Open
+5. From the editor, use **Y= / Quit** to quit. Expected: normal Home. Open
    SmartPad again and check its usual screen. Record the exact sequence.
 
 This procedure is **not an automatic cold-boot installer**. A loading-screen
@@ -73,6 +73,9 @@ reopened usual SmartPad, and loaded identical session bytes after a fresh
 boot and explicit scanner reinstall. A separate five-key callback replay
 calculated `1+1 → 2` and saved both history rows on Quit. Another replay
 opened the native `x²+1` graph and saved its history when Quit was pressed
-from that viewer. All replay stages
+from that viewer. The guest's Alpha+Y= route also opened F1 Algebra and
+evaluated `factor(2) → 2`; the guest's 2nd+Y= route saved and quit from the
+editor. Those modified-key routes have not been checked on physical hardware
+with this image. All replay stages
 reported zero guest resets. Those results
 do not override the earlier physical first-key RAM reset from direct mode.

@@ -344,9 +344,10 @@ int getkey(int allow_suspend) {
         ++getkey_polls;
         if (count) {
             uint16_t raw = take();
-            /* The callback supplies this internal token for OS Quit. It
-               returns through FlowCE's normal console/session-save path. */
-            int code = raw == 0xfffdu ? KEY_CTRL_QUIT : evo_input_map(raw);
+            /* The callback supplies internal Exit for nested screens and
+               Quit for FlowCE's normal console/session-save path. */
+            int code = raw == 0xfffdu ? KEY_CTRL_QUIT :
+                       raw == 0xfffcu ? KEY_CTRL_EXIT : evo_input_map(raw);
             evo_input_last_code = code;
             ++evo_input_returns;
             return code;

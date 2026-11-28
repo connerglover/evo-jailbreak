@@ -234,6 +234,75 @@ def main() -> None:
                         450_000_000, graph_flash)
     if word(graph_reopen, 0x200A75E0, graph_flash) != 0x00674390:
         raise RuntimeError("graph Quit did not preserve usual SmartPad")
+
+    menu_flash = source / "callback-menu.flash"
+    shutil.copyfile(source / "before-smartpad.flash", menu_flash)
+    menu = step("menu", state, "5 wait=300 alpha yequ wait=300",
+                700_000_000, menu_flash)
+    menu_console = dump_state(menu, menu_flash, address("getkey_console"),
+                              address("getkey_console") + 1,
+                              source / "callback-menu-console-wait.bin")
+    if (menu_console != b"\0" or
+            word(menu, address("evo_main_last_raw_key"), menu_flash) != 0xe025 or
+            word(menu, 0x200A75E0, menu_flash) != 0x2009C7A0):
+        raise RuntimeError("Alpha+Y= did not reach FlowCE's F1 menu")
+    menu_quit = step("menu-quit", menu, "yequ wait=300",
+                     300_000_000, menu_flash)
+    menu_saved = records(menu_flash.read_bytes())
+    if (word(menu_quit, 0x2009C798, menu_flash) != 0x71 or
+            word(menu_quit, 0x200A75E0, menu_flash) != 0x00674390 or
+            word(menu_quit, 0x2009B21C, menu_flash) != 0 or
+            len(menu_saved) != 1 or menu_saved[0]["generation"] != 1):
+        raise RuntimeError("menu Quit did not unwind, save, and release RAM")
+
+    shifted_flash = source / "callback-shift-quit.flash"
+    shutil.copyfile(source / "before-smartpad.flash", shifted_flash)
+    shifted_quit = step("shift-quit", state,
+                        "5 wait=300 1 wait=300 2nd yequ wait=300",
+                        900_000_000, shifted_flash)
+    shifted_saved = records(shifted_flash.read_bytes())
+    shifted_rows = ([row["text"] for row in
+                     parse_record(shifted_saved[0]["bytes"])["rows"]]
+                    if len(shifted_saved) == 1 else [])
+    if (word(shifted_quit, 0x2009C798, shifted_flash) != 0x71 or
+            word(shifted_quit, 0x200A75E0, shifted_flash) != 0x00674390 or
+            word(shifted_quit, 0x2009B21C, shifted_flash) != 0 or
+            shifted_rows != ["1"]):
+        raise RuntimeError("2nd+Y= did not save and restore SmartPad")
+
+    factor_flash = source / "callback-factor.flash"
+    shutil.copyfile(source / "before-smartpad.flash", factor_flash)
+    factor_menu = step("factor-menu", state,
+                       "5 wait=300 alpha yequ wait=300", 700_000_000,
+                       factor_flash)
+    factor_insert = step("factor-insert", factor_menu,
+                         "down down enter wait=300", 500_000_000,
+                         factor_flash)
+    factor_result = step("factor-result", factor_insert,
+                         "2 enter wait=500", 700_000_000, factor_flash)
+    factor_count = word(factor_result, address("Last_Line"), factor_flash)
+    if factor_count != 2:
+        raise RuntimeError(f"F1 Factor produced {factor_count} history rows")
+    factor_base = word(factor_result, address("Line"), factor_flash)
+    factor_rows = []
+    for index in range(factor_count):
+        row_pointer = word(factor_result, factor_base + 16 * index, factor_flash)
+        row_bytes = dump_state(factor_result, factor_flash,
+                               row_pointer, row_pointer + 64,
+                               source / f"callback-factor-row-{index}.bin")
+        factor_rows.append(row_bytes.split(b"\0", 1)[0].decode("latin1"))
+    if factor_rows != ["factor(2)", "2"]:
+        raise RuntimeError(f"F1 Factor did not calculate through native CAS: {factor_rows}")
+    factor_quit = step("factor-quit", factor_result, "2nd yequ wait=300",
+                       300_000_000, factor_flash)
+    factor_records = records(factor_flash.read_bytes())
+    factor_latest = max(factor_records, key=lambda item: item["generation"])
+    factor_saved = [row["text"] for row in
+                    parse_record(factor_latest["bytes"])["rows"]]
+    if (word(factor_quit, 0x2009C798, factor_flash) != 0x71 or
+            word(factor_quit, 0x200A75E0, factor_flash) != 0x00674390 or
+            factor_saved != factor_rows):
+        raise RuntimeError("F1 Factor result was not saved on Quit")
     result = {
         "firmware_version": "7.1.0.4421", "emulator_only": True,
         "guest_usb_delivery": True, "main1_traced": True,
@@ -264,6 +333,15 @@ def main() -> None:
         "callback_graph_reopened_smartpad": True,
         "callback_graph_screen_sha256": hashlib.sha256(
             (source / "callback-graph-view.png").read_bytes()).hexdigest(),
+        "callback_alpha_yequ_f1_menu": True,
+        "callback_menu_quit_saved": True,
+        "callback_menu_screen_sha256": hashlib.sha256(
+            (source / "callback-menu.png").read_bytes()).hexdigest(),
+        "callback_second_yequ_quit_saved": True,
+        "callback_f1_factor_history": factor_rows,
+        "callback_f1_factor_saved_on_quit": True,
+        "callback_f1_factor_screen_sha256": hashlib.sha256(
+            (source / "callback-factor-result.png").read_bytes()).hexdigest(),
         "quit_released_category0_allocation": True,
         "usual_smartpad_reopened": True, "guest_resets_each_step": 0,
         "screenshots_sha256": hashes,

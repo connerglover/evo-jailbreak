@@ -18,6 +18,9 @@ extern void evo_main_fiber_start(void);
 extern void evo_main_fiber_resume(void);
 extern unsigned evo_main_fiber_state(void);
 extern void evo_input_offer(uint16_t raw);
+#ifdef EVO_MAIN_CALLBACK_FIBER_TRIAL
+extern volatile char getkey_console;
+#endif
 extern int flowce_main1(void) __asm__("_Z5main1v");
 
 #ifdef EVO_MAIN_ON_TRIAL
@@ -248,13 +251,14 @@ int evo_app_main(uint8_t *event, void *context, uintptr_t flash_delta) {
     if (event) evo_main_last_event_word = (unsigned)event[0] | (unsigned)event[1] << 8 |
                                           (unsigned)event[2] << 16 | (unsigned)event[3] << 24;
 #ifdef EVO_MAIN_CALLBACK_FIBER_TRIAL
-    if (*guard == 0x4d41494eu && evo4_event_key(event) == 0xe0c8u) {
-        /* Nested screens can consume Quit to close themselves before the
-           console sees it. Give the upstream loop a bounded chance to
-           unwind through those screens, save, and return from main1(). */
+    if (*guard == 0x4d41494eu &&
+        (evo4_event_key(event) == 0xe0c8u ||
+         evo4_event_key(event) == 0xe02fu)) {
+        /* Menus and viewers close on Exit. Once the console is waiting,
+           send Quit so upstream main1() saves before returning. */
         for (unsigned attempts = 0;
              attempts < 3u && evo_main_fiber_state() == 1; ++attempts) {
-            evo_input_offer(0xfffdu);
+            evo_input_offer(getkey_console ? 0xfffdu : 0xfffcu);
             evo_main_fiber_resume();
         }
         *(volatile uint32_t *)0x2009c798u =

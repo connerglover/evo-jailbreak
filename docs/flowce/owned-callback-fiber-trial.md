@@ -42,7 +42,9 @@ flash, reinstalls the guest scanner, and checks the callback image loads the
 same session bytes. A separate replay enters `1+1` through five callback
 key events, checks the result `2`, and saves both history rows on Quit. It
 also opens the original graph viewer for `x²+1` and checks that Quit unwinds
-through the graph and saves before releasing memory. It
+through the graph and saves before releasing memory. An Alpha+Y= guest route
+opens the F1 Algebra menu, selects Factor, evaluates `factor(2)`, and saves
+on 2nd+Y= Quit. It
 checks native key counters, the retained allocation
 base, the callback slot, the category 0 descriptor, the normal `main1()`
 return, a CRC-valid Archive session containing the typed `1`, and zero guest
@@ -64,6 +66,9 @@ and representative screens are committed here.
 | Quit after calculation | Archive generation 1 held `1+1`; generation 2 held `1+1`, `2`. Normal Quit restored usual SmartPad's slot. |
 | Graph `x²+1` | The [native graph viewer](evidence/flowevo-callback-graph.png) appeared while the fiber was waiting outside the console. |
 | Quit from graph | The bounded upstream unwind returned from `main1()`, saved generation 3 with `x^(2)+1`, `x^2+1`, `plot(x^2+1)`, and `Graph`, released the OS allocation, and reopened usual SmartPad. |
+| Alpha+Y=, F1 Algebra | The guest delivered raw token `0xe025` and the [original Algebra menu](evidence/flowevo-callback-menu.png) appeared. |
+| Select Factor | Down, Down, Enter inserted `factor(□)`; typing `2` and Enter gave [native result `2`](evidence/flowevo-callback-factor.png). Guest history was `factor(2)`, `2`. |
+| Quit from menu or with 2nd+Y= | Y= from the open menu and 2nd+Y= from the editor each returned through normal `main1()`, wrote a checked Archive record, released RAM, and restored the original SmartPad slot. |
 
 All replay stages reported zero guest-requested resets. The image was found
 at Archive address `0x00e11ed0` in this rebuilt image; the scanner did not rely on that address.
@@ -89,10 +94,13 @@ are not firmware-defined extension slots. Long sessions, interrupts, ON
 cancellation, file writes, storage pressure, and physical cold boot remain
 unverified. From the console's key wait, `Y=` delivers FlowCE's Quit token,
 runs its normal session save, and returns from `main1()` before the
-allocation is released. From the graph viewer, Quit first closes the graph,
-then reaches the console's save path. The callback allows at most three
-upstream Quit deliveries before immediate cleanup; other nested screens and
-the fallback path have not been validated for session saving.
+allocation is released. From the graph viewer or F1 menu, Quit first sends
+upstream Exit to close the nested screen, then sends Quit at the console.
+The callback allows at most three upstream deliveries before immediate
+cleanup; other nested screens and the fallback path have not been validated
+for session saving. The emulator's guest event mapping gives Alpha+Y= the
+F1 token `0xe025` and 2nd+Y= the Quit token `0xe02f`. These combinations
+have not been checked on the owner's physical calculator with the full image.
 
 This runtime still uses the **volatile SmartPad tile**. A loading-screen
 boot rebuilt that tile from firmware on the owner's calculator while archived

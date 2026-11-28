@@ -45,7 +45,9 @@ def main() -> None:
             "quit_released_category0_allocation", "usual_smartpad_reopened",
             "fresh_boot_session_restored", "callback_calculation_passed",
             "callback_calculation_saved_on_quit", "callback_graph_quit_saved",
-            "callback_graph_reopened_smartpad")) or replay.get("guest_resets_each_step") != 0:
+            "callback_graph_reopened_smartpad", "callback_alpha_yequ_f1_menu",
+            "callback_menu_quit_saved", "callback_second_yequ_quit_saved",
+            "callback_f1_factor_saved_on_quit")) or replay.get("guest_resets_each_step") != 0:
         raise RuntimeError("callback replay or fresh-boot session check did not pass")
     image = source / "attempt-0.bin"
     expected_image = image.read_bytes()
@@ -90,6 +92,9 @@ def main() -> None:
             "calculation_saved_on_quit": True,
             "graph_quit_saved": True,
             "graph_history": replay["callback_graph_history"],
+            "alpha_yequ_f1_menu": True,
+            "second_yequ_quit_saved": True,
+            "factor_history": replay["callback_f1_factor_history"],
             "fresh_boot_session_restored": True,
             "guest_resets_each_step": 0,
         },
