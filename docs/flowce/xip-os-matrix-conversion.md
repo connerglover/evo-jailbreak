@@ -31,8 +31,10 @@ matrix. The resource's `arraylen` counts those 16-bit tokens. A later
 [shape probe](../../demo/flowce/evidence/flowevo-os-matrix-shapes.json)
 found that `data` may end with a variable number of zero bytes after them:
 one for 1×1, four for the original 2×2 case, six for 2×3, three for 3×1,
-and sixteen for 4×4. Thus `size` need not be even, and the converter now
-checks a bounded zero tail instead of assuming two zero words. Integers from
+and sixteen for 4×4. A fresh 10×10 transfer had one hundred zero tail bytes.
+In every checked shape the tail length equals `rows × columns`. Thus `size`
+need not be even, and the converter validates that exact cell-count tail
+instead of assuming two zero words. Integers from
 1 to 65,535 and negative examples through -32,767 were observed. The decimal
 probes show 16 packed decimal digits in
 four words, most significant digit first after reversing the word order.

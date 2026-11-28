@@ -13,7 +13,8 @@ opt-in OS 7.1.0.4421 emulator trial. It does not need the earlier host-side
 The reader in [`phase3_main_os_matrix.c`](../../demo/flowce/phase3_main_os_matrix.c)
 finds the OS matrix's Archive metadata rather than hard-coding an address.
 It validates the name token A–J, dimensions, token length, row delimiters,
-cell values and trailing words. The OS stores both rows and cells in reverse
+cell values and the zero tail of one byte per cell observed in the guest
+samples. The OS stores both rows and cells in reverse
 display order, so the bridge reverses them when `get_timatrix()` asks for
 individual elements. If no supported OS record exists, the older private
 `EVM1` carrier remains available. An OS record takes priority when both are
@@ -45,17 +46,19 @@ fresh boot. This checks record ordering in that observed layout; deletion
 semantics remain unknown.
 
 The [shape probe](../../demo/flowce/evidence/flowevo-os-matrix-shapes.json)
-found a variable zero tail after the OS's counted 16-bit tokens. The native
-reader and host converter now accept a bounded zero tail, including odd data
-lengths. The original File menu imported [1×1](../../demo/flowce/evidence/flowevo-native-os-matrix-one-one.json),
+found a zero tail of exactly one byte per cell after the OS's counted 16-bit
+tokens in the checked samples. The native reader and host converter validate
+that count, including odd data lengths. The original File menu imported [1×1](../../demo/flowce/evidence/flowevo-native-os-matrix-one-one.json),
 [2×3](../../demo/flowce/evidence/flowevo-native-os-matrix-two-three.json),
 [3×1](../../demo/flowce/evidence/flowevo-native-os-matrix-three-one.json), and
-[4×4](../../demo/flowce/evidence/flowevo-native-os-matrix-four-four.json)
+[4×4](../../demo/flowce/evidence/flowevo-native-os-matrix-four-four.json), and
+[10×10](../../demo/flowce/evidence/flowevo-native-os-matrix-ten-ten.json)
 OS-created matrices. Giac evaluated each, a fresh boot reimported each, the
 native dimension/element counters matched its shape, and twelve guest stages
 per case reported zero resets. The XIP image was unchanged during each run.
 
 ![FlowEVO 4×4 OS matrix result](evidence/flowevo-native-os-matrix-four-four.png)
+![FlowEVO 10×10 OS matrix result](evidence/flowevo-native-os-matrix-ten-ten.png)
 
 Signed values also crossed the native path. The [negative integer replay](../../demo/flowce/evidence/flowevo-native-os-matrix-negative.json)
 imported `-1`; the [negative decimal replay](../../demo/flowce/evidence/flowevo-native-os-matrix-negative-decimal.json)
@@ -118,7 +121,7 @@ python demo/flowce/validate_xip_matrix_import.py $run `
 python demo/flowce/validate_xip_matrix_import.py $run `
   --evo-resource demo/flowce/evidence/flowevo-os-matrix-B.cbor `
   --native-os-flash .build/flowce/matrix-name-probe/matrix-B.flash
-foreach ($shape in @('one-one','two-three','three-one','four-four')) {
+foreach ($shape in @('one-one','two-three','three-one','four-four','ten-ten')) {
   python demo/flowce/validate_xip_matrix_import.py $run `
     --evo-resource "demo/flowce/evidence/flowevo-os-matrix-a-shape-$shape.cbor" `
     --native-os-flash ".build/flowce/native-matrix-shapes/$shape.flash"
@@ -149,7 +152,7 @@ check the private `EVM1` fallback.
 
 The current parser accepts only the observed OS 7.1.0.4421 integer and
 packed-decimal forms, 1–99 rows and columns, and the tested Archive metadata
-shape. Guest samples cover 1×1 through 4×4, including two rectangular cases;
+shape. Guest samples cover 1×1 through 10×10, including two rectangular cases;
 larger shapes and other numeric types need guest samples. Archive deletion and
 compaction semantics have not been established. The pinned FlowCE File menu
 offers A–I even though the parser recognizes J. A hardware first-key fix and

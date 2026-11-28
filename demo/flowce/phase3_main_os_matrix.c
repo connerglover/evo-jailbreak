@@ -10,7 +10,6 @@
 #define MAX_ROWS 99u
 #define MAX_COLUMNS 99u
 #define MAX_BODY_BYTES 131072u
-#define MAX_ZERO_TAIL 1024u
 #define OPEN 0x00e5u
 #define CLOSE 0x00d9u
 
@@ -97,7 +96,7 @@ static int parse_record(const uint8_t *meta, unsigned wanted,
     if (!rows || rows > MAX_ROWS || !columns || columns > MAX_COLUMNS ||
         token_words > data_bytes / 2u) return 0;
     unsigned tail_bytes = data_bytes - 2u * token_words;
-    if (tail_bytes < 1u || tail_bytes > MAX_ZERO_TAIL) return 0;
+    if (tail_bytes != rows * columns) return 0;
     const uint8_t *tokens = body + 20;
     const uint8_t *cursor = tokens;
     const uint8_t *end = tokens + 2u * token_words;

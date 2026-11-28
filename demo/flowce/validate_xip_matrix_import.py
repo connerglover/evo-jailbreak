@@ -24,6 +24,7 @@ from demo.flowce.validate_xip_archive_session import SENDER, checked, guest
 
 NATIVE_SENDER = ROOT.parent / "ti84evo-emu/target/release/send_native.exe"
 RAM_START, RAM_END = 0x200f0000, 0x20145000
+MAX_EDIT_BYTES = 8192
 MATRIX_RESULT_PIXELS = "10ec564c37297118dab236af272f38a20853aefff1373467dd2aab0da7187603"
 MATRIX_EVO_RESULT_PIXELS = "7d6869312bb03fc94627d298168e1105d8014927101b3713f056091125f96c87"
 MATRIX_EVO_DECIMAL_RESULT_PIXELS = "b93fcceacf770bb24a961c3daa81dbb2a2573efa0d8cea989985617f69a6d357"
@@ -192,7 +193,7 @@ def main() -> None:
         symbols[name] = actual_data + int(match[1], 16) - linked_data
     ram = dump_state(imported, flash, RAM_START, RAM_END, run / "matrix-import-ram.bin")
     pointer = struct.unpack_from("<I", ram, symbols["_ZL9Edit_Line"] - RAM_START)[0]
-    edit_text = (ram[pointer - RAM_START:pointer - RAM_START + 200].split(b"\0", 1)[0]
+    edit_text = (ram[pointer - RAM_START:pointer - RAM_START + MAX_EDIT_BYTES].split(b"\0", 1)[0]
                  .decode("latin1") if RAM_START <= pointer < RAM_END else "")
     counters = {name: struct.unpack_from("<I", ram, symbols[name] - RAM_START)[0]
                 for name in counter_names}
@@ -221,7 +222,7 @@ def main() -> None:
         address = u32(memory, symbols["_ZL9Edit_Line"])
         if not RAM_START <= address < RAM_END:
             return ""
-        return memory[address - RAM_START:address - RAM_START + 200].split(b"\0", 1)[0].decode("latin1")
+        return memory[address - RAM_START:address - RAM_START + MAX_EDIT_BYTES].split(b"\0", 1)[0].decode("latin1")
 
     line_count = u32(evaluated_ram, symbols["Last_Line"])
     line_base = u32(evaluated_ram, symbols["Line"])
@@ -232,7 +233,7 @@ def main() -> None:
         pointer = u32(evaluated_ram, line_base + 16 * index)
         if not RAM_START <= pointer < RAM_END:
             raise RuntimeError("matrix history points outside audited RAM")
-        lines.append(evaluated_ram[pointer - RAM_START:pointer - RAM_START + 200]
+        lines.append(evaluated_ram[pointer - RAM_START:pointer - RAM_START + MAX_EDIT_BYTES]
                      .split(b"\0", 1)[0].decode("latin1"))
     if lines[0] != expected_edit or lines[1].replace(" ", "") != expected_result:
         raise RuntimeError(f"native Giac matrix history differs: {lines}")

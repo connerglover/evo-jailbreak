@@ -28,6 +28,10 @@ CASES = {
     "four-four": ("1,2,3,4\n5,6,7,8\n9,10,11,12\n13,14,15,16\n",
                   [[float(4 * row + col + 1) for col in range(4)]
                    for row in range(4)]),
+    "ten-ten": ("".join(",".join(str(10 * row + col + 1) for col in range(10)) + "\n"
+                        for row in range(10)),
+                [[float(10 * row + col + 1) for col in range(10)]
+                 for row in range(10)]),
 }
 
 
@@ -65,6 +69,8 @@ def main() -> None:
         flash_bytes = flash.read_bytes()
         if (name != "A" or values != expected or flash_bytes.count(data) != 1):
             raise RuntimeError(f"{label}: guest matrix or Archive payload differs")
+        if len(data) - 2 * payload["arraylen"] != payload["rows"] * payload["cols"]:
+            raise RuntimeError(f"{label}: zero tail does not equal cell count")
         retained = EVIDENCE / f"flowevo-os-matrix-a-shape-{label}.cbor"
         retained.write_bytes(resource.read_bytes())
         report["cases"][label] = {
