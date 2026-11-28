@@ -48,16 +48,31 @@ ADVANCED_CASES = (
     ("inequality", "solve(X^2<4,X)", "-2<x<2"),
     ("evalfpi", "evalf(pi,10)", "3.14159"),
 )
+APPLICATION_CASES = (
+    ("area", "area(x,0,1)", "1/2  ~ 0.5"),
+    ("volume", "volume(x,0,1,y=0)", "pi/3  ~ 1.0472"),
+    ("arclength", "arclength(x,0,1)", "sqrt(2)  ~ 1.41421"),
+    ("surfacearea", "surfacearea(x,0,1,y=0)", "pi*sqrt(2)  ~ 4.44288"),
+    ("average", "average(x^2,0,3)", "3"),
+    ("uppercase_control", "area(X,0,1)", "abs(X)"),
+)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_dir", type=pathlib.Path)
-    parser.add_argument("--group", choices=("standard", "integer", "advanced"),
+    parser.add_argument("--group", choices=("standard", "integer", "advanced",
+                                             "applications"),
                         default="standard")
+    parser.add_argument("--only", help="run one named case from the selected group")
     args = parser.parse_args()
     cases = {"standard": STANDARD_CASES, "integer": INTEGER_CASES,
-             "advanced": ADVANCED_CASES}[args.group]
+             "advanced": ADVANCED_CASES,
+             "applications": APPLICATION_CASES}[args.group]
+    if args.only:
+        cases = tuple(case for case in cases if case[0] == args.only)
+        if not cases:
+            parser.error(f"unknown case {args.only!r} in {args.group} group")
     run = args.run_dir.resolve()
     startup = json.loads((run / "startup-summary.json").read_text())
     if not (startup.get("xip_scan_trial") and startup.get("owned_work_trial") and
@@ -120,9 +135,27 @@ def main() -> None:
                       f"{label}-before")
         ran = guest(run, f"math-scripts-{label}-ran", flash, browser,
                     "enter wait=500", 900_000_000)
+        shutil.copyfile(flash, run / f"math-scripts-{label}-ran.flash")
         lines = last_lines(run, ran, flash, data, f"math-scripts-{label}")
-        if not lines or lines[-1].lower() != reference.lower():
-            raise RuntimeError(f"{label}: expected {reference!r}, got {lines!r}")
+        exact, separator, approximate = reference.partition("  ~ ")
+        if not lines or lines[-1].lower() != exact.lower():
+            raise RuntimeError(f"{label}: expected {exact!r}, got {lines!r}")
+        guest_approximate = None
+        approximate_screen_sha = None
+        if separator:
+            form_flash = run / f"math-scripts-{label}-form.flash"
+            shutil.copyfile(run / f"math-scripts-{label}-ran.flash", form_flash)
+            form_state = guest(run, f"math-scripts-{label}-form", form_flash, ran,
+                               "up wait=200 trace wait=300", 500_000_000)
+            form_lines = last_lines(run, form_state, form_flash, data,
+                                    f"math-scripts-{label}-form")
+            if not form_lines or form_lines[-1] != approximate:
+                raise RuntimeError(f"{label}: expected decimal {approximate!r}, "
+                                   f"got {form_lines!r}")
+            guest_approximate = form_lines[-1]
+            approximate_screen_sha = hashlib.sha256(
+                (run / f"archive-xip-math-scripts-{label}-form.png").read_bytes()
+            ).hexdigest()
         after = word(ran, flash, data("evo_named_read_calls"), f"{label}-after")
         if after <= before:
             raise RuntimeError(f"{label}: original File menu did not read script")
@@ -160,6 +193,9 @@ def main() -> None:
                 raise RuntimeError("usual SmartPad did not reopen")
         results[label] = {
             "source": expression, "pinned_host_result": reference,
+            "pinned_host_approximate": approximate if separator else None,
+            "guest_approximate": guest_approximate,
+            "guest_approximate_screen_sha256": approximate_screen_sha,
             "guest_console": lines, "file_reads": after - before,
             "carrier_sha256": hashlib.sha256(carrier.read_bytes()).hexdigest(),
             "screen_sha256": hashlib.sha256(
@@ -170,6 +206,7 @@ def main() -> None:
         "firmware_version": "7.1.0.4421", "diagnostic_only": True,
         "physical_hardware_tested": False,
         "case_group": args.group,
+        "case_subset": args.only,
         "image_sha256": hashlib.sha256(image).hexdigest(),
         "guest_delivery": "USB native module -> Archive -> File -> Run Script",
         "native_do_run_address": f"0x{native_run:08x}",
@@ -180,6 +217,8 @@ def main() -> None:
     }
     summary_name = ("math-scripts-summary.json" if args.group == "standard"
                     else f"math-scripts-{args.group}-summary.json")
+    if args.only:
+        summary_name = f"math-scripts-{args.group}-{args.only}-summary.json"
     (run / summary_name).write_text(
         json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))

@@ -37,6 +37,9 @@ limits, matrix determinant, complex magnitude, and expansion. These are
 specific successful cases. A separate [advanced CAS comparison](../flowce/xip-advanced-cas-parity.md)
 checks one system, series, vector cross product, inequality, and numeric
 formatting case. Neither is a complete language compatibility claim.
+The [calculus application replay](../flowce/xip-calculus-applications.md)
+also shows why case matters: `area(x,0,1)` gives `1/2`, while `area(X,0,1)`
+gives `abs(X)` in both the pinned host and Evo guest.
 
 ## Package for the Evo Archive
 

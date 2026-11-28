@@ -1,0 +1,105 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "case_group": "applications",
+  "case_subset": null,
+  "image_sha256": "1ba0910a38ed0a00767852628d8154346a779b55e2b3b5a1e3e9d00fb4c21886",
+  "guest_delivery": "USB native module -> Archive -> File -> Run Script",
+  "native_do_run_address": "0x00e4c418",
+  "native_do_run_traced": true,
+  "normal_quit_released_os_allocation": true,
+  "usual_smartpad_restored": true,
+  "cases": {
+    "area": {
+      "source": "area(x,0,1)",
+      "pinned_host_result": "1/2  ~ 0.5",
+      "pinned_host_approximate": "0.5",
+      "guest_approximate": "0.5",
+      "guest_approximate_screen_sha256": "5d575a5ee333b1e9d6cb1d420aee081cebeae05a053c5e87ca83dca8fcae24d8",
+      "guest_console": [
+        "(2+3)*2",
+        "1/2"
+      ],
+      "file_reads": 2,
+      "carrier_sha256": "5853e2596b017db9f5513ae8ba132fda6fa7848c11865becc1484093d4e7ab14",
+      "screen_sha256": "2cfd48112790be2cd49dbd3fce2f020c54986c0770b774eafc6230336ca8567e",
+      "guest_reset_count": 0
+    },
+    "volume": {
+      "source": "volume(x,0,1,y=0)",
+      "pinned_host_result": "pi/3  ~ 1.0472",
+      "pinned_host_approximate": "1.0472",
+      "guest_approximate": "1.0472",
+      "guest_approximate_screen_sha256": "2a86fe401837fbc196ccb3a6469fd6a7ccd4432136f99ec3b546f6bcb4cc86a5",
+      "guest_console": [
+        "(2+3)*2",
+        "pi/3"
+      ],
+      "file_reads": 2,
+      "carrier_sha256": "b399bf4ad660859eab7ef073cbf62cbc1cf0adc3c42a937a6f74eebeae56f4f9",
+      "screen_sha256": "64975fa994651579cb89e3c176f0c922eab9e48ee69111b650e6bd5e53b93970",
+      "guest_reset_count": 0
+    },
+    "arclength": {
+      "source": "arclength(x,0,1)",
+      "pinned_host_result": "sqrt(2)  ~ 1.41421",
+      "pinned_host_approximate": "1.41421",
+      "guest_approximate": "1.41421",
+      "guest_approximate_screen_sha256": "6a550ffdd00bd2ad121741ffeff24e8da2b21735640cf7c8f11c1ba97c30de15",
+      "guest_console": [
+        "(2+3)*2",
+        "sqrt(2)"
+      ],
+      "file_reads": 2,
+      "carrier_sha256": "79a90732d77420871f5dda35060400f95b4f9c4ba281b828e7d8d16a033c8590",
+      "screen_sha256": "72f8cf3ac19f8ff29d3cf0b742b85a344aade1c3f695e35a01aaea31c372b74b",
+      "guest_reset_count": 0
+    },
+    "surfacearea": {
+      "source": "surfacearea(x,0,1,y=0)",
+      "pinned_host_result": "pi*sqrt(2)  ~ 4.44288",
+      "pinned_host_approximate": "4.44288",
+      "guest_approximate": "4.44288",
+      "guest_approximate_screen_sha256": "47f5e189f51d559fd3ca892425bff8935623e61d82df53233e17252ba56de7c3",
+      "guest_console": [
+        "(2+3)*2",
+        "pi*sqrt(2)"
+      ],
+      "file_reads": 2,
+      "carrier_sha256": "367d2a9e0366f043a595a7782d7ecb27e75113b1c68e4f6f49ee29e3b509e3cd",
+      "screen_sha256": "0d8928155c8a3e675cd9763ed2d5bf6c8ee8719d54624042d6fa70dd92271634",
+      "guest_reset_count": 0
+    },
+    "average": {
+      "source": "average(x^2,0,3)",
+      "pinned_host_result": "3",
+      "pinned_host_approximate": null,
+      "guest_approximate": null,
+      "guest_approximate_screen_sha256": null,
+      "guest_console": [
+        "(2+3)*2",
+        "3"
+      ],
+      "file_reads": 2,
+      "carrier_sha256": "0f2e4f71ecc9a6214d6dcb492dbf5e446a8100f3627e68b3953fe790aca39c0e",
+      "screen_sha256": "bde74f2e8c79d8bae1f325f2a75f83cee843d0903b3800febeb58bbc269a46c3",
+      "guest_reset_count": 0
+    },
+    "uppercase_control": {
+      "source": "area(X,0,1)",
+      "pinned_host_result": "abs(X)",
+      "pinned_host_approximate": null,
+      "guest_approximate": null,
+      "guest_approximate_screen_sha256": null,
+      "guest_console": [
+        "(2+3)*2",
+        "abs(X)"
+      ],
+      "file_reads": 2,
+      "carrier_sha256": "74f75baf6174b994dd43d64051a75f24ed85840754997f12bf33bad9a2e363b4",
+      "screen_sha256": "5256a65d06411619c6ef327bfe64a041fd44e7c0b3991935288f057c48ab356c",
+      "guest_reset_count": 0
+    }
+  }
+}
