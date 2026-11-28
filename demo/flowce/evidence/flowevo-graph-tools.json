@@ -23,6 +23,15 @@
     ],
     "screen": "Integral = 4/3"
   },
+  "graph_derivative": {
+    "curves_before": 1,
+    "curves_after": 2,
+    "color_groups_before": 1,
+    "color_groups_after": 2,
+    "red_plot_pixels_before": 0,
+    "red_plot_pixels_after": 441,
+    "expected_function": "y=2x"
+  },
   "screen_sha256": {
     "menu": "86ed95b81922adefd7df6fb46ab78069164299c571ef61b1712ceec217df55dc",
     "tangent": "36c9bc8423d381f12ed9db992d4389962377cba7ccec842156c5d0be2653ace4",
@@ -30,7 +39,8 @@
     "minimum": "caaf2b4ea81247fea3f15f605745c6724b95fdcd35bf3b03ca8b6bdb8f942221",
     "area-form": "85c1bc6c96273444801a921cec8bc655d9e4834fb6ed716fd826fee46df8c5dd",
     "area-from": "82db79f49a6ef38fb66dbe94803bcab51074de53b002dfd8f0c92b702fc4efc2",
-    "area-result": "6561ab617b7cb8463cef35740b1ed5f5ffcf6f3d0544458cc4e5f20154650292"
+    "area-result": "6561ab617b7cb8463cef35740b1ed5f5ffcf6f3d0544458cc4e5f20154650292",
+    "derivative": "71f241a33a785168d67f7e8584152c091b0e615a002292422b940f3e14111a49"
   },
   "placeholder_calls_before": 1,
   "placeholder_calls_after": 1,

@@ -1,9 +1,9 @@
 ---
-title: Graph tangent, key points, and area
+title: Graph tangent, key points, area, and derivative
 sidebar_position: 49
 ---
 
-# Graph tangent, key points, and area
+# Graph tangent, key points, area, and derivative
 
 The original FlowCE graph tools now have a repeatable Evo guest replay for
 `X²+1`. Starting from the upstream answer screen, calculator keys open Graph,
@@ -16,7 +16,12 @@ local minimum; selecting it jumps to the
 branch opens [Area from x](evidence/flowevo-graph-tools-area-form.png), takes
 bounds 0 and 1, shades the region, and shows
 [`Integral = 4/3`](evidence/flowevo-graph-tools-area-result.png). This is the
-expected integral of `X²+1` on that interval.
+expected integral of `X²+1` on that interval. **Graph f′ too** adds a
+[second red curve](evidence/flowevo-graph-tools-derivative.png). The pinned
+source derives `X²+1` to `2X` for this command; the guest's curve and color
+group counts both rise from one to two, and the graph gains 441 red plot
+pixels. The visual line is consistent with `y=2X`. This checks one derivative
+graph, not numerical accuracy across the whole view or other functions.
 
 The [validator](../../demo/flowce/validate_xip_graph_tools.py) checks the
 reviewed screens, the upstream graph's `tang`, `mode`, trace-`x`, and area

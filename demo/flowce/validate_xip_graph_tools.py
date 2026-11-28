@@ -15,6 +15,7 @@ import json
 import shutil
 import struct
 import subprocess
+from PIL import Image
 
 from demo.flowce.audit_main_memory import ROOT, dump_state
 from demo.flowce.validate_xip_archive_session import guest
@@ -28,6 +29,7 @@ SCREENS = {
     "area-form": "85c1bc6c96273444801a921cec8bc655d9e4834fb6ed716fd826fee46df8c5dd",
     "area-from": "82db79f49a6ef38fb66dbe94803bcab51074de53b002dfd8f0c92b702fc4efc2",
     "area-result": "6561ab617b7cb8463cef35740b1ed5f5ffcf6f3d0544458cc4e5f20154650292",
+    "derivative": "71f241a33a785168d67f7e8584152c091b0e615a002292422b940f3e14111a49",
 }
 
 
@@ -71,9 +73,11 @@ def main() -> None:
     tangent_flash = run / "graph-tools-tangent.flash"
     points_flash = run / "graph-tools-points.flash"
     area_flash = run / "graph-tools-area.flash"
+    derivative_flash = run / "graph-tools-derivative.flash"
     shutil.copyfile(flash, tangent_flash)
     shutil.copyfile(flash, points_flash)
     shutil.copyfile(flash, area_flash)
+    shutil.copyfile(flash, derivative_flash)
     menu = guest(run, "graph-tools-menu", tangent_flash, graph,
                  "graph wait=300", 400_000_000)
     tangent = guest(run, "graph-tools-tangent", tangent_flash, menu,
@@ -88,6 +92,9 @@ def main() -> None:
                       "0 enter wait=300", 400_000_000)
     area = guest(run, "graph-tools-area-result", area_flash, area_from,
                  "1 enter wait=300", 400_000_000)
+    derivative = guest(run, "graph-tools-derivative", derivative_flash, graph,
+                       "graph wait=300 down down down down enter wait=500",
+                       700_000_000)
     for label in SCREENS:
         screenshot = run / f"archive-xip-graph-tools-{label}.png"
         actual_sha = hashlib.sha256(screenshot.read_bytes()).hexdigest()
@@ -111,9 +118,31 @@ def main() -> None:
                                       "_ZL6area_b", 4, "area"))[0]
     if (area_a, area_b) != (0.0, 1.0):
         raise RuntimeError(f"area bounds differ: {area_a}, {area_b}")
+    before_nf = int.from_bytes(read(graph, flash, "_ZL2NF", 4, "before"), "little")
+    after_nf = int.from_bytes(read(derivative, derivative_flash, "_ZL2NF",
+                                   4, "derivative"), "little")
+    before_colors = int.from_bytes(read(graph, flash, "_ZL3NGR", 4, "before"), "little")
+    after_colors = int.from_bytes(read(derivative, derivative_flash, "_ZL3NGR",
+                                       4, "derivative"), "little")
+
+    def red_pixels(label: str) -> int:
+        with Image.open(run / f"archive-xip-graph-tools-{label}.png") as source_image:
+            screen = source_image.convert("RGB")
+            return sum(1 for y in range(16, 218) for x in range(320)
+                       if (lambda color: color[0] > 160 and
+                           color[0] > color[1] + 60 and
+                           color[0] > color[2] + 60)(screen.getpixel((x, y))))
+
+    red_before, red_after = red_pixels("graph"), red_pixels("derivative")
+    if ((before_nf, after_nf, before_colors, after_colors) != (1, 2, 1, 2) or
+            red_before != 0 or not 400 <= red_after <= 500):
+        raise RuntimeError(f"derivative graph differs: curves {before_nf}->{after_nf}, "
+                           f"colors {before_colors}->{after_colors}, "
+                           f"red pixels {red_before}->{red_after}")
     for label, state, target in (("tangent", tangent, tangent_flash),
                                  ("minimum", minimum, points_flash),
-                                 ("area", area, area_flash)):
+                                 ("area", area, area_flash),
+                                 ("derivative", derivative, derivative_flash)):
         missing = int.from_bytes(read(state, target,
                                       "evo_diagnostic_missing_calls", 4, label),
                                  "little")
@@ -121,7 +150,7 @@ def main() -> None:
             raise RuntimeError(f"{label} used placeholder service: {before}->{missing}")
     image = (run / "attempt-0.bin").read_bytes()
     archive = int(startup["archive_address"], 16)
-    for target in (tangent_flash, points_flash, area_flash):
+    for target in (tangent_flash, points_flash, area_flash, derivative_flash):
         if target.read_bytes()[archive + 16:archive + 16 + len(image)] != image:
             raise RuntimeError(f"graph tools changed the executable image: {target}")
     cleared = guest(run, "graph-tools-clear", area_flash, area,
@@ -145,6 +174,13 @@ def main() -> None:
                             "trace_x": tx_minimum, "screen": "(0,1)"},
               "area_under_curve": {"bounds": [area_a, area_b],
                                    "screen": "Integral = 4/3"},
+              "graph_derivative": {"curves_before": before_nf,
+                                   "curves_after": after_nf,
+                                   "color_groups_before": before_colors,
+                                   "color_groups_after": after_colors,
+                                   "red_plot_pixels_before": red_before,
+                                   "red_plot_pixels_after": red_after,
+                                   "expected_function": "y=2x"},
               "screen_sha256": SCREENS,
               "placeholder_calls_before": before,
               "placeholder_calls_after": before,
