@@ -49,6 +49,9 @@ def main() -> None:
     ram_file_trial = os.environ.get("EVO_MAIN_RAM_FILE_TRIAL") == "1"
     archive_file_trial = os.environ.get("EVO_MAIN_ARCHIVE_FILE_TRIAL") == "1"
     os_stack_trial = os.environ.get("EVO_MAIN_OS_STACK_TRIAL") == "1"
+    owned_pic_data_trial = os.environ.get("EVO_MAIN_PIC_OWNED_DATA_TRIAL") == "1"
+    if owned_pic_data_trial and not args.pic:
+        raise RuntimeError("owned PIC data trial requires --pic")
     if args.pic and not args.direct_poll:
         raise RuntimeError("PIC trial requires direct poll")
     if restore_trial and not args.direct_poll:
@@ -69,8 +72,10 @@ def main() -> None:
     objects = [UI / f"{unit['unit']}.o" for unit in units]
     if len(objects) != 22:
         raise RuntimeError(f"expected 22 FlowCE C++ units, found {len(objects)}")
-    pic = BUILD / "pic-objects"
-    pic_flags = ["-fPIC", "-msingle-pic-base", "-mpic-register=r9"] if args.pic else []
+    pic = BUILD / ("pic-objects-nontext" if owned_pic_data_trial else "pic-objects")
+    pic_flags = (["-fPIC", "-msingle-pic-base", "-mpic-register=r9"] +
+                 (["-mno-pic-data-is-text-relative"] if owned_pic_data_trial else [])
+                 if args.pic else [])
     if args.pic:
         if len(list((pic / "ui").glob("*.o"))) != 22:
             raise RuntimeError("run probe_pic_compile.py --scope all first")
@@ -188,22 +193,29 @@ def main() -> None:
         app_site = "    bl evo_app_main\n"
         if entry_text.count(app_site) != 1:
             raise RuntimeError("PIC entry app call site changed")
-        entry_text = entry_text.replace(
-            app_site,
-            "    bl evo_pic_bootstrap\n"
-            # GNU ld resolves this image's R_ARM_GOT_BREL literals as offsets
-            # from __data_start (for example 0xd950 points at 0x2010d950),
-            # despite placing _GLOBAL_OFFSET_TABLE_ near the end of .data.
-            "    ldr r9, =__data_start\n"
-            + app_site, 1)
+        if owned_pic_data_trial:
+            bootstrap_call = ("    bl evo_pic_bootstrap\n"
+                              "    mov r6, r0\n"
+                              "    ldr r9, [r6]\n")
+        else:
+            bootstrap_call = ("    bl evo_pic_bootstrap\n"
+                              # GNU ld resolves this image's R_ARM_GOT_BREL
+                              # literals as offsets from __data_start.
+                              "    ldr r9, =__data_start\n")
+        entry_text = entry_text.replace(app_site, bootstrap_call + app_site, 1)
         return_site = ("    mov sp, r4\n    mov r0, r6\n" if os_stack_trial
                        else "    mov sp, r4\n    mov r0, r5\n")
         if entry_text.count(return_site) != 1:
             raise RuntimeError("PIC entry r9 restore site changed")
-        entry_text = entry_text.replace(
-            return_site,
-            return_site.replace("    mov sp, r4\n",
-                                "    mov sp, r4\n    ldr r9, [r4, #-8]\n"), 1)
+        pic_return = return_site.replace("    mov sp, r4\n",
+                                         "    mov sp, r4\n    ldr r9, [r4, #-8]\n")
+        if owned_pic_data_trial:
+            pic_return = pic_return.replace("    mov r0, r5\n",
+                                            "    mov r0, r6\n"
+                                            "    ldr r12, =0x0044ec6d\n"
+                                            "    blx r12\n"
+                                            "    mov r0, r5\n")
+        entry_text = entry_text.replace(return_site, pic_return, 1)
         quit_site = "quit_original:\n    ldr r2, [r4, #8]\n"
         if entry_text.count(quit_site) != 1:
             raise RuntimeError("PIC entry quit site changed")
@@ -217,7 +229,8 @@ def main() -> None:
     if args.pic:
         bootstrap = DIAG / "phase3_pic_bootstrap.o"
         checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
-                 "-ffreestanding", "-fno-builtin", "-c",
+                 "-ffreestanding", "-fno-builtin",
+                 *(["-DEVO_MAIN_PIC_OWNED_DATA_TRIAL"] if owned_pic_data_trial else []), "-c",
                  str(DEMO / "phase3_pic_bootstrap.c"), "-o", str(bootstrap)])
         objects.append(bootstrap)
     if archive_file_trial:
@@ -253,6 +266,7 @@ def main() -> None:
                  *(["-DEVO_MAIN_RAM_FILE_TRIAL"] if ram_file_trial else []),
                  *(["-DEVO_MAIN_ARCHIVE_FILE_TRIAL"] if archive_file_trial else []),
                  *(["-DEVO_MAIN_OS_STACK_TRIAL"] if os_stack_trial else []),
+                 *(["-DEVO_MAIN_PIC_OWNED_DATA_TRIAL"] if owned_pic_data_trial else []),
                  "-I", str(DEMO), "-c", str(DEMO / f"{stem}.c"),
                  "-o", str(target)])
         objects.append(target)
@@ -269,12 +283,19 @@ def main() -> None:
     old_ram = "ORIGIN = 0x200ab000, LENGTH = 0x6000"
     if original_linker.count(old_ram) != 1:
         raise RuntimeError("unexpected base linker RAM region")
-    linker.write_text(original_linker.replace(
+    linker_text = original_linker.replace(
         old_ram, "ORIGIN = 0x20100000, LENGTH = 0x20000" if args.pic else
-        "ORIGIN = 0x20100000, LENGTH = 0x10000"), encoding="ascii")
+        "ORIGIN = 0x20100000, LENGTH = 0x10000")
+    if owned_pic_data_trial:
+        linker_text = linker_text.replace("  /DISCARD/ :",
+            "  __rel_dyn_start = ADDR(.rel.dyn);\n"
+            "  __rel_dyn_end = ADDR(.rel.dyn) + SIZEOF(.rel.dyn);\n"
+            "  /DISCARD/ :")
+    linker.write_text(linker_text, encoding="ascii")
     elf = DIAG / "flowevo-main1-diagnostic.elf"
     if args.pic:
-        newlib = BUILD / "newlib-pic-build/arm-none-eabi/newlib"
+        newlib = BUILD / (("newlib-pic-nontext-build" if owned_pic_data_trial else
+                           "newlib-pic-build") + "/arm-none-eabi/newlib")
         if any(not (newlib / name).is_file() for name in ("libc.a", "libm.a")):
             raise RuntimeError("run build_pic_newlib_wsl.sh before the PIC guest trial")
         libraries = [str(newlib / "libc.a"), str(newlib / "libm.a"),
@@ -303,6 +324,7 @@ def main() -> None:
     size = checked(["arm-none-eabi-size", str(elf)]).strip()
     summary = {"diagnostic_only": True, "upstream_main1_linked": True,
                "pic_trial": args.pic,
+               "owned_pic_data_trial": owned_pic_data_trial,
                "direct_poll": args.direct_poll,
                "ram_restore_trial": restore_trial,
                "os_stack_trial": os_stack_trial,

@@ -1,0 +1,35 @@
+{
+  "diagnostic_only": true,
+  "guest_facing_delivery": true,
+  "hardware_ready": false,
+  "firmware_version": "7.1.0.4421",
+  "linked_data_base": "0x20100000",
+  "os_data_base": "0x200f21f0",
+  "os_handle": "0x2017d124",
+  "category0_slot_nonzero": true,
+  "initialized_bytes_compared": 77016,
+  "relocation_records": 12079,
+  "ram_pointer_relocations_compared": 4243,
+  "loader_metadata_literals": 3,
+  "initialized_ram_sha256": "08f4692f6c28be3bac422cd47564c1ab0ba0bbad08ca69daeab80045dcca7996",
+  "image_sha256": "c8951963b2b4ccabcbaf6698e9fd2e8b6a7058ae925280a325d004256453cac9",
+  "firmware_bundle_sha256": "86fe1b026bbea4538511f6b3241b19c77361dfb95259d0105c941a2459953a96",
+  "newlib_libc_sha256": "61b42340b9edaa0444a13fca6cd98dab720bf838f0315f992f45b5461711fc62",
+  "newlib_libm_sha256": "7c865f39c7d528115470e5916c1ec3b78f84605b4a5dc0a99adaec6891653c1f",
+  "calculation_lines": [
+    "1+1",
+    "2",
+    "2+3",
+    "5",
+    "(2+3)*2",
+    "10"
+  ],
+  "factor_menu": true,
+  "symbolic_lines": [
+    "X^(2)+1",
+    "X^2+1"
+  ],
+  "graph_pan_zoom_trace_table": true,
+  "zero_reset_guest_stages": 15,
+  "aircr_resets": 0
+}

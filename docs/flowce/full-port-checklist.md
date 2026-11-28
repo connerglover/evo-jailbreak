@@ -57,8 +57,12 @@ release; the full-image stack and combined memory budget remain unproven.
 The [position independent RAM audit](pic-relocation-audit.md) runs a tiny
 relocated data sample in the guest CPU and links all current FlowCE source
 units in PIC mode. A rebuilt PIC Newlib link then removed flash-to-movable-RAM
-relocations from the diagnostic ELF. The full image still lacks owned RAM,
-code placement, runtime relocation, and guest-facing loading.
+relocations from the diagnostic ELF. A later [guest trial](pic-guest-trial.md)
+ran the PIC Newlib image through Archive and SmartPad. The
+[OS allocated data trial](pic-owned-data-trial.md) then moved its 96,624-byte
+mutable image into a firmware-returned block and byte-checked the runtime
+relocation. Heap, framebuffer, callback stack, scratch, stable code placement,
+handle movement, hardware execution, and full platform services remain open.
 
 ## 0. Feasibility gates — resolve before promising a full on-device port
 

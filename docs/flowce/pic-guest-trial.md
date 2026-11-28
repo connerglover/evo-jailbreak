@@ -68,3 +68,7 @@ relocation to a different RAM address, safe memory ownership during a long
 session, a persistent launcher, hardware execution of this image, or full
 FlowCE feature parity. The separate [32 KiB allocator probe](hardware-owned-arena-probe.md)
 passed on the owner's calculator; it did not run this large image.
+
+The later [OS allocated PIC data trial](pic-owned-data-trial.md) moved this
+diagnostic's mutable image into a firmware-returned block and byte-checked
+the runtime relocation against the ELF table in the emulator.

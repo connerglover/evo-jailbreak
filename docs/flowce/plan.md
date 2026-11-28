@@ -286,6 +286,11 @@ A later [PIC Newlib guest trial](pic-guest-trial.md) entered upstream
 factor-menu, symbolic, and graph interactions without an emulator reset.
 It still uses fixed unowned RAM and placeholder services, so it is a
 diagnostic result rather than the Phase 7 release candidate.
+An [OS allocated PIC data trial](pic-owned-data-trial.md) then moved the
+diagnostic's 96,624-byte mutable image to a firmware-returned block and
+byte-checked its initialized data against the ELF relocations. Its heap,
+framebuffer, stack, scratch, service gaps, and hardware behavior remain
+unresolved.
 
 **Work**
 

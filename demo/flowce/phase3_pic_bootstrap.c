@@ -5,6 +5,51 @@
 
 extern uint8_t __data_start, __data_end, __data_load_start;
 
+#ifdef EVO_MAIN_PIC_OWNED_DATA_TRIAL
+extern uint8_t __bss_start, __bss_end;
+extern uint8_t __rel_dyn_start, __rel_dyn_end;
+typedef uint32_t (*allocate_fn)(uint32_t kind, uint32_t bytes);
+
+__attribute__((noreturn)) static void fail(uint32_t code) {
+    *(volatile uint32_t *)0x2009c798u = code;
+    __asm volatile("bkpt #0");
+    for (;;) {}
+}
+
+/* Returns the OS handle; its first word is the movable RAM base. */
+uint32_t evo_pic_bootstrap(void) {
+    uintptr_t linked_data = (uintptr_t)&__data_start;
+    uintptr_t linked_end = (uintptr_t)&__bss_end;
+    uintptr_t initialized_end = (uintptr_t)&__bss_start;
+    uint32_t length = (uint32_t)(linked_end - linked_data);
+    if (length < 0x1000u || length > 0x30000u) fail(0x101u);
+    allocate_fn allocate = (allocate_fn)0x00451021u;
+    uint32_t handle = allocate(0u, length);
+    if (!handle) fail(0x102u);
+    uintptr_t actual_data = *(volatile uint32_t *)handle;
+    if (actual_data < 0x20000000u || actual_data + length > 0x20180000u ||
+        (actual_data & 3u) != 0u) fail(0x103u);
+
+    uint8_t *destination = (uint8_t *)actual_data;
+    const uint8_t *source = &__data_load_start;
+    for (uint32_t i = 0; i < initialized_end - linked_data; ++i)
+        destination[i] = source[i];
+
+    const uint32_t *rel = (const uint32_t *)&__rel_dyn_start;
+    const uint32_t *rel_end = (const uint32_t *)&__rel_dyn_end;
+    for (; rel < rel_end; rel += 2) {
+        uintptr_t site = rel[0];
+        if (rel[1] != 23u) fail(0x104u); /* R_ARM_RELATIVE */
+        if (site < linked_data || site >= initialized_end) continue;
+        uint32_t *word = (uint32_t *)(actual_data + site - linked_data);
+        uintptr_t value = *word;
+        if (value >= linked_data && value <= linked_end)
+            *word = (uint32_t)(actual_data + value - linked_data);
+    }
+    return handle;
+}
+#else
+
 void evo_pic_bootstrap(void) {
     volatile uint32_t *guard = (volatile uint32_t *)0x2009c7b8u;
     if (*guard == 0x4d41494eu) return;
@@ -12,3 +57,4 @@ void evo_pic_bootstrap(void) {
     const uint8_t *source = &__data_load_start;
     while (destination < &__data_end) *destination++ = *source++;
 }
+#endif

@@ -8,6 +8,14 @@ cd "$root"
 dist="$root/.build/flowce/toolchain-dist"
 toolchain="$root/.build/flowce/toolchain-linux"
 build="$root/.build/flowce/newlib-pic-build"
+target_flags='-mcpu=cortex-m33 -mthumb -Os -fPIC -msingle-pic-base -mpic-register=r9'
+if [[ "${1:-}" == '--nontext-data' ]]; then
+  build="$root/.build/flowce/newlib-pic-nontext-build"
+  target_flags="$target_flags -mno-pic-data-is-text-relative"
+elif [[ -n "${1:-}" ]]; then
+  echo "Unknown option: $1" >&2
+  exit 2
+fi
 source="$root/.build/flowce/newlib-4.4.0.20231231"
 mkdir -p "$dist" "$toolchain" "$build"
 
@@ -53,7 +61,7 @@ if [[ ! -f "$build/Makefile" ]]; then
     "$source/configure" --target=arm-none-eabi \
       --prefix="$root/.build/flowce/newlib-pic-install" \
       --disable-multilib --disable-nls --disable-libgloss \
-      CFLAGS_FOR_TARGET='-mcpu=cortex-m33 -mthumb -Os -fPIC -msingle-pic-base -mpic-register=r9' \
+      CFLAGS_FOR_TARGET="$target_flags" \
       > configure.log 2>&1
   )
 fi

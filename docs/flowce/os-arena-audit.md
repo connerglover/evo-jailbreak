@@ -94,8 +94,10 @@ unmanaged permanent address. A real loader needs a proven pinning or
 relocation-aware scheme and OS-granted memory for **all** mutable ranges.
 The [category 0 callback stack trial](os-owned-stack-trial.md) uses a
 separate one-block arena in the emulator and tests its release on Quit.
-This probe does not establish a release function, a lock operation,
-memory permissions, maximum sustained allocation, or a hardware ABI. No
-physical calculator test has called this allocator. The existing fixed
-SRAM image remains an emulator diagnostic and must not be installed on
-hardware as a full port.
+This GDB probe does not establish a release function, a lock operation,
+memory permissions, maximum sustained allocation, or a hardware ABI. A
+later [small callback probe](hardware-owned-arena-probe.md) confirmed a
+32 KiB allocation and release on the owner's calculator. The
+[PIC owned-data trial](pic-owned-data-trial.md) used a larger allocation
+through guest delivery in the emulator only. It still has unowned memory
+regions and must not be installed on hardware as a full port.

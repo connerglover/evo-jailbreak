@@ -36,10 +36,12 @@ void *_sbrk(ptrdiff_t increment) {
 }
 
 static void initialize_image(void) {
+#ifndef EVO_MAIN_PIC_OWNED_DATA_TRIAL
     uint8_t *dst = &__data_start;
     const uint8_t *src = &__data_load_start;
     while (dst < &__data_end) *dst++ = *src++;
-    for (dst = &__bss_start; dst < &__bss_end; ++dst) *dst = 0;
+#endif
+    for (uint8_t *dst = &__bss_start; dst < &__bss_end; ++dst) *dst = 0;
     for (void (**ctor)(void) = __init_array_start;
          ctor < __init_array_end; ++ctor) (*ctor)();
 }

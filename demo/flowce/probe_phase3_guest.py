@@ -66,6 +66,9 @@ def main() -> None:
                         help="exercise a blocking input loop across SmartPad callbacks")
     args = parser.parse_args()
     pic_trial = os.environ.get("EVO_MAIN_PIC_TRIAL") == "1"
+    owned_pic_data_trial = os.environ.get("EVO_MAIN_PIC_OWNED_DATA_TRIAL") == "1"
+    if owned_pic_data_trial and not pic_trial:
+        raise RuntimeError("owned PIC data trial requires EVO_MAIN_PIC_TRIAL=1")
     if pic_trial and not args.main_direct:
         raise RuntimeError("PIC main trial requires --main-direct")
     if args.main_key:
@@ -277,7 +280,8 @@ def main() -> None:
                                    f"full log: {out / f'attempt-{attempt}-link.log'}")
             checked(["arm-none-eabi-objcopy", "-O", "binary", str(elf), str(binary)], ROOT)
         image = binary.read_bytes()
-        if not (1_000_000 < len(image) < 2_000_000):
+        image_ceiling = 2_100_000 if owned_pic_data_trial else 2_000_000
+        if not (1_000_000 < len(image) < image_ceiling):
             raise RuntimeError(f"unexpected guest Giac image length: {len(image)}")
         hits = []
         # Archive placement moves with carrier length. Try the measured
@@ -380,11 +384,49 @@ def main() -> None:
     if args.main_startup:
         symbols = checked(["arm-none-eabi-nm", str(elf)], ROOT)
 
-        def address(name: str) -> int:
+        def raw_address(name: str) -> int:
             match = re.search(rf"^([0-9a-f]+) [A-Za-z] {re.escape(name)}$", symbols, re.M)
             if not match:
                 raise RuntimeError(f"missing diagnostic symbol {name}")
             return int(match[1], 16)
+
+        linked_data = raw_address("__data_start")
+        linked_ram_end = raw_address("__bss_end")
+        actual_data = linked_data
+        if owned_pic_data_trial:
+            process = subprocess.Popen(
+                [cli, "run", str(BUNDLE), "--flash-file", str(flash),
+                 "--load-state", str(pad), "--gdb", "0"],
+                cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            try:
+                assert process.stderr is not None
+                port_line = process.stderr.readline()
+                port = re.search(r"127\.0\.0\.1:(\d+)", port_line)
+                if not port:
+                    raise RuntimeError(f"GDB did not start: {port_line}")
+                register_report = checked(
+                    ["arm-none-eabi-gdb", "-q", "-batch",
+                     "-ex", f"target remote 127.0.0.1:{port[1]}",
+                     "-ex", "info registers r9", "-ex", "detach"], ROOT)
+                register = re.search(r"^r9\s+0x([0-9a-f]+)", register_report, re.M)
+                if not register:
+                    raise RuntimeError("could not read PIC base register")
+                actual_data = int(register[1], 16)
+            finally:
+                try:
+                    process.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+            if (actual_data == linked_data or actual_data < 0x20000000 or
+                    actual_data + linked_ram_end - linked_data > 0x20180000):
+                raise RuntimeError(f"PIC data was not placed in a distinct RAM block: "
+                                   f"{actual_data:#x}")
+
+        def address(name: str) -> int:
+            linked = raw_address(name)
+            return (actual_data + linked - linked_data
+                    if linked_data <= linked < linked_ram_end else linked)
 
         progress = pad
         waits = 0
@@ -405,6 +447,9 @@ def main() -> None:
                           address("evo_diagnostic_stops"))[0]
         main_traced = f"N {startup_entry:08x}:" in trace
         summary = {"diagnostic_only": True, "direct_poll": args.main_direct,
+                   "owned_pic_data_trial": owned_pic_data_trial,
+                   "actual_data_base": f"0x{actual_data:08x}",
+                   "linked_data_base": f"0x{linked_data:08x}",
                    "linked_address": f"0x{actual:08x}",
                    "image_bytes": len(image), "main1_traced": main_traced,
                    "startup_phase": phase, "fiber_state": fiber,

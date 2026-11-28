@@ -75,11 +75,13 @@ contains the archive and ELF hashes, section sizes, and relocation counts.
 
 The separate [PIC Newlib guest trial](pic-guest-trial.md) ran a related
 diagnostic image through Archive and SmartPad with data at its linked fixed
-address. This relocation audit still does not prove movable large-image RAM.
-The existing platform startup, framebuffer, heap, scratch, and some OS calls
-still use absolute addresses that do not necessarily appear in ELF relocation
-tables. The loader still needs OS-owned RAM, relocation application at a
-different RAM address, and a hardware-safe code placement method.
+address. The later [OS allocated data trial](pic-owned-data-trial.md) moved
+the diagnostic's initialized data and `.bss`, but the 104,000-byte full link
+profile measured here is a different image from that guest trial. The
+existing platform framebuffer, heap, scratch, and some OS calls still use
+absolute addresses that do not necessarily appear in ELF relocation tables.
+The port still needs OS-owned stack, framebuffer, heap, and scratch,
+long-session handle safety, and a hardware-safe code placement method.
 
 An [image layout audit](../../demo/flowce/evidence/flowevo-pic-image-audit.json)
 then extracted the full **1,968,632-byte** binary and checked all 7,760
@@ -129,7 +131,8 @@ python demo/flowce/validate_pic_ram_relocation.py $run
 The scripts put object files, the PIE ELF, relocation inventory, GDB
 transcript, and JSON reports under ignored `.build/flowce/` paths. The
 committed sample and link reports record verified runs. No hardware package
-is produced. The next implementation step is to supply owned RAM for data,
-heap, framebuffer, and stack, then prove relocated execution through guest
-delivery. The rebuilt PIC Newlib link removed the earlier stock Newlib
+is produced. The later guest trial proved relocated initialized data in one
+emulator lifecycle. The next implementation step is to supply owned heap,
+framebuffer, stack, and scratch, then test movement and release under
+pressure. The rebuilt PIC Newlib link removed the earlier stock Newlib
 flash-to-RAM relocation sites; its runtime parity still needs wider testing.
