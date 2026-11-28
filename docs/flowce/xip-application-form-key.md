@@ -50,7 +50,8 @@ python demo/flowce/validate_xip_application_form.py `
 The [script route](xip-calculus-applications.md) separately checks five
 application commands, and [another replay](xip-application-cards.md) checks
 the remaining five cards. This form replay checks one function and bound
-pair. It does not establish worked steps, broader inputs, CE screen parity,
-or physical execution of the full FlowEVO image.
+pair. A [separate replay](xip-application-steps.md) checks its four worked
+step pages. Broader inputs, CE screen parity, and physical execution of the
+full FlowEVO image remain open.
 On the owner's OS 7.1.0.4421 calculator, the earlier full image reached the
 splash but the first key led to RAM Cleared in several controlled trials.

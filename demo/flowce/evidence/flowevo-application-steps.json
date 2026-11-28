@@ -1,0 +1,50 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "image_sha256": "a865bcc56d9e6b6d955708f2da7a6a09c284c83bbde9cda8d08c477740aa2871",
+  "native_focus_steps_address": "0x00e4b6e8",
+  "native_focus_steps_traced": true,
+  "area_page_sha256": [
+    "30e435ffe888bce6470cf20fa4f9ec5cbe146e66d07c00c8bf34b8e637fc756e",
+    "8f98c08338c4fc861d45eec304a89eff84bc0a4a3564e1484d8ee5f2d2a71c73",
+    "f2def2ca156efdf4c4c381db208cd80e06d960550fec70a2101cddaaf9d1bcd3",
+    "5769d7c32a0e4b39063e22fc4c2532bb75b26d078227896542b622b0a60acc0d"
+  ],
+  "area_return_sha256": "60e6a1e9f60085aa24961da76a314e4a4ba23a41f77a034ce037bb891965ea0c",
+  "first_pages": {
+    "area": {
+      "reviewed_first_page": "STEPS 1 / 4",
+      "first_page_sha256": "30e435ffe888bce6470cf20fa4f9ec5cbe146e66d07c00c8bf34b8e637fc756e",
+      "guest_reset_count": 0
+    },
+    "volume-discs": {
+      "reviewed_first_page": "STEPS 1 / 6",
+      "first_page_sha256": "a3b225e3644e81cf3e93d8e8e38bbd98bbacf59bb2fcd08bb5b14c9ccf60d446",
+      "guest_reset_count": 0
+    },
+    "volume-shells": {
+      "reviewed_first_page": "STEPS 1 / 6",
+      "first_page_sha256": "beba89177b720d9f52df90b514af276245b383e90fb35f39490ef371210f31b6",
+      "guest_reset_count": 0
+    },
+    "arclength": {
+      "reviewed_first_page": "STEPS 1 / 5",
+      "first_page_sha256": "6394204b78af0c5c06c0271457a5a7b6c0dc845213242d6af4c99cb14e76155b",
+      "guest_reset_count": 0
+    },
+    "surfacearea": {
+      "reviewed_first_page": "STEPS 1 / 7",
+      "first_page_sha256": "5f78a878d89fee0dddd16d8b093086e96631b3f6e08ea9b8c352f07cb887107a",
+      "guest_reset_count": 0
+    },
+    "average": {
+      "reviewed_first_page": "STEPS 1 / 6",
+      "first_page_sha256": "0ba78cf2d229d159224ffaf738aa699c2aeb6cb32954f104365a3d936922d9be",
+      "guest_reset_count": 0
+    }
+  },
+  "placeholder_calls": 1,
+  "normal_quit_released_os_allocation": true,
+  "usual_smartpad_restored": true
+}

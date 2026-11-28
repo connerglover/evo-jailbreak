@@ -301,7 +301,9 @@ does not establish a complete or stable public Evo OS API.
   value, auto-found bounds, form editing, and worked solutions. The
   [six original cards](xip-application-cards.md) now match pinned host exact
   answers for one input each in the emulator; four card decimal forms and
-  the Area decimal form also match. Other bounds, editing and steps remain.
+  the Area decimal form also match. The [worked-step replay](xip-application-steps.md)
+  checks each card's first page and all four Area pages. Other bounds,
+  editing and remaining step paths remain.
 - [ ] **Statistics/probability:** `focus_stats.cc` and Giac command paths:
   data entry, descriptive statistics, fits/plots, distributions, inverse
   functions, intervals, and tests that the standard release exposes.

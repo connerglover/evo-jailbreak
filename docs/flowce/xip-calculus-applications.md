@@ -67,5 +67,7 @@ the guest image SHA-256 was
 `1ba0910a38ed0a00767852628d8154346a779b55e2b3b5a1e3e9d00fb4c21886`.
 These are five examples and one case-sensitivity control through the script
 route. All six original application cards also have separate keypad replays.
-Worked steps, other bounds/functions, CE screen parity, and physical
+First worked-step pages and all four Area pages have a
+[separate replay](xip-application-steps.md). Other bounds/functions, the
+remaining worked-step pages, CE screen parity, and physical
 full-image execution remain open.
