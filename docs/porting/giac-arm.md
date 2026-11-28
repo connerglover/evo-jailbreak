@@ -68,6 +68,12 @@ still contains `1<<23` immediate sentinels and 24-bit limb manipulations in
 `kgen.cc`; each needs an arithmetic and serialization audit before claiming
 FlowCE parity.
 
+The later [integer boundary replay](../flowce/xip-integer-boundaries.md)
+matched six pinned host results from `2^23-1` through `2^64` using the guest
+File menu and native Giac. This narrows the exact-arithmetic risk for those
+expressions, but does not verify the other sentinel users or serialized
+layouts.
+
 ## Guest evaluator seam
 
 The emulator-only [Phase 3 diagnostic](../flowce/phase-3-guest.md) now

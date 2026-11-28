@@ -23,7 +23,7 @@ from demo.flowce.validate_xip_on_irq import symbol
 from demo.flowce.validate_flowevo_hardware_launcher import SMARTPAD_SHA256
 
 NATIVE_SENDER = ROOT.parent / "ti84evo-emu/target/release/send_native.exe"
-CASES = (
+STANDARD_CASES = (
     ("factor4", "factor(X^4-1)", "(x-1)*(x+1)*(x^2+1)"),
     ("diffsin", "diff(sin(X),X)", "cos(x)"),
     ("intsin", "integrate(sin(X),X)", "-cos(x)"),
@@ -33,12 +33,23 @@ CASES = (
     ("complexabs", "abs(3+4*i)", "5"),
     ("expand3", "expand((X+1)^3)", "x^3+3*x^2+3*x+1"),
 )
+INTEGER_CASES = (
+    ("int23minus1", "2^23-1", "8388607"),
+    ("int23", "2^23", "8388608"),
+    ("int24", "2^24", "16777216"),
+    ("int31", "2^31", "2147483648"),
+    ("int32", "2^32", "4294967296"),
+    ("int64", "2^64", "18446744073709551616"),
+)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_dir", type=pathlib.Path)
+    parser.add_argument("--group", choices=("standard", "integer"),
+                        default="standard")
     args = parser.parse_args()
+    cases = STANDARD_CASES if args.group == "standard" else INTEGER_CASES
     run = args.run_dir.resolve()
     startup = json.loads((run / "startup-summary.json").read_text())
     if not (startup.get("xip_scan_trial") and startup.get("owned_work_trial") and
@@ -62,7 +73,7 @@ def main() -> None:
                                          run / f"math-scripts-{label}.bin"), "little")
 
     results = {}
-    for label, expression, reference in CASES:
+    for label, expression, reference in cases:
         source = run / f"math-scripts-{label}.py"
         source.write_bytes(expression.encode("ascii"))
         carrier = run / f"math-scripts-{label}.8mp2"
@@ -109,33 +120,33 @@ def main() -> None:
             raise RuntimeError(f"{label}: original File menu did not read script")
         if flash.read_bytes()[archive + 16:archive + 16 + len(image)] != image:
             raise RuntimeError(f"{label}: native XIP image changed")
-        if label == "factor4":
-            trace_flash = run / "math-scripts-factor4-trace.flash"
+        if label == cases[0][0]:
+            trace_flash = run / f"math-scripts-{label}-trace.flash"
             shutil.copyfile(browser_flash, trace_flash)
             trace = checked([str(CLI), "run", str(BUNDLE), "--flash-file",
                              str(trace_flash), "--load-state", str(browser),
                              "--keys", "enter wait=500", "--max-cycles", "900000000",
                              "--trace-range", f"{native_run:08x}..{native_run + 4:08x}"],
-                            run / "math-scripts-factor4-native-trace.log")
+                            run / f"math-scripts-{label}-native-trace.log")
             if f"N {native_run:08x}:" not in trace:
                 raise RuntimeError("native FlowCE do_run was not traced")
-            active = (word(ran, flash, 0x2009b21c, "factor4-active-pointer"),
-                      word(ran, flash, 0x2009b24c, "factor4-active-refcount"))
-            quit_state = guest(run, "math-scripts-factor4-quit", flash, ran,
+            active = (word(ran, flash, 0x2009b21c, f"{label}-active-pointer"),
+                      word(ran, flash, 0x2009b24c, f"{label}-active-refcount"))
+            quit_state = guest(run, f"math-scripts-{label}-quit", flash, ran,
                                "+r1c5 +r1c4 wait=150 -r1c4 -r1c5", 350_000_000)
             released = (word(quit_state, flash, 0x2009b21c,
-                             "factor4-released-pointer"),
+                             f"{label}-released-pointer"),
                         word(quit_state, flash, 0x2009b24c,
-                             "factor4-released-refcount"))
-            marker = word(quit_state, flash, 0x2009c7bc, "factor4-quit-marker")
+                             f"{label}-released-refcount"))
+            marker = word(quit_state, flash, 0x2009c7bc, f"{label}-quit-marker")
             if active[0] == 0 or released != (0, active[1] - 1) or marker != 0x52535452:
                 raise RuntimeError(f"normal Quit failed: {active} -> {released}, {marker:#x}")
-            home = guest(run, "math-scripts-factor4-home", flash, quit_state,
+            home = guest(run, f"math-scripts-{label}-home", flash, quit_state,
                          "r1c4", 200_000_000)
-            reopened = guest(run, "math-scripts-factor4-reopen", flash, home,
+            reopened = guest(run, f"math-scripts-{label}-reopen", flash, home,
                              "down down down right right enter wait=300", 350_000_000)
-            slot = word(reopened, flash, 0x200a75e0, "factor4-reopened-slot")
-            with Image.open(run / "archive-xip-math-scripts-factor4-reopen.png") as screen:
+            slot = word(reopened, flash, 0x200a75e0, f"{label}-reopened-slot")
+            with Image.open(run / f"archive-xip-math-scripts-{label}-reopen.png") as screen:
                 pixels = hashlib.sha256(screen.convert("RGB").tobytes()).hexdigest()
             if slot != 0x00674390 or pixels != SMARTPAD_SHA256:
                 raise RuntimeError("usual SmartPad did not reopen")
@@ -150,6 +161,7 @@ def main() -> None:
     report = {
         "firmware_version": "7.1.0.4421", "diagnostic_only": True,
         "physical_hardware_tested": False,
+        "case_group": args.group,
         "image_sha256": hashlib.sha256(image).hexdigest(),
         "guest_delivery": "USB native module -> Archive -> File -> Run Script",
         "native_do_run_address": f"0x{native_run:08x}",
@@ -158,7 +170,10 @@ def main() -> None:
         "usual_smartpad_restored": True,
         "cases": results,
     }
-    (run / "math-scripts-summary.json").write_text(json.dumps(report, indent=2) + "\n")
+    summary_name = ("math-scripts-summary.json" if args.group == "standard"
+                    else "math-scripts-integer-summary.json")
+    (run / summary_name).write_text(
+        json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
 
 

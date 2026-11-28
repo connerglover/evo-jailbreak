@@ -1,0 +1,86 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "case_group": "integer",
+  "image_sha256": "1ba0910a38ed0a00767852628d8154346a779b55e2b3b5a1e3e9d00fb4c21886",
+  "guest_delivery": "USB native module -> Archive -> File -> Run Script",
+  "native_do_run_address": "0x00e4c418",
+  "native_do_run_traced": true,
+  "normal_quit_released_os_allocation": true,
+  "usual_smartpad_restored": true,
+  "cases": {
+    "int23minus1": {
+      "source": "2^23-1",
+      "pinned_host_result": "8388607",
+      "guest_console": [
+        "(2+3)*2",
+        "8388607"
+      ],
+      "file_reads": 2,
+      "carrier_sha256": "b876945b9918d917eaa19093c93402277e9f94d2c1f885e65936a18ee6378ced",
+      "screen_sha256": "6688ff11e66a220b7c09b1194069510a255e2537a6fecf9d778efdc6a31ffcb9",
+      "guest_reset_count": 0
+    },
+    "int23": {
+      "source": "2^23",
+      "pinned_host_result": "8388608",
+      "guest_console": [
+        "(2+3)*2",
+        "8388608"
+      ],
+      "file_reads": 2,
+      "carrier_sha256": "847fd2f7b11c138d6b5f4a87b543dfa3af0b1d86b5dd5a9932d5eac5d8a7e3b5",
+      "screen_sha256": "bc2c666eef6ee473d96b62c49378c9cdc6e80469fc47d2a439ffd0f342b13274",
+      "guest_reset_count": 0
+    },
+    "int24": {
+      "source": "2^24",
+      "pinned_host_result": "16777216",
+      "guest_console": [
+        "(2+3)*2",
+        "16777216"
+      ],
+      "file_reads": 2,
+      "carrier_sha256": "e7f7d61904b2ad4e4d9389db49b2d567fc73f5d96939329359a7cb7e15c39d16",
+      "screen_sha256": "59cba63616ea4e55315d354aff880992d9d5f4b758891e8684bd230ea2363889",
+      "guest_reset_count": 0
+    },
+    "int31": {
+      "source": "2^31",
+      "pinned_host_result": "2147483648",
+      "guest_console": [
+        "(2+3)*2",
+        "2147483648"
+      ],
+      "file_reads": 2,
+      "carrier_sha256": "0cf2921317fe062b92ee67cea370a0f6aba6b85f37f6a243ff1c1d03294f065c",
+      "screen_sha256": "74250ee7abf79ba54776e8d814a78bb29942487d2c451e6f03dbe0dbd1613d85",
+      "guest_reset_count": 0
+    },
+    "int32": {
+      "source": "2^32",
+      "pinned_host_result": "4294967296",
+      "guest_console": [
+        "(2+3)*2",
+        "4294967296"
+      ],
+      "file_reads": 2,
+      "carrier_sha256": "937b986841e1a1c7061cde384c3326e11acddb93cf5db596ed4e267a1462c140",
+      "screen_sha256": "7e92fe574de41bac709a58cdb398380969af30f0eed296ce6d402c07297d5694",
+      "guest_reset_count": 0
+    },
+    "int64": {
+      "source": "2^64",
+      "pinned_host_result": "18446744073709551616",
+      "guest_console": [
+        "(2+3)*2",
+        "18446744073709551616"
+      ],
+      "file_reads": 2,
+      "carrier_sha256": "b7e4f74e4a27075ddfbd44695300db39c65967e9738fdab204c12bedac05500a",
+      "screen_sha256": "97c37d18a99cac14f2211c85ce6a669580a8a7b938cf13626fe3d35a90a17c6f",
+      "guest_reset_count": 0
+    }
+  }
+}
