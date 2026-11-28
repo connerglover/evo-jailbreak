@@ -72,6 +72,52 @@ def main() -> None:
             "screen_sha256": hashlib.sha256((out / f"{name}.png").read_bytes()).hexdigest(),
             "guest_reset_count": 0,
         }
+    y2_flash = out / "y2.flash"
+    y2_flash.write_bytes(baseline)
+    y2_state = guest(out, "y2", y2_flash, edit,
+                     "down 2 enter wait=500", 400_000_000)
+    y2_path = out / "y2.cbor"
+    output = checked([str(exporter), str(y2_flash), str(y2_state),
+                      str(y2_path), str(out / "y2-export.state"), "Y2"],
+                     out / "y2-export.log")
+    y2 = cbor2.loads(y2_path.read_bytes())
+    if (y2.get("metaData", {}).get("type") != 7 or
+            y2["metaData"].get("name") != bytes.fromhex("41e80000") or
+            y2.get("arraylen") != 2 or y2.get("size") != 4 or
+            y2.get("data") != bytes.fromhex("03e40000") or
+            "guest resets=0" not in output):
+        raise RuntimeError(f"Y2 export differs from controlled equation: {y2}")
+    shutil.copyfile(y2_path, evidence / "flowevo-os-equation-y2.cbor")
+    report["y2"] = {
+        "input": "Y2=2", "name_token": "0xe841",
+        "data_hex": "03e40000",
+        "resource_sha256": hashlib.sha256(y2_path.read_bytes()).hexdigest(),
+        "screen_sha256": hashlib.sha256((out / "y2.png").read_bytes()).hexdigest(),
+        "guest_reset_count": 0,
+    }
+    y9_flash = out / "y9.flash"
+    y9_flash.write_bytes(baseline)
+    y9_state = guest(out, "y9", y9_flash, edit,
+                     "down " * 8 + "9 enter wait=500", 500_000_000)
+    y9_path = out / "y9.cbor"
+    output = checked([str(exporter), str(y9_flash), str(y9_state),
+                      str(y9_path), str(out / "y9-export.state"), "Y9"],
+                     out / "y9-export.log")
+    y9 = cbor2.loads(y9_path.read_bytes())
+    if (y9.get("metaData", {}).get("type") != 7 or
+            y9["metaData"].get("name") != bytes.fromhex("48e80000") or
+            y9.get("arraylen") != 2 or y9.get("size") != 4 or
+            y9.get("data") != bytes.fromhex("0ae40000") or
+            "guest resets=0" not in output):
+        raise RuntimeError(f"Y9 export differs from controlled equation: {y9}")
+    shutil.copyfile(y9_path, evidence / "flowevo-os-equation-y9.cbor")
+    report["y9"] = {
+        "input": "Y9=9", "name_token": "0xe848",
+        "data_hex": "0ae40000",
+        "resource_sha256": hashlib.sha256(y9_path.read_bytes()).hexdigest(),
+        "screen_sha256": hashlib.sha256((out / "y9.png").read_bytes()).hexdigest(),
+        "guest_reset_count": 0,
+    }
     (evidence / "flowevo-os-equation-functions.json").write_text(
         json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))

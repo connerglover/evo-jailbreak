@@ -9,7 +9,7 @@ The [guest editor probe](../../demo/flowce/probe_os_equation_functions.py)
 entered five function expressions as native Y1 equations on OS 7.1.0.4421
 in a freshly provisioned emulator and exported each through the guest USB
 service. The [checked token report](../../demo/flowce/evidence/flowevo-os-equation-functions.json)
-retains resource hashes, token data and screen hashes; the exact CBOR
+also records Y2=2 and Y9=9, retaining resource hashes, token data and screen hashes; the exact CBOR
 resources are beside it.
 
 | Evo editor entry | Native function token | Evo data tokens | FlowEVO trial |
@@ -31,6 +31,20 @@ recorded editor text `log10((x))=>y1` and Giac result `ln(x)/ln(10)` with
 zero guest resets. Other log bases and nested templates are untested.
 
 ![Giac result for the imported Evo log template](evidence/os-equation-log-evaluated.png)
+
+## Y name tokens
+
+The same guest editor set Y2=2 and Y9=9. Their exported names were
+`0xe841` and `0xe848`, following Y1's `0xe840`. The native reader maps
+the FlowCE menu's Y1–Y9 choices to this range. The
+[Y2 import](../../demo/flowce/evidence/flowevo-os-equation-import-y2.json)
+produced `2=>y2` and then `2`; the
+[Y9 import](../../demo/flowce/evidence/flowevo-os-equation-import-y9.json)
+produced `9=>y9` and then `9`. Both used the original File menu, native
+lookup and Giac with zero emulator resets. The intermediate slots and Y0
+remain untested.
+
+![Giac result for an imported Evo OS Y9](evidence/os-equation-y9-evaluated.png)
 
 ## Reproduce
 

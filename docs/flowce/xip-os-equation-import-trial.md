@@ -27,10 +27,10 @@ records zero guest resets and the screenshot hashes.
 
 ![Giac result after evaluating the imported equation](evidence/os-equation-evaluated.png)
 
-The native [reader](../../demo/flowce/phase3_main_os_equation.c) currently
-handles **Y1 only** and calls the
+The native [reader](../../demo/flowce/phase3_main_os_equation.c) maps
+**Y1–Y9** to the observed OS name-token range and calls the
 OS 7.1.0.4421 wrapper at `0x004578e0`. It checks that the returned handle,
-object, Y1 name, word count, and token data lie within the observed RAM
+object, requested Y name, word count, and token data lie within the observed RAM
 layout. The current bridge accepts X, decimal digits, basic arithmetic,
 parentheses, comma, the decimal point, and the observed `sin`, `cos`, `tan`,
 `ln`, and the observed base-10 `log` template. The
@@ -65,7 +65,7 @@ Use the printed `evidence_dir` as `$run`:
 ```powershell
 $run='.build/flowce/giac-guest-<printed-run-id>'
 python demo/flowce/validate_os_equation_import.py $run
-foreach ($case in @('sin','cos','tan','ln','log')) {
+foreach ($case in @('sin','cos','tan','ln','log','y2','y9')) {
   python demo/flowce/validate_os_equation_import.py $run --case $case
 }
 ```
@@ -83,6 +83,11 @@ their [reports](../../demo/flowce/evidence/flowevo-os-equation-import-sin.json)
 are stored alongside the polynomial case.
 The [log report](../../demo/flowce/evidence/flowevo-os-equation-import-log.json)
 records the imported `log10((x))` and Giac's `ln(x)/ln(10)` result.
+The [Y2](../../demo/flowce/evidence/flowevo-os-equation-import-y2.json)
+and [Y9](../../demo/flowce/evidence/flowevo-os-equation-import-y9.json)
+reports verify the two ends of the remaining Y range. Y3–Y8 use the same
+name-token calculation in code but have not been replayed individually; Evo
+OS Y0 has not been identified and still uses the private Archive fallback.
 
 This is an **emulator-only** full-image trial. The owner's calculator still
 clears RAM on the first key after the full FlowEVO splash. The native OS

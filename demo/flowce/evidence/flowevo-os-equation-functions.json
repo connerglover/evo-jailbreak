@@ -43,5 +43,21 @@
       "screen_sha256": "53b8c034c7e3fe1fcbeef850eed50dd7c1bfe6b8abd4ef320aeb1ea8251e8686",
       "guest_reset_count": 0
     }
+  },
+  "y2": {
+    "input": "Y2=2",
+    "name_token": "0xe841",
+    "data_hex": "03e40000",
+    "resource_sha256": "75d15a2fb2b1b737211e529f5cc7cfe7012f70ae5ea6c66952d3d1c45fc0f689",
+    "screen_sha256": "b60e273fc73207b54464f542dfd7754ee65d0e6c8a23384485834533ffa06584",
+    "guest_reset_count": 0
+  },
+  "y9": {
+    "input": "Y9=9",
+    "name_token": "0xe848",
+    "data_hex": "0ae40000",
+    "resource_sha256": "968f935f8f8bc381aedbdc0e4934cfe9fbedb98993ad9be50e4ca32e34dfd63c",
+    "screen_sha256": "417486f1df7af93feaa9f9bb25b0f12c19af670e08fa5134785961ee96d2be3c",
+    "guest_reset_count": 0
   }
 }

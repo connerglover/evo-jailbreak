@@ -118,7 +118,9 @@ then sent that Y1 resource through guest USB, imported it through FlowEVO's
 original File menu, and evaluated it with Giac. The
 [function-token probe](xip-os-equation-function-tokens.md) then captured
 `sin`, `cos`, `tan`, `ln`, and `log` from Evo's editor; all five passed
-that same File menu and Giac path. The token bridge still covers only
+that same File menu and Giac path. Y2 and Y9 also passed, supporting the
+observed Y1–Y9 name-token range; Y3–Y8 and Y0 remain untested. The token
+bridge still covers only
 a small observed vocabulary; broader equations, persistent OS storage,
 deletion, replacement, and hardware execution remain open.
 The [matrix import trial](xip-matrix-archive-trial.md) takes a host CSV through

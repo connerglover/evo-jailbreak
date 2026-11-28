@@ -28,6 +28,8 @@ CASES = {
     "tan": ("flowevo-os-equation-tan.cbor", "tan(x)"),
     "ln": ("flowevo-os-equation-ln.cbor", "ln(x)"),
     "log": ("flowevo-os-equation-log.cbor", "log10((x))"),
+    "y2": ("flowevo-os-equation-y2.cbor", "2"),
+    "y9": ("flowevo-os-equation-y9.cbor", "9"),
 }
 
 
@@ -39,6 +41,7 @@ def main() -> None:
     run = args.run_dir.resolve()
     resource_name, expression = CASES[args.case]
     resource_path = ROOT / "demo/flowce/evidence" / resource_name
+    slot = 2 if args.case == "y2" else 9 if args.case == "y9" else 1
     label = f"os-equation-{args.case}"
     startup = json.loads((run / "startup-summary.json").read_text())
     if not (startup.get("xip_scan_trial") and startup.get("owned_work_trial") and
@@ -62,7 +65,7 @@ def main() -> None:
     prompt = guest(run, f"{label}-prompt", flash, file_menu,
                    "down " * 7 + "enter wait=300", 750_000_000)
     imported = guest(run, f"{label}-imported", flash, prompt,
-                     "1 wait=500", 650_000_000)
+                     f"{slot} wait=500", 650_000_000)
     imported_flash = run / f"{label}-imported.flash"
     shutil.copyfile(flash, imported_flash)
 
@@ -90,7 +93,7 @@ def main() -> None:
         raise RuntimeError("imported editor pointer outside owned RAM")
     edit_text = ram[edit_pointer - RAM_START:edit_pointer - RAM_START + 100]
     edit_text = edit_text.split(b"\0", 1)[0].decode("latin1")
-    if reads != 1 or unsupported != 0 or edit_text != f"{expression}=>y1":
+    if reads != 1 or unsupported != 0 or edit_text != f"{expression}=>y{slot}":
         raise RuntimeError(f"OS Y1 did not reach editor: reads={reads} "
                            f"unsupported={unsupported} edit={edit_text!r}")
 
@@ -110,7 +113,7 @@ def main() -> None:
         line = evaluated_ram[pointer - RAM_START:pointer - RAM_START + 100]
         lines.append(line.split(b"\0", 1)[0].decode("latin1"))
     result = "ln(x)/ln(10)" if args.case == "log" else expression
-    if lines[-2:] != [f"{expression}=>y1", result]:
+    if lines[-2:] != [f"{expression}=>y{slot}", result]:
         raise RuntimeError(f"imported equation did not evaluate as expected: {lines}")
 
     report = {
@@ -118,7 +121,7 @@ def main() -> None:
         "firmware_version": "7.1.0.4421",
         "emulator_only": True,
         "physical_hardware_tested": False,
-        "source": "Evo OS Y1 imported through guest USB into RAM",
+        "source": f"Evo OS Y{slot} imported through guest USB into RAM",
         "case": args.case,
         "path": "FlowEVO original File menu -> OS lookup -> token bridge -> Giac",
         "os_lookup_address": "0x004578e0",

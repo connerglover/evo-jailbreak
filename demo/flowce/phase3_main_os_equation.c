@@ -80,9 +80,12 @@ static int ce_log10(const uint8_t *tokens, unsigned words,
 }
 
 int evo_os_equation_read(const char *name, const unsigned char **data, int *length) {
-    if (!name || name[0] != '^' || (unsigned char)name[1] != 0x10u || name[2])
+    if (!name || name[0] != '^' || (unsigned char)name[1] < 0x10u ||
+        (unsigned char)name[1] > 0x18u || name[2])
         return 0;
-    uint16_t os_name[2] = {0xe840u, 0};
+    uint16_t os_name[2] = {
+        (uint16_t)(0xe840u + (unsigned char)name[1] - 0x10u), 0
+    };
     typedef void *(*lookup_fn)(const uint16_t *, unsigned);
     lookup_fn lookup = (lookup_fn)(uintptr_t)0x004578e1u;
     const uint8_t *const *handle = (const uint8_t *const *)lookup(os_name, 9u);
