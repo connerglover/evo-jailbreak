@@ -32,21 +32,29 @@ def main() -> None:
     parser.add_argument("run_dir", type=pathlib.Path)
     parser.add_argument("--case", choices=("shrink", "expand", "new", "unsupported"),
                         default="shrink")
+    parser.add_argument("--slot", type=int, choices=range(1, 10), default=1,
+                        help="Y slot for --case new (default: 1)")
     args = parser.parse_args()
+    if args.slot != 1 and args.case != "new":
+        parser.error("--slot currently applies only to --case new")
     run = args.run_dir.resolve()
     expand = args.case == "expand"
     label = ("os-equation-export-expand" if expand else
              "os-equation-export-new" if args.case == "new" else
              "os-equation-export-unsupported" if args.case == "unsupported" else
              "os-equation-export")
+    if args.case == "new" and args.slot != 1:
+        label += f"-y{args.slot}"
     initial_resource = ("flowevo-os-equation-sin.cbor" if expand else
                         None if args.case == "new" else "flowevo-os-equation-y1.cbor")
     input_keys = ("2nd square 2 right sto alpha 1 1 enter wait=500"
                   if args.case == "unsupported" else
                   "xton square add 1 sto alpha 1 1 enter wait=500" if expand else
-                  "1 sto alpha 1 1 enter wait=500")
+                  f"{args.slot} sto alpha 1 {args.slot} enter wait=500"
+                  if args.case == "new" else "1 sto alpha 1 1 enter wait=500")
     expected_data = (bytes.fromhex("17e82ce403e428e402e40000")
                      if expand or args.case == "unsupported" else
+                     bytes((1 + args.slot, 0xe4, 0, 0)) if args.case == "new" else
                      bytes.fromhex("02e40000"))
     startup = json.loads((run / "startup-summary.json").read_text())
     if not (startup.get("xip_scan_trial") and startup.get("owned_work_trial") and
@@ -61,11 +69,12 @@ def main() -> None:
         absent = subprocess.run([str(ROOT / "target/release/export_os_equation.exe"),
                                  str(flash), str(sent),
                                  str(run / f"{label}-before.cbor"),
-                                 str(run / f"{label}-before-usb.state"), "Y1"],
+                                 str(run / f"{label}-before-usb.state"),
+                                 f"Y{args.slot}"],
                                 cwd=ROOT, capture_output=True, text=True)
         (run / f"{label}-before-usb.log").write_text(absent.stdout + absent.stderr)
         if absent.returncode == 0 or 'Remote("NF")' not in absent.stderr:
-            raise RuntimeError(f"expected empty Y1 to be absent from OS USB: {absent.stderr}")
+            raise RuntimeError(f"expected empty Y{args.slot} to be absent from OS USB: {absent.stderr}")
     if initial_resource:
         sent = run / f"{label}-sent.state"
         send = checked([str(ROOT / "target/release/send_os_equation.exe"),
@@ -107,10 +116,10 @@ def main() -> None:
     # SmartPad callback. FlowEVO's observed Quit chord returns to SmartPad.
     quit_state = guest(run, f"{label}-quit", flash, evaluated,
                        "+r1c5 +r1c4 wait=150 -r1c4 -r1c5", 350_000_000)
-    output = run / f"{label}-y1.cbor"
+    output = run / f"{label}-y{args.slot}.cbor"
     exported = checked([str(ROOT / "target/release/export_os_equation.exe"),
                         str(flash), str(quit_state), str(output),
-                        str(run / f"{label}-usb.state"), "Y1"],
+                        str(run / f"{label}-usb.state"), f"Y{args.slot}"],
                        run / f"{label}-usb.log")
     resource = cbor2.loads(output.read_bytes())
     if (resource.get("metaData", {}).get("type") != 7 or
@@ -119,7 +128,7 @@ def main() -> None:
             resource.get("size") != len(expected_data) or
             resource.get("data") != expected_data or
             "guest resets=0" not in exported):
-        raise RuntimeError(f"guest USB did not read back OS Y1: {resource!r}")
+        raise RuntimeError(f"guest USB did not read back OS Y{args.slot}: {resource!r}")
     if args.case == "unsupported":
         shadow = [record for record in named_records(flash.read_bytes())
                   if record["filename"] == "EQY1"]
@@ -146,27 +155,48 @@ def main() -> None:
                  "on wait=300 yequ wait=500", 600_000_000)
     y_editor = guest(run, f"{label}-y-editor", flash, grid,
                      "enter wait=300 yequ wait=500", 600_000_000)
+    y_screenshot = f"archive-xip-{label}-y-editor.png"
+    if args.case == "new" and args.slot > 1:
+        y_editor = guest(run, f"{label}-y-selected", flash, y_editor,
+                         "down " * (args.slot - 1) + "wait=500", 800_000_000)
+        y_screenshot = f"archive-xip-{label}-y-selected.png"
     graph = guest(run, f"{label}-graph", flash, y_editor,
                   "graph wait=500", 400_000_000)
     graph_image = Image.open(run / f"archive-xip-{label}-graph.png").convert("RGB")
-    blue_pixels = sum(
+    color_pixels = sum(
         1 for y in range(35, graph_image.height)
         for x in range(graph_image.width)
-        if (lambda pixel: pixel[2] > 150 and pixel[2] > pixel[0] + 40 and
-            pixel[2] > pixel[1] + 20)(graph_image.getpixel((x, y)))
+        if (lambda pixel: max(pixel) > 150 and max(pixel) - min(pixel) > 100)(
+            graph_image.getpixel((x, y)))
     )
-    if blue_pixels < 300:
-        raise RuntimeError(f"OS Graph did not draw the active Y1: {blue_pixels} blue pixels")
+    # The OS palette includes black for Y3. A constant equation draws a
+    # horizontal row 10 pixels per unit above the x axis (row 135), while
+    # the axis itself is also a dark row. Check the expected row directly.
+    expected_row = 135 - 10 * args.slot if args.case == "new" else None
+    horizontal_pixels = (
+        sum(1 for x in range(graph_image.width)
+            if min(graph_image.getpixel((x, expected_row))) < 235)
+        if expected_row is not None else 0
+    )
+    if (horizontal_pixels if expected_row is not None else color_pixels) < 300:
+        raise RuntimeError(f"OS Graph did not draw the active Y{args.slot}: "
+                           f"{horizontal_pixels} expected-row pixels, "
+                           f"{color_pixels} colored pixels")
     report = {
         "firmware_version": "7.1.0.4421",
         "emulator_only": True,
         "physical_hardware_tested": False,
         "case": args.case,
+        "slot": f"Y{args.slot}",
         "original_ui_action": ("FlowEVO evaluates X^(2)+1=>y1" if expand else
+                               f"FlowEVO evaluates {args.slot}=>y{args.slot}"
+                               if args.case == "new" else
                                "FlowEVO evaluates 1=>y1"),
         "source_os_equation": ("Y1=sin(X)" if expand else
-                               "Y1 empty OS slot" if args.case == "new" else "Y1=X^2+1"),
-        "written_os_equation": "Y1=X^(2)+1" if expand else "Y1=1",
+                               f"Y{args.slot} empty OS slot" if args.case == "new"
+                               else "Y1=X^2+1"),
+        "written_os_equation": ("Y1=X^(2)+1" if expand else
+                                f"Y{args.slot}={args.slot}" if args.case == "new" else "Y1=1"),
         "native_write_hits": hits,
         "native_write_failures": failures,
         "os_usb_before": "NF" if args.case == "new" else "preloaded Y1",
@@ -174,13 +204,16 @@ def main() -> None:
         "os_usb_flags": resource["metaData"]["flags"],
         "resource_sha256": hashlib.sha256(output.read_bytes()).hexdigest(),
         "y_editor_screenshot_sha256": hashlib.sha256(
-            (run / f"archive-xip-{label}-y-editor.png").read_bytes()).hexdigest(),
+            (run / y_screenshot).read_bytes()).hexdigest(),
         "graph_screenshot_sha256": hashlib.sha256(
             (run / f"archive-xip-{label}-graph.png").read_bytes()).hexdigest(),
-        "os_graph_blue_pixels": blue_pixels,
+        "os_graph_color_pixels": color_pixels,
+        "os_graph_expected_row_pixels": horizontal_pixels if expected_row is not None else None,
         "guest_reset_count": 0,
     }
     report_name = ("flowevo-os-equation-export-expand.json" if expand else
+                   f"flowevo-os-equation-export-new-y{args.slot}.json"
+                   if args.case == "new" and args.slot != 1 else
                    "flowevo-os-equation-export-new.json" if args.case == "new" else
                    "flowevo-os-equation-export.json")
     (EVIDENCE / report_name).write_text(

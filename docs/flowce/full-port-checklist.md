@@ -124,12 +124,13 @@ bridge still covers only
 a small observed vocabulary. A [replacement replay](xip-os-equation-import-trial.md)
 confirmed that a second guest USB Y1 value superseded the first for FlowEVO's
 native import. The [native equation export trial](xip-os-equation-export-trial.md)
-then connected the original `=>y1` evaluation path to the Evo OS token
-vector. In the emulator, a fresh Y1 changed from USB `NF` to a graphable OS
-equation; shrinking and expanding existing Y1 equations also passed OS USB,
-Y=, and Graph readback. The OS writer covers only a small token subset and
-Y1 output is the only tested slot. Broader equations, persistent OS storage,
-deletion, Archive movement, and hardware execution remain open.
+then connected the original `=>yN` evaluation path to the Evo OS token
+vector. In the emulator, each fresh Y1–Y9 slot changed from USB `NF` to a
+graphable OS equation; shrinking and expanding existing Y1 equations also
+passed OS USB, Y=, and Graph readback. The OS writer covers only a small
+token subset; only Y1 has a checked nonconstant output. Broader equations,
+persistent OS storage, deletion, Archive movement, and hardware execution
+remain open.
 The [matrix import trial](xip-matrix-archive-trial.md) takes a host CSV through
 guest USB into another private Archive record, then uses the original File
 menu and native Giac to import and evaluate Matrix A across emulator boots.

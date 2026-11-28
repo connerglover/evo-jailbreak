@@ -101,15 +101,27 @@ int evo_os_equation_write(const char *name, const unsigned char *data, unsigned 
     lookup_fn lookup = (lookup_fn)(uintptr_t)0x004578e1u;
     uint8_t **handle = (uint8_t **)lookup(os_name, 9u);
     if (!in_ram((uintptr_t)handle, 4u) ||
-        !in_ram((uintptr_t)handle - 4u, 4u)) return 0;
+        !in_ram((uintptr_t)handle - 16u, 4u)) return 0;
     uint8_t *object = *handle;
     if (!in_ram((uintptr_t)object, 0x2cu) ||
-        word(object + 0x18) != os_name[0] ||
-        word((uint8_t *)handle - 4u) != (uintptr_t)object + 0x24u) {
+        word(object + 0x18) != os_name[0]) {
         goto fail;
     }
+    /* The handle table is not laid out identically for every Y slot:
+     * observed Y1's vector handle is one entry before its object handle,
+     * while Y2 and Y9 use two. Find the adjacent vector handle by its
+     * checked target rather than a fixed table offset. */
+    uint8_t *vector_handle = 0;
+    for (unsigned delta = 4u; delta <= 16u; delta += 4u) {
+        uint8_t *candidate = (uint8_t *)handle - delta;
+        if (word(candidate) == (uintptr_t)object + 0x24u) {
+            if (vector_handle) goto fail;
+            vector_handle = candidate;
+        }
+    }
+    if (!vector_handle) goto fail;
     typedef int (*resize_fn)(void *, unsigned);
-    ((resize_fn)(uintptr_t)0x00452f49u)((uint8_t *)handle - 4u, count);
+    ((resize_fn)(uintptr_t)0x00452f49u)(vector_handle, count);
     handle = (uint8_t **)lookup(os_name, 9u);
     if (!in_ram((uintptr_t)handle, 4u)) goto fail;
     object = *handle;
