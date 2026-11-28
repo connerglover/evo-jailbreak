@@ -22,11 +22,11 @@ a prior report but fails in emulation. It is a GET request, distinct from the
 successful FlowEVO module upload. Its guest ACK capture is still needed
 before changing the USB model.
 
-In the current FlowEVO run, `--unmapped-out` listed 11 distinct addresses.
-One, [`0xE0000E80`](https://developer.arm.com/community/arm-community-blogs/b/tools-software-ides-blog/posts/trace-cortex-m-software-with-the-instruction-trace-macrocell-itm),
-is the Arm ITM trace-control register and was read 133 times by guest firmware;
-the emulator returns zero and logs it as unmodeled.
-The physical unit's ITM configuration is unknown, so this is an accuracy
-investigation item, not a confirmed mismatch. The emulator's existing
-CPU/system-control tests and the FlowEVO guest replay should be rerun after
-any model change to this area.
+An earlier FlowEVO `--unmapped-out` run listed 11 distinct addresses. Guest
+firmware read Arm's
+[`ITM_TCR` at `0xE0000E80`](https://developer.arm.com/community/arm-community-blogs/b/tools-software-ides-blog/posts/trace-cortex-m-software-with-the-instruction-trace-macrocell-itm)
+133 times. The sibling emulator now recognizes a disabled-trace read of zero;
+a fresh OS boot from the same provisioned flash listed 10 unmapped addresses
+and zero resets. Writes are still logged as unsupported. All 17 CPU library
+tests and the FlowEVO answer-form replay passed. This improves the model's
+diagnostics but does not establish the physical unit's ITM configuration.
