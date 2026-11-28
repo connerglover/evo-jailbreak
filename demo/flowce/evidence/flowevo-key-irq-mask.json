@@ -1,0 +1,27 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "image_sha256": "4321a33f0a4ea323069a0d117a81b82adc00e50228800c78f1b33975b795ada8",
+  "emulator_only": true,
+  "physical_hardware_tested": false,
+  "key": "5",
+  "key_hold_ms": 50,
+  "irq_number": 13,
+  "cases": {
+    "control": {
+      "irq13_enabled_before_and_after": true,
+      "irq13_masked_during_key_hold": false,
+      "irq13_pending_after_key_hold": false,
+      "editor_pixels_sha256": "424175098e19ce316b19367127ee6469ed3e335e1be67c56e3c472d6e8bd8913",
+      "aircr_system_resets": 0
+    },
+    "mask": {
+      "irq13_enabled_before_and_after": true,
+      "irq13_masked_during_key_hold": true,
+      "irq13_pending_after_key_hold": true,
+      "editor_pixels_sha256": "424175098e19ce316b19367127ee6469ed3e335e1be67c56e3c472d6e8bd8913",
+      "aircr_system_resets": 0
+    }
+  },
+  "conclusion": "direct keypad polling reached the same editor with IRQ 13 masked during the key hold in this emulator replay",
+  "hardware_reset_cause_identified": false
+}

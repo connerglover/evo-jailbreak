@@ -1,0 +1,2 @@
+mode=control irq13_before=true irq13_active_before=false irq13_pending_after_hold=false irq13_after=true hold=CycleLimit stop=CycleLimit aircr_resets=0
+pc=0x00e78164 cycles=2626500022
