@@ -3,7 +3,7 @@
   "emulator_only": true,
   "physical_hardware_tested": false,
   "case": "unsupported",
-  "original_ui_action": "FlowEVO evaluates pi=>y1",
+  "original_ui_action": "FlowEVO evaluates asin(X)=>y1",
   "native_write_hits": 0,
   "native_write_failures": 1,
   "os_y1_unchanged": "17e82ce403e428e402e40000",

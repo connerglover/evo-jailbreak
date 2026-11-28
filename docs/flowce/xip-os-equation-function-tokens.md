@@ -6,7 +6,7 @@ sidebar_position: 53
 # Evo equation token vocabulary
 
 The [guest editor probe](../../demo/flowce/probe_os_equation_functions.py)
-entered eight expressions as native Y1 equations on OS 7.1.0.4421
+entered nine expressions as native Y1 equations on OS 7.1.0.4421
 in a freshly provisioned emulator and exported each through the guest USB
 service. The [checked token report](../../demo/flowce/evidence/flowevo-os-equation-functions.json)
 also records Y2=2 and Y9=9, retaining resource hashes, token data and screen
@@ -21,6 +21,7 @@ hashes; the exact CBOR resources are beside it.
 | `sqrt(2)` | `0xe439` | `e439 e403 e411 0000` | Imported, evaluated, and written back to OS Y1 |
 | `-sqrt(2)` using change-sign | `0xe42e` then `0xe439` | `e42e e439 e403 e411 0000` | Imported, evaluated, and written back to OS Y1 |
 | `1/2` | `0xe42b` for division | `e402 e42b e403 0000` | Imported, evaluated, and written back to OS Y1 |
+| `pi` | `0xe40d` | `e40d 0000` | Imported, evaluated, and written back to OS Y1 |
 | `log10((X))` | `0xe43d` | `e43d e410 e410 e817 e411 e417 e402 e401 e411 0000` | Imported and evaluated |
 
 The first four map to FlowCE's CE function tokens `c2`, `c4`, `c6`, and
@@ -33,7 +34,8 @@ The bridge checks that template and
 maps it to FlowCE's `log10(` token, preserving the observed parentheses.
 FlowCE's tokenizer emits the extended byte pair `ef 2e` for `/`; the writer
 consumes that exact pair and emits Evo `e42b`. The reader accepts the Evo
-division token as a CE `/` token. All eight native records were imported through the
+division token as a CE `/` token. The native `e40d` maps to FlowCE's CE `ac`
+for pi in both directions. All nine native records were imported through the
 [original File menu](xip-os-equation-import-trial.md) and evaluated by Giac
 in the emulator. The [log replay](../../demo/flowce/evidence/flowevo-os-equation-import-log.json)
 recorded editor text `log10((x))=>y1` and Giac result `ln(x)/ln(10)` with
@@ -53,6 +55,9 @@ The [fraction import](../../demo/flowce/evidence/flowevo-os-equation-import-frac
 held `1/2=>y1` and evaluated to `1/2`; the
 [fraction export](../../demo/flowce/evidence/flowevo-os-equation-export-fraction.json)
 matched the native Y= token sequence and graphed at 0.5.
+The [pi import](../../demo/flowce/evidence/flowevo-os-equation-import-pi.json)
+evaluated to `pi`, and the [pi export](../../demo/flowce/evidence/flowevo-os-equation-export-pi.json)
+matched the native Y= token bytes and graphed near y=3.14.
 The [function output trial](xip-os-equation-function-output.md) also wrote
 `sin(X)`, `cos(X)`, `tan(X)`, and `ln(X)` from FlowEVO into Evo Y1 and
 checked their OS USB tokens and Graph curves.

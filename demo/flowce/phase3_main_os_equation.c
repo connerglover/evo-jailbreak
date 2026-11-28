@@ -34,6 +34,7 @@ static int ce_token(uint16_t token) {
     case 0xe42eu: return 0xb0; /* leading negative sign */
     case 0xe42au: return 0x82; /* * */
     case 0xe42bu: case 0xe6c2u: return 0x83; /* / */
+    case 0xe40du: return 0xacu; /* pi */
     case 0xe410u: return 0x10; /* ( */
     case 0xe411u: return 0x11; /* ) */
     case 0xe40bu: return 0x3a; /* decimal point */
@@ -57,6 +58,7 @@ static uint16_t os_token(unsigned char token) {
     case 0xb0: return 0xe42eu; /* leading negative sign */
     case 0x82: return 0xe42au;
     case 0x83: return 0xe42bu;
+    case 0xacu: return 0xe40du; /* pi */
     case 0x10: return 0xe410u;
     case 0x11: return 0xe411u;
     case 0x3a: return 0xe40bu;

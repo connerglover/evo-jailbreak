@@ -26,6 +26,7 @@ CASES = {
     "sqrt": (0xe439, "39e403e411e40000"),
     "negative-sqrt": (0xe42e, "2ee439e403e411e40000"),
     "fraction": (0xe42b, "02e42be403e40000"),
+    "pi": (0xe40d, "0de40000"),
     # Evo's log key displays log10((X)) using a native log((X),10) token form.
     "log": (0xe43d, "3de410e410e417e811e411e417e402e401e411e40000"),
 }
@@ -54,6 +55,7 @@ def main() -> None:
         keys = ("2nd square 2 enter wait=500" if name == "sqrt" else
                 "chs 2nd square 2 enter wait=500" if name == "negative-sqrt" else
                 "1 div 2 enter wait=500" if name == "fraction" else
+                "2nd div enter wait=500" if name == "pi" else
                 f"{name} xton rparen enter wait=500")
         state = guest(out, name, case_flash, edit, keys, 400_000_000)
         resource_path = out / f"{name}.cbor"
@@ -74,7 +76,8 @@ def main() -> None:
             "input": ("log10((X))" if name == "log" else
                       "sqrt(2)" if name == "sqrt" else
                       "-sqrt(2)" if name == "negative-sqrt" else
-                      "1/2" if name == "fraction" else f"{name}(X)"),
+                      "1/2" if name == "fraction" else
+                      "pi" if name == "pi" else f"{name}(X)"),
             "token": f"0x{token:04x}",
             "data_hex": expected.hex(),
             "resource_sha256": hashlib.sha256(resource_path.read_bytes()).hexdigest(),

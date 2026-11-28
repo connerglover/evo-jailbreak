@@ -128,9 +128,11 @@ then connected the original `=>yN` evaluation path to the Evo OS token
 vector. In the emulator, each fresh Y1–Y9 slot changed from USB `NF` to a
 graphable OS equation; shrinking and expanding existing Y1 equations also
 passed OS USB, Y=, and Graph readback. The OS writer covers only a small
-token subset; Y1 has checked square-root, fractional, polynomial, and
+token subset; Y1 has checked square-root, fractional, pi, polynomial, and
 trigonometric/logarithmic outputs. Broader equations,
-deletion, Archive movement, and hardware execution remain open. A
+deletion and hardware execution remain open. The native OS
+[Archive menu check](xip-os-equation-fresh-boot.md#native-archive-menu-check)
+rejected moving Y1 to Archive in the emulator. A
 [fresh-boot check](xip-os-equation-fresh-boot.md) found that OS Y1 written by
 FlowEVO or by Evo's native editor returns USB `NF` after a new emulator boot
 from the same flash; durable OS equation storage is not yet implemented.

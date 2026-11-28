@@ -32,7 +32,7 @@ def main() -> None:
     parser.add_argument("run_dir", type=pathlib.Path)
     functions = {"sin": "3fe417e811e40000", "cos": "41e417e811e40000",
                  "tan": "43e417e811e40000", "ln": "3be417e811e40000"}
-    parser.add_argument("--case", choices=("shrink", "expand", "new", "sqrt", "negative-sqrt", "fraction", "unsupported", *functions),
+    parser.add_argument("--case", choices=("shrink", "expand", "new", "sqrt", "negative-sqrt", "fraction", "pi", "unsupported", *functions),
                         default="shrink")
     parser.add_argument("--slot", type=int, choices=range(1, 10), default=1,
                         help="Y slot for --case new (default: 1)")
@@ -41,12 +41,13 @@ def main() -> None:
         parser.error("--slot currently applies only to --case new")
     run = args.run_dir.resolve()
     expand = args.case == "expand"
-    fresh = args.case in ("new", "sqrt", "negative-sqrt", "fraction", *functions)
+    fresh = args.case in ("new", "sqrt", "negative-sqrt", "fraction", "pi", *functions)
     label = ("os-equation-export-expand" if expand else
              "os-equation-export-new" if args.case == "new" else
              "os-equation-export-sqrt" if args.case == "sqrt" else
              "os-equation-export-negative-sqrt" if args.case == "negative-sqrt" else
              "os-equation-export-fraction" if args.case == "fraction" else
+             "os-equation-export-pi" if args.case == "pi" else
              f"os-equation-export-{args.case}" if args.case in functions else
              "os-equation-export-unsupported" if args.case == "unsupported" else
              "os-equation-export")
@@ -54,8 +55,10 @@ def main() -> None:
         label += f"-y{args.slot}"
     initial_resource = ("flowevo-os-equation-sin.cbor" if expand else
                         None if fresh else "flowevo-os-equation-y1.cbor")
-    input_keys = ("trace enter sto alpha 1 1 enter wait=500"
+    input_keys = ("2nd sin xton rparen sto alpha 1 1 enter wait=500"
                   if args.case == "unsupported" else
+                  "trace enter sto alpha 1 1 enter wait=500"
+                  if args.case == "pi" else
                   "2nd square 2 right sto alpha 1 1 enter wait=500"
                   if args.case == "sqrt" else
                   "sub 2nd square 2 right sto alpha 1 1 enter wait=500"
@@ -74,6 +77,7 @@ def main() -> None:
                      if args.case == "negative-sqrt" else
                      bytes.fromhex("02e42be403e40000")
                      if args.case == "fraction" else
+                     bytes.fromhex("0de40000") if args.case == "pi" else
                      bytes.fromhex(functions[args.case]) if args.case in functions else
                      bytes((1 + args.slot, 0xe4, 0, 0)) if args.case == "new" else
                      bytes.fromhex("02e40000"))
@@ -163,7 +167,7 @@ def main() -> None:
             "emulator_only": True,
             "physical_hardware_tested": False,
             "case": "unsupported",
-            "original_ui_action": "FlowEVO evaluates pi=>y1",
+            "original_ui_action": "FlowEVO evaluates asin(X)=>y1",
             "native_write_hits": hits,
             "native_write_failures": failures,
             "os_y1_unchanged": resource["data"].hex(),
@@ -221,6 +225,7 @@ def main() -> None:
                                "FlowEVO evaluates -sqrt(2)=>y1"
                                if args.case == "negative-sqrt" else
                                "FlowEVO evaluates 1/2=>y1" if args.case == "fraction" else
+                               "FlowEVO evaluates pi=>y1" if args.case == "pi" else
                                f"FlowEVO evaluates {args.case}(X)=>y1"
                                if args.case in functions else
                                f"FlowEVO evaluates {args.slot}=>y{args.slot}"
@@ -233,6 +238,7 @@ def main() -> None:
                                 "Y1=sqrt(2)" if args.case == "sqrt" else
                                 "Y1=-sqrt(2)" if args.case == "negative-sqrt" else
                                 "Y1=1/2" if args.case == "fraction" else
+                                "Y1=pi" if args.case == "pi" else
                                 f"Y1={args.case}(X)" if args.case in functions else
                                 f"Y{args.slot}={args.slot}" if args.case == "new" else "Y1=1"),
         "native_write_hits": hits,
@@ -255,6 +261,7 @@ def main() -> None:
                    if args.case == "negative-sqrt" else
                    "flowevo-os-equation-export-fraction.json"
                    if args.case == "fraction" else
+                   "flowevo-os-equation-export-pi.json" if args.case == "pi" else
                    f"flowevo-os-equation-export-{args.case}.json"
                    if args.case in functions else
                    f"flowevo-os-equation-export-new-y{args.slot}.json"
