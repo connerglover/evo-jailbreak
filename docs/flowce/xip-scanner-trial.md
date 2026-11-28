@@ -43,6 +43,7 @@ python demo/flowce/probe_main_quit.py $run `
   --start-state "$run/main-direct-third.state"
 python demo/flowce/probe_main_graph_quit.py $run
 python demo/flowce/validate_xip_scanner.py $run
+python demo/flowce/validate_xip_scanner_reinstall.py $run
 Remove-Item Env:EVO_MAIN_XIP_SCAN_TRIAL
 Remove-Item Env:EVO_MAIN_XIP_RELOC_TRIAL
 Remove-Item Env:EVO_MAIN_PIC_OWNED_WORK_TRIAL
@@ -57,6 +58,8 @@ it into `XIPSCAN.py`. The [independent scanner validator](../../demo/flowce/vali
 checks those constants against the built image, reads the installed
 callback pointer from the saved guest state, and requires the full main-loop,
 relocation, console Quit, and graph Quit reports.
+The [second-session validator](../../demo/flowce/validate_xip_scanner_reinstall.py)
+replays Python, the installer, SmartPad, and Quit from the saved Home state.
 
 ## Observed result
 
@@ -69,6 +72,13 @@ interaction set, initialized RAM comparison, and console and graph Quit
 paths passed with zero resets. The [committed validation record](../../demo/flowce/evidence/flowevo-xip-scanner.json)
 contains hashes for the scanner and native image.
 
+A second Python launch installed the same discovered callback pointer,
+`0x00e13211`; SmartPad launched FlowEVO again. During that session the OS
+handle count went `694 → 695`, then returned to `694` after native Quit.
+Firmware release was traced, the original SmartPad callback was restored,
+and no reset occurred. The [reinstall record](../../demo/flowce/evidence/flowevo-xip-scanner-reinstall.json)
+preserves these checks.
+
 ## Evidence boundary and remaining work
 
 The calculator has **not** received this 2 MB Archive image or the scanner.
@@ -78,6 +88,7 @@ requests 306,204 bytes. This run does not prove that TI Connect Evo accepts
 the large module, that Archive has enough free space on the physical device,
 or that the OS handle remains stable during long sessions. The image still
 has 30 placeholder platform services, four disabled Giac functions, and
-firmware-specific SmartPad and display addresses. Reinstalling the scanner
-after native Quit has not been verified. It is not a 1:1 FlowEVO
+firmware-specific SmartPad and display addresses. This two-session emulator
+test does not establish hardware persistence, sleep recovery, or long-term
+handle stability. It is not a 1:1 FlowEVO
 release and should not yet be installed on hardware.

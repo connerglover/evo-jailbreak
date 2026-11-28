@@ -1,0 +1,22 @@
+{
+  "diagnostic_only": true,
+  "guest_side_reinstall": true,
+  "second_installed_code_pointer": "0x00e13211",
+  "second_flowevo_launch": true,
+  "allocator_before": {
+    "category0_slot": 0,
+    "handle_count": 694
+  },
+  "allocator_active": {
+    "category0_slot": 537862632,
+    "handle_count": 695
+  },
+  "allocator_after_quit": {
+    "category0_slot": 0,
+    "handle_count": 694
+  },
+  "firmware_release_traced": true,
+  "smartpad_callback_restored": true,
+  "aircr_resets": 0,
+  "hardware_ready": false
+}
