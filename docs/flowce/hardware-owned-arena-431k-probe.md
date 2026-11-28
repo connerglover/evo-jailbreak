@@ -12,9 +12,12 @@ middle, and last word, restores them, releases the allocation, and returns to
 usual SmartPad. It does **not** transfer or execute the 2 MB FlowEVO image.
 
 The [ready kit](../../deliver/OSARENA431/manifest.json) targets OS
-**7.1.0.4421**. The owner has not yet reported a physical result for it. The
+**7.1.0.4421**. On 2026-11-27, the owner reported the four expected results
+in order: **`NATIVE 42`**, usual SmartPad, **`NATIVE 91`**, usual SmartPad. The
 earlier [330,980-byte probe](hardware-owned-arena-331k-probe.md) passed on
-hardware, but that does not establish this larger allocation.
+hardware. Both are screen and interaction reports, not on-device memory
+traces. The kit manifest's `physical_hardware_tested: false` field reflects
+its build-time status before the owner ran it.
 
 ## Calculator steps
 

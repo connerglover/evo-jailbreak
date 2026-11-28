@@ -62,7 +62,6 @@ variable is absent. The optional OOM bridge can be built with
 `$env:EVO_MAIN_OOM_TRIAL='1'`; it is recorded as a failed experiment, not a
 release option.
 
-The [431,044-byte bounded kit](hardware-owned-arena-431k-probe.md) can test
-whether the larger OS allocation succeeds during one short callback on a
-physical calculator. Even a pass would leave full-image transfer, long
-sessions, and safe OOM behavior unverified.
+The [431,044-byte bounded kit](hardware-owned-arena-431k-probe.md) passed on
+physical OS 7.1.0.4421 in one short callback, by the owner's report. That
+leaves full-image transfer, long sessions, and safe OOM behavior unverified.

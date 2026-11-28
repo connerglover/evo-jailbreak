@@ -66,7 +66,7 @@ session and theme persistence, and clean return to SmartPad. The latest
 named-file image with modifier and angle adapters requests **331,012 bytes**;
 the ON interrupt diagnostic requests **331,044 bytes**. A 200 KB heap
 diagnostic requests **431,044 bytes**. A
-short bounded hardware allocator probe passed at **330,980 bytes** for the
-preceding image; the full image has not run on hardware;
+short bounded hardware allocator probe passed at **431,044 bytes**; the full
+image has not run on hardware;
 placeholder services and untested hardware lifecycle preclude a
 hardware-ready or 1:1 claim.

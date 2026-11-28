@@ -67,8 +67,8 @@ moved the heap, indexed framebuffer, and callback stack into the same category
 96,624-, 306,196-, and 330,888-byte bounded requests passed on hardware.
 The corresponding full-image session, theme, and named-file paths remain
 emulator-only; the named-file image with modifier and angle adapters requests
-331,012 bytes. A short physical allocator probe passed at 330,980 bytes
-for the preceding image. Other scratch areas, stable code placement,
+331,012 bytes. Short physical allocator probes passed at 330,980 and
+431,044 bytes. Other scratch areas, stable code placement,
 handle movement, hardware execution of the full image, and full platform
 services remain open.
 The [ON interrupt trial](xip-on-interrupt-trial.md) now counts an ON press in
@@ -78,8 +78,8 @@ The [memory pressure trial](xip-memory-pressure-trial.md) found that
 `factor(X^99−1)` resets the 100 and 150 KB Newlib-heap diagnostics after a
 null destination reaches Giac's copy constructor. A 200 KB heap completes
 that one case and cleanly quits in the emulator, requesting 431,044 bytes
-from the OS. The OOM reserve bridge trial still reset, and a bounded
-431,044-byte hardware allocation test is prepared but unreported.
+from the OS. The OOM reserve bridge trial still reset, while a bounded
+431,044-byte hardware allocation test passed by the owner's report.
 
 The [relocated Archive trial](xip-relocation-trial.md) ran that work image
 at an Archive address 851,280 bytes below its linked base, with byte-checked
