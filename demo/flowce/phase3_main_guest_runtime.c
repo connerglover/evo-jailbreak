@@ -223,7 +223,13 @@ static void trial_copy_ram(int restore) {
 
 void evo_fiber_body(void) {
     evo_main_startup_phase = 2;
+#ifdef EVO_MAIN_CALLBACK_FIBER_TRIAL
+    uintptr_t stack_now;
+    __asm volatile("mov %0, sp" : "=r"(stack_now));
+    evo_flowce_stack_bounds(stack_now - 0x7000u, stack_now);
+#else
     evo_flowce_stack_bounds(0x20120000u, 0x20160000u);
+#endif
     evo_main_return_code = flowce_main1();
     evo_main_startup_phase = 3;
 }
@@ -241,6 +247,17 @@ int evo_app_main(uint8_t *event, void *context, uintptr_t flash_delta) {
     ++evo_main_guest_events;
     if (event) evo_main_last_event_word = (unsigned)event[0] | (unsigned)event[1] << 8 |
                                           (unsigned)event[2] << 16 | (unsigned)event[3] << 24;
+#ifdef EVO_MAIN_CALLBACK_FIBER_TRIAL
+    if (*guard == 0x4d41494eu && evo4_event_key(event) == 0xe0c8u) {
+        /* SmartPad's OS Quit closes the app. Abandon the suspended fiber and
+           let the entry wrapper release its owned allocation after return. */
+        *(volatile uint32_t *)0x2009c7bcu = 0x52535452u;
+        volatile uint32_t *slot = (volatile uint32_t *)0x200a75e0u;
+        if (*slot == 0x2009c7a0u) *slot = 0x00674390u;
+        if (context) *(volatile uint16_t *)context = 0xec07u;
+        return 1;
+    }
+#endif
     if (*guard != 0x4d41494eu) {
         initialize_image(flash_delta);
         *guard = 0x4d41494eu;
@@ -298,6 +315,18 @@ int evo_app_main(uint8_t *event, void *context, uintptr_t flash_delta) {
         }
 #endif
     }
+#ifdef EVO_MAIN_CALLBACK_FIBER_TRIAL
+    if (evo_main_fiber_state() == 2) {
+#ifdef EVO_MAIN_ON_TRIAL
+        evo_on_restore();
+#endif
+        *(volatile uint32_t *)0x2009c7bcu = 0x52535452u;
+        volatile uint32_t *slot = (volatile uint32_t *)0x200a75e0u;
+        if (*slot == 0x2009c7a0u) *slot = 0x00674390u;
+        if (context) *(volatile uint16_t *)context = 0xec07u;
+        return 1;
+    }
+#endif
     sync_screen();
     MARKER = 0x4fu;
     return 0;

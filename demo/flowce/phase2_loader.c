@@ -46,7 +46,7 @@ int loader_main(void) {
         if (ARENA[(ARENA_BYTES / 4) - 1] != GUARD ||
             META[5] != GUARD || RECORD[3] != ARENA[(ARENA_BYTES / 4) - 2])
             return 1;
-#if defined(EVO_OWNED_ARENA_PROBE) || defined(EVO_ANGLE_MODE_PROBE)
+#if defined(EVO_OWNED_ARENA_PROBE) || defined(EVO_ANGLE_MODE_PROBE) || defined(EVO_CALLBACK_LIFETIME_PROBE)
         uint32_t probe_result = *(volatile uint32_t *)0x2009c798u;
         *(volatile uint32_t *)0x2009c798u = 0;
 #endif
@@ -58,6 +58,8 @@ int loader_main(void) {
                2u * probe_result + 1u : 1u;
 #elif defined(EVO_OWNED_ARENA_PROBE)
         return probe_result == 91u ? 183 : 1;
+#elif defined(EVO_CALLBACK_LIFETIME_PROBE)
+        return probe_result == 95u ? 191 : 1;
 #else
         return 191; // Python integer 95
 #endif

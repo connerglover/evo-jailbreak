@@ -1,0 +1,26 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "guest_usb_delivery": true,
+  "main1_traced": true,
+  "archive_address": "0x00e11f10",
+  "owned_data_base": "0x200f21f0",
+  "five_input_returns": 1,
+  "five_key_events": 1,
+  "five_fiber_yields": 2,
+  "five_fiber_resumes": 1,
+  "one_input_returns": 2,
+  "one_key_events": 2,
+  "quit_restored_original_smartpad": true,
+  "quit_released_category0_allocation": true,
+  "usual_smartpad_reopened": true,
+  "guest_resets_each_step": 0,
+  "screenshots_sha256": {
+    "five": "842f9da486b41837e30a634661eb804505e81061257137f9ff434817665fc82b",
+    "one": "91d43f87a52a857f3270c2cc7f05804883973499fe70c307204c62b2181145fb",
+    "quit": "a9e46fe62a7024878c4efe26ccd08f247e0ab0c06e2983e6d41504fce91b8e44",
+    "reopen": "4272f3c6005446a8e47a692233b34e49261124fd42edea340baafa64fcea016a"
+  },
+  "physical_hardware": "untested",
+  "hardware_ready": false
+}

@@ -42,6 +42,8 @@ def main() -> None:
                         help="address-fixed Archive base for emulator placement")
     parser.add_argument("--direct-poll", action="store_true",
                         help="diagnostic long-running main1 with keypad matrix polling")
+    parser.add_argument("--callback-fiber", action="store_true",
+                        help="emulator trial: owned PIC main1 across SmartPad callbacks")
     parser.add_argument("--pic", action="store_true",
                         help="emulator-only r9 PIC image with fixed-RAM bootstrap")
     args = parser.parse_args()
@@ -82,8 +84,11 @@ def main() -> None:
         raise RuntimeError("ON trial requires relocated owned-work direct mode")
     if oom_trial and not (owned_work_trial and xip_reloc_trial and args.direct_poll):
         raise RuntimeError("OOM trial requires relocated owned-work direct mode")
-    if args.pic and not args.direct_poll:
-        raise RuntimeError("PIC trial requires direct poll")
+    if args.callback_fiber and (args.direct_poll or not (
+            args.pic and owned_pic_data_trial and owned_work_trial and xip_reloc_trial)):
+        raise RuntimeError("callback fiber requires relocated owned PIC work and no direct polling")
+    if args.pic and not (args.direct_poll or args.callback_fiber):
+        raise RuntimeError("PIC trial requires direct poll or callback fiber")
     if restore_trial and not args.direct_poll:
         raise RuntimeError("RAM restore trial requires --direct-poll")
     if ram_file_trial and not (restore_trial or owned_work_trial):
@@ -139,6 +144,21 @@ def main() -> None:
                       if args.pic and (pic / "support" / path.name).is_file() else path
                       for path in AUDIT.glob("*.o")
                       if not args.direct_poll or path.name != "phase3_main_input.o")
+    if args.callback_fiber:
+        for stem, suffix in (("phase3_main_input", ".c"),
+                             ("phase3_main_fiber", ".c"),
+                             ("phase3_main_fiber_entry", ".S")):
+            target = DIAG / f"{stem}.o"
+            checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
+                     "-ffreestanding", "-fno-builtin", *pic_flags,
+                     "-DEVO_MAIN_CALLBACK_FIBER_TRIAL",
+                     f"-DEVO_MAIN_HEAP_BYTES={heap_bytes}",
+                     "-I", str(OUT / "src"),
+                     "-c", str(DEMO / f"{stem}{suffix}"), "-o", str(target)])
+            indices = [i for i, path in enumerate(objects) if path.name == target.name]
+            if len(indices) != 1:
+                raise RuntimeError(f"expected one {stem} object")
+            objects[indices[0]] = target
     if owned_work_trial:
         gfx = DIAG / "ui_gfx_owned_work.o"
         checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
@@ -182,6 +202,15 @@ def main() -> None:
             "    cmp r3, r2\n"
             "    beq quit_original\n"
             "    cmp r0, #0")
+    if args.callback_fiber:
+        quit_event_site = ("    ldr r3, =0xe0c8\n"
+                           "    cmp r2, r3\n"
+                           "    beq quit_original\n"
+                           "    movs r5, #0")
+        if entry_text.count(quit_event_site) != 1:
+            raise RuntimeError("SmartPad Quit event site changed")
+        entry_text = entry_text.replace(quit_event_site,
+            quit_event_site.replace("    beq quit_original\n", ""), 1)
     if restore_trial:
         return_site = "    bl evo_app_main\n    mov sp, r4\n    mov r0, r5"
         if return_site not in entry_text:
@@ -272,7 +301,7 @@ def main() -> None:
                 "    ldr r3, =__bss_end\n"
                 "    ldr r2, =__data_start\n"
                 "    sub r3, r2\n"
-                f"    ldr r2, ={76800 + heap_bytes + 32768}\n"
+                f"    ldr r2, ={76800 + heap_bytes + (40960 if args.callback_fiber else 32768)}\n"
                 "    add r3, r2\n"
                 "    add r3, r9\n"
                 "    bic r3, r3, #7\n"
@@ -283,6 +312,12 @@ def main() -> None:
                 "    bic r2, r2, #1\n"
                 "    ldr r3, =__image_base\n"
                 "    sub r2, r3\n" + app_site, 1)
+        if args.callback_fiber:
+            # Bootstrap uses caller-saved r0/r1. The callback needs its OS
+            # event and context pointers, not the allocator handle.
+            entry_text = entry_text.replace(app_site,
+                "    ldr r0, [r4]\n"
+                "    ldr r1, [r4, #4]\n" + app_site, 1)
         return_site = ("    mov sp, r4\n    mov r0, r6\n" if os_stack_trial
                        else "    mov sp, r4\n    mov r0, r5\n")
         if entry_text.count(return_site) != 1:
@@ -290,14 +325,26 @@ def main() -> None:
         pic_return = return_site.replace("    mov sp, r4\n",
                                          "    mov sp, r4\n    ldr r9, [r4, #-8]\n")
         if owned_pic_data_trial:
+            cleanup = (("    ldr r3, =0x2009c7bc\n"
+                        "    ldr r3, [r3]\n"
+                        "    ldr r2, =0x52535452\n"
+                        "    cmp r3, r2\n"
+                        "    bne 7f\n") if args.callback_fiber else "")
+            cleanup += (("    ldr r3, =0x2009c7b8\n"
+                         "    movs r2, #0\n"
+                         "    str r2, [r3]\n") if owned_work_trial else "")
+            if args.callback_fiber:
+                cleanup += ("    ldr r3, =0x2009c7b4\n"
+                            "    str r2, [r3]\n"
+                            "    ldr r3, =0x2009c7c0\n"
+                            "    str r2, [r3]\n")
+            cleanup += ("    mov r0, r6\n"
+                        "    ldr r12, =0x0044ec6d\n"
+                        "    blx r12\n")
+            if args.callback_fiber:
+                cleanup += "7:\n"
             pic_return = pic_return.replace("    mov r0, r5\n",
-                                            ("    ldr r3, =0x2009c7b8\n"
-                                             "    movs r2, #0\n"
-                                             "    str r2, [r3]\n" if owned_work_trial else "") +
-                                            "    mov r0, r6\n"
-                                            "    ldr r12, =0x0044ec6d\n"
-                                            "    blx r12\n"
-                                            "    mov r0, r5\n")
+                                            cleanup + "    mov r0, r5\n")
         entry_text = entry_text.replace(return_site, pic_return, 1)
         quit_site = "quit_original:\n    ldr r2, [r4, #8]\n"
         if entry_text.count(quit_site) != 1:
@@ -316,6 +363,7 @@ def main() -> None:
                  *(["-DEVO_MAIN_PIC_OWNED_DATA_TRIAL"] if owned_pic_data_trial else []), "-c",
                  *(["-DEVO_MAIN_PIC_OWNED_WORK_TRIAL"] if owned_work_trial else []),
                  *(["-DEVO_MAIN_XIP_RELOC_TRIAL"] if xip_reloc_trial else []),
+                 *(["-DEVO_MAIN_CALLBACK_FIBER_TRIAL"] if args.callback_fiber else []),
                  f"-DEVO_MAIN_HEAP_BYTES={heap_bytes}",
                  str(DEMO / "phase3_pic_bootstrap.c"), "-o", str(bootstrap)])
         objects.append(bootstrap)
@@ -352,6 +400,7 @@ def main() -> None:
                  "-ffreestanding", "-fno-builtin", "-ffunction-sections",
                  "-fdata-sections", *pic_flags,
                  *(["-DEVO_MAIN_DIRECT_POLL"] if args.direct_poll else []),
+                 *(["-DEVO_MAIN_CALLBACK_FIBER_TRIAL"] if args.callback_fiber else []),
                  *(["-DEVO_MAIN_RAM_RESTORE_TRIAL"] if restore_trial else []),
                  *(["-DEVO_MAIN_RAM_FILE_TRIAL"] if ram_file_trial else []),
                  *(["-DEVO_MAIN_ARCHIVE_FILE_TRIAL"] if archive_file_trial else []),
@@ -460,6 +509,7 @@ def main() -> None:
                "oom_headroom_bytes": oom_headroom if oom_trial else None,
                "xip_reloc_trial": xip_reloc_trial,
                "direct_poll": args.direct_poll,
+               "callback_fiber_trial": args.callback_fiber,
                "ram_restore_trial": restore_trial,
                "os_stack_trial": os_stack_trial,
                "ram_file_trial": ram_file_trial,

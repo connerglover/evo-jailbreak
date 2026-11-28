@@ -54,7 +54,10 @@ SmartPad callbacks in this emulator run**. The Phase 2 loader still uses a
 small trial SRAM arena, and this test does not establish that a long-lived
 431,576-byte allocation stays fixed or survives physical callbacks. It
 also does not solve the [older full-image callback resource reload](callback-resource-reload.md)
-or the current calculator's first-key RAM reset. An event-driven full image
-would need to reuse its allocation and relocated data on each callback,
-reserve separate owned callback and fiber stacks, and release the allocation
-only after normal Quit. Those changes still need implementation and testing.
+or the current calculator's first-key RAM reset. The
+[owned callback fiber trial](owned-callback-fiber-trial.md) now reuses the full
+image's allocation and relocated data across key callbacks, reserves owned
+callback and fiber stacks, and releases the allocation after SmartPad Quit
+in the emulator. Its physical lifecycle remains untested. The
+[hardware probe](hardware-callback-lifetime-probe.md) isolates the allocation
+prerequisite on a calculator.

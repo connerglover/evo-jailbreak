@@ -5,7 +5,9 @@
 .type evo_main_fiber_enter,%function
 .thumb_func
 evo_main_fiber_enter:
+#ifndef EVO_MAIN_CALLBACK_FIBER_TRIAL
     ldr sp, =0x20160000
+#endif
     bl evo_fiber_body
     bl evo_main_fiber_done
 1:  b 1b

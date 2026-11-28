@@ -69,7 +69,8 @@ def main() -> None:
     command(["cargo", "build", "--release", "--bin", "evo-jailbreak",
              "--bin", "send_native"], ROOT, kit / "sender-build.log", env)
     command([sys.executable, str(ROOT / "demo/flowce/build_phase2.py"),
-             "--output", str(kit), "--sample-source", str(SAMPLE)],
+             "--output", str(kit), "--sample-source", str(SAMPLE),
+             "--callback-lifetime-probe"],
             ROOT, kit / "native-build.log")
 
     run = pathlib.Path(tempfile.mkdtemp(prefix="callback-lifetime-",

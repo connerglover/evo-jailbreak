@@ -16,7 +16,15 @@ typedef uint32_t (*allocate_fn)(uint32_t kind, uint32_t bytes);
 #ifndef EVO_MAIN_HEAP_BYTES
 #define EVO_MAIN_HEAP_BYTES 100000u
 #endif
+#ifdef EVO_MAIN_CALLBACK_FIBER_TRIAL
+/* Keep a 32 KiB fiber stack and reserve 8 KiB above it for short callbacks. */
+#define WORK_BYTES (76800u + EVO_MAIN_HEAP_BYTES + 40960u)
+#define CACHED_HANDLE ((volatile uint32_t *)0x2009c7b4u)
+#define CACHED_BASE ((volatile uint32_t *)0x2009c7c0u)
+#define CATEGORY0_HEADER ((volatile uint32_t *)0x2009b21cu)
+#else
 #define WORK_BYTES (76800u + EVO_MAIN_HEAP_BYTES + 32768u)
+#endif
 #else
 #define WORK_BYTES 0u
 #endif
@@ -47,6 +55,16 @@ uint32_t evo_pic_bootstrap(
     uint32_t length = (uint32_t)(linked_end - linked_data);
     if (length < 0x1000u || length > 0x30000u) fail(0x101u);
     uint32_t request = length + WORK_BYTES;
+#ifdef EVO_MAIN_CALLBACK_FIBER_TRIAL
+    uint32_t cached = *CACHED_HANDLE;
+    if (cached) {
+        uintptr_t saved_base = *CACHED_BASE;
+        uintptr_t current_base = *(volatile uint32_t *)cached;
+        if (current_base != saved_base || *CATEGORY0_HEADER != saved_base - 8u)
+            fail(0x105u); /* A moved fiber stack cannot be resumed safely. */
+        return cached;
+    }
+#endif
     allocate_fn allocate = (allocate_fn)0x00451021u;
     uint32_t handle = allocate(0u, request);
     if (!handle) fail(0x102u);
@@ -78,6 +96,10 @@ uint32_t evo_pic_bootstrap(
             *word = (uint32_t)(value + flash_delta);
 #endif
     }
+#ifdef EVO_MAIN_CALLBACK_FIBER_TRIAL
+    *CACHED_BASE = (uint32_t)actual_data;
+    *CACHED_HANDLE = handle;
+#endif
     return handle;
 }
 #else

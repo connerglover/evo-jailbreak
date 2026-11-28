@@ -35,6 +35,8 @@ currently require a Docusaurus installation to read or build its software.
 - [Large FlowEVO RAM ownership audit](flowce/main-memory-ownership.md)
 - [Evo OS handle arena audit](flowce/os-arena-audit.md)
 - [FlowEVO OS allocated callback stack trial](flowce/os-owned-stack-trial.md)
+- [Full FlowEVO callback fiber trial](flowce/owned-callback-fiber-trial.md)
+- [Callback allocation hardware probe](flowce/hardware-callback-lifetime-probe.md)
 - [FlowEVO position independent RAM audit](flowce/pic-relocation-audit.md)
 - [PIC Newlib guest execution trial](flowce/pic-guest-trial.md)
 - [OS allocated PIC data trial](flowce/pic-owned-data-trial.md)
@@ -70,6 +72,6 @@ named-file image with modifier and angle adapters requests **331,012 bytes**;
 the ON interrupt diagnostic requests **331,044 bytes**. A 200 KB heap
 diagnostic requests **431,044 bytes**. A
 short bounded hardware allocator probe passed at **431,044 bytes**; the full
-image has not run on hardware;
+image reached its splash on hardware but cleared RAM at the first key;
 placeholder services and untested hardware lifecycle preclude a
 hardware-ready or 1:1 claim.

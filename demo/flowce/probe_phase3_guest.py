@@ -62,6 +62,8 @@ def main() -> None:
                         help="trace one key through upstream main1 and record the host lifecycle")
     parser.add_argument("--main-direct", action="store_true",
                         help="diagnostic main1 takeover with direct keypad polling")
+    parser.add_argument("--main-fiber", action="store_true",
+                        help="emulator trial: owned PIC main1 across SmartPad callbacks")
     parser.add_argument("--fiber", action="store_true",
                         help="exercise a blocking input loop across SmartPad callbacks")
     args = parser.parse_args()
@@ -103,14 +105,19 @@ def main() -> None:
         raise RuntimeError("OOM trial requires XIP scanner and direct polling")
     if bool_latch_control and not args.main_direct:
         raise RuntimeError("boolean latch control requires direct keypad polling")
-    if pic_trial and not args.main_direct:
-        raise RuntimeError("PIC main trial requires --main-direct")
+    if pic_trial and not (args.main_direct or args.main_fiber):
+        raise RuntimeError("PIC main trial requires --main-direct or --main-fiber")
+    if args.main_fiber and not (pic_trial and owned_pic_data_trial and
+                                owned_work_trial and xip_reloc_trial and xip_scan_trial):
+        raise RuntimeError("main fiber requires scanner and relocated owned PIC work")
     if args.main_key:
         args.main_startup = True
     if args.main_direct:
         args.main_startup = True
-    if args.main_key and args.main_direct:
-        parser.error("choose either callback-key or direct-poll diagnostic")
+    if args.main_fiber:
+        args.main_startup = True
+    if sum((args.main_key, args.main_direct, args.main_fiber)) > 1:
+        parser.error("choose one main1 input mode")
     if args.main_startup:
         if args.fiber or args.flowce_splash or args.flowce_math or args.flowce_edit or args.main_display or args.ce_input or args.flowce_answer:
             parser.error("main startup is a separate diagnostic guest probe")
@@ -293,6 +300,7 @@ def main() -> None:
             checked([sys.executable, str(DEMO / "probe_main_startup.py"),
                      "--base", f"0x{base:x}",
                      *(["--direct-poll"] if args.main_direct else []),
+                     *(["--callback-fiber"] if args.main_fiber else []),
                      *(["--pic"] if pic_trial else [])], ROOT)
             shutil.copy2(ROOT / ".build/flowce/main-startup/flowevo-main1-diagnostic.elf", elf)
             shutil.copy2(ROOT / ".build/flowce/main-startup/flowevo-main1-diagnostic.bin", binary)
@@ -456,7 +464,9 @@ def main() -> None:
         linked_flash = raw_address("evo_entry")
         flash_delta = actual - linked_flash
         actual_data = linked_data
-        if owned_pic_data_trial:
+        if args.main_fiber:
+            actual_data = read_word(cli, BUNDLE, flash, pad, 0x2009c7c0)[0]
+        elif owned_pic_data_trial:
             process = subprocess.Popen(
                 [cli, "run", str(BUNDLE), "--flash-file", str(flash),
                  "--load-state", str(pad), "--gdb", "0"],
@@ -481,10 +491,11 @@ def main() -> None:
                 except subprocess.TimeoutExpired:
                     process.kill()
                     process.wait()
-            if (actual_data == linked_data or actual_data < 0x20000000 or
-                    actual_data + linked_ram_end - linked_data > 0x20180000):
-                raise RuntimeError(f"PIC data was not placed in a distinct RAM block: "
-                                   f"{actual_data:#x}")
+        if owned_pic_data_trial and (
+                actual_data == linked_data or actual_data < 0x20000000 or
+                actual_data + linked_ram_end - linked_data > 0x20180000):
+            raise RuntimeError(f"PIC data was not placed in a distinct RAM block: "
+                               f"{actual_data:#x}")
 
         def address(name: str) -> int:
             linked = raw_address(name)
@@ -518,6 +529,7 @@ def main() -> None:
                           address("evo_diagnostic_stops"))[0]
         main_traced = f"N {startup_entry:08x}:" in trace
         summary = {"diagnostic_only": True, "direct_poll": args.main_direct,
+                   "callback_fiber_trial": args.main_fiber,
                    "owned_pic_data_trial": owned_pic_data_trial,
                    "owned_work_trial": owned_work_trial,
                    "xip_reloc_trial": xip_reloc_trial,

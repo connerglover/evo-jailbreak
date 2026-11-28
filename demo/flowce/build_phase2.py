@@ -41,7 +41,8 @@ def symbols(elf: pathlib.Path) -> dict[str, int]:
 def build_obj(source: pathlib.Path, obj: pathlib.Path, cxx: bool = False,
               pic: bool = False, no_jump_tables: bool = False,
               owned_arena_probe: bool = False,
-              angle_mode_probe: bool = False) -> None:
+              angle_mode_probe: bool = False,
+              callback_lifetime_probe: bool = False) -> None:
     flags = ["-mcpu=cortex-m33", "-mthumb", "-Os", "-ffreestanding", "-fno-builtin",
              "-fno-stack-protector", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
              "-ffunction-sections", "-fdata-sections", "-I", str(DEMO)]
@@ -55,6 +56,8 @@ def build_obj(source: pathlib.Path, obj: pathlib.Path, cxx: bool = False,
         flags += ["-DEVO_OWNED_ARENA_PROBE"]
     if angle_mode_probe:
         flags += ["-DEVO_ANGLE_MODE_PROBE"]
+    if callback_lifetime_probe:
+        flags += ["-DEVO_CALLBACK_LIFETIME_PROBE"]
     run("arm-none-eabi-g++" if cxx else "arm-none-eabi-gcc", *flags, "-c", source, "-o", obj)
 
 
@@ -81,8 +84,11 @@ def main() -> None:
                         help="report SmartPad allocator probe result on loader cleanup")
     parser.add_argument("--angle-mode-probe", action="store_true",
                         help="report SmartPad angle probe result on loader cleanup")
+    parser.add_argument("--callback-lifetime-probe", action="store_true",
+                        help="report success only after the second callback released its allocation")
     args = parser.parse_args()
-    if args.owned_arena_probe and args.angle_mode_probe:
+    if sum((args.owned_arena_probe, args.angle_mode_probe,
+            args.callback_lifetime_probe)) > 1:
         parser.error("choose one probe result mode")
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -133,7 +139,8 @@ def main() -> None:
     loader_entry_o = out / "loader_entry.o"
     build_obj(DEMO / "phase2_loader.c", loader_o,
               owned_arena_probe=args.owned_arena_probe,
-              angle_mode_probe=args.angle_mode_probe)
+              angle_mode_probe=args.angle_mode_probe,
+              callback_lifetime_probe=args.callback_lifetime_probe)
     build_obj(DEMO / "phase2_loader_entry.S", loader_entry_o)
     loader_elf = out / "loader.elf"
     run("arm-none-eabi-gcc", "-nostdlib", f"-Wl,-T,{DEMO / 'phase2_loader.ld'}",
@@ -148,6 +155,7 @@ def main() -> None:
         "format": "EVO2", "version": 1, "os_build": 4421,
         "owned_arena_probe": args.owned_arena_probe,
         "angle_mode_probe": args.angle_mode_probe,
+        "callback_lifetime_probe": args.callback_lifetime_probe,
         "code_bytes": len(code), "code_sha256": hashlib.sha256(code).hexdigest(),
         "data_bytes": len(data), "bss_bytes": bss,
         "constructor_offset": ctor, "relocation": {"ram_offset": reloc_data,
