@@ -72,3 +72,7 @@ hash dump. Given the checker's source and the emulator negative control, it
 supports acceptance and a full-image hash match during readback of this 2 MB image on the
 owner's OS 7.1.0.4421 calculator. It does not establish execution of the
 large image or a complete 1:1 port.
+
+The next read-only [alignment check](hardware-xip-alignment-probe.md) reports
+the physical Archive address modulo 4, which the current guest-side launcher
+requires before it can use this transferred image.

@@ -107,6 +107,9 @@ The [read-only transfer kit](hardware-xip-transfer-probe.md) now carries a
 emulator. The owner reported `NATIVE 42` and usual SmartPad for the same
 transfer/readback kit on OS 7.1.0.4421 hardware; execution of the full image
 is a separate gate.
+The [alignment probe](hardware-xip-alignment-probe.md) is ready for a physical
+check of the image's Archive address modulo 4; the current launcher scanner
+requires a 4-byte-aligned start address.
 
 ## 0. Feasibility gates — resolve before promising a full on-device port
 

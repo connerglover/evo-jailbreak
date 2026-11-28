@@ -1,0 +1,33 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "physical_hardware_tested": false,
+  "module_sha256": "94ea72fd4a9827d0bd97354be5f697a7853828996211287900e8bbffe86a9bf1",
+  "python_sha256": "ff915bbefe24bca639c6fc0dc5abdf33404f5f71e3c2b3c62a19c6502aea80b5",
+  "image_sha256": "4321a33f0a4ea323069a0d117a81b82adc00e50228800c78f1b33975b795ada8",
+  "aligned": {
+    "image_archive_offset": 14751912,
+    "image_address_modulo_4": 0,
+    "guest_usb_transfer": true,
+    "guest_reset_count": 0,
+    "screenshot_sha256": "275dd0ddf73998af9108097845dee5c0413e8d96b1b9f5b1e5c761e3d848856c",
+    "console_crop_sha256": "ad85348a6b04d8ba34023f3890ec52832b96bad5de87dd2d001b3d0598e34310"
+  },
+  "missing": {
+    "image_archive_offset": null,
+    "image_address_modulo_4": null,
+    "guest_usb_transfer": true,
+    "guest_reset_count": 0,
+    "screenshot_sha256": "0274a419db3e2dafb3dc015736f70a2a3cab7f40339aa89e43c59574b760eb1a",
+    "console_crop_sha256": "3b92f9320c3cf8347a6e12defc0652b398bb7c165e34bf80f7df96deeb9559ec"
+  },
+  "shifted": {
+    "image_archive_offset": 14751913,
+    "image_address_modulo_4": 1,
+    "guest_usb_transfer": true,
+    "guest_reset_count": 0,
+    "screenshot_sha256": "416116f7b3c895bc5d74eb647d509afda25db97437f52c117366b044307c5d57",
+    "console_crop_sha256": "639552a1744b84e17d63b3c86bcca48b245d764404c5f4c9a768fcde33f5cf5d"
+  },
+  "visible_result": "aligned NATIVE 40; missing NATIVE 1; shifted NATIVE 41"
+}

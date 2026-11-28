@@ -1,0 +1,17 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "physical_hardware_tested": false,
+  "purpose": "read-only image-address alignment probe",
+  "reuses_module": "deliver/FLOWXFER/GIACTXT.8mp2",
+  "module_sha256": "94ea72fd4a9827d0bd97354be5f697a7853828996211287900e8bbffe86a9bf1",
+  "image_bytes": 2025244,
+  "image_sha256": "4321a33f0a4ea323069a0d117a81b82adc00e50228800c78f1b33975b795ada8",
+  "image_fnv32": "0x8b239865",
+  "python_program": "XIPALN.py",
+  "python_sha256": "ff915bbefe24bca639c6fc0dc5abdf33404f5f71e3c2b3c62a19c6502aea80b5",
+  "native_payload_bytes": 180,
+  "native_payload_sha256": "28aed7503ad59c7d4f1bd5e296f2f479d29ccbd07e897264ee387027b4e51a9e",
+  "result": "NATIVE 40..43 means image address modulo 4 is 0..3",
+  "missing_result": "NATIVE 1",
+  "ambiguous_result": "NATIVE 2"
+}
