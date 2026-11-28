@@ -18,6 +18,7 @@
     ]
   },
   "restored_screen_sha256": "e014834d90eae9e3f7960cea7291b76c623f130f0531da857e1d9fb49b306caf",
+  "recomputed_linear_fit_screen_sha256": "33f57ef742b3c64a89a7ddb912d44f26d0621c1429ab7f21a6992e897f3cd62f",
   "firmware_release_traced": true,
   "os_handle_count_restored": true,
   "fresh_boot_scanner_reinstalled": true,

@@ -27,7 +27,8 @@ its Quit helper writes `quit-home.flash`. The validator exits the data
 screen, takes the upstream Quit path, checks the firmware release trace and
 OS handle count, parses the newest CRC-valid default `session.xw` record,
 then sends `XIPSCAN.py` through guest USB to reinstall FlowEVO after a fresh
-boot. Finally it opens More → Statistics from SmartPad.
+boot. Finally it opens More → Statistics from SmartPad and recomputes the
+linear fit from the restored lists.
 
 ## Observed result
 
@@ -39,9 +40,14 @@ x/L1 = `1, 2, 3, 4` and y/L2 = `3, 5, 7, 9`:
 
 ![FlowEVO statistics lists restored after fresh boot](evidence/flowevo-stats-restored.png)
 
+Selecting **fit → Linear** again produced **y = 2x + 1** and **r² = 1.0**
+from those restored lists:
+
+![FlowEVO linear fit recomputed after fresh boot](evidence/flowevo-stats-restored-linear.png)
+
 The [checked record](../../demo/flowce/evidence/flowevo-xip-stats-persistence.json)
 contains the session generation, state length, allocator result, and exact
-screen hash. The XIP executable remained byte-for-byte unchanged and all
+screen hashes. The XIP executable remained byte-for-byte unchanged and all
 guest stages reported zero resets.
 
 ## Limits

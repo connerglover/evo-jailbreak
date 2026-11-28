@@ -19,6 +19,7 @@ from demo.flowce.probe_main_session_archive import records
 from demo.flowce.validate_xip_archive_session import SENDER, checked, guest
 
 RESTORED_SCREEN = "e014834d90eae9e3f7960cea7291b76c623f130f0531da857e1d9fb49b306caf"
+RESTORED_FIT_SCREEN = "33f57ef742b3c64a89a7ddb912d44f26d0621c1429ab7f21a6992e897f3cd62f"
 
 
 def main() -> None:
@@ -60,11 +61,17 @@ def main() -> None:
     launched = guest(run, "stats-persist-smartpad", fresh_flash, installed,
                      "on wait=300 enter wait=300 down down down right right enter wait=500",
                      900_000_000)
-    guest(run, "stats-persist-data", fresh_flash, launched,
-          "graph wait=300 down down down down enter wait=500", 800_000_000)
+    data = guest(run, "stats-persist-data", fresh_flash, launched,
+                 "graph wait=300 down down down down enter wait=500", 800_000_000)
     digest = hashlib.sha256((run / "archive-xip-stats-persist-data.png").read_bytes()).hexdigest()
     if digest != RESTORED_SCREEN:
         raise RuntimeError(f"saved statistics lists did not reopen: {digest}")
+    guest(run, "stats-persist-linear", fresh_flash, data,
+          "zoom wait=300 enter wait=500", 900_000_000)
+    fit_digest = hashlib.sha256(
+        (run / "archive-xip-stats-persist-linear.png").read_bytes()).hexdigest()
+    if fit_digest != RESTORED_FIT_SCREEN:
+        raise RuntimeError(f"restored statistics lists did not recompute linear fit: {fit_digest}")
     startup = json.loads((run / "startup-summary.json").read_text())
     image = (run / "attempt-0.bin").read_bytes()
     archive = int(startup["archive_address"], 16)
@@ -75,6 +82,7 @@ def main() -> None:
               "saved_giac_state_bytes": decoded["state_length"],
               "input_lists_visibly_restored": {"L1": [1, 2, 3, 4], "L2": [3, 5, 7, 9]},
               "restored_screen_sha256": digest,
+              "recomputed_linear_fit_screen_sha256": fit_digest,
               "firmware_release_traced": True,
               "os_handle_count_restored": True,
               "fresh_boot_scanner_reinstalled": True,
