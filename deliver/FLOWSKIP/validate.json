@@ -1,0 +1,30 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "physical_hardware_tested": false,
+  "purpose": "bypass only the initial focus_splash_exit call",
+  "image_sha256": "73891fc9610fbfc60d7dd1671da7ec90f9a7291a73f882a0d4f536ce814a9f49",
+  "module_sha256": "70aa0221d362bebed80cfe024a1629ff4126102c1782a90e543396e251145aba",
+  "installer_sha256": "c74424804c91ba7f4db7bc2e8f5e408acc9178445cf068fbf7796248284d383d",
+  "archive_address": "0x00e118a8",
+  "native_main1_address": "0x00e4dd30",
+  "first_key": "5",
+  "control_executed_splash_exit": true,
+  "patched_executed_splash_exit": false,
+  "post_key_pixels_sha256": "424175098e19ce316b19367127ee6469ed3e335e1be67c56e3c472d6e8bd8913",
+  "normal_quit_marker": "0x52535452",
+  "os_allocation_baseline": [
+    0,
+    694
+  ],
+  "os_allocation_active": [
+    537862632,
+    695
+  ],
+  "os_allocation_released": [
+    0,
+    694
+  ],
+  "usual_smartpad_restored": true,
+  "guest_reset_count": 0
+}

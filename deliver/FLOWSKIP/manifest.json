@@ -1,0 +1,20 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "purpose": "isolate focus_splash_exit from the first-key RAM reset",
+  "source_image_sha256": "4321a33f0a4ea323069a0d117a81b82adc00e50228800c78f1b33975b795ada8",
+  "patched_call_linked_address": "0x00f1df68",
+  "patched_image_offset": 241672,
+  "old_thumb_bytes": "f3f786fe",
+  "new_thumb_bytes": "00bf00bf",
+  "image_bytes": 2025244,
+  "image_sha256": "73891fc9610fbfc60d7dd1671da7ec90f9a7291a73f882a0d4f536ce814a9f49",
+  "image_fnv32": "0xe2fe09e3",
+  "module": "GIACSKP.8mp2",
+  "module_sha256": "70aa0221d362bebed80cfe024a1629ff4126102c1782a90e543396e251145aba",
+  "image_offset_in_module": 137,
+  "installer": "SKIPRUN.py",
+  "installer_sha256": "c74424804c91ba7f4db7bc2e8f5e408acc9178445cf068fbf7796248284d383d",
+  "scanner_bytes": 332
+}

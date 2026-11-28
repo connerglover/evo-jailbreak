@@ -102,3 +102,6 @@ The reset cause is **not yet known**. A bounded 431,044-byte OS allocation
 had passed on hardware, but that test did not exercise the splash exit,
 editor drawing, keypad polling, or sustained FlowEVO runtime. Do not infer
 which of those paths failed from the reset screen alone.
+The [splash-exit isolation kit](hardware-splash-exit-isolation.md) changes one
+call and is validated in the emulator; it is pending a separate hardware
+result.
