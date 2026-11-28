@@ -305,7 +305,9 @@ been installed. TI Connect Evo rejected it as invalid; the owner then sent
 the same 2 MB module with WebTILP. The read-only
 [alignment checker](hardware-xip-alignment-probe.md) returned `NATIVE 40`
 and usual SmartPad, supporting one matching image at an aligned Archive
-address. Full-image execution remains open.
+address. The first [physical launch](hardware-full-image-launch-trial.md)
+reached the FlowEVO splash, but pressing a key reset RAM before the editor.
+That transition is now the immediate gate.
 The standard release's remaining platform services and feature rows are
 still open.
 
@@ -342,9 +344,10 @@ The current physical checks cover a short-lived 431,044-byte OS allocation,
 a WebTILP transfer and native readback of the 2 MB Archive module, and the
 long loading-screen boot that cleared the SmartPad hook while retaining
 archived carriers. TI Connect Evo rejected the large module, so its
-acceptance cannot be inferred from the emulator's guest USB path. Longer
-full-image execution and the emulator's unresolved isolated long USB GET
-case need more evidence.
+acceptance cannot be inferred from the emulator's guest USB path. The first
+physical full-image launch reached its splash but reset RAM on the first key,
+while the emulator entered the editor. The emulator's unresolved isolated
+long USB GET case also needs more evidence.
 
 ## Scope after the standard release
 

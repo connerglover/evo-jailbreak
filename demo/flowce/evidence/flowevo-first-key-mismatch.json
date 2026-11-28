@@ -1,0 +1,20 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "image_sha256": "4321a33f0a4ea323069a0d117a81b82adc00e50228800c78f1b33975b795ada8",
+  "emulator_only": true,
+  "physical_hardware_result": "first key reset RAM after splash",
+  "cases": {
+    "cos": {
+      "key": "cos",
+      "editor_pixels_sha256": "424175098e19ce316b19367127ee6469ed3e335e1be67c56e3c472d6e8bd8913",
+      "guest_reset_count": 0,
+      "screenshot_sha256": "af72f6222ade158c237b2a4a378541792012e5792bd48375677b00912c6089f3"
+    },
+    "five": {
+      "key": "5",
+      "editor_pixels_sha256": "424175098e19ce316b19367127ee6469ed3e335e1be67c56e3c472d6e8bd8913",
+      "guest_reset_count": 0,
+      "screenshot_sha256": "af72f6222ade158c237b2a4a378541792012e5792bd48375677b00912c6089f3"
+    }
+  }
+}

@@ -72,7 +72,8 @@ def main() -> None:
         raise RuntimeError("hardware launcher differs from validated scanner")
     manifest = {"firmware_version": "7.1.0.4421",
                 "diagnostic_only": True,
-                "physical_hardware_tested": False,
+                "physical_hardware_tested": True,
+                "physical_result": "splash shown; first key caused RAM Cleared on OS 7.1.0.4421",
                 "requires_aligned_image": True,
                 "carrier": "deliver/FLOWXFER/GIACTXT.8mp2",
                 "carrier_sha256": transfer["module_sha256"],
@@ -84,7 +85,7 @@ def main() -> None:
                 "scanner_bytes": len(payload),
                 "scanner_sha256": hashlib.sha256(payload).hexdigest(),
                 "expected_install": "NATIVE 42",
-                "expected_remove": "NATIVE 97",
+                "conditional_cleanup": "NATIVE 97 only when callback marker is 79",
                 "source_run_image_sha256": hashlib.sha256(
                     (run / "attempt-0.bin").read_bytes()).hexdigest()}
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
