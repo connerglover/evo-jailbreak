@@ -1,0 +1,52 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "physical_hardware_tested": false,
+  "image_sha256": "a865bcc56d9e6b6d955708f2da7a6a09c284c83bbde9cda8d08c477740aa2871",
+  "input": "x^2-1 through the original FlowCE editor and Graph action",
+  "native_points": [
+    {
+      "x": -1.0,
+      "y": 0.0,
+      "kind_bits": 1,
+      "label": "(-1, 0)"
+    },
+    {
+      "x": 0.0,
+      "y": -1.0,
+      "kind_bits": 10,
+      "label": "(0, -1)"
+    },
+    {
+      "x": 1.0,
+      "y": 0.0,
+      "kind_bits": 1,
+      "label": "(1, 0)"
+    }
+  ],
+  "selected": {
+    "zero-left": {
+      "mode": 1,
+      "trace_x": -1.0
+    },
+    "minimum": {
+      "mode": 1,
+      "trace_x": 0.0
+    },
+    "zero-right": {
+      "mode": 1,
+      "trace_x": 1.0
+    }
+  },
+  "screen_sha256": {
+    "expression": "4f7f9bd7c1bd14deeb4198281d2b28e3307a0ff790b742948a09a9ed3f5c7d9f",
+    "graph": "8eb6936f27b82050421aceae47e2cb0adc91010bbf48cfd784c47625ab01e86f",
+    "points": "afa3d213e628a79ab3b7a9fe904a5e994cbf9c6bf0e6046e6cab280cacce36e7",
+    "scroll": "3c6e386da0cbfe58255b669ce77d5d776664ea09c7f4781e134573c10796d31a",
+    "zero-left": "823892fc23c1b2a4d105abc9193dd503552d66f1222dba2484bd7ad557d003ed",
+    "minimum": "4b5e43f835a85d783cc1e010569ccc3c7150ee79b8420a4de4740aa94a21fed3",
+    "zero-right": "81f288edcab3336176e0dcd1cfb042b8aa0c9f155dbc8ff77a5218fc50443201"
+  },
+  "placeholder_calls_before": 1,
+  "normal_quit_and_os_release": true,
+  "guest_reset_count": 0
+}

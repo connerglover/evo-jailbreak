@@ -45,5 +45,7 @@ python demo/flowce/validate_xip_graph_tools.py .build/flowce/giac-guest-<run-id>
 
 This establishes the listed graph actions for one function in the emulator.
 The published CE screens were not captured for direct visual comparison.
-Other functions, roots, crossings, other bounds, tangent accuracy away from `x=0`,
-and the full-image hardware path remain open.
+The [separate roots replay](xip-graph-roots-trial.md) covers both zeros and
+the local minimum of `x²−1` through the same original Points UI. Crossings,
+other bounds, tangent accuracy away from `x=0`, broader functions, and the
+full-image hardware path remain open.
