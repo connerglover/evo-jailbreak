@@ -54,9 +54,12 @@ the ON callback.
 
 ## Optional calculator check
 
-This image has **not** been tested on hardware. Two earlier physical
-first-key trials cleared RAM. Preserve calculator data you need before this
-check, and stop at the first unexpected result. Use OS **7.1.0.4421** only.
+On 2026-11-28, the owner ran this checkpoint and reported **another RAM
+reset**. Do not repeat it. The result means skipping the work after
+`restore_session` is insufficient to prevent the physical reset. It does not
+distinguish the key wait itself from the remainder of `restore_session` or an
+interrupt that happens during the key press. The steps below record the
+procedure that was offered; they are not a request to run it again.
 
 1. Open SmartPad once and confirm it shows its usual screen. In **Mem
    Management/Delete → Python Programs**, check whether `GIACSKP MPY`

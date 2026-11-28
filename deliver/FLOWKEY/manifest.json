@@ -1,0 +1,21 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "purpose": "return from restore_session immediately after the first GetKey",
+  "source_image_sha256": "4b25c621dd700cbe8526e7d55028b92280bacee2d614b29c6b75748003ba9c34",
+  "linked_branch_address": "0x00f1df5e",
+  "linked_epilogue_address": "0x00f1df76",
+  "patched_image_offset": 241662,
+  "old_thumb_bytes": "0023",
+  "new_thumb_bytes": "0ae0",
+  "image_bytes": 2025244,
+  "image_sha256": "635891d7dca0990299debaac69a4a03c9b888e9b16143e54d48a5a757985235b",
+  "image_fnv32": "0x8bfaa4f0",
+  "module": "GIACKEY.8mp2",
+  "module_sha256": "f59a01b3d28f30804aad4d537b6c65ca521324b7902852e30606a370770d524d",
+  "image_offset_in_module": 137,
+  "installer": "KEYRUN.py",
+  "installer_sha256": "252982f43d7cd75d93ee9e468b6f81f1811c78bac9ad1c1b96a3e4f36aeba144",
+  "scanner_bytes": 332
+}

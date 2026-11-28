@@ -1,7 +1,8 @@
 {
   "firmware_version": "7.1.0.4421",
   "diagnostic_only": true,
-  "physical_hardware_tested": false,
+  "physical_hardware_tested": true,
+  "physical_result": "owner reported another RAM reset during FLOWEND checkpoint; preceding screens not separately specified",
   "purpose": "return from main1 immediately after restore_session",
   "source_image_sha256": "73891fc9610fbfc60d7dd1671da7ec90f9a7291a73f882a0d4f536ce814a9f49",
   "linked_branch_address": "0x00f1f456",

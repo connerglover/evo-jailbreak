@@ -88,7 +88,8 @@ def main() -> None:
     if len(native) > 4096:
         raise RuntimeError("checkpoint scanner exceeds 4 KiB")
     report = {"firmware_version": "7.1.0.4421", "diagnostic_only": True,
-              "physical_hardware_tested": False,
+              "physical_hardware_tested": True,
+              "physical_result": "owner reported another RAM reset during FLOWEND checkpoint; preceding screens not separately specified",
               "purpose": "return from main1 immediately after restore_session",
               "source_image_sha256": previous["image_sha256"],
               "linked_branch_address": f"0x{LINKED_BRANCH:08x}",
