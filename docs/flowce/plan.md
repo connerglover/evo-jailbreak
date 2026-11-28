@@ -300,9 +300,12 @@ trials now restore their respective data after emulator fresh boots. The
 latest modifier- and angle-enabled image requests 331,012 bytes. A short bounded
 callback passed at 330,980 bytes for the preceding image on physical
 hardware; the full image has not run there.
-The owner later reported that the separate full-image Archive transfer check
-returned `NATIVE 42` and left SmartPad usual. This verifies transfer and
-readback through that bounded checker, not execution of the full image.
+The earlier full-image transfer report was corrected: that module had not
+been installed. TI Connect Evo rejected it as invalid; the owner then sent
+the same 2 MB module with WebTILP. The read-only
+[alignment checker](hardware-xip-alignment-probe.md) returned `NATIVE 40`
+and usual SmartPad, supporting one matching image at an aligned Archive
+address. Full-image execution remains open.
 The standard release's remaining platform services and feature rows are
 still open.
 
@@ -336,10 +339,12 @@ add a regression, and rerun affected FlowEVO validation. Keep hardware claims
 limited to what the calculator actually displayed or returned.
 
 The current physical checks cover a short-lived 431,044-byte OS allocation,
-a 2 MB Archive module transfer and readback, and the long loading-screen boot
-that cleared the SmartPad hook while retaining archived carriers. The emulator
-has matching bounded tests for those paths. Longer full-image execution and
-the emulator's unresolved isolated long USB GET case need more evidence.
+a WebTILP transfer and native readback of the 2 MB Archive module, and the
+long loading-screen boot that cleared the SmartPad hook while retaining
+archived carriers. TI Connect Evo rejected the large module, so its
+acceptance cannot be inferred from the emulator's guest USB path. Longer
+full-image execution and the emulator's unresolved isolated long USB GET
+case need more evidence.
 
 ## Scope after the standard release
 

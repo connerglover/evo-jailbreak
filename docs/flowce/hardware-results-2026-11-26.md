@@ -26,7 +26,8 @@ post-boot reinstall: NATIVE 42, PAPER/empty editor, NATIVE 95, usual SmartPad (r
 330,888-byte OS arena probe: NATIVE 42, usual SmartPad, NATIVE 91, usual SmartPad (reported 2026-11-27)
 330,980-byte OS arena probe: NATIVE 42, usual SmartPad, NATIVE 91, usual SmartPad (reported 2026-11-27)
 431,044-byte OS arena probe: NATIVE 42, usual SmartPad, NATIVE 91, usual SmartPad (reported 2026-11-27)
-full-image transfer check: NATIVE 42, usual SmartPad (reported 2026-11-28)
+initial full-image transfer report corrected: module had not been installed (2026-11-28)
+WebTILP full-image transfer: no warning; XIPALN NATIVE 40; usual SmartPad (reported 2026-11-28)
 ```
 
 | Test | Owner-reported result | What the checklist exercised |
@@ -47,7 +48,7 @@ full-image transfer check: NATIVE 42, usual SmartPad (reported 2026-11-28)
 | 330,888-byte OS arena probe | Pass | The [bounded kit](hardware-owned-arena-330k-probe.md) showed `NATIVE 42`, usual SmartPad, `NATIVE 91`, and usual SmartPad. It checks the first, middle, and last words and releases the block. This is a screen report, not an on-device memory trace. |
 | 330,980-byte OS arena probe | Pass | The [exact-size bounded kit](hardware-owned-arena-331k-probe.md) showed `NATIVE 42`, usual SmartPad, `NATIVE 91`, and usual SmartPad. Its source checks first, middle, and last words and releases the block; the physical evidence is the owner's screen sequence. |
 | 431,044-byte OS arena probe | Pass | The [larger bounded kit](hardware-owned-arena-431k-probe.md) showed `NATIVE 42`, usual SmartPad, `NATIVE 91`, and usual SmartPad. Its source checks first, middle, and last words and releases the block; the physical evidence is the owner's screen sequence. |
-| Full-image transfer check | Pass | The [read-only transfer kit](hardware-xip-transfer-probe.md) sent the 2,025,399-byte carrier; the owner reported the exact sequence, including `NATIVE 42` and usual SmartPad. The checker hashes the 2,025,244-byte image in Archive; it does not execute it. |
+| Full-image transfer, corrected | TI Connect Evo rejected the 2 MB module; WebTILP transferred it without a warning; `XIPALN` showed `NATIVE 40`, then usual SmartPad | The [read-only alignment checker](hardware-xip-alignment-probe.md) scans and hashes the full 2,025,244-byte image, rejects duplicates, and reports address modulo 4. The owner clarified that the earlier `XIPCHK` success report did not involve an installed module. No full-image execution was attempted. |
 
 The word **pass** is the owner's result against the guide, which specified
 `NATIVE 42` on installation and `NATIVE 95` on removal for these five tests.
@@ -93,8 +94,8 @@ archive modules are in the [guide](hardware-test-guide.md). The short off/on
 result shows retained in-memory hook/theme state during that standby
 interval; it does not demonstrate a saved theme or session across a
 loading-screen boot.
-The full native image now has an owner-reported physical transfer and readback
-result through the separate checker. There is still no full FlowEVO physical
+The full native image now has an owner-reported physical WebTILP transfer and
+readback result through the separate `XIPALN` checker. There is still no full FlowEVO physical
 execution package. The combined Giac guest diagnostic uses OS-owned RAM in the
 emulator, but the 2 MB image has not run on physical hardware; its Archive
 storage adapters and long-session behavior also remain untested there.

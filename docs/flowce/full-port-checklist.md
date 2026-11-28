@@ -102,14 +102,14 @@ The [equation trial](xip-equation-archive-trial.md) exports and reimports Y1
 through the original UI, including a fresh emulator boot, but uses private
 FlowEVO Archive records rather than Evo OS equation variables.
 Physical execution of the large image remains open.
-The [read-only transfer kit](hardware-xip-transfer-probe.md) now carries a
+The [read-only transfer kit](hardware-xip-transfer-probe.md) carries a
 2,025,244-byte image through guest USB and hashes it from Archive in the
-emulator. The owner reported `NATIVE 42` and usual SmartPad for the same
-transfer/readback kit on OS 7.1.0.4421 hardware; execution of the full image
-is a separate gate.
-The [alignment probe](hardware-xip-alignment-probe.md) is ready for a physical
-check of the image's Archive address modulo 4; the current launcher scanner
-requires a 4-byte-aligned start address.
+emulator. On physical OS 7.1.0.4421 hardware, TI Connect Evo rejected the
+2 MB module; WebTILP then transferred it. The owner reported `NATIVE 40`
+and usual SmartPad from the [alignment probe](hardware-xip-alignment-probe.md),
+which scans and hashes the image and reports its Archive address modulo 4.
+The initial `XIPCHK` success report was later withdrawn because the module
+had not been installed. Full-image execution is still a separate gate.
 
 ## 0. Feasibility gates — resolve before promising a full on-device port
 

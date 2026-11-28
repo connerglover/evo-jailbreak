@@ -21,8 +21,10 @@ physical hardware. This kit measures the transfer prerequisite alone.
 
 ## Calculator steps
 
-1. Confirm OS **7.1.0.4421**. In TI Connect Evo, send
+1. Confirm OS **7.1.0.4421**. Send
    `deliver/FLOWXFER/GIACTXT.8mp2` as a module. It is **2,025,399 bytes**.
+   On the owner's calculator, TI Connect Evo reported this file as invalid;
+   WebTILP transferred it without a warning.
 2. Send `deliver/FLOWXFER/XIPCHK.py` as a Python program.
 3. Run **XIPCHK** in the Python app. Record the exact `NATIVE` result.
    `NATIVE 42` means the checker read and hashed the full image. If the module
@@ -64,14 +66,14 @@ file hashes and screenshot hashes. The visually reviewed screens show
 [`NATIVE 42` at the shifted address](evidence/flowevo-xip-transfer-unaligned.png).
 
 The module transfer and Archive mapping are established in this emulator run.
-On 2026-11-28, the owner reported that the calculator followed the exact
-sequence in the calculator steps above: the module transfer completed,
-`XIPCHK` showed `NATIVE 42`, and SmartPad opened its usual screen. This is an
-owner-reported screen result, not an on-device trace or a separately supplied
-hash dump. Given the checker's source and the emulator negative control, it
-supports acceptance and a full-image hash match during readback of this 2 MB image on the
-owner's OS 7.1.0.4421 calculator. It does not establish execution of the
-large image or a complete 1:1 port.
+The owner's initial statement that this check followed its expected sequence
+was clarified later: the module had **not** been installed then. TI Connect
+Evo called the 2 MB module invalid. The owner subsequently sent the same
+module with WebTILP and ran the separate
+[alignment checker](hardware-xip-alignment-probe.md), which reported
+`NATIVE 40` and left usual SmartPad working. That checker also scans and
+hashes the full image. There is no confirmed physical `XIPCHK` result.
+The full image has not yet executed on hardware.
 
 The next read-only [alignment check](hardware-xip-alignment-probe.md) reports
 the physical Archive address modulo 4, which the current guest-side launcher
