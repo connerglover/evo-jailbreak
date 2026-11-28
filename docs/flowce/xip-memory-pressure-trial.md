@@ -24,6 +24,16 @@ nonsecure instruction addresses. This is
 consistent with an allocator returning null to uSTL's `memblock::reserve()`;
 that code continues into a vector copy in this ARM build.
 
+The pinned `ustl/memblock.cc` checks `if (!newBlock) USTL_THROW(bad_alloc(...))`
+inside `memblock::reserve()`. In this build's generated
+`.build/flowce/phase3/ustl/config.h`, **`USTL_THROW(x)` expands to nothing**.
+Consequently a failed `nrealloc()` can fall through to `copy_n()` with a
+null destination. This source path explains the observed null write and
+means that merely signaling `oom_interrupt()` cannot make this allocation
+site unwind. The current `-fno-exceptions` ARM profile needs an explicit,
+working allocation-failure strategy before the OOM behavior can match the
+standard release.
+
 The pinned CE source includes `allocator_custom.c`, which holds an 8 KB OOM
 reserve, signals `oom_interrupt()`, and serves small allocations from pools.
 The ARM diagnostic instead links Newlib allocation. An opt-in bridge trial
