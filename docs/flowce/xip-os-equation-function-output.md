@@ -1,0 +1,69 @@
+---
+title: Native Evo function equation output
+sidebar_position: 54
+---
+
+# Native Evo function equation output
+
+This trial checks the reverse direction of the [function token
+probe](xip-os-equation-function-tokens.md): FlowEVO evaluates four expressions
+through its original editor and writes their Y1 results into Evo OS equation
+storage. The build is the OS 7.1.0.4421 XIP trial from the
+[equation export guide](xip-os-equation-export-trial.md).
+
+## Emulator result
+
+Each run began with guest USB reporting `NF` for Y1. After FlowEVO evaluated
+the indicated `=>y1` expression and quit, guest USB returned the same
+type-7 resource hash as a separate equation entered in Evo's native Y=
+editor. The native Y= and Graph screens displayed each function. Every case
+recorded one native writer hit, no writer failure, and zero guest resets.
+
+| Original FlowEVO entry | Native Y1 tokens | OS Graph colored pixels | Evidence |
+| --- | --- | ---: | --- |
+| `sin(X)=>y1` | `e43f e817 e411 0000` | 741 | [Report](../../demo/flowce/evidence/flowevo-os-equation-export-sin.json) |
+| `cos(X)=>y1` | `e441 e817 e411 0000` | 738 | [Report](../../demo/flowce/evidence/flowevo-os-equation-export-cos.json) |
+| `tan(X)=>y1` | `e443 e817 e411 0000` | 4110 | [Report](../../demo/flowce/evidence/flowevo-os-equation-export-tan.json) |
+| `ln(X)=>y1` | `e43b e817 e411 0000` | 346 | [Report](../../demo/flowce/evidence/flowevo-os-equation-export-ln.json) |
+
+The graph counts are a coarse check. The retained screenshots show the actual
+curves, including tangent's repeated asymptotes and logarithm's positive-X
+domain.
+
+![Evo Y= editor showing FlowEVO's sin(X)](evidence/os-equation-export-sin-yequ.png)
+
+![Evo Graph showing FlowEVO's sin(X)](evidence/os-equation-export-sin-graph.png)
+
+![Evo Graph showing FlowEVO's cos(X)](evidence/os-equation-export-cos-graph.png)
+
+![Evo Graph showing FlowEVO's tan(X)](evidence/os-equation-export-tan-graph.png)
+
+![Evo Graph showing FlowEVO's ln(X)](evidence/os-equation-export-ln-graph.png)
+
+## Reproduce
+
+Build the diagnostic image with the flags in the
+[equation export guide](xip-os-equation-export-trial.md#reproduce), then set
+`$run` to its printed `evidence_dir`:
+
+```powershell
+$run='.build/flowce/giac-guest-<printed-run-id>'
+python demo/flowce/probe_os_equation_functions.py
+foreach ($case in @('sin','cos','tan','ln')) {
+  python demo/flowce/validate_os_equation_export.py $run --case $case
+}
+```
+
+The probe creates native Y1 records through the guest OS editor and guest
+USB. The validator copies prelaunch guest flash, evaluates each expression in
+FlowEVO, quits, exports OS Y1 through guest USB, and opens Y= and Graph. It
+checks the exact token bytes and saves screenshots and native counters.
+
+## Boundary
+
+This is emulator evidence for one firmware build. It does not verify the
+physical calculator's equation layout or make the full FlowEVO image safe to
+run there. The owner reported that the full image clears RAM after its first
+splash key; these function-output paths have not crossed that checkpoint on
+hardware. Other functions, graph settings, Archive persistence, and full CE
+file compatibility remain open.

@@ -128,7 +128,8 @@ then connected the original `=>yN` evaluation path to the Evo OS token
 vector. In the emulator, each fresh Y1–Y9 slot changed from USB `NF` to a
 graphable OS equation; shrinking and expanding existing Y1 equations also
 passed OS USB, Y=, and Graph readback. The OS writer covers only a small
-token subset; only Y1 has a checked nonconstant output. Broader equations,
+token subset; Y1 has checked square-root, fractional, polynomial, and
+trigonometric/logarithmic outputs. Broader equations,
 persistent OS storage, deletion, Archive movement, and hardware execution
 remain open.
 The [matrix import trial](xip-matrix-archive-trial.md) takes a host CSV through

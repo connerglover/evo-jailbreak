@@ -55,6 +55,10 @@ sets the two observed activation bits. The single CE square token expands to
 Evo exponent and digit `2`. The previous private `EQY*` Archive writer remains
 available when the OS lookup has no usable Y object.
 
+The [function output trial](xip-os-equation-function-output.md) separately
+checked `sin(X)`, `cos(X)`, `tan(X)`, and `ln(X)` from the original FlowEVO
+editor into OS Y1, then through OS USB, Y=, and Graph.
+
 ## Checked guest results
 
 | Case | Before FlowEVO | Original FlowEVO action | OS USB readback after Quit | OS Graph |

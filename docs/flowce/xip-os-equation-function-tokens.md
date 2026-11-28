@@ -53,6 +53,9 @@ The [fraction import](../../demo/flowce/evidence/flowevo-os-equation-import-frac
 held `1/2=>y1` and evaluated to `1/2`; the
 [fraction export](../../demo/flowce/evidence/flowevo-os-equation-export-fraction.json)
 matched the native Y= token sequence and graphed at 0.5.
+The [function output trial](xip-os-equation-function-output.md) also wrote
+`sin(X)`, `cos(X)`, `tan(X)`, and `ln(X)` from FlowEVO into Evo Y1 and
+checked their OS USB tokens and Graph curves.
 
 ![Giac result for the imported Evo fraction](evidence/os-equation-import-fraction-evaluated.png)
 
