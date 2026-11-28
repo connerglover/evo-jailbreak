@@ -30,6 +30,10 @@ MATRIX_EVO_RESULT_PIXELS = "7d6869312bb03fc94627d298168e1105d8014927101b3713f056
 MATRIX_EVO_DECIMAL_RESULT_PIXELS = "b93fcceacf770bb24a961c3daa81dbb2a2573efa0d8cea989985617f69a6d357"
 MATRIX_EVO_B_RESULT_PIXELS = "51cf85823b06bf70f885e8eed10da87833872251044a438c8abdd48be6f340a0"
 MATRIX_NATIVE_OS_A_PIXELS = "bcd2bec81f01f6867e44ed411c67572a0d0962cec330e974560dfbb73ccc6374"
+MATRIX_ALPHA_KEYS = {
+    "A": "r2c6", "B": "r3c6", "C": "r4c6", "D": "r2c5", "E": "r3c5",
+    "F": "r4c5", "G": "r5c5", "H": "r6c5", "I": "r2c4",
+}
 
 
 def main() -> None:
@@ -79,16 +83,19 @@ def main() -> None:
             expected_edit = "[[1,2],[3,4]]=>b"
             expected_result = "[[1,2],[3,4]]"
             evo_pixels = MATRIX_EVO_B_RESULT_PIXELS
-        elif (args.native_os_flash and matrix_name == "A" and
+        elif (args.native_os_flash and matrix_name in MATRIX_ALPHA_KEYS and
               all(value.is_integer() and -1000000 <= value <= 1000000
                   for row in matrix_values for value in row)):
             expected_result = "[" + ",".join(
                 "[" + ",".join(str(int(value)) for value in row) + "]"
                 for row in matrix_values) + "]"
-            expected_edit = expected_result + "=>a"
+            expected_edit = expected_result + "=>" + matrix_name.lower()
+            if matrix_name == "E":
+                # This pinned Giac mode evaluates the lowercase e target as undef.
+                expected_result = "undef"
             evo_pixels = None
         else:
-            raise RuntimeError("guest replay expects a checked Matrix A or B sample")
+            raise RuntimeError("guest replay expects a checked Matrix A-I sample")
         if not args.native_os_flash:
             checked([sys.executable, str(ROOT / "tools/convert_evo_matrix.py"),
                      str(args.evo_resource), "--output", str(carrier)],
@@ -174,7 +181,7 @@ def main() -> None:
     prompt = guest(run, "matrix-import-prompt", flash, menu,
                    "down " * 8 + "enter wait=300", 850_000_000)
     imported = guest(run, "matrix-imported", flash, prompt,
-                     ("r3c6" if matrix_name == "B" else "r2c6") + " wait=500",
+                     MATRIX_ALPHA_KEYS[matrix_name] + " wait=500",
                      850_000_000)
 
     nm = subprocess.run(["arm-none-eabi-nm", str(run / "attempt-0.elf")],
@@ -264,7 +271,7 @@ def main() -> None:
     fresh_prompt = guest(run, "matrix-fresh-import-prompt", flash, fresh_menu,
                          "down " * 8 + "enter wait=300", 850_000_000)
     fresh_imported = guest(run, "matrix-fresh-imported", flash, fresh_prompt,
-                           ("r3c6" if matrix_name == "B" else "r2c6") + " wait=500",
+                           MATRIX_ALPHA_KEYS[matrix_name] + " wait=500",
                            850_000_000)
     fresh_ram = dump_state(fresh_imported, flash, RAM_START, RAM_END,
                            run / "matrix-fresh-import-ram.bin")

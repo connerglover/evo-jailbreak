@@ -60,6 +60,29 @@ per case reported zero resets. The XIP image was unchanged during each run.
 ![FlowEVO 4×4 OS matrix result](evidence/flowevo-native-os-matrix-four-four.png)
 ![FlowEVO 10×10 OS matrix result](evidence/flowevo-native-os-matrix-ten-ten.png)
 
+The guest created separate 2×2 OS matrices under the remaining File menu
+names. The replay used the Evo's alpha-key position for each letter, then
+checked the native Archive read, original import prompt, Giac history, a fresh
+boot reimport, and zero resets in twelve guest stages per name:
+
+| Menu name | Replay | Giac evaluation after import |
+| --- | --- | --- |
+| C | [record](../../demo/flowce/evidence/flowevo-native-os-matrix-C.json) | Matrix |
+| D | [record](../../demo/flowce/evidence/flowevo-native-os-matrix-D.json) | Matrix |
+| E | [record](../../demo/flowce/evidence/flowevo-native-os-matrix-E.json) | `undef` |
+| F | [record](../../demo/flowce/evidence/flowevo-native-os-matrix-F.json) | Matrix |
+| G | [record](../../demo/flowce/evidence/flowevo-native-os-matrix-G.json) | Matrix |
+| H | [record](../../demo/flowce/evidence/flowevo-native-os-matrix-H.json) | Matrix |
+| I | [record](../../demo/flowce/evidence/flowevo-native-os-matrix-I.json) | Matrix |
+
+For E, the File menu inserted `[[1,2],[3,4]]=>e` after four successful
+native element reads, but Giac evaluated it as `undef`. The pinned FlowCE
+menu itself appends the lowercase target letter. The Evo result does not
+establish whether CE hardware behaves the same way; a CE reference capture is
+still needed. The OS matrix was retained and reimported after fresh boot.
+
+![FlowEVO Matrix I import and result](evidence/flowevo-native-os-matrix-I.png)
+
 Signed values also crossed the native path. The [negative integer replay](../../demo/flowce/evidence/flowevo-native-os-matrix-negative.json)
 imported `-1`; the [negative decimal replay](../../demo/flowce/evidence/flowevo-native-os-matrix-negative-decimal.json)
 imported `-1.5` as `-3/2`, evaluated it, and reimported it after a fresh boot.
@@ -127,6 +150,12 @@ foreach ($shape in @('one-one','two-three','three-one','four-four','ten-ten')) {
     --native-os-flash ".build/flowce/native-matrix-shapes/$shape.flash"
 }
 
+foreach ($matrixName in 'C','D','E','F','G','H','I') {
+  python demo/flowce/validate_xip_matrix_import.py $run `
+    --evo-resource ".build/flowce/matrix-name-probe/matrix-$matrixName.cbor" `
+    --native-os-flash ".build/flowce/matrix-name-probe/matrix-$matrixName.flash"
+}
+
 $replace='.build/flowce/native-matrix-update'
 New-Item -ItemType Directory -Force $replace | Out-Null
 Copy-Item .build/flowce/matrix-a-validation/one-four.flash "$replace/update.flash"
@@ -155,6 +184,7 @@ packed-decimal forms, 1–99 rows and columns, and the tested Archive metadata
 shape. Guest samples cover 1×1 through 10×10, including two rectangular cases;
 larger shapes and other numeric types need guest samples. Archive deletion and
 compaction semantics have not been established. The pinned FlowCE File menu
-offers A–I even though the parser recognizes J. A hardware first-key fix and
+offers A–I even though the parser recognizes J. The E assignment behavior
+needs a CE reference. A hardware first-key fix and
 physical import test are required before this can be presented as a usable
 calculator feature.
