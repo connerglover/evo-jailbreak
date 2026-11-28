@@ -6,7 +6,7 @@ sidebar_position: 53
 # Evo equation function tokens
 
 The [guest editor probe](../../demo/flowce/probe_os_equation_functions.py)
-entered six function expressions as native Y1 equations on OS 7.1.0.4421
+entered seven expressions as native Y1 equations on OS 7.1.0.4421
 in a freshly provisioned emulator and exported each through the guest USB
 service. The [checked token report](../../demo/flowce/evidence/flowevo-os-equation-functions.json)
 also records Y2=2 and Y9=9, retaining resource hashes, token data and screen
@@ -19,15 +19,18 @@ hashes; the exact CBOR resources are beside it.
 | `tan(X)` | `0xe443` | `e443 e817 e411 0000` | Imported and evaluated |
 | `ln(X)` | `0xe43b` | `e43b e817 e411 0000` | Imported and evaluated |
 | `sqrt(2)` | `0xe439` | `e439 e403 e411 0000` | Imported, evaluated, and written back to OS Y1 |
+| `-sqrt(2)` using change-sign | `0xe42e` then `0xe439` | `e42e e439 e403 e411 0000` | Imported, evaluated, and written back to OS Y1 |
 | `log10((X))` | `0xe43d` | `e43d e410 e410 e817 e411 e417 e402 e401 e411 0000` | Imported and evaluated |
 
 The first four map to FlowCE's CE function tokens `c2`, `c4`, `c6`, and
 `be`, respectively. The square-root token maps to CE `bc`; the native
-`e439` and CE `bc` each include the opening parenthesis. Evo's `log` key
+`e439` and CE `bc` each include the opening parenthesis. A leading CE `b0`
+maps to Evo's change-sign `e42e`; the subtraction token `e429` made the OS
+Graph screen report a syntax error in the rejected trial. Evo's `log` key
 inserts a longer native template that encodes the base `10` as an argument.
 The bridge checks that template and
 maps it to FlowCE's `log10(` token, preserving the observed parentheses.
-All six native records were imported through the
+All seven native records were imported through the
 [original File menu](xip-os-equation-import-trial.md) and evaluated by Giac
 in the emulator. The [log replay](../../demo/flowce/evidence/flowevo-os-equation-import-log.json)
 recorded editor text `log10((x))=>y1` and Giac result `ln(x)/ln(10)` with
@@ -36,6 +39,15 @@ held `sqrt(2)=>y1` in the editor and evaluated to `sqrt(2)`; the
 [reverse trial](xip-os-equation-export-trial.md) wrote the same OS token
 sequence from FlowEVO's original `=>y1` path. Other log bases and nested
 templates are untested.
+
+![Evo Graph syntax error when the rejected writer used subtraction for a leading negative](evidence/os-equation-export-wrong-minus-graph.png)
+
+The [negative square-root import](../../demo/flowce/evidence/flowevo-os-equation-import-negative-sqrt.json)
+held `-sqrt(2)=>y1` and evaluated to `-sqrt(2)`; the
+[export](../../demo/flowce/evidence/flowevo-os-equation-export-negative-sqrt.json)
+matched the guest editor's native token sequence and graphed below the x axis.
+
+![Giac result for the imported negative square root](evidence/os-equation-import-negative-sqrt-evaluated.png)
 
 ![Giac result for the imported Evo square root](evidence/os-equation-import-sqrt-evaluated.png)
 

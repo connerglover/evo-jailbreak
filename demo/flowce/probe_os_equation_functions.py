@@ -24,6 +24,7 @@ CASES = {
     "tan": (0xe443, "43e417e811e40000"),
     "ln": (0xe43b, "3be417e811e40000"),
     "sqrt": (0xe439, "39e403e411e40000"),
+    "negative-sqrt": (0xe42e, "2ee439e403e411e40000"),
     # Evo's log key displays log10((X)) using a native log((X),10) token form.
     "log": (0xe43d, "3de410e410e417e811e411e417e402e401e411e40000"),
 }
@@ -50,6 +51,7 @@ def main() -> None:
         case_flash = out / f"{name}.flash"
         case_flash.write_bytes(baseline)
         keys = ("2nd square 2 enter wait=500" if name == "sqrt" else
+                "chs 2nd square 2 enter wait=500" if name == "negative-sqrt" else
                 f"{name} xton rparen enter wait=500")
         state = guest(out, name, case_flash, edit, keys, 400_000_000)
         resource_path = out / f"{name}.cbor"
@@ -68,7 +70,8 @@ def main() -> None:
         shutil.copyfile(resource_path, retained)
         report["cases"][name] = {
             "input": ("log10((X))" if name == "log" else
-                      "sqrt(2)" if name == "sqrt" else f"{name}(X)"),
+                      "sqrt(2)" if name == "sqrt" else
+                      "-sqrt(2)" if name == "negative-sqrt" else f"{name}(X)"),
             "token": f"0x{token:04x}",
             "data_hex": expected.hex(),
             "resource_sha256": hashlib.sha256(resource_path.read_bytes()).hexdigest(),

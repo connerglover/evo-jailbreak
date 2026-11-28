@@ -30,7 +30,7 @@ RAM_START, RAM_END = 0x200f0000, 0x20145000
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_dir", type=pathlib.Path)
-    parser.add_argument("--case", choices=("shrink", "expand", "new", "sqrt", "unsupported"),
+    parser.add_argument("--case", choices=("shrink", "expand", "new", "sqrt", "negative-sqrt", "unsupported"),
                         default="shrink")
     parser.add_argument("--slot", type=int, choices=range(1, 10), default=1,
                         help="Y slot for --case new (default: 1)")
@@ -39,26 +39,31 @@ def main() -> None:
         parser.error("--slot currently applies only to --case new")
     run = args.run_dir.resolve()
     expand = args.case == "expand"
-    fresh = args.case in ("new", "sqrt")
+    fresh = args.case in ("new", "sqrt", "negative-sqrt")
     label = ("os-equation-export-expand" if expand else
              "os-equation-export-new" if args.case == "new" else
              "os-equation-export-sqrt" if args.case == "sqrt" else
+             "os-equation-export-negative-sqrt" if args.case == "negative-sqrt" else
              "os-equation-export-unsupported" if args.case == "unsupported" else
              "os-equation-export")
     if args.case == "new" and args.slot != 1:
         label += f"-y{args.slot}"
     initial_resource = ("flowevo-os-equation-sin.cbor" if expand else
                         None if fresh else "flowevo-os-equation-y1.cbor")
-    input_keys = ("sub 2nd square 2 right sto alpha 1 1 enter wait=500"
+    input_keys = ("trace enter sto alpha 1 1 enter wait=500"
                   if args.case == "unsupported" else
                   "2nd square 2 right sto alpha 1 1 enter wait=500"
                   if args.case == "sqrt" else
+                  "sub 2nd square 2 right sto alpha 1 1 enter wait=500"
+                  if args.case == "negative-sqrt" else
                   "xton square add 1 sto alpha 1 1 enter wait=500" if expand else
                   f"{args.slot} sto alpha 1 {args.slot} enter wait=500"
                   if args.case == "new" else "1 sto alpha 1 1 enter wait=500")
     expected_data = (bytes.fromhex("17e82ce403e428e402e40000")
                      if expand or args.case == "unsupported" else
                      bytes.fromhex("39e403e411e40000") if args.case == "sqrt" else
+                     bytes.fromhex("2ee439e403e411e40000")
+                     if args.case == "negative-sqrt" else
                      bytes((1 + args.slot, 0xe4, 0, 0)) if args.case == "new" else
                      bytes.fromhex("02e40000"))
     startup = json.loads((run / "startup-summary.json").read_text())
@@ -119,8 +124,11 @@ def main() -> None:
 
     # The OS USB transfer endpoint reports BZ while the native app owns the
     # SmartPad callback. FlowEVO's observed Quit chord returns to SmartPad.
+    quit_keys = ("alpha lparen alpha square alpha rparen alpha rparen "
+                 "enter wait=150" if args.case == "unsupported" else
+                 "+r1c5 +r1c4 wait=150 -r1c4 -r1c5")
     quit_state = guest(run, f"{label}-quit", flash, evaluated,
-                       "+r1c5 +r1c4 wait=150 -r1c4 -r1c5", 350_000_000)
+                       quit_keys, 350_000_000)
     output = run / f"{label}-y{args.slot}.cbor"
     exported = checked([str(ROOT / "target/release/export_os_equation.exe"),
                         str(flash), str(quit_state), str(output),
@@ -144,7 +152,7 @@ def main() -> None:
             "emulator_only": True,
             "physical_hardware_tested": False,
             "case": "unsupported",
-            "original_ui_action": "FlowEVO evaluates -sqrt(2)=>y1",
+            "original_ui_action": "FlowEVO evaluates pi=>y1",
             "native_write_hits": hits,
             "native_write_failures": failures,
             "os_y1_unchanged": resource["data"].hex(),
@@ -178,7 +186,8 @@ def main() -> None:
     # horizontal row 10 pixels per unit above the x axis (row 135), while
     # the axis itself is also a dark row. Check the expected row directly.
     expected_row = (135 - 10 * args.slot if args.case == "new" else
-                    121 if args.case == "sqrt" else None)
+                    121 if args.case == "sqrt" else
+                    149 if args.case == "negative-sqrt" else None)
     horizontal_pixels = (
         sum(1 for x in range(graph_image.width)
             if min(graph_image.getpixel((x, expected_row))) < 235)
@@ -196,6 +205,8 @@ def main() -> None:
         "slot": f"Y{args.slot}",
         "original_ui_action": ("FlowEVO evaluates X^(2)+1=>y1" if expand else
                                "FlowEVO evaluates sqrt(2)=>y1" if args.case == "sqrt" else
+                               "FlowEVO evaluates -sqrt(2)=>y1"
+                               if args.case == "negative-sqrt" else
                                f"FlowEVO evaluates {args.slot}=>y{args.slot}"
                                if args.case == "new" else
                                "FlowEVO evaluates 1=>y1"),
@@ -204,6 +215,7 @@ def main() -> None:
                                else "Y1=X^2+1"),
         "written_os_equation": ("Y1=X^(2)+1" if expand else
                                 "Y1=sqrt(2)" if args.case == "sqrt" else
+                                "Y1=-sqrt(2)" if args.case == "negative-sqrt" else
                                 f"Y{args.slot}={args.slot}" if args.case == "new" else "Y1=1"),
         "native_write_hits": hits,
         "native_write_failures": failures,
@@ -221,6 +233,8 @@ def main() -> None:
     }
     report_name = ("flowevo-os-equation-export-expand.json" if expand else
                    "flowevo-os-equation-export-sqrt.json" if args.case == "sqrt" else
+                   "flowevo-os-equation-export-negative-sqrt.json"
+                   if args.case == "negative-sqrt" else
                    f"flowevo-os-equation-export-new-y{args.slot}.json"
                    if args.case == "new" and args.slot != 1 else
                    "flowevo-os-equation-export-new.json" if args.case == "new" else

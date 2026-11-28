@@ -43,6 +43,14 @@
       "screen_sha256": "5b6c3b6a994c0324d714308ac748185658169e080a2ddcde6a1fa1d52687f959",
       "guest_reset_count": 0
     },
+    "negative-sqrt": {
+      "input": "-sqrt(2)",
+      "token": "0xe42e",
+      "data_hex": "2ee439e403e411e40000",
+      "resource_sha256": "e077ff3a3c61f6eb2532c1206e776d1a4a6a817cb378e0f381fef63111e74703",
+      "screen_sha256": "342478d4b8a6efe1dc81d424c4405d3a46be1027492931d807cc59312d050a18",
+      "guest_reset_count": 0
+    },
     "log": {
       "input": "log10((X))",
       "token": "0xe43d",
