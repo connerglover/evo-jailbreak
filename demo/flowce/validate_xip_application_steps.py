@@ -35,6 +35,14 @@ AREA_PAGES = (
     "5769d7c32a0e4b39063e22fc4c2532bb75b26d078227896542b622b0a60acc0d",
 )
 AREA_RETURN = "60e6a1e9f60085aa24961da76a314e4a4ba23a41f77a034ce037bb891965ea0c"
+FINAL_PAGES = {
+    "area": AREA_PAGES[-1],
+    "volume-discs": "c9c7d35fd36300ecb29df1bca1f9c667577a935f1171c489246f4ebad5e18fea",
+    "volume-shells": "f4f2f1f5c9494498df6e05764d8e835d4a76956fdad4643079934b66ec278e99",
+    "arclength": "f9c380b9284a9dd332828edcb4f42e250c68bf521f1710af401e60d6099d6364",
+    "surfacearea": "c375044d387e93847d0de85207849a2c33cb10a1a0e38040b1fc5d73375083d8",
+    "average": "fddcb41ea8606c6ed83075ead92eb7e3217024bcfcaf8e90a9f78a536f16faf7",
+}
 
 
 def main() -> None:
@@ -101,19 +109,40 @@ def main() -> None:
                             run / "app-steps-native-trace.log")
             if f"N {focus_steps:08x}:" not in trace:
                 raise RuntimeError("original native focus_steps did not run")
-            for index, expected in enumerate(AREA_PAGES[1:], start=2):
-                state = guest(run, f"app-steps-area-page-{index}", flash, state,
-                              "right wait=300", 450_000_000)
-                if screen_hash(f"area-page-{index}") != expected:
-                    raise RuntimeError(f"Area worked-step page {index} changed")
-            area_return = guest(run, "app-steps-area-return", flash, state,
-                                "enter wait=300", 450_000_000)
+        for index in range(2, total + 1):
+            page_label = f"{label}-page-{index}"
+            state = guest(run, f"app-steps-{page_label}", flash, state,
+                          "right wait=300", 450_000_000)
+            expected = (AREA_PAGES[index - 1] if label == "area"
+                        else FINAL_PAGES[label] if index == total else None)
+            if expected and screen_hash(page_label) != expected:
+                raise RuntimeError(f"{label}: worked-step page {index} changed")
+        returned = guest(run, f"app-steps-{label}-return", flash, state,
+                         "enter wait=300", 450_000_000)
+        answer = run / ("archive-xip-app-form-result.png" if label == "area"
+                        else f"archive-xip-app-cards-{label}-result.png")
+        with Image.open(answer) as expected_screen, Image.open(
+                run / f"archive-xip-app-steps-{label}-return.png") as actual_screen:
+            expected_pixels = expected_screen.convert("RGB").crop((0, 16, 320, 240)).tobytes()
+            actual_pixels = actual_screen.convert("RGB").crop((0, 16, 320, 240)).tobytes()
+        if expected_pixels != actual_pixels:
+            raise RuntimeError(f"{label}: worked steps did not return to answer")
+        after_return = word(returned, flash, data("evo_diagnostic_missing_calls"),
+                            f"{label}-missing-return")
+        if after_return != before:
+            raise RuntimeError(f"{label}: later worked steps called placeholder service")
+        if flash.read_bytes()[archive + 16:archive + 16 + len(image)] != image:
+            raise RuntimeError(f"{label}: later worked steps changed Archive image")
+        if label == "area":
             if screen_hash("area-return") != AREA_RETURN:
-                raise RuntimeError("Area worked steps did not return to answer")
-            area_flash = flash
+                raise RuntimeError("Area answer screen changed")
+            area_return, area_flash = returned, flash
         results[label] = {
             "reviewed_first_page": f"STEPS 1 / {total}",
             "first_page_sha256": expected_hash,
+            "reviewed_final_page": f"STEPS {total} / {total}",
+            "final_page_sha256": FINAL_PAGES[label],
+            "returned_to_answer": True,
             "guest_reset_count": 0,
         }
     assert area_return is not None and area_flash is not None
@@ -144,7 +173,7 @@ def main() -> None:
         "native_focus_steps_traced": True,
         "area_page_sha256": list(AREA_PAGES),
         "area_return_sha256": AREA_RETURN,
-        "first_pages": results,
+        "cases": results,
         "placeholder_calls": missing_before,
         "normal_quit_released_os_allocation": True,
         "usual_smartpad_restored": True,

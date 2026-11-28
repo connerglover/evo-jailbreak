@@ -47,8 +47,9 @@ python demo/flowce/validate_xip_application_cards.py `
 
 These are one set of simple functions and bounds per card, run in the
 emulator. The [worked-step replay](xip-application-steps.md) checks the
-first page of every card and all four Area pages. Other inputs, error
-paths, remaining step pages, comparison with CE screens, and execution of
+first and final pages of every card, traverses every page, and checks all
+four Area pages. Other inputs, error paths, the intervening step-page
+content of the other five cards, comparison with CE screens, and execution of
 the full image on the physical Evo remain open.
 The earlier full image reached the owner's calculator splash, but its first
 key caused **RAM Cleared**.

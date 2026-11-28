@@ -12,35 +12,53 @@
     "5769d7c32a0e4b39063e22fc4c2532bb75b26d078227896542b622b0a60acc0d"
   ],
   "area_return_sha256": "60e6a1e9f60085aa24961da76a314e4a4ba23a41f77a034ce037bb891965ea0c",
-  "first_pages": {
+  "cases": {
     "area": {
       "reviewed_first_page": "STEPS 1 / 4",
       "first_page_sha256": "30e435ffe888bce6470cf20fa4f9ec5cbe146e66d07c00c8bf34b8e637fc756e",
+      "reviewed_final_page": "STEPS 4 / 4",
+      "final_page_sha256": "5769d7c32a0e4b39063e22fc4c2532bb75b26d078227896542b622b0a60acc0d",
+      "returned_to_answer": true,
       "guest_reset_count": 0
     },
     "volume-discs": {
       "reviewed_first_page": "STEPS 1 / 6",
       "first_page_sha256": "a3b225e3644e81cf3e93d8e8e38bbd98bbacf59bb2fcd08bb5b14c9ccf60d446",
+      "reviewed_final_page": "STEPS 6 / 6",
+      "final_page_sha256": "c9c7d35fd36300ecb29df1bca1f9c667577a935f1171c489246f4ebad5e18fea",
+      "returned_to_answer": true,
       "guest_reset_count": 0
     },
     "volume-shells": {
       "reviewed_first_page": "STEPS 1 / 6",
       "first_page_sha256": "beba89177b720d9f52df90b514af276245b383e90fb35f39490ef371210f31b6",
+      "reviewed_final_page": "STEPS 6 / 6",
+      "final_page_sha256": "f4f2f1f5c9494498df6e05764d8e835d4a76956fdad4643079934b66ec278e99",
+      "returned_to_answer": true,
       "guest_reset_count": 0
     },
     "arclength": {
       "reviewed_first_page": "STEPS 1 / 5",
       "first_page_sha256": "6394204b78af0c5c06c0271457a5a7b6c0dc845213242d6af4c99cb14e76155b",
+      "reviewed_final_page": "STEPS 5 / 5",
+      "final_page_sha256": "f9c380b9284a9dd332828edcb4f42e250c68bf521f1710af401e60d6099d6364",
+      "returned_to_answer": true,
       "guest_reset_count": 0
     },
     "surfacearea": {
       "reviewed_first_page": "STEPS 1 / 7",
       "first_page_sha256": "5f78a878d89fee0dddd16d8b093086e96631b3f6e08ea9b8c352f07cb887107a",
+      "reviewed_final_page": "STEPS 7 / 7",
+      "final_page_sha256": "c375044d387e93847d0de85207849a2c33cb10a1a0e38040b1fc5d73375083d8",
+      "returned_to_answer": true,
       "guest_reset_count": 0
     },
     "average": {
       "reviewed_first_page": "STEPS 1 / 6",
       "first_page_sha256": "0ba78cf2d229d159224ffaf738aa699c2aeb6cb32954f104365a3d936922d9be",
+      "reviewed_final_page": "STEPS 6 / 6",
+      "final_page_sha256": "fddcb41ea8606c6ed83075ead92eb7e3217024bcfcaf8e90a9f78a536f16faf7",
+      "returned_to_answer": true,
       "guest_reset_count": 0
     }
   },
