@@ -1,0 +1,46 @@
+---
+title: Core math through FlowEVO menus
+sidebar_position: 48
+---
+
+# Core math through FlowEVO menus
+
+Three cases from the pinned [Phase 0 math corpus](../../demo/flowce/phase0_math.tsv)
+now run through the original FlowCE `main1()` UI in the Evo guest emulator.
+Each starts from a fresh copy of the same installed Archive image. Calculator
+keys enter the expression, open the upstream menu, and evaluate the selected
+action. The [validation record](../../demo/flowce/evidence/flowevo-core-math-parity.json)
+compares the resulting upstream console rows against the pinned host Giac
+output, checks the reviewed answer screen, and confirms normal Quit and OS
+memory release after the final case.
+
+| Case | Guest route | Console result | Reviewed screen |
+| --- | --- | --- | --- |
+| `factor(x^2-1)` | Enter `X²−1`; F1 Algebra → Factor | `(X-1)*(X+1)` | [Factor answer](evidence/flowevo-core-factor2.png) |
+| `diff(x^3,x)` | Enter `X³`; calculus menu → derivative | `3*X^2` | [Derivative answer](evidence/flowevo-core-diff3.png) |
+| `integrate(x,x)` | Enter `X`; calculus menu → integral | `X^2/2` | [Integral answer](evidence/flowevo-core-intx.png) |
+
+The host corpus uses lowercase `x`; FlowEVO's calculator key enters uppercase
+`X`. The validator compares the exact expressions after that case change.
+The integral's history result is `X^2/2`, matching Giac's host result, while
+the original answer view visibly adds **`+ C`** for the indefinite integral.
+That display behavior is checked by the reviewed screen fixture, not inferred
+from the console text alone.
+
+## Reproduce
+
+Use the [owned XIP scanner build](xip-on-interrupt-trial.md#reproduce) with
+`$env:EVO_MAIN_HEAP_BYTES_TRIAL='200000'` and without
+`EVO_MAIN_OOM_TRIAL`. After `probe_phase3_guest.py --main-direct` succeeds:
+
+```powershell
+python demo/flowce/validate_pic_owned_data.py .build/flowce/giac-guest-<run-id>
+python demo/flowce/validate_xip_core_math_parity.py .build/flowce/giac-guest-<run-id>
+```
+
+The validator checks the original Archive image remains byte-exact, each
+guest step has zero resets, and Quit restores usual SmartPad and releases the
+category 0 OS allocation. It does not claim the published CE application's
+screens were captured for visual comparison. These cases are emulator-only;
+full feature parity, other calculus methods, and execution of this large
+image on physical Evo hardware remain open.

@@ -1,0 +1,125 @@
+"""Compare three pinned FlowCE math cases through FlowEVO's real guest UI."""
+
+from __future__ import annotations
+
+import pathlib
+import sys
+
+if sys.path and pathlib.Path(sys.path[0]).resolve() == pathlib.Path(__file__).resolve().parent:
+    sys.path.pop(0)
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
+
+import argparse
+import csv
+import hashlib
+import json
+import shutil
+import subprocess
+
+from demo.flowce.audit_main_memory import ROOT, dump_state
+from demo.flowce.validate_xip_archive_session import guest
+from demo.flowce.validate_xip_on_cancel import last_lines
+from demo.flowce.validate_xip_on_irq import symbol
+
+CASES = {
+    "factor2": {
+        "reference": "factor(x^2-1)",
+        "stages": (("input", "xton square sub 1 enter wait=300", 600_000_000),
+                   ("menu", "yequ wait=300 down down enter wait=300", 300_000_000),
+                   ("result", "enter wait=600", 600_000_000)),
+        "console": ("factor(ans())", "(X-1)*(X+1)"),
+        "screen_sha256": "c593a24a803acfd283ae4f03b136717ccbf708e1c355b1cd9fe305d99ee368d5",
+    },
+    "diff3": {
+        "reference": "diff(x^3,x)",
+        "stages": (("input", "xton power 3 right enter wait=300", 600_000_000),
+                   ("menu", "window right right enter wait=300", 300_000_000),
+                   ("result", "enter wait=600", 600_000_000)),
+        "console": ("diff(ans(),X)", "3*X^2"),
+        "screen_sha256": "c746be58cb10d12b903ff28abb14d8ba635c73c5d8d9a994784ad075a2e513cb",
+    },
+    "intx": {
+        "reference": "integrate(x,x)",
+        "stages": (("input", "xton enter wait=300", 400_000_000),
+                   ("menu", "window enter wait=300", 300_000_000),
+                   ("result", "enter wait=600", 600_000_000)),
+        "console": ("integrate(ans(),X)", "X^2/2"),
+        "screen_sha256": "ebd3cf4fc63cc7ebfd8f23add25d44abfc9b819fda96e95418424c1096687eac",
+    },
+}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("run_dir", type=pathlib.Path)
+    args = parser.parse_args()
+    run = args.run_dir.resolve()
+    startup = json.loads((run / "startup-summary.json").read_text())
+    if not (startup.get("xip_scan_trial") and startup.get("owned_work_trial") and
+            startup.get("direct_poll") and startup["heap_bytes"] >= 200000 and
+            not startup.get("oom_trial")):
+        raise RuntimeError("requires the validated owned XIP FlowEVO image")
+    linked_data = int(startup["linked_data_base"], 16)
+    actual_data = int(startup["actual_data_base"], 16)
+    elf = run / "attempt-0.elf"
+
+    def data(name: str) -> int:
+        return actual_data + symbol(elf, name) - linked_data
+
+    with (ROOT / "demo/flowce/phase0_math.tsv").open(newline="") as stream:
+        host = {row["expression"]: row["upstream_host_output"]
+                for row in csv.DictReader(stream, delimiter="\t")}
+    source_state = run / "main-direct-third.state"
+    source_flash = run / "main-direct-third.flash"
+    image = (run / "attempt-0.bin").read_bytes()
+    archive = int(startup["archive_address"], 16)
+    cases = {}
+    final_flash = final_state = None
+    for name, spec in CASES.items():
+        flash = run / f"core-{name}.flash"
+        shutil.copyfile(source_flash, flash)
+        state = source_state
+        for stage, keys, cycles in spec["stages"]:
+            state = guest(run, f"core-{name}-{stage}", flash, state, keys, cycles)
+        lines = last_lines(run, state, flash, data, f"core-{name}")
+        if tuple(lines) != spec["console"]:
+            raise RuntimeError(f"{name} guest result differs: {lines}")
+        reference = host[spec["reference"]]
+        if lines[1].lower() != reference.lower():
+            raise RuntimeError(f"{name} differs from pinned host: {lines[1]} / {reference}")
+        screenshot = run / f"archive-xip-core-{name}-result.png"
+        screen_sha = hashlib.sha256(screenshot.read_bytes()).hexdigest()
+        if screen_sha != spec["screen_sha256"]:
+            raise RuntimeError(f"{name} UI differs from reviewed screen: {screen_sha}")
+        raw_flash = flash.read_bytes()
+        if raw_flash[archive + 16:archive + 16 + len(image)] != image:
+            raise RuntimeError(f"{name} changed the Archive image")
+        cases[name] = {"reference_expression": spec["reference"],
+                       "reference_output": reference,
+                       "guest_console": lines,
+                       "guest_screen_sha256": screen_sha,
+                       "guest_reset_count": 0}
+        final_flash, final_state = flash, state
+    assert final_flash is not None and final_state is not None
+    subprocess.run([sys.executable, str(pathlib.Path(__file__).with_name(
+        "probe_main_quit.py")), str(run), "--start-flash", str(final_flash),
+        "--start-state", str(final_state)], cwd=ROOT, check=True,
+        stdout=subprocess.DEVNULL)
+    quit_result = json.loads((run / "quit-summary.json").read_text())
+    if not (quit_result["upstream_quit_to_original_smartpad"] and
+            quit_result["os_allocator_lifecycle"]["firmware_release_traced"] and
+            quit_result["aircr_resets"] == 0):
+        raise RuntimeError("core math run did not quit and release OS memory")
+    report = {"firmware_version": "7.1.0.4421",
+              "diagnostic_only": True,
+              "physical_hardware_tested": False,
+              "image_sha256": hashlib.sha256(image).hexdigest(),
+              "cases": cases,
+              "integral_screen_adds_constant": True,
+              "normal_quit_and_os_release": True}
+    (run / "core-math-parity.json").write_text(json.dumps(report, indent=2) + "\n")
+    print(json.dumps(report, indent=2))
+
+
+if __name__ == "__main__":
+    main()

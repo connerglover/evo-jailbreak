@@ -81,6 +81,9 @@ that one case and cleanly quits in the emulator, requesting 431,044 bytes
 from the OS. The OOM bridge still reset even when it signaled at 24,384
 bytes of free heap; a bounded 431,044-byte hardware allocation test passed
 by the owner's report. Safe OOM recovery remains open.
+The [core math UI replay](xip-core-math-parity.md) now matches the pinned
+host outputs for `factor(x^2-1)`, `diff(x^3,x)`, and `integrate(x,x)` through
+the original guest menus; the integral answer screen also adds `+ C`.
 
 The [relocated Archive trial](xip-relocation-trial.md) ran that work image
 at an Archive address 851,280 bytes below its linked base, with byte-checked

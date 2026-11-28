@@ -1,0 +1,40 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "image_sha256": "4321a33f0a4ea323069a0d117a81b82adc00e50228800c78f1b33975b795ada8",
+  "cases": {
+    "factor2": {
+      "reference_expression": "factor(x^2-1)",
+      "reference_output": "(x-1)*(x+1)",
+      "guest_console": [
+        "factor(ans())",
+        "(X-1)*(X+1)"
+      ],
+      "guest_screen_sha256": "c593a24a803acfd283ae4f03b136717ccbf708e1c355b1cd9fe305d99ee368d5",
+      "guest_reset_count": 0
+    },
+    "diff3": {
+      "reference_expression": "diff(x^3,x)",
+      "reference_output": "3*x^2",
+      "guest_console": [
+        "diff(ans(),X)",
+        "3*X^2"
+      ],
+      "guest_screen_sha256": "c746be58cb10d12b903ff28abb14d8ba635c73c5d8d9a994784ad075a2e513cb",
+      "guest_reset_count": 0
+    },
+    "intx": {
+      "reference_expression": "integrate(x,x)",
+      "reference_output": "x^2/2",
+      "guest_console": [
+        "integrate(ans(),X)",
+        "X^2/2"
+      ],
+      "guest_screen_sha256": "ebd3cf4fc63cc7ebfd8f23add25d44abfc9b819fda96e95418424c1096687eac",
+      "guest_reset_count": 0
+    }
+  },
+  "integral_screen_adds_constant": true,
+  "normal_quit_and_os_release": true
+}
