@@ -51,6 +51,13 @@ and theme slices are recorded [separately](hardware-results-2026-11-26.md).
 | L03 | Reload after longer loading-screen boot | Owner reported SmartPad hijack and NIGHT theme gone after a loading-screen boot; `EV2CODE` and `EV2DATA` remained listed in Archive; Phase 6 reinstall showed `NATIVE 42`, PAPER/empty editor, `NATIVE 95`, and usual SmartPad | Phase 7 emulator fresh boot kept Phase 6 Archive carriers. The later large-image diagnostic reinstalled through the guest scanner and restored both an upstream session and saved theme from Archive after fresh emulator boots. Large-image physical reinstall and persistence remain unverified. | 4, 7 |
 | L04 | ON cancellation and memory pressure | Source has cancellation path; no controlled CE case captured | Phase 5 scaffold displayed ON CANCEL on hardware. The [full-image ON trial](xip-on-interrupt-trial.md) interrupted a timed `factor(X^30−1)` evaluation in the emulator and restored the original callback after Quit. The [memory pressure trial](xip-memory-pressure-trial.md) found a null-destination reset at 100 and 150 KB Newlib heaps; 200 KB completed `factor(X^99−1)` and quit with a 431,044-byte OS allocation. With a 60 KB early guard, the 150 KB image displayed Out of memory for that Factor case, then evaluated arithmetic, completed a smaller Factor control, and quit cleanly in the emulator. That guard also interrupts a case the unguarded 200 KB image completes, and general OOM safety remains open. The [exact-size bounded allocation](hardware-owned-arena-431k-probe.md) passed on hardware, by the owner's report. Four [first-key full-image trials](hardware-key-return-checkpoint.md) instead reset RAM on hardware; the emulator does not reproduce that reset. | 3, 4, 7 |
 
+F02 update: the [equation-variable porting guide](../porting/evo-equation-variables.md)
+now records checked pi, inverse trig, and simple exponential token bridges.
+The [opt-in Archive mirror](xip-os-equation-mirror-trial.md) recovers private
+Y1 and Y9 copies after a fresh emulator boot; a live OS replacement can
+make that copy stale. Native OS Y= persistence and physical execution are
+still open.
+
 The exact math inputs and host outputs are kept in the tab-separated
 [comparison corpus](../../demo/flowce/phase0_math.tsv). Later runs should add
 columns or linked evidence for CE UI and Evo results without silently

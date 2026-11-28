@@ -136,6 +136,10 @@ rejected moving Y1 to Archive in the emulator. A
 [fresh-boot check](xip-os-equation-fresh-boot.md) found that OS Y1 written by
 FlowEVO or by Evo's native editor returns USB `NF` after a new emulator boot
 from the same flash; durable OS equation storage is not yet implemented.
+An [opt-in private mirror](xip-os-equation-mirror-trial.md) now recovers
+FlowEVO-written Y1 and Y9 through the original File menu after fresh emulator
+boots. A controlled OS replacement left that private copy stale, so it is
+off by default and does not close native Y= persistence.
 The [matrix import trial](xip-matrix-archive-trial.md) takes a host CSV through
 guest USB into another private Archive record, then uses the original File
 menu and native Giac to import and evaluate Matrix A across emulator boots.

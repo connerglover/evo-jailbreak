@@ -53,6 +53,10 @@ This Phase 4 adapter itself has no persistent storage API. A later
 Archive records for sessions, themes, scripts, and Y equations in the emulator.
 Those records are not Evo OS variables and the large image has not run on
 hardware.
+The later [equation-variable bridge](evo-equation-variables.md) writes the
+observed live Evo OS Y1–Y9 objects in the emulator. Its optional Archive
+mirror recovers a private FlowEVO copy after a fresh boot, with a checked
+stale-copy limit.
 Full compatibility for sessions, history, settings, lists, matrices,
 equations, and the OS file browser still requires a guest file/variable
 contract with integrity and fresh-boot checks. The Phase 4 demo's archived
