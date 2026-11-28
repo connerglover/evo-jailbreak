@@ -101,11 +101,12 @@ The [named-file trial](xip-archive-named-trial.md) saves and reopens multiple
 The [equation trial](xip-equation-archive-trial.md) exports and reimports Y1
 through the original UI, including a fresh emulator boot, but uses private
 FlowEVO Archive records rather than Evo OS equation variables.
-Physical transfer and execution of the large image remain open.
+Physical execution of the large image remains open.
 The [read-only transfer kit](hardware-xip-transfer-probe.md) now carries a
 2,025,244-byte image through guest USB and hashes it from Archive in the
-emulator. The same transfer and readback await a physical hardware test;
-execution of the full image is a separate gate.
+emulator. The owner reported `NATIVE 42` and usual SmartPad for the same
+transfer/readback kit on OS 7.1.0.4421 hardware; execution of the full image
+is a separate gate.
 
 ## 0. Feasibility gates — resolve before promising a full on-device port
 
@@ -216,8 +217,11 @@ does not establish a complete or stable public Evo OS API.
 - [ ] **Graphing:** `focus_graph.cc`, `ui_math.cc`, `graphic.c`: functions,
   equations/conics, parametric and polar curves, slope fields, pan/zoom,
   trace, roots/extrema/inflections, tangent/normal/osculating circle,
-  key-point labels, table, and shaded areas. The present three hard-coded
-  curves are only a control/display demo.
+  key-point labels, table, and shaded areas. The early three hard-coded
+  curves were a control/display demo. Later [native graph
+  replays](xip-field-conic-graphs-trial.md) cover one case each for function,
+  parametric, polar, slope field, and implicit conic paths, but do not close
+  this full-feature checklist item.
 - [ ] **Calculus applications:** the `focus_menu*`, `focus_graph.cc`, and
   answer/steps paths for area, volumes, arc length, surface area, average
   value, auto-found bounds, form editing, and worked solutions.

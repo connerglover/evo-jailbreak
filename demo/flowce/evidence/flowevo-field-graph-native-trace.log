@@ -1,0 +1,46 @@
+  5076247223 N 00e3e28c: movs r3, #0
+  5076247224 N 00e3e28e: push.w {r4, r5, r6, r7, r8, r10, r11, lr}
+  5076247233 N 00e3e292: sub sp, #168
+  5076247234 N 00e3e294: str r3, [sp, #64]
+  5076247235 N 00e3e296: strh.w r3, [sp, #72]
+  5076247236 N 00e3e29a: ldr.w r3, [pc, #1448]
+  5076247237 N 00e3e29e: add r7, sp, #64
+  5076247238 N 00e3e2a0: mov r2, r7
+  5076247239 N 00e3e2a2: ldr.w r1, [r9, r3]
+  5076247240 N 00e3e2a6: mov r4, r0
+  5076247241 N 00e3e2a8: bl 0xe38024
+  5076247350 N 00e3e2ac: cmp r0, #0
+  5076247351 N 00e3e2ae: beq.w 0xe3e4b2
+  5076267191 N 00e3e2b4: ldr.w r3, [pc, #1424]
+  5076267192 N 00e3e2b8: ldr.w r10, [r9, r3]
+  5076267193 N 00e3e2bc: ldr.w r4, [r10]
+  5076267194 N 00e3e2c0: cbnz r4, 0xe3e300
+  5076267195 N 00e3e2c2: movs r0, #16
+  5076267196 N 00e3e2c4: bl 0xf986cc
+  5076267273 N 00e3e2c8: str r4, [r0]
+  5076267274 N 00e3e2ca: strh r4, [r0, #8]
+  5076267275 N 00e3e2cc: str.w r0, [r10]
+  5076267276 N 00e3e2d0: movs r0, #16
+  5076267277 N 00e3e2d2: bl 0xf986cc
+  5076267369 N 00e3e2d6: mov r6, r0
+  5076267370 N 00e3e2d8: ldr.w r3, [pc, #1392]
+  5076267371 N 00e3e2dc: add r4, sp, #144
+  5076267372 N 00e3e2de: ldr.w r1, [r9, r3]
+  5076267373 N 00e3e2e2: mov r0, r4
+  5076267374 N 00e3e2e4: bl 0xecb654
+  5076267506 N 00e3e2e8: mov r1, r4
+  5076267507 N 00e3e2ea: mov r0, r6
+  5076267508 N 00e3e2ec: bl 0xeab548
+  5076267641 N 00e3e2f0: ldr.w r3, [pc, #1372]
+  5076267642 N 00e3e2f4: mov r0, r4
+  5076267643 N 00e3e2f6: ldr.w r3, [r9, r3]
+  5076267644 N 00e3e2fa: str r6, [r3]
+  5076267645 N 00e3e2fc: bl 0xecb5a0
+  5076267668 N 00e3e300: movs r6, #0
+  5076267669 N 00e3e302: movs r4, #0
+  5076267670 N 00e3e304: cmp r5, #3
+  5076267671 N 00e3e306: ite ne
+  5076267672 N 00e3e308: mov.w r2, #0x320
+stop: cycle-limit pc=0x00e781fc cycles=5818700022
+resets: 0 (system resets the guest requested through AIRCR.SYSRESETREQ)
+unmapped: 11 distinct accesses logged

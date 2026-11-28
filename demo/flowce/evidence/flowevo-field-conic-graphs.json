@@ -1,0 +1,37 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "image_sha256": "4321a33f0a4ea323069a0d117a81b82adc00e50228800c78f1b33975b795ada8",
+  "native_focus_graph_input_entry": "0x00e3e28c",
+  "cases": {
+    "field": {
+      "input": "plotfield(X)",
+      "graph_kind": 3,
+      "native_functions": 1,
+      "color_groups": 0,
+      "field_segments": 165,
+      "plot_pixels_sha256": "42e9b1ae31cd8f1c0a44d0ccab94d28fb4b6aa4f4363b4f3cc974d50bd508c3d",
+      "blue_pixels": 0,
+      "native_entry_traced": true,
+      "placeholder_calls_before": 1,
+      "placeholder_calls_after": 1,
+      "guest_reset_count": 0,
+      "normal_quit_and_os_release": true
+    },
+    "conic": {
+      "input": "plot(X^2+y^2=4,X)",
+      "graph_kind": 0,
+      "native_functions": 2,
+      "color_groups": 1,
+      "field_segments": 0,
+      "plot_pixels_sha256": "0f17e350267814c43d8ec5e199f20e216a6d832bb97009a48ad22055c7d0178b",
+      "blue_pixels": 1090,
+      "native_entry_traced": true,
+      "placeholder_calls_before": 1,
+      "placeholder_calls_after": 1,
+      "guest_reset_count": 0,
+      "normal_quit_and_os_release": true
+    }
+  }
+}
