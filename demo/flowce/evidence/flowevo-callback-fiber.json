@@ -21,6 +21,7 @@
     "1"
   ],
   "quit_archive_record_sha256": "090febe367abb6c9aa98b56e0ae7d72f7d023d6f68a6d85c9f4d5d1b98b17e80",
+  "fresh_boot_session_restored": true,
   "quit_released_category0_allocation": true,
   "usual_smartpad_reopened": true,
   "guest_resets_each_step": 0,

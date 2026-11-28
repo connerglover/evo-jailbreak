@@ -37,10 +37,12 @@ The first command builds the roughly 2 MB native ARM image, transfers it as
 `GIACTXT` over guest USB, installs the Archive scanner through a guest Python
 program, opens SmartPad, traces upstream `main1()`, and saves the splash
 state. The second command replays `5`, `1`, and SmartPad's `Y=` Quit key,
-then opens usual SmartPad. It checks native key counters, the retained
-allocation base, the callback slot, the category 0 descriptor, the normal
-`main1()` return, a CRC-valid Archive session containing the typed `1`, and
-zero guest resets at each step. Full flash, state, logs, and screenshots remain in
+then opens usual SmartPad. It also boots a fresh emulator from the saved
+flash, reinstalls the guest scanner, and checks the callback image loads the
+same session bytes. It checks native key counters, the retained allocation
+base, the callback slot, the category 0 descriptor, the normal `main1()`
+return, a CRC-valid Archive session containing the typed `1`, and zero guest
+resets at each step. Full flash, state, logs, and screenshots remain in
 the ignored evidence directory; a compact [result record](../../demo/flowce/evidence/flowevo-callback-fiber.json)
 and representative screens are committed here.
 
@@ -53,6 +55,7 @@ and representative screens are committed here.
 | Press `1` | [Digit in editor](evidence/flowevo-callback-typed-one.png); two key events and two input returns. |
 | Press `Y=` | FlowCE's console Quit path returned from `main1()` and saved session generation 1 with history `1`; no save failures. Home returned; SmartPad slot was `0x00674390`, guard and cached pointers were zero, category 0 descriptor was zero. |
 | Reopen SmartPad | [Usual SmartPad screen](evidence/flowevo-callback-smartpad.png) appeared. |
+| Fresh boot and guest reinstall | The scanner reattached the callback image; `evo_archive_load_calls=1`, generation 1, and restored session bytes matched the saved record. |
 
 All replay stages reported zero guest-requested resets. The image was found
 at Archive address `0x00e11ed0` in this rebuilt image; the scanner did not rely on that address.

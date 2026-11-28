@@ -23,10 +23,12 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT))
 from demo.flowce.probe_main_session import parse_record
 from demo.flowce.probe_main_session_archive import records
+from demo.flowce.audit_main_memory import dump_state
 from validate_launcher_hook import read_word
 
 BUNDLE = ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2"
 CLI = ROOT.parent / "ti84evo-emu/target/release/evo-cli.exe"
+SENDER = ROOT.parent / "ti84evo-emu/target/release/evo-jailbreak.exe"
 
 
 def checked(command: list[str]) -> str:
@@ -73,14 +75,15 @@ def main() -> None:
             raise RuntimeError(f"missing symbol {symbol}")
         return int(match[1], 16) - linked_data + actual_data
 
-    def word(saved: pathlib.Path, at: int) -> int:
-        return read_word(CLI, BUNDLE, flash, saved, at)[0]
+    def word(saved: pathlib.Path, at: int,
+             flash_image: pathlib.Path = flash) -> int:
+        return read_word(CLI, BUNDLE, flash_image, saved, at)[0]
 
     def step(label: str, previous: pathlib.Path, keys: str,
-             cycles: int) -> pathlib.Path:
+             cycles: int, flash_image: pathlib.Path = flash) -> pathlib.Path:
         target = source / f"callback-{label}.state"
         screenshot = source / f"callback-{label}.png"
-        report = checked([str(CLI), "run", str(BUNDLE), "--flash-file", str(flash),
+        report = checked([str(CLI), "run", str(BUNDLE), "--flash-file", str(flash_image),
                           "--load-state", str(previous), "--keys", keys,
                           "--max-cycles", str(cycles), "--save-state", str(target),
                           "--screenshot", str(screenshot)])
@@ -137,6 +140,29 @@ def main() -> None:
               for label, path in screenshots.items()}
     if len(set(hashes.values())) != 4:
         raise RuntimeError("editor, typed key, Home, and SmartPad screens did not differ")
+    fresh_flash = source / "callback-fresh.flash"
+    shutil.copyfile(flash, fresh_flash)
+    fresh_sent = source / "callback-fresh-sent.state"
+    checked([str(SENDER), str(BUNDLE), str(fresh_flash),
+             str(source / "XIPSCAN.py"), "XIPSCAN", str(fresh_sent)])
+    fresh_installed = step("fresh-install", fresh_sent,
+                           "on wait=300 right right right down down enter wait=300 enter wait=500",
+                           800_000_000, fresh_flash)
+    fresh_splash = step("fresh-splash", fresh_installed,
+                        "on wait=300 enter wait=300 down down down right right enter wait=500",
+                        900_000_000, fresh_flash)
+    restored_length = word(fresh_splash, address("evo_session_length"), fresh_flash)
+    if restored_length != len(saved[0]["bytes"]):
+        raise RuntimeError("fresh callback launch restored the wrong session length")
+    restored = dump_state(fresh_splash, fresh_flash,
+                          address("evo_session_bytes"),
+                          address("evo_session_bytes") + restored_length,
+                          source / "callback-restored-session.bin")
+    if (word(fresh_splash, address("evo_archive_load_calls"), fresh_flash) != 1 or
+            word(fresh_splash, address("evo_archive_last_generation"), fresh_flash) != 1 or
+            word(fresh_splash, address("Last_Line"), fresh_flash) != 1 or
+            restored != saved[0]["bytes"]):
+        raise RuntimeError("fresh callback launch did not restore the saved session")
     result = {
         "firmware_version": "7.1.0.4421", "emulator_only": True,
         "guest_usb_delivery": True, "main1_traced": True,
@@ -153,6 +179,7 @@ def main() -> None:
         "quit_session_generation": save_generation,
         "quit_saved_history": saved_rows,
         "quit_archive_record_sha256": hashlib.sha256(saved[0]["bytes"]).hexdigest(),
+        "fresh_boot_session_restored": True,
         "quit_released_category0_allocation": True,
         "usual_smartpad_reopened": True, "guest_resets_each_step": 0,
         "screenshots_sha256": hashes,
