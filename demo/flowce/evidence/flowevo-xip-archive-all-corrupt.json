@@ -1,0 +1,177 @@
+{
+  "diagnostic_only": true,
+  "os_version": "7.1.0.4421",
+  "image_bytes": 2025836,
+  "os_allocation_bytes": 431104,
+  "named_file": "1.xw",
+  "file_id": 1,
+  "first_generation_rows": [
+    "1+1",
+    "2",
+    "2+3",
+    "5",
+    "(2+3)*2",
+    "10"
+  ],
+  "second_generation_rows": [
+    "1+1",
+    "2",
+    "2+3",
+    "5",
+    "(2+3)*2",
+    "10",
+    "1+1",
+    "2"
+  ],
+  "first_save": {
+    "rows": [
+      "1+1",
+      "2",
+      "2+3",
+      "5",
+      "(2+3)*2",
+      "10"
+    ],
+    "active_filename": "1",
+    "evo_named_save_calls": 4,
+    "evo_named_save_failures": 0,
+    "evo_named_read_calls": 0,
+    "evo_named_list_calls": 0,
+    "evo_named_last_id": 1,
+    "evo_named_last_generation": 1
+  },
+  "second_save": {
+    "rows": [
+      "1+1",
+      "2",
+      "2+3",
+      "5",
+      "(2+3)*2",
+      "10",
+      "1+1",
+      "2"
+    ],
+    "active_filename": "1",
+    "evo_named_save_calls": 6,
+    "evo_named_save_failures": 0,
+    "evo_named_read_calls": 0,
+    "evo_named_list_calls": 0,
+    "evo_named_last_id": 1,
+    "evo_named_last_generation": 2
+  },
+  "second_filename": {
+    "rows": [
+      "1+1",
+      "2",
+      "2+3",
+      "5",
+      "(2+3)*2",
+      "10",
+      "1+1",
+      "2"
+    ],
+    "active_filename": "2",
+    "evo_named_save_calls": 7,
+    "evo_named_save_failures": 0,
+    "evo_named_read_calls": 0,
+    "evo_named_list_calls": 0,
+    "evo_named_last_id": 2,
+    "evo_named_last_generation": 1
+  },
+  "multiple_file_browser_load": {
+    "rows": [
+      "1+1",
+      "2",
+      "2+3",
+      "5",
+      "(2+3)*2",
+      "10",
+      "1+1",
+      "2"
+    ],
+    "active_filename": "1",
+    "evo_named_save_calls": 7,
+    "evo_named_save_failures": 0,
+    "evo_named_read_calls": 1,
+    "evo_named_list_calls": 1,
+    "evo_named_last_id": 1,
+    "evo_named_last_generation": 2
+  },
+  "fresh_boot_loaded": {
+    "rows": [
+      "1+1",
+      "2",
+      "2+3",
+      "5",
+      "(2+3)*2",
+      "10",
+      "1+1",
+      "2"
+    ],
+    "active_filename": "1",
+    "evo_named_save_calls": 0,
+    "evo_named_save_failures": 0,
+    "evo_named_read_calls": 1,
+    "evo_named_list_calls": 1,
+    "evo_named_last_id": 1,
+    "evo_named_last_generation": 2
+  },
+  "second_file_fresh_boot_loaded": {
+    "rows": [
+      "1+1",
+      "2",
+      "2+3",
+      "5",
+      "(2+3)*2",
+      "10",
+      "1+1",
+      "2"
+    ],
+    "active_filename": "2",
+    "evo_named_save_calls": 0,
+    "evo_named_save_failures": 0,
+    "evo_named_read_calls": 1,
+    "evo_named_list_calls": 1,
+    "evo_named_last_id": 2,
+    "evo_named_last_generation": 1
+  },
+  "corrupt_latest_fallback": {
+    "rows": [
+      "1+1",
+      "2",
+      "2+3",
+      "5",
+      "(2+3)*2",
+      "10"
+    ],
+    "active_filename": "1",
+    "evo_named_save_calls": 0,
+    "evo_named_save_failures": 0,
+    "evo_named_read_calls": 1,
+    "evo_named_list_calls": 1,
+    "evo_named_last_id": 1,
+    "evo_named_last_generation": 1
+  },
+  "all_corrupt_session_not_listed": {
+    "rows": [
+      "1+1",
+      "2",
+      "2+3",
+      "5",
+      "(2+3)*2",
+      "10",
+      "1+1"
+    ],
+    "active_filename": "session",
+    "evo_named_save_calls": 0,
+    "evo_named_save_failures": 0,
+    "evo_named_read_calls": 0,
+    "evo_named_list_calls": 1,
+    "evo_named_last_id": 0,
+    "evo_named_last_generation": 0
+  },
+  "all_corrupt_browser_pixels_sha256": "098bedeb2d1bd2599528744f2fefd5bded2c6f35a38e0a21180b8c956bb85b9a",
+  "quit_preserved_files_and_released_os_ram": true,
+  "executable_unchanged": true,
+  "hardware_ready": false
+}

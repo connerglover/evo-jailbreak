@@ -71,6 +71,16 @@ image remained byte-for-byte unchanged through the file writes and fresh
 boots. The [checked record](../../demo/flowce/evidence/flowevo-xip-archive-named.json)
 contains the exact rows, file IDs, generations, counters, and reload results.
 
+A later 200 KB-heap image also exercised **loss of both** `1.xw` generations.
+The validator flipped one data byte in each record in a copied flash image,
+confirmed that both CRCs failed, then started a fresh guest and reinstalled
+FlowEVO. The File browser showed only the unaffected `session.xw` entry;
+it did not read either damaged `1.xw` copy and recorded zero guest resets.
+The [screen](evidence/flowevo-xip-archive-all-corrupt.png) and
+[checked record](../../demo/flowce/evidence/flowevo-xip-archive-all-corrupt.json)
+are from that later image. This checks omission of unreadable copies, not
+recovery of their contents.
+
 ## Limits and next porting work
 
 The current adapter accepts printable ASCII filenames up to 32 bytes and

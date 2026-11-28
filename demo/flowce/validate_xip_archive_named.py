@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import pathlib
 import re
@@ -16,6 +17,8 @@ if sys.path and pathlib.Path(sys.path[0]).resolve() == pathlib.Path(__file__).re
     sys.path.pop(0)
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 
+from PIL import Image
+
 from demo.flowce.audit_main_memory import BUNDLE, ROOT, dump_state
 from demo.flowce.probe_main_session import parse_record
 from demo.flowce.validate_xip_archive_session import SENDER, checked, guest
@@ -28,6 +31,7 @@ NAMES = ("evo_named_save_calls", "evo_named_save_failures",
          "session_filename", "Last_Line", "Line")
 FIRST_ROWS = ["1+1", "2", "2+3", "5", "(2+3)*2", "10"]
 SECOND_ROWS = FIRST_ROWS + ["1+1", "2"]
+ALL_CORRUPT_BROWSER_PIXELS = "098bedeb2d1bd2599528744f2fefd5bded2c6f35a38e0a21180b8c956bb85b9a"
 
 
 def named_records(flash: bytes) -> list[dict]:
@@ -249,6 +253,40 @@ def main() -> None:
     if len(remaining) != 1 or remaining[0]["generation"] != 1:
         raise RuntimeError("damage did not leave the prior named-file generation")
     fallback = boot_and_load("fallback", corrupt, older, FIRST_ROWS)
+    both_damaged = bytearray(flash.read_bytes())
+    for record in saved:
+        both_damaged[record["data_offset"]] ^= 1
+    if session_records(both_damaged):
+        raise RuntimeError("double damage left a valid named session")
+    lost_flash = run / "named-all-corrupt.flash"
+    lost_flash.write_bytes(both_damaged)
+    lost_sent = run / "named-all-corrupt-sent.state"
+    checked([str(SENDER), str(BUNDLE), str(lost_flash), str(run / "XIPSCAN.py"),
+             "XIPSCAN", str(lost_sent)], run / "named-all-corrupt-send.log")
+    lost_installed = guest(run, "named-all-corrupt-installed", lost_flash, lost_sent,
+                           "on wait=300 right right right down down enter wait=300 enter wait=500",
+                           800_000_000)
+    lost_launched = guest(run, "named-all-corrupt-smartpad", lost_flash, lost_installed,
+                          "on wait=300 enter wait=300 down down down right right enter wait=500",
+                          900_000_000)
+    lost_menu = guest(run, "named-all-corrupt-menu", lost_flash, lost_launched,
+                      "graph wait=300 down down down down down down enter wait=300",
+                      700_000_000)
+    lost_before = inspect("all-corrupt-before", lost_flash, lost_menu)
+    lost_browser = guest(run, "named-all-corrupt-browser", lost_flash, lost_menu,
+                         "down down enter wait=300", 700_000_000)
+    lost_after = inspect("all-corrupt-after", lost_flash, lost_browser)
+    with Image.open(run / "archive-xip-named-all-corrupt-browser.png") as screen:
+        browser_pixels = hashlib.sha256(screen.convert("RGB").crop(
+            (40, 80, 280, 154)).tobytes()).hexdigest()
+    lost_stages = ("installed", "smartpad", "menu", "browser")
+    if (session_records(lost_flash.read_bytes()) or
+            browser_pixels != ALL_CORRUPT_BROWSER_PIXELS or
+            lost_after["evo_named_list_calls"] <= lost_before["evo_named_list_calls"] or
+            lost_after["evo_named_read_calls"] != lost_before["evo_named_read_calls"] or
+            any("resets: 0 (" not in (run / f"archive-xip-named-all-corrupt-{stage}.log")
+                .read_text() for stage in lost_stages)):
+        raise RuntimeError(f"all-corrupt file browser damaged active session: {lost_after}")
     quit_command = [sys.executable, str(ROOT / "demo/flowce/probe_main_quit.py"),
                     str(run), "--start-flash", str(multi_flash),
                     "--start-state", str(multi_loaded)]
@@ -275,6 +313,8 @@ def main() -> None:
               "fresh_boot_loaded": fresh,
               "second_file_fresh_boot_loaded": multi_fresh,
               "corrupt_latest_fallback": fallback,
+              "all_corrupt_session_not_listed": lost_after,
+              "all_corrupt_browser_pixels_sha256": browser_pixels,
               "quit_preserved_files_and_released_os_ram": True,
               "executable_unchanged": True, "hardware_ready": False}
     (run / "named-archive-summary.json").write_text(
