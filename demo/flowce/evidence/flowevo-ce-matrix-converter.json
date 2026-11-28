@@ -1,0 +1,21 @@
+{
+  "source": "synthetic TI-84 Plus CE matrix from tivars 1.1.1",
+  "independent_ce_export_tested": false,
+  "physical_hardware_tested": false,
+  "ce_file_sha256": "6e922db912fe368a298ae6269d96bca4723bff62d6f08b87968e3674e3dac56b",
+  "converted_carrier_sha256": "b2fb691026fc835994af524817bb3ef07ea3d7d0f827a43cf14e974311703df0",
+  "matrix_name": "A",
+  "matrix_values": [
+    [
+      1.0,
+      2.5
+    ],
+    [
+      -3.0,
+      4.0
+    ]
+  ],
+  "carrier_matches_guest_validated_csv_path": true,
+  "corrupt_checksum_rejected": true,
+  "exact_fraction_rejected_before_lossy_conversion": true
+}

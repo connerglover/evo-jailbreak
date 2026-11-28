@@ -54,6 +54,19 @@ def package_matrix(letter: str, payload: bytes, mpy: bytes,
     return package(module, mpy + b"\0\0" + record[:-1])
 
 
+def build_carrier(letter: str, rows: list[list[float]], mpy_cross: pathlib.Path,
+                  file_id: int = 901) -> bytes:
+    payload = matrix_bytes(rows)
+    with tempfile.TemporaryDirectory() as directory:
+        carrier = pathlib.Path(directory) / "FESESS0.py"
+        carrier.write_text("# FlowEVO matrix carrier; do not import.\n", encoding="ascii")
+        compiled = pathlib.Path(directory) / "FESESS0.mpy"
+        subprocess.run([str(mpy_cross), "-mcache-lookup-bc",
+                        "-msmall-int-bits=31", "-s", "FESESS0.py", "-o",
+                        str(compiled), str(carrier)], check=True)
+        return package_matrix(letter, payload, compiled.read_bytes(), file_id)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=pathlib.Path, help="rectangular CSV of finite numbers")
@@ -65,17 +78,8 @@ def main() -> None:
     with args.source.open(newline="", encoding="utf-8-sig") as handle:
         rows = [[float(cell.strip()) for cell in row]
                 for row in csv.reader(handle)]
-    payload = matrix_bytes(rows)
     output = args.output or pathlib.Path(f"FEF{args.file_id:03d}0.8mp2")
-    with tempfile.TemporaryDirectory() as directory:
-        carrier = pathlib.Path(directory) / "FESESS0.py"
-        carrier.write_text("# FlowEVO matrix carrier; do not import.\n", encoding="ascii")
-        compiled = pathlib.Path(directory) / "FESESS0.mpy"
-        subprocess.run([str(args.mpy_cross), "-mcache-lookup-bc",
-                        "-msmall-int-bits=31", "-s", "FESESS0.py", "-o",
-                        str(compiled), str(carrier)], check=True)
-        packed = package_matrix(args.name.upper(), payload,
-                                compiled.read_bytes(), args.file_id)
+    packed = build_carrier(args.name.upper(), rows, args.mpy_cross, args.file_id)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_bytes(packed)
     print(f"{output}: {len(rows)}x{len(rows[0])} matrix {args.name.upper()}, "

@@ -50,11 +50,35 @@ Then run:
 python tools/pack_flowevo_matrix.py matrix.csv --name A --output FEF9010.8mp2
 ```
 
-The output is a transport carrier, not a CE `.8xv` decoder. A future CE
-converter can decode its source file and emit this documented `EVM1` payload,
-then reuse the same FEVN packaging step. Native Evo OS matrix variables use
+The output is a transport carrier. CE matrix-file decoders can emit this
+documented `EVM1` payload and reuse the same FEVN packaging step. Native
+Evo OS matrix variables use
 a different, still partly unknown encoding; see the
 [firmware and USB evidence](../porting/evo-matrix-variables.md).
+
+That first host-side converter now exists for ordinary real `.8xm` matrix
+files: [`convert_ce_matrix.py`](../../tools/convert_ce_matrix.py) checks the
+TI variable wrapper's length and checksum, uses pinned `tivars` 1.1.1 to
+decode one `[A]`–`[J]` matrix, and emits the same private carrier as the CSV
+packer. It rejects exact-value types such as fractions rather than silently
+turning them into binary64. Ordinary decimal values *are* converted to
+binary64, so last-digit precision can change. A synthetic CE-format 2×2
+file yielded the exact carrier hash already used in the guest File-menu
+trial; a damaged checksum and an exact fraction were rejected. The
+[converter check](../../demo/flowce/evidence/flowevo-ce-matrix-converter.json)
+has **no independently exported CE file or calculator result**.
+
+```powershell
+python -m pip install --target .build/tivars-v1.1.1 tivars==1.1.1
+$env:PYTHONPATH=(Resolve-Path .build/tivars-v1.1.1).Path
+python demo/flowce/validate_ce_matrix_converter.py
+python tools/convert_ce_matrix.py .\MatrixA.8xm --output .\FEF9010.8mp2
+```
+
+The CE matrix variable extension is `.8xm`; `.8xv` is an app variable, as
+[TI's file-extension list](https://education.ti.com/en/customer-support/knowledge-base/ti-83-84-plus-family/product-usage/34933)
+distinguishes. The decoder and `TIMatrix` support come from the
+[`tivars` source](https://github.com/TI-Toolkit/tivars_lib_py).
 
 ## Guest result
 

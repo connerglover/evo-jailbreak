@@ -155,6 +155,11 @@ translation or emulation, CE OS call compatibility, graphics/input/file
 behavior, and a loader with enough code/data capacity. A raw CE archive is
 therefore an input for analysis, not an `EVAPP` payload.
 
+Data files are a narrower case. The [matrix converter](../flowce/xip-matrix-archive-trial.md#record-and-packer)
+decodes one ordinary-real CE `.8xm` matrix on the host and repackages its
+values into FlowEVO's private Archive format. It does not translate CE
+executable instructions or write a native Evo OS matrix variable.
+
 Keep the future Evo image format independent of CE packaging: target CPU and
 ABI version, required OS revision, code/data/asset sections, relocations,
 entry points, checksums, and service requirements. That allows source ports

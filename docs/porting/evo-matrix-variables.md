@@ -13,6 +13,10 @@ it does **not** read an Evo OS matrix variable. An Evo OS matrix can be
 transferred through the real guest USB path; its native read API and element
 conversion have **not** yet been ported.
 
+The separate [CE `.8xm` host converter](../flowce/xip-matrix-archive-trial.md#record-and-packer)
+can populate that private `EVM1` record from an ordinary real matrix file.
+It does not decode the Evo OS's distinct native matrix payload.
+
 ## OS 7.1.0.4421 guest evidence
 
 The [Matrix A probe](../../src/bin/probe_matrix_a.rs) sends two numeric CSV
