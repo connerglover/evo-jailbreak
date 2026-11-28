@@ -55,7 +55,10 @@ save mutable state. Battery/exam/status and power also
 require explicit firmware-backed contracts. Do not implement these by writing
 guessed OS RAM or flash structures or by treating an emulator flash file as an
 on-calculator API. See the [storage boundary](../flowce/phase-4-storage-audit.md)
-for the evidence and required native round-trip test.
+for the evidence and required native round-trip test. The
+[Matrix A resource probe](evo-matrix-variables.md) establishes two typed OS
+transfer cases in the emulator; it does not supply FlowEVO's missing native
+matrix reader.
 
 The image linker places code and read-only glyph tables together in archived
 flash, but initialized state and mutable demo strings in fixed SRAM. Service

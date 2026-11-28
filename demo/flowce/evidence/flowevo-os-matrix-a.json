@@ -1,0 +1,33 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "physical_hardware_tested": false,
+  "bundle_sha256": "86fe1b026bbea4538511f6b3241b19c77361dfb95259d0105c941a2459953a96",
+  "matrix_name_token_hex": "20e80000",
+  "cases": {
+    "one-four": {
+      "csv_hex": "312c320a332c340a",
+      "resource_sha256": "598705e657050dc780d04915463853fecce8c5ea4c1ea464796b632fd6d8efcb",
+      "resource_bytes": 130,
+      "rows": 2,
+      "columns": 2,
+      "arraylen": 18,
+      "native_payload_bytes": 40,
+      "native_payload_hex": "e500e500040001001f00030001001f00d900e500020001001f00010001001f00d900d90000000000",
+      "native_payload_file_offset": "0x00ffffb8",
+      "guest_reset_count": 0
+    },
+    "zeros": {
+      "csv_hex": "302c300a302c300a",
+      "resource_sha256": "f03ad584f5f4d4d09bf869384929c7814ec06f136703451618fa24019c5589a9",
+      "resource_bytes": 122,
+      "rows": 2,
+      "columns": 2,
+      "arraylen": 14,
+      "native_payload_bytes": 32,
+      "native_payload_hex": "e500e50000001f0000001f00d900e50000001f0000001f00d900d90000000000",
+      "native_payload_file_offset": "0x00ffffc0",
+      "guest_reset_count": 0
+    }
+  }
+}

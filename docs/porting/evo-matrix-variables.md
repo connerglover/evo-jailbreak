@@ -1,0 +1,62 @@
+---
+title: Evo matrix variables
+sidebar_position: 4
+---
+
+# Evo matrix variables
+
+FlowCE's `get_timatrix()` asks the CE OS for dimensions and each numeric
+element of matrices A–J. The current FlowEVO ARM adapter's `evo_matrix_dims()`
+and `evo_matrix_element()` are placeholders: they return no matrix. An Evo OS
+matrix can be transferred through the real guest USB path, but its native
+read API and element conversion have **not** yet been ported.
+
+## OS 7.1.0.4421 guest evidence
+
+The [Matrix A probe](../../src/bin/probe_matrix_a.rs) sends two numeric CSV
+controls to fresh calculator guest boots using the same variable resource
+that TI Connect Evo uses. The host encodes a CSV import request of type 60;
+the supplied OS returns a typed Matrix A variable of type 6. The returned
+CBOR has metadata `{type: 6, version: 1, flags: 1}`, token name bytes
+`20 e8 00 00`, outer `version: 2`, and `rows: 2, cols: 2`.
+
+| Matrix A input | Returned resource | Native data | `arraylen` |
+| --- | ---: | ---: | ---: |
+| `1,2` / `3,4` | 130 bytes | 40 bytes | 18 |
+| `0,0` / `0,0` | 122 bytes | 32 bytes | 14 |
+
+The resource's `data` field occurs once in the guest Archive flash in each
+run. The complete CBOR wrapper does not occur there. This distinction matters
+for a native reader: parsing a host transfer wrapper from raw Archive bytes
+would be incorrect. The differing data lengths also show that four matrix
+elements cannot be treated as four fixed-width host `double` values. The
+checked [record](../../demo/flowce/evidence/flowevo-os-matrix-a.json) and raw
+[1–4](../../demo/flowce/evidence/flowevo-os-matrix-a-one-four.cbor) and
+[zero](../../demo/flowce/evidence/flowevo-os-matrix-a-zeros.cbor) guest
+resources retain the exact bytes. These two cases do not define the general
+native matrix encoding.
+
+## Reproduce
+
+From the repository root, with Rust, Python and `cbor2`, the supplied OS
+bundle, and sibling `../ti84evo-emu` checkout:
+
+```powershell
+python demo/flowce/validate_os_matrix_a.py
+```
+
+The validator builds the [probe](../../src/bin/probe_matrix_a.rs), provisions
+two separate guest flash images, sends each CSV through guest USB, retrieves
+Matrix A, checks the typed resource and Archive payload, and requires zero
+guest resets. Its disposable flash, states, logs and CBOR files are under
+`.build/flowce/matrix-a-validation/`.
+
+## Porting boundary
+
+This is **emulator and supplied-firmware evidence**, not a physical
+calculator matrix test. The USB request uses the guest OS; it does not run
+FlowEVO's native matrix adapter. A 1:1 port still needs a verified firmware
+variable lookup/read contract, numeric element decoding and conversion to
+FlowCE's `real_t`, edits and exports back to Evo variables, persistence tests,
+and a hardware check. The observed Archive offsets are outcomes of these
+fresh emulator boots, not addresses for application code to hard-code.
