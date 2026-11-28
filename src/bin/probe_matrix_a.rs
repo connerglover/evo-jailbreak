@@ -1,4 +1,4 @@
-//! Exchange a 2x2 matrix A..J with the OS guest through its native USB resource.
+//! Exchange a CSV matrix A..J with the OS guest through its native USB resource.
 
 use std::{env, fs, ops::ControlFlow, path::Path};
 
@@ -35,8 +35,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         &csv,
         CsvMode::Matrix {
             name: name.into(),
-            rows: 2,
-            columns: 2,
+            rows: 0,
+            columns: 0,
         },
         true,
     )?;

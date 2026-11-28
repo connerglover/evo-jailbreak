@@ -74,6 +74,14 @@ def main() -> None:
             expected_edit = "[[1,2],[3,4]]=>b"
             expected_result = "[[1,2],[3,4]]"
             evo_pixels = MATRIX_EVO_B_RESULT_PIXELS
+        elif (args.native_os_flash and matrix_name == "A" and
+              all(value.is_integer() and 0 <= value <= 1000000
+                  for row in matrix_values for value in row)):
+            expected_result = "[" + ",".join(
+                "[" + ",".join(str(int(value)) for value in row) + "]"
+                for row in matrix_values) + "]"
+            expected_edit = expected_result + "=>a"
+            evo_pixels = None
         else:
             raise RuntimeError("guest replay expects a checked Matrix A or B sample")
         if not args.native_os_flash:
@@ -102,19 +110,29 @@ def main() -> None:
         if older_data and (older_data == os_data or
                            source_flash.read_bytes().count(older_data) != 1):
             raise RuntimeError("older OS matrix payload missing or ambiguous")
+        sys.path.insert(0, str(ROOT / "tools"))
+        from pack_module import package
+        mpy = (run / "GIACTXT.mpy").read_bytes()
         selected = None
-        for candidate in sorted(run.glob("attempt-0-pad-*.8mp2")):
+        padding = 2
+        for _ in range(2):
+            candidate = run / f"matrix-align-pad-{padding}.8mp2"
+            candidate.write_bytes(package("GIACTXT", mpy + bytes(padding) +
+                                          image + bytes(32 - padding)))
             shutil.copyfile(source_flash, flash)
             trial_state = run / "matrix-module-sent.state"
             checked([str(NATIVE_SENDER), str(BUNDLE), str(flash), str(candidate),
                      str(trial_state)], run / "matrix-module-send.log")
             content = flash.read_bytes()[16:]
             position = content.find(image)
-            if position >= 0 and position % 16 == 0 and content.find(image, position + 1) < 0:
+            if position < 0 or content.find(image, position + 1) >= 0:
+                raise RuntimeError("native image absent or ambiguous after guest USB")
+            if position % 16 == 0:
                 selected = candidate
                 archive = position
                 sent = trial_state
                 break
+            padding += (-position) % 16
         if selected is None:
             raise RuntimeError("no existing carrier aligns the XIP image after OS matrix")
     else:
@@ -123,8 +141,11 @@ def main() -> None:
         checked([str(NATIVE_SENDER), str(BUNDLE), str(flash), str(carrier), str(sent)],
                 run / "matrix-module-send.log")
     record_name = f"MAT{matrix_name}"
-    expected = struct.pack("<4sBBBB4d", b"EVM1", 2, 2, 0, 0,
-                           *(value for row in matrix_values for value in row))
+    matrix_rows = len(matrix_values)
+    matrix_columns = len(matrix_values[0])
+    flat_values = [value for row in matrix_values for value in row]
+    expected = (struct.pack("<4sBBBB", b"EVM1", matrix_rows, matrix_columns, 0, 0) +
+                struct.pack("<" + "d" * len(flat_values), *flat_values))
     if not args.native_os_flash:
         records = [r for r in named_records(flash.read_bytes()) if r["filename"] == record_name]
         if (len(records) != 1 or records[0]["id"] != 901 or
@@ -174,7 +195,7 @@ def main() -> None:
     native_read = (counters["evo_diagnostic_file_reads"] >= 1 and
                    counters["evo_named_last_id"] == 0 and
                    counters.get("evo_os_matrix_dim_hits", 0) >= 1 and
-                   counters.get("evo_os_matrix_element_hits", 0) >= 4)
+                   counters.get("evo_os_matrix_element_hits", 0) >= len(flat_values))
     private_read = (counters["evo_named_read_calls"] >= 1 and
                     counters["evo_named_last_id"] == 901)
     if (not (native_read if args.native_os_flash else private_read) or
@@ -287,7 +308,7 @@ def main() -> None:
         "native_module_sha256": (hashlib.sha256(selected.read_bytes()).hexdigest()
                                  if args.native_os_flash else None),
         "matrix_name": matrix_name,
-        "matrix_dimensions": [2, 2],
+        "matrix_dimensions": [matrix_rows, matrix_columns],
         "matrix_values": matrix_values,
         "source_evo_resource_sha256": (hashlib.sha256(args.evo_resource.read_bytes()).hexdigest()
                                        if args.evo_resource else None),

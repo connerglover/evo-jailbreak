@@ -22,6 +22,10 @@ from its USB CBOR response. Separate guest transfers established the name
 tokens for A–J. The converted A and B carriers were imported through
 FlowEVO's guest File menu. That host converter remains an alternative route;
 the pinned FlowCE menu exposes A–I, not J.
+The [shape samples](../flowce/xip-native-os-matrix-trial.md) show that OS
+matrix `data` has a variable zero tail after its counted 16-bit tokens. A
+reader must use `arraylen` for the token boundary and validate the remaining
+bytes; assuming two trailing zero words fails even for 1×1 and 3×1 matrices.
 
 ## OS 7.1.0.4421 guest evidence
 

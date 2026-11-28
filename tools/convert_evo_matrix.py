@@ -39,14 +39,12 @@ def read_matrix(source: pathlib.Path) -> tuple[str, list[list[float]]]:
     data, arraylen = resource.get("data"), resource.get("arraylen")
     if not (type(rows) is int and type(columns) is int and
             1 <= rows <= 99 and 1 <= columns <= 99 and
-            isinstance(data, bytes) and type(arraylen) is int and
-            resource.get("size") == len(data) and len(data) % 2 == 0 and
-            arraylen == len(data) // 2 - 2):
+            isinstance(data, bytes) and type(arraylen) is int and arraylen >= 2 and
+            resource.get("size") == len(data) and
+            1 <= len(data) - 2 * arraylen <= 1024 and
+            not any(data[2 * arraylen:])):
         raise ValueError("invalid Evo matrix shape or token length")
-    words = struct.unpack("<" + "H" * (len(data) // 2), data)
-    if words[-2:] != (0, 0):
-        raise ValueError("Evo matrix token trailer differs")
-    tokens = words[:arraylen]
+    tokens = struct.unpack("<" + "H" * arraylen, data[:2 * arraylen])
     position = 0
 
     def expect(value: int) -> None:

@@ -1,0 +1,105 @@
+{
+  "os_version": "7.1.0.4421",
+  "emulator_only": true,
+  "physical_hardware_tested": false,
+  "cases": {
+    "one-one": {
+      "csv": "11\n",
+      "rows": 1,
+      "columns": 1,
+      "arraylen": 7,
+      "data_bytes": 15,
+      "zero_tail_bytes": 1,
+      "archive_file_offset": "0x00ffffd0",
+      "resource_sha256": "5ab5028f6d9e613e8a0da1f0cab80b8ab164897d927bfdbc969695d229c10a22",
+      "values": [
+        [
+          11.0
+        ]
+      ],
+      "guest_reset_count": 0
+    },
+    "two-three": {
+      "csv": "1,2,3\n4,5,6\n",
+      "rows": 2,
+      "columns": 3,
+      "arraylen": 24,
+      "data_bytes": 54,
+      "zero_tail_bytes": 6,
+      "archive_file_offset": "0x00ffffac",
+      "resource_sha256": "479df8941376f27bc89fda1adac53ab49c521165ed7a8e01a351c93a97fef600",
+      "values": [
+        [
+          1.0,
+          2.0,
+          3.0
+        ],
+        [
+          4.0,
+          5.0,
+          6.0
+        ]
+      ],
+      "guest_reset_count": 0
+    },
+    "three-one": {
+      "csv": "7\n8\n9\n",
+      "rows": 3,
+      "columns": 1,
+      "arraylen": 17,
+      "data_bytes": 37,
+      "zero_tail_bytes": 3,
+      "archive_file_offset": "0x00ffffbc",
+      "resource_sha256": "07f240607ad044484b3c09ba219802e01010bb62014666493d06b593b5295c1f",
+      "values": [
+        [
+          7.0
+        ],
+        [
+          8.0
+        ],
+        [
+          9.0
+        ]
+      ],
+      "guest_reset_count": 0
+    },
+    "four-four": {
+      "csv": "1,2,3,4\n5,6,7,8\n9,10,11,12\n13,14,15,16\n",
+      "rows": 4,
+      "columns": 4,
+      "arraylen": 58,
+      "data_bytes": 132,
+      "zero_tail_bytes": 16,
+      "archive_file_offset": "0x00ffff5c",
+      "resource_sha256": "c8f009db84cb8ad08501029aa8020b3433041721f2fe9554b1c52f7b75904994",
+      "values": [
+        [
+          1.0,
+          2.0,
+          3.0,
+          4.0
+        ],
+        [
+          5.0,
+          6.0,
+          7.0,
+          8.0
+        ],
+        [
+          9.0,
+          10.0,
+          11.0,
+          12.0
+        ],
+        [
+          13.0,
+          14.0,
+          15.0,
+          16.0
+        ]
+      ],
+      "guest_reset_count": 0
+    }
+  }
+}
