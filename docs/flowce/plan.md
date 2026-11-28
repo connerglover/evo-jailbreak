@@ -300,6 +300,9 @@ trials now restore their respective data after emulator fresh boots. The
 latest modifier- and angle-enabled image requests 331,012 bytes. A short bounded
 callback passed at 330,980 bytes for the preceding image on physical
 hardware; the full image has not run there.
+The owner later reported that the separate full-image Archive transfer check
+returned `NATIVE 42` and left SmartPad usual. This verifies transfer and
+readback through that bounded checker, not execution of the full image.
 The standard release's remaining platform services and feature rows are
 still open.
 

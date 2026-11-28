@@ -64,7 +64,11 @@ file hashes and screenshot hashes. The visually reviewed screens show
 [`NATIVE 42` at the shifted address](evidence/flowevo-xip-transfer-unaligned.png).
 
 The module transfer and Archive mapping are established in this emulator run.
-The physical calculator's acceptance of a 2 MB module and readable placement
-remain untested until the steps above are run there. Even a physical
-`NATIVE 42` would establish image delivery and readback, not execution of the
+On 2026-11-28, the owner reported that the calculator followed the exact
+sequence in the calculator steps above: the module transfer completed,
+`XIPCHK` showed `NATIVE 42`, and SmartPad opened its usual screen. This is an
+owner-reported screen result, not an on-device trace or a separately supplied
+hash dump. Given the checker's source and the emulator negative control, it
+supports acceptance and a full-image hash match during readback of this 2 MB image on the
+owner's OS 7.1.0.4421 calculator. It does not establish execution of the
 large image or a complete 1:1 port.

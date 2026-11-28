@@ -1,0 +1,27 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "physical_key": "TRACE",
+  "upstream_key": "KEY_CTRL_F4",
+  "input": "1/2",
+  "screens": {
+    "exact_fraction": "520f15fd6669be8d3032584ab087192add2d56b3f13be9d4f0e1c81523bc559e",
+    "decimal_0_5": "a7ee3b41aad3f1b4da47cffb87af313563eb2aaa76676a55c3dd671884bf9982"
+  },
+  "native_console_cycle_form_entry": "0x00e4cb4c",
+  "native_entry_traced": true,
+  "input_counters_before": {
+    "evo_input_returns": 21,
+    "evo_input_unmapped": 0,
+    "evo_diagnostic_missing_calls": 1
+  },
+  "input_counters_after": {
+    "evo_input_returns": 22,
+    "evo_input_unmapped": 0,
+    "evo_diagnostic_missing_calls": 1
+  },
+  "guest_reset_count": 0,
+  "normal_quit_and_os_release": true,
+  "image_sha256": "4321a33f0a4ea323069a0d117a81b82adc00e50228800c78f1b33975b795ada8"
+}

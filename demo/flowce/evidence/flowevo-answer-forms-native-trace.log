@@ -1,0 +1,62 @@
+  4718700567 N 00e4cb4c: push.w {r4, r5, r6, r7, r8, r10, r11, lr}
+  4718700576 N 00e4cb50: ldr r3, [pc, #524]
+  4718700577 N 00e4cb52: mov r6, r0
+  4718700578 N 00e4cb54: ldr.w r5, [r9, r3]
+  4718700579 N 00e4cb58: sub sp, #48
+  4718700580 N 00e4cb5a: ldr r7, [r5]
+  4718700581 N 00e4cb5c: cbnz r7, 0xe4cb9e
+  4718700582 N 00e4cb5e: movs r0, #152
+  4718700583 N 00e4cb60: bl 0xf986cc
+  4718700683 N 00e4cb64: mov r4, r0
+  4718700684 N 00e4cb66: bl 0xe16ce4
+  4718700715 N 00e4cb6a: str r7, [r4, #16]
+  4718700716 N 00e4cb6c: strh r7, [r4, #24]
+  4718700717 N 00e4cb6e: add.w r0, r4, #48
+  4718700718 N 00e4cb72: bl 0xf926d8
+  4718700730 N 00e4cb76: add.w r0, r4, #64
+  4718700731 N 00e4cb7a: bl 0xf926d8
+  4718700743 N 00e4cb7e: add.w r0, r4, #80
+  4718700744 N 00e4cb82: bl 0xf926d8
+  4718700756 N 00e4cb86: add.w r0, r4, #96
+  4718700757 N 00e4cb8a: bl 0xf926d8
+  4718700769 N 00e4cb8e: str r7, [r4, #120]
+  4718700770 N 00e4cb90: strh.w r7, [r4, #128]
+  4718700771 N 00e4cb94: str.w r7, [r4, #136]
+  4718700772 N 00e4cb98: strh.w r7, [r4, #144]
+  4718700773 N 00e4cb9c: str r4, [r5]
+  4718700774 N 00e4cb9e: ldr r3, [pc, #452]
+  4718700775 N 00e4cba0: lsl.w r8, r6, #4
+  4718700776 N 00e4cba4: ldr.w r11, [r9, r3]
+  4718700777 N 00e4cba8: add r4, sp, #32
+  4718700778 N 00e4cbaa: ldr.w r0, [r11]
+  4718700779 N 00e4cbae: bl 0xec8100
+  4718700787 N 00e4cbb2: ldr.w r1, [r11]
+  4718700788 N 00e4cbb6: str r0, [sp, #8]
+  4718700789 N 00e4cbb8: movs r0, #0
+  4718700790 N 00e4cbba: bl 0xec8118
+  4718700798 N 00e4cbbe: ldr r3, [pc, #424]
+  4718700799 N 00e4cbc0: ldr.w r3, [r9, r3]
+  4718700800 N 00e4cbc4: str r3, [sp, #4]
+  4718700801 N 00e4cbc6: movs r3, #0
+  4718700802 N 00e4cbc8: ldr r2, [sp, #4]
+  4718700803 N 00e4cbca: str r3, [r2]
+  4718700804 N 00e4cbcc: ldr r3, [pc, #412]
+  4718700805 N 00e4cbce: ldr.w r10, [r9, r3]
+  4718700806 N 00e4cbd2: ldr.w r3, [r10]
+  4718700807 N 00e4cbd6: ldr.w r0, [r3, r8]
+  4718700808 N 00e4cbda: bl 0xe4ca28
+  4718700822 N 00e4cbde: cmp r0, #0
+  4718700823 N 00e4cbe0: bne 0xe4cc68
+  4718700824 N 00e4cbe2: ldr.w r3, [r10]
+  4718700825 N 00e4cbe6: str r0, [sp, #12]
+  4718700826 N 00e4cbe8: ldr.w r1, [r3, r8]
+  4718700827 N 00e4cbec: mov r0, r4
+  4718700828 N 00e4cbee: bl 0xf92aa4
+  4718701176 N 00e4cbf2: ldr r3, [pc, #380]
+  4718701177 N 00e4cbf4: ldr r2, [sp, #12]
+  4718701178 N 00e4cbf6: ldr.w r0, [r9, r3]
+  4718701179 N 00e4cbfa: ldr.w r3, [r10]
+  4718701180 N 00e4cbfe: sub.w r7, r8, #16
+stop: cycle-limit pc=0x00e78204 cycles=5118700022
+resets: 0 (system resets the guest requested through AIRCR.SYSRESETREQ)
+unmapped: 11 distinct accesses logged

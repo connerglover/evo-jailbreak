@@ -128,7 +128,15 @@ to physical hardware.
 A separate attempt to enter graphing with the physical TRACE key from the
 symbolic answer caused an emulator AIRCR reset before `focus_popover()` or
 `focus_graph_input()` was reached. Its cause is unproven. The answer-row Graph
-action above is the validated route. A trial remap of Y= to upstream Quit
+action above is the validated route.
+
+The later [OS-owned XIP answer-form replay](xip-answer-forms-trial.md) did not
+reproduce this reset. With `1/2` displayed, physical TRACE executed the
+original `console_cycle_form()` instructions and changed the visible answer
+to `0.5`. The earlier reset remains an observation of the fixed-RAM image,
+not a demonstrated failure of the current image.
+
+A trial remap of Y= to upstream Quit
 showed the OS's `RAM Cleared` screen, so that change was reverted.
 A second emulator trial mapped 2nd+Y= to upstream Quit and copied SmartPad's
 observed callback return contract: `main1()` returned `1`, the native
