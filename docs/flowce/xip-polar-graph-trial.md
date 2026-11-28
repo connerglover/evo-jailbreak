@@ -35,7 +35,5 @@ python demo/flowce/validate_xip_polar_graph.py `
 This validates one polar example in the emulator. It does not establish
 polar editing and graph controls across inputs, visual parity with a CE
 calculator, or execution of the large image on physical Evo hardware.
-The adjacent Parametric tile was also tried with `plotparam([t,t²])`; the
-current guest displayed [a generic graph error](evidence/flowevo-parametric-error.png).
-That path remains open for diagnosis. Conics, slope fields, and other G04
-cases are still unverified.
+The adjacent [Parametric tile](xip-parametric-graph-trial.md) also has a
+validated example. Conics, slope fields, and other G04 cases remain open.
