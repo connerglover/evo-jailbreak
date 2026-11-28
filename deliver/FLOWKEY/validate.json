@@ -10,6 +10,10 @@
   "restore_session_epilogue": "0x00e4c8be",
   "first_key": "5",
   "branch_and_cleanup_traced": true,
+  "on_hook_bypassed": false,
+  "on_slot_before": "0x0015f121",
+  "on_slot_after": "0x00f970a9",
+  "on_branch": null,
   "normal_quit_marker": "0x52535452",
   "os_allocation_baseline": [
     0,

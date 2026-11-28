@@ -1,0 +1,5 @@
+  1853067722 N 00f971fa: b 0xf97208
+  1853067724 N 00f97208: ldr r3, [pc, #196]
+stop: cycle-limit pc=0x00e78154 cycles=2318700042
+resets: 0 (system resets the guest requested through AIRCR.SYSRESETREQ)
+unmapped: 10 distinct accesses logged

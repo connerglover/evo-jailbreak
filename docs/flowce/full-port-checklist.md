@@ -132,7 +132,9 @@ open. The [post-splash cleanup checkpoint](hardware-post-splash-checkpoint.md)
 and narrower [first-key return checkpoint](hardware-key-return-checkpoint.md)
 also cleared RAM on hardware. The [no-key checkpoint](hardware-no-key-checkpoint.md)
 is emulator-validated and removes that physical key wait; its calculator
-result is still unknown.
+result is still unknown. The [ON-hook isolation](hardware-no-on-hook-checkpoint.md)
+keeps the first-key wait but skips the separate interrupt hook; its emulator
+replay returns normally, and its physical result is still unknown.
 
 ## 0. Feasibility gates — resolve before promising a full on-device port
 

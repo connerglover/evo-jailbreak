@@ -32,15 +32,18 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=pathlib.Path,
                         default=ROOT / ".build/flowce/key-return-checkpoint")
+    parser.add_argument("--kit", type=pathlib.Path, default=KIT)
+    parser.add_argument("--expect-no-on-hook", action="store_true")
     args = parser.parse_args()
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=True)
-    manifest = json.loads((KIT / "manifest.json").read_text())
-    module_path = KIT / manifest["module"]
+    kit = args.kit.resolve()
+    manifest = json.loads((kit / "manifest.json").read_text())
+    module_path = kit / manifest["module"]
     module = module_path.read_bytes()
     image = module[manifest["image_offset_in_module"]:
                    manifest["image_offset_in_module"] + manifest["image_bytes"]]
-    program = KIT / manifest["installer"]
+    program = kit / manifest["installer"]
     if (hashlib.sha256(module).hexdigest() != manifest["module_sha256"] or
             hashlib.sha256(image).hexdigest() != manifest["image_sha256"] or
             hashlib.sha256(program.read_bytes()).hexdigest() !=
@@ -54,7 +57,7 @@ def main() -> None:
     checked([str(NATIVE_SENDER), str(BUNDLE), str(flash), str(module_path),
              str(out / "module.state")], out / "module.log")
     sent = out / "sent.state"
-    checked([str(SENDER), str(BUNDLE), str(flash), str(program), "KEYRUN",
+    checked([str(SENDER), str(BUNDLE), str(flash), str(program), program.stem,
              str(sent)], out / "python.log")
     archive = flash.read_bytes()[16:].find(image)
     if archive < 0 or archive % 4 or flash.read_bytes()[16:].find(image, archive + 1) >= 0:
@@ -74,8 +77,15 @@ def main() -> None:
     home = guest(out, "key-home", flash, prompt,
                  "enter wait=300", 120_000_000)
     baseline = descriptor(home, flash, out / "before-descriptor.bin")
+    on_slot_before = read_word(home, flash, 0x200102b4,
+                               out / "on-slot-before.bin")
     splash = guest(out, "key-splash", flash, home,
                    "down down down right right enter wait=500", 550_000_000)
+    on_slot_after = read_word(splash, flash, 0x200102b4,
+                              out / "on-slot-after.bin")
+    if args.expect_no_on_hook and (on_slot_before != 0x0015f121 or
+                                   on_slot_after != on_slot_before):
+        raise RuntimeError("no-ON image changed the firmware ON callback")
     active = descriptor(splash, flash, out / "active-descriptor.bin")
     if baseline[0] != 0 or active[0] == 0 or active[1] != baseline[1] + 1:
         raise RuntimeError("key-return image did not acquire one OS allocation")
@@ -104,8 +114,14 @@ def main() -> None:
 
     trace_flash = out / "key-return-trace.flash"
     shutil.copyfile(flash, trace_flash)
-    branch = int(manifest["linked_branch_address"], 16) + archive - LINKED_ENTRY
-    epilogue = int(manifest["linked_epilogue_address"], 16) + archive - LINKED_ENTRY
+    key_branch = (manifest["linked_key_branch_address"]
+                  if "linked_key_branch_address" in manifest
+                  else manifest["linked_branch_address"])
+    key_epilogue = (manifest["linked_key_epilogue_address"]
+                    if "linked_key_epilogue_address" in manifest
+                    else manifest["linked_epilogue_address"])
+    branch = int(key_branch, 16) + archive - LINKED_ENTRY
+    epilogue = int(key_epilogue, 16) + archive - LINKED_ENTRY
     trace = checked([str(CLI), "run", str(BUNDLE),
                      "--flash-file", str(trace_flash), "--load-state", str(splash),
                      "--keys", "5 wait=300", "--max-cycles", "300000000",
@@ -113,6 +129,21 @@ def main() -> None:
                      out / "key-return-trace.log")
     if f"N {branch:08x}:" not in trace or f"N {epilogue:08x}:" not in trace:
         raise RuntimeError("post-key branch or restore_session epilogue was not traced")
+    on_branch = None
+    if args.expect_no_on_hook:
+        on_branch = int(manifest["linked_branch_address"], 16) + archive - LINKED_ENTRY
+        bypass = int(manifest["linked_after_install_address"], 16) + archive - LINKED_ENTRY
+        on_flash = out / "no-on-trace.flash"
+        shutil.copyfile(flash, on_flash)
+        on_trace = checked([str(CLI), "run", str(BUNDLE),
+                            "--flash-file", str(on_flash), "--load-state", str(home),
+                            "--keys", "down down down right right enter wait=500",
+                            "--max-cycles", "550000000", "--trace-range",
+                            f"{on_branch:08x}..{bypass + 2:08x}"],
+                           out / "no-on-branch-trace.log")
+        if (f"N {on_branch:08x}: b " not in on_trace or
+                f"N {bypass:08x}:" not in on_trace):
+            raise RuntimeError("patched ON-hook bypass was not executed")
     report = {"firmware_version": "7.1.0.4421", "emulator_only": True,
               "physical_hardware_tested": False,
               "image_sha256": manifest["image_sha256"],
@@ -122,6 +153,10 @@ def main() -> None:
               "post_key_branch": f"0x{branch:08x}",
               "restore_session_epilogue": f"0x{epilogue:08x}",
               "first_key": "5", "branch_and_cleanup_traced": True,
+              "on_hook_bypassed": args.expect_no_on_hook,
+              "on_slot_before": f"0x{on_slot_before:08x}",
+              "on_slot_after": f"0x{on_slot_after:08x}",
+              "on_branch": f"0x{on_branch:08x}" if on_branch is not None else None,
               "normal_quit_marker": f"0x{marker:08x}",
               "os_allocation_baseline": list(baseline),
               "os_allocation_active": list(active),

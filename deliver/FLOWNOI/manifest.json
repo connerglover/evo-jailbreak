@@ -1,0 +1,22 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "purpose": "isolate the separate ON IRQ hook from the first-key reset",
+  "source_image_sha256": "635891d7dca0990299debaac69a4a03c9b888e9b16143e54d48a5a757985235b",
+  "linked_branch_address": "0x010688b2",
+  "linked_after_install_address": "0x010688c0",
+  "linked_key_branch_address": "0x00f1df5e",
+  "linked_key_epilogue_address": "0x00f1df76",
+  "old_thumb_bytes": "43d0",
+  "new_thumb_bytes": "05e0",
+  "image_bytes": 2025244,
+  "image_sha256": "bc698dbaa5dbc8456721d59c629741002dcb49c4f514df362c5b8425eb56e68e",
+  "image_fnv32": "0xb0e61006",
+  "module": "GIACNOI.8mp2",
+  "module_sha256": "f9131a22f6b4d547e9f250addf1bc4c7ca417291eeb0c5c970ed6e30901b5f0f",
+  "image_offset_in_module": 137,
+  "installer": "NOIRUN.py",
+  "installer_sha256": "ea291e70dd1cb44fd42d6c7b40b102ac483bd963dbf6f033ebfe26e9c79a2d9d",
+  "scanner_bytes": 332
+}
