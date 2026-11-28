@@ -1,0 +1,22 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "image_sha256": "0ff279b2a71275e3298c2882fc643c3e32abc3ef5d7b7f8407014c02e41a9900",
+  "heap_bytes": 100000,
+  "input": "factor(X^99-1) through original FlowEVO F1 Algebra menu",
+  "normal_graph_and_menu_suite": "passed",
+  "pressure_signal": {
+    "evo_oom_pressure_triggers": 1,
+    "evo_oom_free_at_trigger": 24384,
+    "evo_oom_reserve_releases": 1,
+    "evo_oom_retry_failures": 0,
+    "evo_oom_trigger_size": 0,
+    "oom_hit": 1,
+    "oom_reserve": 0
+  },
+  "guest_reset_after_signal": true,
+  "secure_fault_handler": "0x100bcde0",
+  "secure_fault_status": "0x48",
+  "interpretation": "early OOM signal and one reserve release did not prevent a later reset"
+}

@@ -338,6 +338,7 @@ def main() -> None:
                  *(["-DEVO_MAIN_XIP_RELOC_TRIAL"] if xip_reloc_trial else []),
                  *(["-DEVO_MAIN_ON_TRIAL"] if on_trial else []),
                  f"-DEVO_MAIN_HEAP_BYTES={heap_bytes}",
+                 *(["-DEVO_MAIN_OOM_TRIAL"] if oom_trial else []),
                  "-I", str(DEMO), "-c", str(DEMO / f"{stem}.c"),
                  "-o", str(target)])
         objects.append(target)

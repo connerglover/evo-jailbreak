@@ -2,9 +2,11 @@
  * The pinned CE allocator frees this reserve and asks Giac to unwind rather
  * than returning NULL into uSTL. This trial applies the same first recovery
  * step to Newlib calls without claiming its full allocator semantics.
- * The factor(X^99-1) 100 KB run still reset after one reserve release.
+ * Pressure detection is experimental; the bounded heap must still survive
+ * the whole evaluation and return path before this can be used in a build.
  */
 #include <stddef.h>
+#include <stdint.h>
 #include <stdlib.h>
 
 extern void *oom_reserve;
@@ -17,6 +19,22 @@ extern void *__real_calloc(size_t count, size_t size);
 volatile unsigned evo_oom_reserve_releases;
 volatile unsigned evo_oom_retry_failures;
 volatile unsigned evo_oom_trigger_size;
+volatile unsigned evo_oom_pressure_triggers;
+volatile unsigned evo_oom_free_at_trigger;
+
+void evo_oom_heap_pressure(uintptr_t cursor, uintptr_t limit) {
+    // Giac needs spare space to unwind its vectors and render an OOM result.
+    if (cursor > limit || limit - cursor >= 24576u || !oom_reserve || oom_hit ||
+        oom_soft) return;
+    void *reserve = oom_reserve;
+    oom_reserve = NULL;
+    free(reserve);
+    evo_oom_free_at_trigger = (unsigned)(limit - cursor);
+    ++evo_oom_pressure_triggers;
+    ++evo_oom_reserve_releases;
+    oom_hit = 1;
+    oom_interrupt();
+}
 
 static int release_reserve(size_t size) {
     // The CE custom allocator uses these three sentinel sizes as heap queries.

@@ -32,6 +32,30 @@ the calculation still reset later. Releasing the reserve once is therefore
 insufficient; the CE allocator's behavior needs a real ARM port or another
 complete failure strategy. This trial is **not** a hardware-safe OOM fix.
 
+A second, opt-in pressure trial signaled OOM *before* Newlib exhausted its
+100 KB heap. The normal calculator, menu, and graph suite passed. On the
+`factor(X^99−1)` key sequence, the guard fired with **24,384 bytes** of heap
+headroom, released the 8 KB reserve once, and set `oom_hit`. Execution then
+reached the supplied firmware's secure-fault handler with status `0x48` and
+reset. The [pressure record](../../demo/flowce/evidence/flowevo-factor99-pressure-24k.json)
+contains the image hash, watched guest variables, fault status, and reset
+result. This confirms the early signal occurred; it does not establish why
+Giac did not unwind before the later fault. The trial remains excluded from
+the hardware kit.
+
+To reproduce that diagnostic after building the owned XIP image with a
+100 KB heap, enable `$env:EVO_MAIN_OOM_TRIAL='1'` for the build and run:
+
+```powershell
+python demo/flowce/probe_phase3_guest.py --main-direct
+python demo/flowce/validate_xip_oom_pressure.py .build/flowce/giac-guest-<run-id>
+```
+
+The validator enters the expression through FlowEVO's menu, stops on the
+`oom_hit` write, reads the reserve and pressure counters, traces the secure
+fault, then confirms the guest reset. The `EVO_MAIN_OOM_TRIAL` option is for
+emulator diagnosis only.
+
 ## Larger-heap result
 
 With **200 KB** for the Newlib heap, the same key sequence displayed the
@@ -58,9 +82,8 @@ python demo/flowce/validate_xip_factor_stress.py .build/flowce/giac-guest-<run-i
 The validator enters `X^99−1` with calculator keys, selects F1 Algebra →
 Factor, checks the complete original console result, and verifies normal
 Quit and OS allocation release. The default remains 100 KB when the heap
-variable is absent. The optional OOM bridge can be built with
-`$env:EVO_MAIN_OOM_TRIAL='1'`; it is recorded as a failed experiment, not a
-release option.
+variable is absent. The optional OOM bridge is recorded above as a failed
+experiment, not a release option.
 
 The [431,044-byte bounded kit](hardware-owned-arena-431k-probe.md) passed on
 physical OS 7.1.0.4421 in one short callback, by the owner's report. That

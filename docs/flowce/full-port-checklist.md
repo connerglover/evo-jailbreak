@@ -78,8 +78,9 @@ The [memory pressure trial](xip-memory-pressure-trial.md) found that
 `factor(X^99−1)` resets the 100 and 150 KB Newlib-heap diagnostics after a
 null destination reaches Giac's copy constructor. A 200 KB heap completes
 that one case and cleanly quits in the emulator, requesting 431,044 bytes
-from the OS. The OOM reserve bridge trial still reset, while a bounded
-431,044-byte hardware allocation test passed by the owner's report.
+from the OS. The OOM bridge still reset even when it signaled at 24,384
+bytes of free heap; a bounded 431,044-byte hardware allocation test passed
+by the owner's report. Safe OOM recovery remains open.
 
 The [relocated Archive trial](xip-relocation-trial.md) ran that work image
 at an Archive address 851,280 bytes below its linked base, with byte-checked

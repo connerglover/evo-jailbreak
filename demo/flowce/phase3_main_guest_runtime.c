@@ -99,6 +99,10 @@ void *_sbrk(ptrdiff_t increment) {
     uintptr_t next = (old + (uintptr_t)increment + 7u) & ~7u;
     if (increment < 0 || next < old || next > limit) return (void *)-1;
     cursor = next;
+#ifdef EVO_MAIN_OOM_TRIAL
+    extern void evo_oom_heap_pressure(uintptr_t cursor, uintptr_t limit);
+    evo_oom_heap_pressure(next, limit);
+#endif
     return (void *)old;
 }
 
