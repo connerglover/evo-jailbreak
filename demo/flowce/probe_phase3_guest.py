@@ -72,6 +72,7 @@ def main() -> None:
     xip_scan_trial = os.environ.get("EVO_MAIN_XIP_SCAN_TRIAL") == "1"
     on_trial = os.environ.get("EVO_MAIN_ON_TRIAL") == "1"
     irq13_mask_trial = os.environ.get("EVO_MAIN_IRQ13_MASK_TRIAL") == "1"
+    rtc_set_trial = os.environ.get("EVO_MAIN_RTC_SET_TRIAL") == "1"
     oom_trial = os.environ.get("EVO_MAIN_OOM_TRIAL") == "1"
     heap_bytes = int(os.environ.get("EVO_MAIN_HEAP_BYTES_TRIAL", "100000"))
     oom_headroom = int(os.environ.get("EVO_MAIN_OOM_HEADROOM_TRIAL", "24576"))
@@ -93,6 +94,8 @@ def main() -> None:
         raise RuntimeError("ON trial requires XIP scanner and direct polling")
     if irq13_mask_trial and not (xip_scan_trial and args.main_direct):
         raise RuntimeError("IRQ 13 mask trial requires XIP scanner and direct polling")
+    if rtc_set_trial and not (xip_scan_trial and args.main_direct):
+        raise RuntimeError("RTC set trial requires XIP scanner and direct polling")
     if oom_trial and not (xip_scan_trial and args.main_direct):
         raise RuntimeError("OOM trial requires XIP scanner and direct polling")
     if pic_trial and not args.main_direct:
@@ -516,6 +519,7 @@ def main() -> None:
                    "xip_scan_trial": xip_scan_trial,
                    "on_trial": on_trial,
                    "irq13_mask_trial": irq13_mask_trial,
+                   "rtc_set_trial": rtc_set_trial,
                    "oom_trial": oom_trial,
                    "oom_headroom_bytes": oom_headroom if oom_trial else None,
                    "heap_bytes": heap_bytes if owned_work_trial else None,

@@ -1,0 +1,28 @@
+  6331812631 N 00f9720c: cmp r0, #23
+  6331812632 N 00f9720e: push {r4, lr}
+  6331812635 N 00f97210: bhi 0xf9724a
+  6331812636 N 00f97212: cmp r1, #59
+  6331812637 N 00f97214: bhi 0xf9724a
+  6331812638 N 00f97216: ldr r2, [pc, #52]
+  6331812639 N 00f97218: ldr r4, [r2, #68]
+  6331812640 N 00f9721a: bic.w r3, r4, #0x1fe00
+  6331812641 N 00f9721e: bic.w r3, r3, #0x1c0
+  6331812642 N 00f97222: orr.w r1, r3, r1, lsl #6
+  6331812643 N 00f97226: orr.w r0, r1, r0, lsl #12
+  6331812644 N 00f9722a: ldr r3, [pc, #36]
+  6331812645 N 00f9722c: str r0, [r2, #68]
+  6331812646 N 00f9722e: ldr.w r1, [r9, r3]
+  6331812647 N 00f97232: ldr r3, [r1]
+  6331812648 N 00f97234: adds r3, #1
+  6331812649 N 00f97236: str r3, [r1]
+  6331812650 N 00f97238: ldr r3, [pc, #24]
+  6331812651 N 00f9723a: ldr.w r3, [r9, r3]
+  6331812652 N 00f9723e: str r4, [r3]
+  6331812653 N 00f97240: ldr r3, [pc, #20]
+  6331812654 N 00f97242: ldr r2, [r2, #68]
+  6331812655 N 00f97244: ldr.w r3, [r9, r3]
+  6331812656 N 00f97248: str r2, [r3]
+  6331812657 N 00f9724a: pop {r4, pc}
+stop: cycle-limit pc=0x00154fb4 cycles=6918700025
+resets: 0 (system resets the guest requested through AIRCR.SYSRESETREQ)
+unmapped: 10 distinct accesses logged

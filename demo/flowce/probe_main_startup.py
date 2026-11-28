@@ -54,6 +54,7 @@ def main() -> None:
     xip_reloc_trial = os.environ.get("EVO_MAIN_XIP_RELOC_TRIAL") == "1"
     on_trial = os.environ.get("EVO_MAIN_ON_TRIAL") == "1"
     irq13_mask_trial = os.environ.get("EVO_MAIN_IRQ13_MASK_TRIAL") == "1"
+    rtc_set_trial = os.environ.get("EVO_MAIN_RTC_SET_TRIAL") == "1"
     oom_trial = os.environ.get("EVO_MAIN_OOM_TRIAL") == "1"
     heap_bytes = int(os.environ.get("EVO_MAIN_HEAP_BYTES_TRIAL", "100000"))
     oom_headroom = int(os.environ.get("EVO_MAIN_OOM_HEADROOM_TRIAL", "24576"))
@@ -342,6 +343,7 @@ def main() -> None:
                  *(["-DEVO_MAIN_XIP_RELOC_TRIAL"] if xip_reloc_trial else []),
                  *(["-DEVO_MAIN_ON_TRIAL"] if on_trial else []),
                  *(["-DEVO_MAIN_IRQ13_MASK_TRIAL"] if irq13_mask_trial else []),
+                 *(["-DEVO_MAIN_RTC_SET_TRIAL"] if rtc_set_trial else []),
                  f"-DEVO_MAIN_HEAP_BYTES={heap_bytes}",
                  *(["-DEVO_MAIN_OOM_TRIAL"] if oom_trial else []),
                  "-I", str(DEMO), "-c", str(DEMO / f"{stem}.c"),

@@ -23,6 +23,12 @@ records the guest test and optional physical procedure.
 | `evo4_rtc_seconds` | Read the firmware-identified RTC time-of-day register as seconds since midnight. |
 | `evo4_ticks_32768` | Read the BSP's running 32,768 Hz down-counter as wrapping monotonic ticks. Subtract two unsigned results to measure elapsed time. |
 
+The later [clock-setting trial](../flowce/xip-rtc-set-trial.md) adds an
+opt-in `set_time` adapter for the full FlowEVO image. The original Config
+menu wrote and read back 12:50 through the guest RTC with seconds preserved.
+The write is an OS-build-specific register experiment, not a confirmed
+physical calculator service.
+
 The service writes the OS drawing buffer at `0x2006d800`, rather than the
 portrait LCD controller's raw framebuffer. The existing physical blue-line
 SmartPad probe supports that drawing-buffer address on the owner's device;

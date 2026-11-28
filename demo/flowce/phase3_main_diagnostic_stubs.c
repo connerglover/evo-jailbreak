@@ -23,6 +23,11 @@ volatile unsigned evo_diagnostic_file_writes;
 volatile unsigned evo_diagnostic_stops;
 char evo_diagnostic_stop_reason[64];
 static void (*quit_handler)(void);
+#ifdef EVO_MAIN_RTC_SET_TRIAL
+volatile unsigned evo_rtc_set_calls;
+volatile uint32_t evo_rtc_set_before;
+volatile uint32_t evo_rtc_set_after;
+#endif
 
 void _fini(void) {}
 void SetQuitHandler(void (*handler)(void)) { quit_handler = handler; }
@@ -76,7 +81,19 @@ void os_wait_1ms(int ms) {
 #endif
 }
 void set_time(int hour, int minute) {
+#ifdef EVO_MAIN_RTC_SET_TRIAL
+    if ((unsigned)hour >= 24u || (unsigned)minute >= 60u) return;
+    volatile uint32_t *rtc_time = (volatile uint32_t *)0x40102044u;
+    uint32_t before = *rtc_time;
+    uint32_t next = (before & ~((31u << 12) | (63u << 6))) |
+                    ((uint32_t)hour << 12) | ((uint32_t)minute << 6);
+    *rtc_time = next;
+    ++evo_rtc_set_calls;
+    evo_rtc_set_before = before;
+    evo_rtc_set_after = *rtc_time;
+#else
     (void)hour; (void)minute; ++evo_diagnostic_missing_calls;
+#endif
 }
 void statusline(int mode) { (void)mode; focus_status(); }
 void statuslinemsg(const char *message, int color) {

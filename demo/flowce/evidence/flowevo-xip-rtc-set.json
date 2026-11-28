@@ -1,0 +1,20 @@
+{
+  "os_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "image_sha256": "0af6a8e1a4771830a687aa7bc90cec5b9b9c93144b677847ea3e8344300c04e7",
+  "native_set_time_entry": "0x00f9720c",
+  "native_set_time_traced": true,
+  "source_menu_path": "More > File > Config > Set time",
+  "input": "12.5",
+  "rtc_before": "0x00000028",
+  "rtc_after": "0x0000cca8",
+  "hours": 12,
+  "minutes": 50,
+  "seconds_preserved": true,
+  "readback_pixels_sha256": "bde62a877361d1410b3feee688d8f8b287f4badb68fbcae1e9c7274d1d21cbf9",
+  "invalid_24_hours_rejected": true,
+  "upstream_12_34_input_readback": "12.33",
+  "normal_quit_restored_smartpad": true,
+  "guest_reset_count": 0
+}
