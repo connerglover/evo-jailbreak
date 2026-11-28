@@ -285,6 +285,18 @@ int evo_equation_read(const char *name, const unsigned char **data, int *length)
     return 0;
 }
 int evo_equation_write(const char *name, const unsigned char *data, unsigned length) {
+#ifdef EVO_MAIN_OS_EQUATION_TRIAL
+    extern int evo_os_equation_write(const char *, const unsigned char *, unsigned);
+    int os_result = evo_os_equation_write(name, data, length);
+    if (os_result > 0) {
+        ++evo_diagnostic_file_writes;
+        return 1;
+    }
+    if (os_result < 0) {
+        ++evo_diagnostic_file_writes;
+        return 0;
+    }
+#endif
 #ifdef EVO_MAIN_ARCHIVE_FILE_TRIAL
     extern int evo_archive_save_named(const char *, const char *, unsigned);
     char archive_name[5];

@@ -101,3 +101,7 @@ This is an **emulator-only** full-image trial. The owner's calculator still
 clears RAM on the first key after the full FlowEVO splash. The native OS
 lookup, token bridge, and File menu path have not run on physical hardware;
 the trial image is not a hardware release.
+
+The separate [native OS equation export trial](xip-os-equation-export-trial.md)
+checks the reverse path from FlowEVO's original `=>y1` action into Evo Y= and
+Graph. It uses the same guarded OS 7.1.0.4421 trial image.

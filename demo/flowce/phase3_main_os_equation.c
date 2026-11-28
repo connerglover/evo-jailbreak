@@ -8,6 +8,8 @@
 static unsigned char ce_equation[MAX_WORDS];
 volatile unsigned evo_os_equation_read_hits;
 volatile unsigned evo_os_equation_unsupported_tokens;
+volatile unsigned evo_os_equation_write_hits;
+volatile unsigned evo_os_equation_write_failures;
 
 static uint16_t half(const uint8_t *p) {
     return (uint16_t)p[0] | ((uint16_t)p[1] << 8);
@@ -41,6 +43,91 @@ static int ce_token(uint16_t token) {
     case 0xe43bu: return 0xbe; /* ln( */
     default: return -1;
     }
+}
+
+static uint16_t os_token(unsigned char token) {
+    if (token >= '0' && token <= '9') return (uint16_t)(0xe401u + token - '0');
+    switch (token) {
+    case 'X': case 'x': return 0xe817u;
+    case 0xf0: return 0xe42cu;
+    case 0x70: return 0xe428u;
+    case 0x71: return 0xe429u;
+    case 0x82: return 0xe42au;
+    case 0x83: return 0xe42bu;
+    case 0x10: return 0xe410u;
+    case 0x11: return 0xe411u;
+    case 0x3a: return 0xe40bu;
+    case 0x2b: return 0xe417u;
+    case 0xc2: return 0xe43fu;
+    case 0xc4: return 0xe441u;
+    case 0xc6: return 0xe443u;
+    case 0xbe: return 0xe43bu;
+    default: return 0;
+    }
+}
+
+/* The Y= editor's commit path calls 0x452f48 to resize its token vector.
+ * Return 1 on success, 0 if no OS slot is available (private fallback), and
+ * -1 on invalid/unsupported content so a stale OS equation is not shadowed
+ * by a new private record. */
+int evo_os_equation_write(const char *name, const unsigned char *data, unsigned length) {
+    if (!name || name[0] != '^' || (unsigned char)name[1] < 0x10u ||
+        (unsigned char)name[1] > 0x18u || name[2])
+        return 0;
+    if (!data || length < 3u || length > MAX_WORDS + 1u ||
+        ((unsigned)data[0] | ((unsigned)data[1] << 8)) != length - 2u)
+        goto fail;
+    uint16_t translated[MAX_WORDS];
+    unsigned count = 0;
+    for (unsigned i = 2u; i < length; ++i) {
+        /* FlowCE emits one square opcode; the observed Evo Y= editor stores
+         * that as exponent followed by the digit 2. */
+        if (data[i] == 0x0du) {
+            if (count + 2u >= MAX_WORDS) goto fail;
+            translated[count++] = 0xe42cu;
+            translated[count++] = 0xe403u;
+            continue;
+        }
+        if (count + 1u >= MAX_WORDS) goto fail;
+        translated[count] = os_token(data[i]);
+        if (!translated[count]) goto fail;
+        ++count;
+    }
+    translated[count++] = 0;
+    uint16_t os_name[2] = {
+        (uint16_t)(0xe840u + (unsigned char)name[1] - 0x10u), 0
+    };
+    typedef void *(*lookup_fn)(const uint16_t *, unsigned);
+    lookup_fn lookup = (lookup_fn)(uintptr_t)0x004578e1u;
+    uint8_t **handle = (uint8_t **)lookup(os_name, 9u);
+    if (!in_ram((uintptr_t)handle, 4u) ||
+        !in_ram((uintptr_t)handle - 4u, 4u)) return 0;
+    uint8_t *object = *handle;
+    if (!in_ram((uintptr_t)object, 0x2cu) ||
+        word(object + 0x18) != os_name[0] ||
+        word((uint8_t *)handle - 4u) != (uintptr_t)object + 0x24u) {
+        goto fail;
+    }
+    typedef int (*resize_fn)(void *, unsigned);
+    ((resize_fn)(uintptr_t)0x00452f49u)((uint8_t *)handle - 4u, count);
+    handle = (uint8_t **)lookup(os_name, 9u);
+    if (!in_ram((uintptr_t)handle, 4u)) goto fail;
+    object = *handle;
+    if (!in_ram((uintptr_t)object, 0x2cu + count * 2u) ||
+        word(object + 0x18) != os_name[0] ||
+        word(object + 0x28) != count) goto fail;
+    for (unsigned i = 0; i < count; ++i) {
+        object[0x2cu + 2u * i] = (uint8_t)translated[i];
+        object[0x2du + 2u * i] = (uint8_t)(translated[i] >> 8);
+    }
+    /* The Y= editor sets bits 1 and 2 when a newly entered equation becomes
+     * active. Without them, Y1 appears in Y= and USB but Graph omits it. */
+    object[4] |= 6u;
+    ++evo_os_equation_write_hits;
+    return 1;
+fail:
+    ++evo_os_equation_write_failures;
+    return -1;
 }
 
 /* Evo's log10 template stores log(argument,10). CE uses one log10( token. */
@@ -115,6 +202,8 @@ int evo_os_equation_read(const char *name, const unsigned char **data, int *leng
         }
         ce_equation[output++] = (unsigned char)translated;
     }
+    /* An empty OS slot is not an equation; allow the private EQY* fallback. */
+    if (!output) return 0;
     if (data) *data = ce_equation;
     if (length) *length = (int)output;
     ++evo_os_equation_read_hits;

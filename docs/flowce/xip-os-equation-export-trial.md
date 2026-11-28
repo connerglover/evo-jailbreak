@@ -1,0 +1,138 @@
+---
+title: Native Evo OS equation export trial
+sidebar_position: 53
+---
+
+# Native Evo OS equation export trial
+
+This emulator trial connects FlowEVO's original `expression=>y1` evaluation
+path to an Evo OS Y equation. It complements the [OS equation import
+trial](xip-os-equation-import-trial.md). The code is specific to OS
+**7.1.0.4421** and is enabled only by `EVO_MAIN_OS_EQUATION_TRIAL=1`.
+
+## What was observed
+
+The Evo Y= editor stores its equation in a RAM object reachable through the
+firmware lookup at `0x004578e0`. A lookup for the 16-bit Y1 name token
+`0xe840` and internal type `9` returns a handle to that object. The editor's
+commit path calls `0x00452f48` to resize the token vector. During native Y=
+entry, guest write watchpoints recorded the object's activation flag changing
+first to `2` at `0x004e01e8`, then to `6` at `0x00456b00`. These are observed
+firmware instructions and layout for this build, not a documented SDK ABI.
+
+The write watchpoints can be repeated after the
+[format probe](xip-os-equation-format-probe.md) prints its `.build/flowce/os-equation-*`
+directory. For that provisioned OS 7.1.0.4421 guest, the probe found the Y1
+object at `0x200f412c`, so its flag word starts at `0x200f4130`:
+
+```powershell
+python demo/flowce/probe_os_equation.py
+$probe='.build/flowce/os-equation-<printed-run-id>'
+cargo build --release --bin trace_guest_break
+target/release/trace_guest_break.exe "$probe/equation.flash" `
+  "$probe/yequ.state" watch:200f4130 xton "$probe/flag-1.state" 300000000
+target/release/trace_guest_break.exe "$probe/equation.flash" `
+  "$probe/flag-1.state" watch:200f4130 none "$probe/flag-2.state" 300000000
+```
+
+The first stop printed `Write, value: 2, pc: 5112296` (`0x004e01e8`);
+the second printed `Write, value: 6, pc: 4549376` (`0x00456b00`). The object
+address is an observed allocation, so derive the flag address again if a
+different emulator state allocates Y1 elsewhere.
+
+The guarded [writer](../../demo/flowce/phase3_main_os_equation.c) checks the
+name, token length, handle, object address, and Y name. It translates a small
+observed FlowCE token set, asks the firmware to resize the vector, redoes the
+lookup in case allocation moved the object, copies the native tokens, and
+sets the two observed activation bits. The single CE square token expands to
+Evo exponent and digit `2`. The previous private `EQY*` Archive writer remains
+available when the OS lookup has no usable Y object.
+
+## Checked guest results
+
+| Case | Before FlowEVO | Original FlowEVO action | OS USB readback after Quit | OS Graph |
+| --- | --- | --- | --- | --- |
+| New Y1 | USB `NF` | `1=>y1` | `02e4 0000`, flags 6 | Horizontal blue line |
+| Shrink | Y1=`X²+1` | `1=>y1` | `02e4 0000`, flags 6 | Horizontal blue line |
+| Expand | Y1=`sin(X)` | `X²+1=>y1` | `17e8 2ce4 03e4 28e4 02e4 0000`, flags 6 | Blue parabola |
+
+All three cases had one native writer hit, zero writer failures and zero guest
+resets. The built in Evo Y= editor showed the resulting Y1. The [new](../../demo/flowce/evidence/flowevo-os-equation-export-new.json),
+[shrink](../../demo/flowce/evidence/flowevo-os-equation-export.json), and
+[expand](../../demo/flowce/evidence/flowevo-os-equation-export-expand.json)
+reports retain exact USB bytes and screenshot hashes. The graph check counts
+blue pixels below the OS status bar; the new/shrink result had 638 and the
+expand result had 399. The original File menu import still passed in the
+same rebuilt image with one native read and zero resets.
+
+A separate [unsupported-token check](../../demo/flowce/evidence/flowevo-os-equation-export-unsupported.json)
+evaluated `sqrt(2)=>y1` with an existing OS Y1. The writer recorded one
+failure and no successful write; guest USB still returned the original
+`X²+1`, no conflicting private `EQY1` appeared, and the guest did not reset.
+
+![Evo Y= editor showing a Y1 created by FlowEVO](evidence/os-equation-export-new-yequ.png)
+
+![Evo graphing FlowEVO's Y1=1](evidence/os-equation-export-new-graph.png)
+
+The fresh Y1 result is narrower than a general variable creation API. USB
+reported `NF` before FlowEVO, but the firmware lookup found a same-name OS
+object with an empty token vector. Populating that object made Y1 visible to
+USB, Y=, and Graph. This trial has not shown how to allocate a wholly absent
+Y object or move an equation to Archive. The reader treats an empty OS slot
+as missing so a private `EQY*` record can still be imported.
+
+## Reproduce
+
+Use the pinned FlowCE source, supplied OS bundle, sibling `ti84evo-emu`
+checkout, ARM toolchain, Rust/Cargo, Python, `cbor2`, and Pillow. From the
+repository root:
+
+```powershell
+$env:EVO_MAIN_PIC_TRIAL='1'
+$env:EVO_MAIN_PIC_OWNED_DATA_TRIAL='1'
+$env:EVO_MAIN_PIC_OWNED_WORK_TRIAL='1'
+$env:EVO_MAIN_XIP_RELOC_TRIAL='1'
+$env:EVO_MAIN_XIP_SCAN_TRIAL='1'
+$env:EVO_MAIN_ON_TRIAL='1'
+$env:EVO_MAIN_HEAP_BYTES_TRIAL='200000'
+$env:EVO_MAIN_RAM_FILE_TRIAL='1'
+$env:EVO_MAIN_ARCHIVE_FILE_TRIAL='1'
+$env:EVO_MAIN_RTC_SET_TRIAL='1'
+$env:EVO_MAIN_OS_MATRIX_TRIAL='1'
+$env:EVO_MAIN_OS_EQUATION_TRIAL='1'
+python demo/flowce/probe_phase3_guest.py --main-direct
+```
+
+Use the printed `evidence_dir`:
+
+```powershell
+$run='.build/flowce/giac-guest-<printed-run-id>'
+python demo/flowce/validate_os_equation_export.py $run --case new
+python demo/flowce/validate_os_equation_export.py $run --case shrink
+python demo/flowce/validate_os_equation_export.py $run --case expand
+python demo/flowce/validate_os_equation_export.py $run --case unsupported
+python demo/flowce/validate_os_equation_import.py $run
+```
+
+The validator starts from the guest's prelaunch flash and saved state. For
+the replacement cases it transfers a previously guest-exported type-7
+equation over guest USB. It then opens SmartPad, runs FlowEVO's original
+evaluation UI, quits normally, exports Y1 through guest USB, opens the Evo Y=
+editor, and checks the OS graph. USB reports `BZ` while the native SmartPad
+callback is active, so the export occurs after Quit.
+
+## Limits
+
+This is **emulator-only** evidence. The owner's calculator runs OS
+7.1.0.4421, but the full FlowEVO image still clears RAM after the first
+splash key on physical hardware. None of these native OS equation calls or
+flag writes has passed that hardware checkpoint. The writer recognizes only
+the mapped token subset. Y1 is the only slot exercised for native output;
+Y2–Y9 share the name calculation but need their own validation. Y0, broader
+token grammar, deletion, Archive movement, fresh-boot equation persistence,
+interrupted writes, and source-compatible CE file conversion remain open.
+The private `EQY*` fallback is used only when no usable OS Y slot is found.
+An unsupported token instead fails the OS write to avoid saving a private
+record that shadows a stale OS equation. The pinned FlowCE evaluation path
+currently ignores this failure result, so a visible error message is still
+needed before a general hardware release.
