@@ -46,6 +46,45 @@
     "minimum": "4b5e43f835a85d783cc1e010569ccc3c7150ee79b8420a4de4740aa94a21fed3",
     "zero-right": "81f288edcab3336176e0dcd1cfb042b8aa0c9f155dbc8ff77a5218fc50443201"
   },
+  "two_curve_crossing": {
+    "input": "plot([x,x^2],x) through original Graph template and Points menu",
+    "native_groups": 2,
+    "native_functions": 2,
+    "native_points": [
+      {
+        "x": 0.0,
+        "y": 0.0,
+        "kind_bits": 35,
+        "curve": 0,
+        "label": "(0, 0)"
+      },
+      {
+        "x": 0.0,
+        "y": 0.0,
+        "kind_bits": 11,
+        "curve": 1,
+        "label": "(0, 0)"
+      },
+      {
+        "x": 1.0,
+        "y": 1.0,
+        "kind_bits": 32,
+        "curve": 0,
+        "label": "(1, 1)"
+      }
+    ],
+    "selected_mode": 1,
+    "selected_trace_x": 1.0,
+    "screen_sha256": {
+      "template": "d98f42df7107d4d384d1b26e2caf0cd8bfb100b3f80a776e6202fd2c33fb0a32",
+      "list": "3cacf6436dda71ddff075b68644b37010941db2684067116606d18b5d4796f21",
+      "graph": "8eb2838ac059870d09284f6d015e886f1d480d1d3897fc505050f8ec2795466a",
+      "points": "4944b9ed69e1dc8019879a69ec0edd533141a8b18418fe5961a78f724651c27e",
+      "scroll": "be280947d1f46a78bc1b75e91315f4ccd0acef9fd20c6d79f9423573824af9cb",
+      "selected": "f65c5b78240da5380a5dd90dc0dc50e8788e1e45331a8867a3c2a2ea81d4c5e3"
+    },
+    "normal_quit_and_os_release": true
+  },
   "placeholder_calls_before": 1,
   "normal_quit_and_os_release": true,
   "guest_reset_count": 0

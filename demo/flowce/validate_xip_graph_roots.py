@@ -1,4 +1,4 @@
-"""Replay FlowCE's two zeros and local minimum for x²−1 in the Evo guest."""
+"""Replay FlowCE's graph zeros, minimum, and two-curve crossing in the Evo guest."""
 
 from __future__ import annotations
 
@@ -30,6 +30,15 @@ SCREENS = {
     "zero-left": "823892fc23c1b2a4d105abc9193dd503552d66f1222dba2484bd7ad557d003ed",
     "minimum": "4b5e43f835a85d783cc1e010569ccc3c7150ee79b8420a4de4740aa94a21fed3",
     "zero-right": "81f288edcab3336176e0dcd1cfb042b8aa0c9f155dbc8ff77a5218fc50443201",
+}
+
+CROSSING_SCREENS = {
+    "template": "d98f42df7107d4d384d1b26e2caf0cd8bfb100b3f80a776e6202fd2c33fb0a32",
+    "list": "3cacf6436dda71ddff075b68644b37010941db2684067116606d18b5d4796f21",
+    "graph": "8eb2838ac059870d09284f6d015e886f1d480d1d3897fc505050f8ec2795466a",
+    "points": "4944b9ed69e1dc8019879a69ec0edd533141a8b18418fe5961a78f724651c27e",
+    "scroll": "be280947d1f46a78bc1b75e91315f4ccd0acef9fd20c6d79f9423573824af9cb",
+    "selected": "f65c5b78240da5380a5dd90dc0dc50e8788e1e45331a8867a3c2a2ea81d4c5e3",
 }
 
 
@@ -141,12 +150,95 @@ def main() -> None:
             quit_result["os_allocator_lifecycle"]["firmware_release_traced"] and
             quit_result["aircr_resets"] == 0):
         raise RuntimeError("graph root Quit did not release OS memory and SmartPad")
+
+    crossing_flash = run / "graph-crossing-stage.flash"
+    shutil.copyfile(run / "main-direct-third.flash", crossing_flash)
+    crossing_states = {}
+    state = source
+    for label, keys, cycles in (
+        ("template", "graph wait=300 down down down enter wait=300 enter wait=300", 700_000_000),
+        ("list", "2nd mul xton comma xton square 2nd sub wait=300", 600_000_000),
+        ("graph", "enter wait=300 xton enter wait=600", 900_000_000),
+        ("points", "zoom wait=500", 900_000_000),
+        ("scroll", "down down down down down down wait=300", 500_000_000),
+        ("selected", "enter wait=300", 500_000_000),
+    ):
+        state = guest(run, f"graph-crossing-{label}", crossing_flash, state,
+                      keys, cycles)
+        crossing_states[label] = state
+        screenshot = run / f"archive-xip-graph-crossing-{label}.png"
+        digest = hashlib.sha256(screenshot.read_bytes()).hexdigest()
+        if digest != CROSSING_SCREENS[label]:
+            raise RuntimeError(f"crossing {label} screen changed: {digest}")
+        log = (run / f"archive-xip-graph-crossing-{label}.log").read_text()
+        if "resets: 0" not in log or "stop: cycle-limit" not in log:
+            raise RuntimeError(f"crossing guest failed at {label}: {log[-300:]}")
+
+    crossing_points = crossing_states["points"]
+    groups = int.from_bytes(data(crossing_points, crossing_flash, "_ZL3NGR", 4,
+                                 "crossing-points"), "little")
+    functions = int.from_bytes(data(crossing_points, crossing_flash, "_ZL2NF", 4,
+                                    "crossing-points"), "little")
+    crossing_count = int.from_bytes(data(crossing_points, crossing_flash, "_ZL2NK", 4,
+                                         "crossing-points"), "little")
+    crossing_address = int.from_bytes(data(crossing_points, crossing_flash, "_ZL2K_", 4,
+                                           "crossing-points"), "little")
+    if (groups, functions, crossing_count) != (2, 2, 3) or not 0x20000000 <= crossing_address < 0x20180000:
+        raise RuntimeError("native two-curve graph/point counts or address differ")
+    crossing_raw = read(crossing_points, crossing_flash, crossing_address,
+                        crossing_count * 44, "crossing-array")
+    crossing_found = []
+    for index in range(crossing_count):
+        offset = index * 44
+        x, y, parameter = struct.unpack_from("<fff", crossing_raw, offset)
+        kind, curve = crossing_raw[offset + 12:offset + 14]
+        label = crossing_raw[offset + 20:offset + 44].split(b"\0", 1)[0].decode("ascii")
+        if not math.isnan(parameter):
+            raise RuntimeError("function crossing unexpectedly has a parameter")
+        crossing_found.append((x, y, kind, curve, label))
+    if crossing_found != [(0.0, 0.0, 35, 0, "(0, 0)"),
+                          (0.0, 0.0, 11, 1, "(0, 0)"),
+                          (1.0, 1.0, 32, 0, "(1, 1)")]:
+        raise RuntimeError(f"native two-curve key points differ: {crossing_found}")
+    mode = int.from_bytes(data(state, crossing_flash, "_ZL4mode", 4,
+                               "crossing-selected"), "little")
+    trace_x = struct.unpack("<f", data(state, crossing_flash, "_ZL2tx", 4,
+                                        "crossing-selected"))[0]
+    missing = int.from_bytes(data(state, crossing_flash,
+                                  "evo_diagnostic_missing_calls", 4,
+                                  "crossing-selected"), "little")
+    if (mode, trace_x, missing) != (1, 1.0, before):
+        raise RuntimeError(f"crossing selection differs: {mode}, {trace_x}, {missing}")
+    if crossing_flash.read_bytes()[archived + 16:archived + 16 + len(image)] != image:
+        raise RuntimeError("two-curve graph changed executable Archive image")
+
+    crossing_cleared = guest(run, "graph-crossing-clear", crossing_flash,
+                             state, "clear wait=300", 350_000_000)
+    subprocess.run([sys.executable, str(pathlib.Path(__file__).with_name(
+        "probe_main_quit.py")), str(run), "--start-flash", str(crossing_flash),
+        "--start-state", str(crossing_cleared)],
+        cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+    crossing_quit = json.loads((run / "quit-summary.json").read_text())
+    if not (crossing_quit["upstream_quit_to_original_smartpad"] and
+            crossing_quit["os_allocator_lifecycle"]["firmware_release_traced"] and
+            crossing_quit["aircr_resets"] == 0):
+        raise RuntimeError("crossing Quit did not release OS memory and SmartPad")
     report = {"firmware_version": "7.1.0.4421", "physical_hardware_tested": False,
               "image_sha256": hashlib.sha256(image).hexdigest(),
               "input": "x^2-1 through the original FlowCE editor and Graph action",
               "native_points": [{"x": x, "y": y, "kind_bits": kind, "label": text}
                                 for x, y, kind, text in found],
               "selected": selected, "screen_sha256": SCREENS,
+              "two_curve_crossing": {
+                  "input": "plot([x,x^2],x) through original Graph template and Points menu",
+                  "native_groups": groups, "native_functions": functions,
+                  "native_points": [
+                      {"x": x, "y": y, "kind_bits": kind, "curve": curve, "label": label}
+                      for x, y, kind, curve, label in crossing_found],
+                  "selected_mode": mode, "selected_trace_x": trace_x,
+                  "screen_sha256": CROSSING_SCREENS,
+                  "normal_quit_and_os_release": True,
+              },
               "placeholder_calls_before": before,
               "normal_quit_and_os_release": True, "guest_reset_count": 0}
     (run / "graph-roots-verify.json").write_text(json.dumps(report, indent=2) + "\n")

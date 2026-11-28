@@ -1,12 +1,12 @@
 ---
-title: Graph zeros and local minimum
+title: Graph key points and crossings
 sidebar_position: 50
 ---
 
-# Graph zeros and local minimum
+# Graph key points and crossings
 
 This replay checks the pinned FlowCE v2.4 graph's original **Points** menu
-with `x²−1`. It runs the same 2,027,008-byte FlowEVO image as the other
+with `x²−1` and a two-curve `plot([x,x²],x)`. It runs the same 2,027,008-byte FlowEVO image as the other
 owned-memory XIP trials on Evo OS 7.1.0.4421. The script sends calculator
 keys to the emulator's guest, rather than calling the graph analysis from
 the host.
@@ -22,7 +22,9 @@ python demo/flowce/validate_xip_graph_roots.py .build/FlowCE/giac-guest-<run-id>
 
 The command starts from the guest's saved answer screen, enters `x²−1` with
 the X/T/θ key, opens **Graph**, then **Points**. It separately selects every
-detected point and follows the last branch through normal Quit. It records
+detected point and follows the last branch through normal Quit. A second run
+uses Graph's original `plot(expr,x)` template to enter `plot([x,x²],x)`,
+opens **Points**, scrolls to the crossing, selects it, and quits. It records
 screens, guest states, flash copies, and `graph-roots-verify.json` in the run
 directory.
 
@@ -53,8 +55,27 @@ SmartPad and released the OS allocation. The tested image SHA-256 was
 The [recorded result](../../demo/flowce/evidence/flowevo-graph-roots.json)
 includes the three native point entries and all checked screen hashes.
 
+The [two-curve graph](evidence/flowevo-graph-crossing-graph.png) shows blue
+`y=x` and red `y=x²`. The [Points menu](evidence/flowevo-graph-crossing-scroll.png)
+has two separate origin entries, one for each curve, and a `(1,1)` Crossing
+below the first visible page. Selecting that row enters [trace mode](evidence/flowevo-graph-crossing-selected.png)
+with `x=1`, `y=1`, and `Crossing (1,1)` displayed. The native array contained
+two graph groups, two functions, and these three key points:
+
+| Point | Coordinate | Kind bits | Curve index |
+| --- | --- | --- | --- |
+| First origin | `(0,0)` | `35` | `0` |
+| Second origin | `(0,0)` | `11` | `1` |
+| Crossing | `(1,1)` | `32` | `0` |
+
+All six crossing screens matched reviewed hashes. The native selection state
+had trace mode `1` and x coordinate `1`; the placeholder count did not rise.
+The Archive image stayed byte-exact, the guest reported zero resets, and normal
+Quit released the OS allocation and restored SmartPad. The crossing data is in
+the same [recorded result](../../demo/flowce/evidence/flowevo-graph-roots.json).
+
 This extends the earlier [graph-tools replay](xip-graph-tools-trial.md), which
 checked the tangent, one minimum, area, and derivative of `x²+1`. It covers
-one polynomial and three key-point selections. CE screen appearance, broader
-functions, numerical accuracy near repeated or non-polynomial roots, and the
-full-image first-key failure reported on physical hardware remain open.
+two polynomial cases and four key-point selections. CE screen appearance,
+broader functions, numerical accuracy near repeated or non-polynomial roots,
+and the full-image first-key failure reported on physical hardware remain open.
