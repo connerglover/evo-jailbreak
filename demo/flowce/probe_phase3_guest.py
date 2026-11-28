@@ -67,8 +67,11 @@ def main() -> None:
     args = parser.parse_args()
     pic_trial = os.environ.get("EVO_MAIN_PIC_TRIAL") == "1"
     owned_pic_data_trial = os.environ.get("EVO_MAIN_PIC_OWNED_DATA_TRIAL") == "1"
+    owned_work_trial = os.environ.get("EVO_MAIN_PIC_OWNED_WORK_TRIAL") == "1"
     if owned_pic_data_trial and not pic_trial:
         raise RuntimeError("owned PIC data trial requires EVO_MAIN_PIC_TRIAL=1")
+    if owned_work_trial and not owned_pic_data_trial:
+        raise RuntimeError("owned PIC work trial requires owned PIC data")
     if pic_trial and not args.main_direct:
         raise RuntimeError("PIC main trial requires --main-direct")
     if args.main_key:
@@ -428,6 +431,12 @@ def main() -> None:
             return (actual_data + linked - linked_data
                     if linked_data <= linked < linked_ram_end else linked)
 
+        heap_low = (actual_data + linked_ram_end - linked_data + 76800
+                    if owned_work_trial else 0x200c4c00)
+        heap_high = heap_low + (100000 if owned_work_trial else 0x200f0000 - heap_low)
+        def in_heap(pointer: int) -> bool:
+            return heap_low <= pointer < heap_high
+
         progress = pad
         waits = 0
         for index in range(8):
@@ -448,6 +457,7 @@ def main() -> None:
         main_traced = f"N {startup_entry:08x}:" in trace
         summary = {"diagnostic_only": True, "direct_poll": args.main_direct,
                    "owned_pic_data_trial": owned_pic_data_trial,
+                   "owned_work_trial": owned_work_trial,
                    "actual_data_base": f"0x{actual_data:08x}",
                    "linked_data_base": f"0x{linked_data:08x}",
                    "linked_address": f"0x{actual:08x}",
@@ -522,13 +532,13 @@ def main() -> None:
                 shutil.copy2(flash, out / "main-direct-third.flash")
             line_base = read_word(cli, BUNDLE, flash, third, address("Line"))[0]
             line_count = read_word(cli, BUNDLE, flash, third, address("Last_Line"))[0]
-            if line_count != 6 or not (0x200c4c00 <= line_base < 0x200f0000):
+            if line_count != 6 or not in_heap(line_base):
                 raise RuntimeError(f"upstream console history invalid: {line_count}, {line_base:#x}")
             lines = []
             for index in range(line_count):
                 pointer = read_word(cli, BUNDLE, flash, third,
                                     line_base + 16 * index)[0]
-                if not (0x200c4c00 <= pointer < 0x200f0000):
+                if not in_heap(pointer):
                     raise RuntimeError(f"console line {index} points outside diagnostic heap")
                 raw = b"".join(read_word(cli, BUNDLE, flash, third, pointer + offset)[0]
                                .to_bytes(4, "little") for offset in range(0, 16, 4))
@@ -562,11 +572,11 @@ def main() -> None:
             final_base = read_word(cli, BUNDLE, flash, evaluated,
                                    address("Line"))[0]
             menu_lines = []
-            if final_count == 8 and 0x200c4c00 <= final_base < 0x200f0000:
+            if final_count == 8 and in_heap(final_base):
                 for index in (6, 7):
                     pointer = read_word(cli, BUNDLE, flash, evaluated,
                                         final_base + 16 * index)[0]
-                    if not 0x200c4c00 <= pointer < 0x200f0000:
+                    if not in_heap(pointer):
                         raise RuntimeError("menu result points outside diagnostic heap")
                     raw = b"".join(read_word(cli, BUNDLE, flash, evaluated,
                                              pointer + offset)[0].to_bytes(4, "little")
@@ -585,11 +595,11 @@ def main() -> None:
             symbolic_base = read_word(cli, BUNDLE, flash, symbolic,
                                       address("Line"))[0]
             symbolic_lines = []
-            if symbolic_count == 10 and 0x200c4c00 <= symbolic_base < 0x200f0000:
+            if symbolic_count == 10 and in_heap(symbolic_base):
                 for index in (8, 9):
                     pointer = read_word(cli, BUNDLE, flash, symbolic,
                                         symbolic_base + 16 * index)[0]
-                    if not 0x200c4c00 <= pointer < 0x200f0000:
+                    if not in_heap(pointer):
                         raise RuntimeError("symbolic result points outside diagnostic heap")
                     raw = b"".join(read_word(cli, BUNDLE, flash, symbolic,
                                              pointer + offset)[0].to_bytes(4, "little")

@@ -28,6 +28,7 @@ and sibling `ti84evo-emu` checkout. From the repository root:
 
 ```powershell
 python demo/flowce/probe_phase3.py --scope all --jobs 4
+python demo/flowce/probe_upstream_ui.py --all
 python demo/flowce/probe_pic_compile.py --scope all --jobs 4 --nontext-data
 python demo/flowce/probe_pic_support.py --nontext-data
 wsl --exec bash demo/flowce/build_pic_newlib_wsl.sh --nontext-data
@@ -83,11 +84,11 @@ flash-to-RAM relocation site.
 
 ## Remaining limits
 
-This is still **emulator-only**. The owner's physical calculator passed a
-separate **32 KiB** category 0 allocation/release test; it has not run this
-96,624-byte allocation or large image. A
-[bounded 96,624-byte calculator probe](hardware-owned-arena-96k-probe.md)
-is packaged for that capacity check, but its physical result is pending.
+The full PIC image remains **emulator-only**. The owner's physical calculator
+passed a separate **32 KiB** category 0 allocation/release test and the
+[bounded 96,624-byte calculator probe](hardware-owned-arena-96k-probe.md):
+`NATIVE 42`, usual SmartPad, `NATIVE 91`, usual SmartPad. It has not run the
+large image.
 The OS handle can move under other conditions, and this trial has not proved
 a lock or long-session stability.
 The callback stack, indexed framebuffer, heap, and scratch still use fixed

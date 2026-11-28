@@ -55,4 +55,8 @@ The [emulator record](../../demo/flowce/evidence/flowevo-owned-arena-96k.json)
 reports the firmware allocator and release instruction traces, marker 91,
 cleared descriptor slot, restored SmartPad, and zero resets. The
 [`manifest.json`](../../deliver/OSARENA96/manifest.json) identifies the
-transferred files and checked word offsets. Physical execution is pending.
+transferred files and checked word offsets. On the owner's calculator running
+OS 7.1.0.4421, the reported physical sequence was **`NATIVE 42`, usual
+SmartPad, `NATIVE 91`, usual SmartPad**. This confirms the bounded request,
+edge-word check, release, and callback cleanup for that run. It does not
+establish long-session stability or the larger memory requirement.

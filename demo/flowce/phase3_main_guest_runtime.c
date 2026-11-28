@@ -9,6 +9,9 @@ extern uint8_t __bss_start, __bss_end;
 extern void (*__init_array_start[])(void);
 extern void (*__init_array_end[])(void);
 extern void evo_flowce_display_init(void);
+#ifdef EVO_MAIN_PIC_OWNED_WORK_TRIAL
+extern void evo_ui_set_owned_framebuffer(unsigned char *buffer);
+#endif
 extern void sync_screen(void);
 extern void evo_flowce_stack_bounds(size_t bottom, size_t top);
 extern void evo_main_fiber_start(void);
@@ -26,11 +29,21 @@ volatile unsigned evo_main_last_event_word;
 volatile unsigned evo_main_last_raw_key;
 
 void *_sbrk(ptrdiff_t increment) {
+#ifdef EVO_MAIN_PIC_OWNED_WORK_TRIAL
+    static uintptr_t cursor;
+    uintptr_t base;
+    __asm volatile("mov %0, r9" : "=r"(base));
+    uintptr_t heap_start = base + (uintptr_t)(&__bss_end - &__data_start) + 76800u;
+    if (!cursor) cursor = heap_start;
+    uintptr_t limit = heap_start + 100000u;
+#else
     // Indexed framebuffer is [0x200b2000, 0x200c4c00).
     static uintptr_t cursor = 0x200c4c00u;
+    uintptr_t limit = 0x200f0000u;
+#endif
     uintptr_t old = cursor;
     uintptr_t next = (old + (uintptr_t)increment + 7u) & ~7u;
-    if (increment < 0 || next < old || next > 0x200f0000u) return (void *)-1;
+    if (increment < 0 || next < old || next > limit) return (void *)-1;
     cursor = next;
     return (void *)old;
 }
@@ -42,6 +55,12 @@ static void initialize_image(void) {
     while (dst < &__data_end) *dst++ = *src++;
 #endif
     for (uint8_t *dst = &__bss_start; dst < &__bss_end; ++dst) *dst = 0;
+#ifdef EVO_MAIN_PIC_OWNED_WORK_TRIAL
+    uintptr_t base;
+    __asm volatile("mov %0, r9" : "=r"(base));
+    evo_ui_set_owned_framebuffer((unsigned char *)(base +
+        (uintptr_t)(&__bss_end - &__data_start)));
+#endif
     for (void (**ctor)(void) = __init_array_start;
          ctor < __init_array_end; ++ctor) (*ctor)();
 }
@@ -121,7 +140,7 @@ int evo_app_main(uint8_t *event, void *context) {
         evo_flowce_display_init();
 #ifdef EVO_MAIN_DIRECT_POLL
         evo_main_startup_phase = 2;
-#ifdef EVO_MAIN_OS_STACK_TRIAL
+#if defined(EVO_MAIN_OS_STACK_TRIAL) || defined(EVO_MAIN_PIC_OWNED_WORK_TRIAL)
         uintptr_t stack_now;
         __asm volatile("mov %0, sp" : "=r"(stack_now));
         evo_flowce_stack_bounds(stack_now - 0x7000u, stack_now);

@@ -14,10 +14,13 @@ import re
 import shutil
 import struct
 import subprocess
+import sys
 
 from audit_pic_image import sections, symbols
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from validate_launcher_hook import read_word
 BUNDLE = ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2"
 CLI = ROOT.parent / "ti84evo-emu/target/release/evo-cli.exe"
 
@@ -36,6 +39,7 @@ def main() -> None:
     if any(not path.is_file() for path in (elf, binary, start_flash, home)):
         raise RuntimeError("need a completed PIC owned-data guest run")
     sym, sec = symbols(elf), sections(elf)
+    work_trial = "evo_ui_set_owned_framebuffer" in sym
     required = ("evo_entry", "evo_app_main", "evo_pic_bootstrap", "_sbrk",
                 "__data_start", "__data_load_start", "__bss_start", "__bss_end",
                 "__rel_dyn_start", "__rel_dyn_end")
@@ -74,8 +78,11 @@ def main() -> None:
             records.append((offset, value))
         elif not xip <= value <= load + init_bytes:
             raise RuntimeError(f"relocation addend outside image: {value:#x}")
-    if (sorted(value for _, value in metadata) != sorted((data, bss, end)) or
-            any(not sym["evo_pic_bootstrap"] <= site < sym["_sbrk"]
+    expected_metadata = ((data, data, bss, end, end) if work_trial
+                         else (data, bss, end))
+    if (sorted(value for _, value in metadata) != sorted(expected_metadata) or
+            any(not (sym["evo_pic_bootstrap"] <= site < sym["_sbrk"] or
+                     work_trial and xip <= site < xip + 0x200)
                 for site, _ in metadata)):
         raise RuntimeError(f"unexpected flash-to-RAM sites: {metadata}")
 
@@ -105,7 +112,7 @@ def main() -> None:
         if not port:
             raise RuntimeError(f"GDB server did not start: {first}")
         instructions = [f"target remote 127.0.0.1:{port[1]}",
-                        "info registers pc r6 r9", "x/wx $r6", "x/wx 0x2009b21c",
+                        "info registers pc sp r6 r9", "x/wx $r6", "x/wx 0x2009b21c",
                         f"dump binary memory {captured.as_posix()} $r9 $r9+{init_bytes}",
                         "detach"]
         command = ["arm-none-eabi-gdb", "-q", "-batch"]
@@ -118,7 +125,7 @@ def main() -> None:
         if gdb.returncode:
             raise RuntimeError(f"GDB readout failed: {transcript[-800:]}")
         registers = dict((name, int(value, 16)) for name, value in
-                         re.findall(r"^(pc|r6|r9)\s+0x([0-9a-f]+)",
+                         re.findall(r"^(pc|sp|r6|r9)\s+0x([0-9a-f]+)",
                                     gdb.stdout, re.M))
         actual = registers["r9"]
         handle = registers["r6"]
@@ -130,6 +137,10 @@ def main() -> None:
                 not handle_word or int(handle_word[1], 16) != actual or
                 not slot or int(slot[1], 16) == 0):
             raise RuntimeError(f"OS handle and PIC base disagree: {transcript[-800:]}")
+        allocation_bytes = end - data + (209568 if work_trial else 0)
+        stack_top = (actual + allocation_bytes) & ~7
+        if work_trial and registers["sp"] != stack_top:
+            raise RuntimeError(f"callback stack outside OS block: {transcript[-800:]}")
     finally:
         try:
             server.wait(timeout=10)
@@ -145,6 +156,20 @@ def main() -> None:
                          if a != b), min(len(initialized), len(observed)))
         raise RuntimeError(f"initialized RAM differs from ELF relocation at {mismatch:#x}")
     direct = json.loads((run / "direct-summary.json").read_text(encoding="utf-8"))
+    if work_trial:
+        heap_low = actual + end - data + 76800
+        heap_high = heap_low + 100000
+        line_address = sym["Line"]
+        line_address = actual + line_address - data
+        observed_line = read_word(str(CLI), BUNDLE, flash,
+                                  run / "main-direct-third.state", line_address)[0]
+        if not heap_low <= observed_line < heap_high:
+            raise RuntimeError(f"console history outside OS heap: {observed_line:#x}")
+        framebuffer_address = actual + sym["ui_fb"] - data
+        observed_fb = read_word(str(CLI), BUNDLE, flash,
+                                run / "main-direct-third.state", framebuffer_address)[0]
+        if observed_fb != actual + end - data:
+            raise RuntimeError(f"indexed framebuffer outside OS block: {observed_fb:#x}")
     stages = ("smartpad", "main-direct-first", "main-direct-second",
               "main-direct-third", "main-direct-f1-menu",
               "main-direct-factor-selected", "main-direct-factor-answer",
@@ -163,6 +188,10 @@ def main() -> None:
               "linked_data_base": f"0x{data:08x}",
               "os_data_base": f"0x{actual:08x}",
               "os_handle": f"0x{handle:08x}",
+              "owned_work_trial": work_trial,
+              "os_allocation_bytes": allocation_bytes,
+              "os_allocation_end": f"0x{actual + allocation_bytes:08x}",
+              "callback_stack_top": f"0x{stack_top:08x}" if work_trial else None,
               "category0_slot_nonzero": True,
               "initialized_bytes_compared": init_bytes,
               "relocation_records": (rel_end - rel_start) // 8,
@@ -178,6 +207,13 @@ def main() -> None:
               "graph_pan_zoom_trace_table": all(direct[key] for key in
                   ("upstream_graph_pan", "graph_zoom_menu", "graph_table")),
               "zero_reset_guest_stages": len(stages), "aircr_resets": 0}
+    if work_trial:
+        report.update({"indexed_framebuffer_base": f"0x{observed_fb:08x}",
+                       "indexed_framebuffer_bytes": 76800,
+                       "heap_base": f"0x{heap_low:08x}",
+                       "heap_limit": f"0x{heap_high:08x}",
+                       "console_history_base": f"0x{observed_line:08x}",
+                       "reserved_stack_bytes": 32768})
     (run / "pic-owned-verify.json").write_text(json.dumps(report, indent=2) + "\n",
                                                  encoding="utf-8")
     print(json.dumps(report, indent=2))

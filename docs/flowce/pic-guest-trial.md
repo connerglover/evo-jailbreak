@@ -26,6 +26,7 @@ Arm GNU Toolchain, WSL, Python, and the sibling `ti84evo-emu` checkout:
 
 ```powershell
 python demo/flowce/probe_phase3.py --scope all --jobs 4
+python demo/flowce/probe_upstream_ui.py --all
 python demo/flowce/probe_pic_compile.py --scope all --jobs 4
 python demo/flowce/probe_pic_support.py
 wsl --exec bash demo/flowce/build_pic_newlib_wsl.sh

@@ -9,6 +9,11 @@ extern uint8_t __data_start, __data_end, __data_load_start;
 extern uint8_t __bss_start, __bss_end;
 extern uint8_t __rel_dyn_start, __rel_dyn_end;
 typedef uint32_t (*allocate_fn)(uint32_t kind, uint32_t bytes);
+#ifdef EVO_MAIN_PIC_OWNED_WORK_TRIAL
+#define WORK_BYTES (76800u + 100000u + 32768u)
+#else
+#define WORK_BYTES 0u
+#endif
 
 __attribute__((noreturn)) static void fail(uint32_t code) {
     *(volatile uint32_t *)0x2009c798u = code;
@@ -23,11 +28,12 @@ uint32_t evo_pic_bootstrap(void) {
     uintptr_t initialized_end = (uintptr_t)&__bss_start;
     uint32_t length = (uint32_t)(linked_end - linked_data);
     if (length < 0x1000u || length > 0x30000u) fail(0x101u);
+    uint32_t request = length + WORK_BYTES;
     allocate_fn allocate = (allocate_fn)0x00451021u;
-    uint32_t handle = allocate(0u, length);
+    uint32_t handle = allocate(0u, request);
     if (!handle) fail(0x102u);
     uintptr_t actual_data = *(volatile uint32_t *)handle;
-    if (actual_data < 0x20000000u || actual_data + length > 0x20180000u ||
+    if (actual_data < 0x20000000u || actual_data + request > 0x20180000u ||
         (actual_data & 3u) != 0u) fail(0x103u);
 
     uint8_t *destination = (uint8_t *)actual_data;

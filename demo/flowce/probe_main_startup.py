@@ -50,8 +50,13 @@ def main() -> None:
     archive_file_trial = os.environ.get("EVO_MAIN_ARCHIVE_FILE_TRIAL") == "1"
     os_stack_trial = os.environ.get("EVO_MAIN_OS_STACK_TRIAL") == "1"
     owned_pic_data_trial = os.environ.get("EVO_MAIN_PIC_OWNED_DATA_TRIAL") == "1"
+    owned_work_trial = os.environ.get("EVO_MAIN_PIC_OWNED_WORK_TRIAL") == "1"
     if owned_pic_data_trial and not args.pic:
         raise RuntimeError("owned PIC data trial requires --pic")
+    if owned_work_trial and not owned_pic_data_trial:
+        raise RuntimeError("owned PIC work trial requires owned PIC data")
+    if owned_work_trial and (restore_trial or os_stack_trial):
+        raise RuntimeError("owned PIC work trial cannot use RAM restore or OS stack trial")
     if args.pic and not args.direct_poll:
         raise RuntimeError("PIC trial requires direct poll")
     if restore_trial and not args.direct_poll:
@@ -95,6 +100,17 @@ def main() -> None:
                       if args.pic and (pic / "support" / path.name).is_file() else path
                       for path in AUDIT.glob("*.o")
                       if not args.direct_poll or path.name != "phase3_main_input.o")
+    if owned_work_trial:
+        gfx = DIAG / "ui_gfx_owned_work.o"
+        checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
+                 "-ffreestanding", "-fno-builtin", "-ffunction-sections",
+                 "-fdata-sections", *pic_flags, "-DEVO_ARM", "-DTICE",
+                 "-DEVO_MAIN_PIC_OWNED_WORK_TRIAL", "-I", str(OUT / "src"),
+                 "-c", str(OUT / "src/ui_gfx.c"), "-o", str(gfx)])
+        found = [i for i, path in enumerate(objects) if path.name == "ui_gfx.o"]
+        if len(found) != 1:
+            raise RuntimeError("expected one ui_gfx support object")
+        objects[found[0]] = gfx
     if args.direct_poll:
         direct_input = DIAG / "phase3_main_direct_input.o"
         checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
@@ -203,6 +219,25 @@ def main() -> None:
                               # literals as offsets from __data_start.
                               "    ldr r9, =__data_start\n")
         entry_text = entry_text.replace(app_site, bootstrap_call + app_site, 1)
+        if owned_work_trial:
+            stack_site = ("    ldr sp, =0x2016fff0\n"
+                          "    bl evo_pic_bootstrap\n"
+                          "    mov r6, r0\n"
+                          "    ldr r9, [r6]\n")
+            if entry_text.count(stack_site) != 1:
+                raise RuntimeError("owned PIC work stack site changed")
+            entry_text = entry_text.replace(stack_site,
+                "    bl evo_pic_bootstrap\n"
+                "    mov r6, r0\n"
+                "    ldr r9, [r6]\n"
+                "    ldr r3, =__bss_end\n"
+                "    ldr r2, =__data_start\n"
+                "    sub r3, r2\n"
+                "    ldr r2, =209568\n"
+                "    add r3, r2\n"
+                "    add r3, r9\n"
+                "    bic r3, r3, #7\n"
+                "    mov sp, r3\n", 1)
         return_site = ("    mov sp, r4\n    mov r0, r6\n" if os_stack_trial
                        else "    mov sp, r4\n    mov r0, r5\n")
         if entry_text.count(return_site) != 1:
@@ -211,6 +246,9 @@ def main() -> None:
                                          "    mov sp, r4\n    ldr r9, [r4, #-8]\n")
         if owned_pic_data_trial:
             pic_return = pic_return.replace("    mov r0, r5\n",
+                                            ("    ldr r3, =0x2009c7b8\n"
+                                             "    movs r2, #0\n"
+                                             "    str r2, [r3]\n" if owned_work_trial else "") +
                                             "    mov r0, r6\n"
                                             "    ldr r12, =0x0044ec6d\n"
                                             "    blx r12\n"
@@ -231,6 +269,7 @@ def main() -> None:
         checked(["arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
                  "-ffreestanding", "-fno-builtin",
                  *(["-DEVO_MAIN_PIC_OWNED_DATA_TRIAL"] if owned_pic_data_trial else []), "-c",
+                 *(["-DEVO_MAIN_PIC_OWNED_WORK_TRIAL"] if owned_work_trial else []),
                  str(DEMO / "phase3_pic_bootstrap.c"), "-o", str(bootstrap)])
         objects.append(bootstrap)
     if archive_file_trial:
@@ -267,6 +306,7 @@ def main() -> None:
                  *(["-DEVO_MAIN_ARCHIVE_FILE_TRIAL"] if archive_file_trial else []),
                  *(["-DEVO_MAIN_OS_STACK_TRIAL"] if os_stack_trial else []),
                  *(["-DEVO_MAIN_PIC_OWNED_DATA_TRIAL"] if owned_pic_data_trial else []),
+                 *(["-DEVO_MAIN_PIC_OWNED_WORK_TRIAL"] if owned_work_trial else []),
                  "-I", str(DEMO), "-c", str(DEMO / f"{stem}.c"),
                  "-o", str(target)])
         objects.append(target)
@@ -325,6 +365,7 @@ def main() -> None:
     summary = {"diagnostic_only": True, "upstream_main1_linked": True,
                "pic_trial": args.pic,
                "owned_pic_data_trial": owned_pic_data_trial,
+               "owned_work_trial": owned_work_trial,
                "direct_poll": args.direct_poll,
                "ram_restore_trial": restore_trial,
                "os_stack_trial": os_stack_trial,

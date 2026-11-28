@@ -201,9 +201,18 @@ def main() -> None:
     replace(gfx, "#ifdef TICE", "#if defined(TICE) && !defined(EVO_ARM)", 2)
     replace(gfx, "static unsigned char host_fb[UI_W * UI_H];",
             "// Emulator trial RAM; not an OS-reserved address. The heap starts after it.\n"
-            "#ifdef EVO_ARM\n"
+            "#ifdef EVO_MAIN_PIC_OWNED_WORK_TRIAL\n"
+            "static unsigned char *host_fb;\n"
+            "#elif defined(EVO_ARM)\n"
             "#define host_fb ((unsigned char *)0x200b2000u)\n"
             "#else\nstatic unsigned char host_fb[UI_W * UI_H];\n#endif")
+    replace(gfx, "unsigned char * ui_fb = FB;",
+            "#ifdef EVO_MAIN_PIC_OWNED_WORK_TRIAL\n"
+            "unsigned char * ui_fb;\n"
+            "void evo_ui_set_owned_framebuffer(unsigned char *fb) {\n"
+            "  host_fb = fb; ui_fb = fb;\n"
+            "}\n"
+            "#else\nunsigned char * ui_fb = FB;\n#endif")
     replace(OUT / "src/ui_font.c", "#ifdef TICE",
             "#if defined(TICE) && !defined(EVO_ARM)", 2)
     report = []
