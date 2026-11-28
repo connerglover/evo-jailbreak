@@ -12,6 +12,10 @@
   "ram_token_address": "0x200f4158",
   "firmware_name_read_pc": "0x0043e39e",
   "firmware_name_read_address": "0x200f4144",
+  "firmware_lookup_entry": "0x004578e0",
+  "lookup_handle": "0x2017d7b0",
+  "lookup_object": "0x200f412c",
+  "lookup_token_count": 6,
   "guest_reset_count": 0,
   "y1_screen_sha256": "cd14fbdc4b357bbea582fa7effd8894c181a8615eca97fba5cb11da6bc748b76"
 }

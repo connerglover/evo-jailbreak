@@ -14,8 +14,10 @@ const Y1_DATA: &[u8] = &[
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = env::args().collect();
-    if args.len() != 5 {
-        return Err("usage: trace_os_equation_lookup FLASH STATE FLASH_OUT STATE_OUT".into());
+    if args.len() != 5 && (args.len() != 6 || args[5] != "--entry") {
+        return Err(
+            "usage: trace_os_equation_lookup FLASH STATE FLASH_OUT STATE_OUT [--entry]".into(),
+        );
     }
     let mut machine = Machine::from_nv(NvState::read_file(Path::new(&args[1]))?, &Layout::EVO_7_1)?;
     machine.load_state(&fs::read(&args[2])?)?;
@@ -30,18 +32,27 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err(format!("controlled Y1 record absent or ambiguous: {addresses:#x?}").into());
     };
     let watched_name = *address - 20;
-    machine.set_watchpoints(vec![WatchRange {
-        start: watched_name,
-        len: 4,
-        kinds: WatchKinds {
-            read: true,
-            ..WatchKinds::default()
-        },
-    }])?;
+    let entry = args.len() == 6;
+    if entry {
+        machine.breakpoints.insert(0x003b_c0a4);
+    } else {
+        machine.set_watchpoints(vec![WatchRange {
+            start: watched_name,
+            len: 4,
+            kinds: WatchKinds {
+                read: true,
+                ..WatchKinds::default()
+            },
+        }])?;
+    }
     let mut progress = |_| ControlFlow::Continue(());
     let mut connect = Connect::new(&mut machine, &mut progress)?;
     let hit: Result<(), Box<dyn std::error::Error>> =
         match connect.get("hh01/xfr/var?name=%EE%A1%80&type=7") {
+            Err(ConnectError::GuestStopped(StopReason::Breakpoint { .. })) if entry => {
+                println!("lookup entry reached");
+                Ok(())
+            }
             Err(ConnectError::GuestStopped(StopReason::Watchpoint {
                 addr,
                 dir: AccessDir::Read,
@@ -65,6 +76,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         machine.cpu.regs.sp(),
         machine.cpu.regs.lr
     );
+    if entry {
+        for index in 0..4 {
+            let value = machine.cpu.regs.r[index];
+            let memory: Vec<_> = (0..16)
+                .map(|offset| machine.bus.peek(value.wrapping_add(offset), 1))
+                .collect();
+            println!("r{index}=0x{value:08x} bytes={memory:02x?}");
+        }
+    }
     machine.nv_state().write_file(Path::new(&args[3]))?;
     fs::write(&args[4], machine.save_state())?;
     Ok(())

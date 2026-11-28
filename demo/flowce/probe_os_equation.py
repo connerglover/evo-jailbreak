@@ -59,7 +59,8 @@ def main() -> None:
     created = guest(out, "y1-created", flash, edit,
                     "xton square add 1 enter wait=500", 400_000_000)
     checked(["cargo", "build", "--release", "--bin", "probe_os_equation",
-             "--bin", "trace_os_equation_lookup"], out / "build.log")
+             "--bin", "trace_os_equation_lookup", "--bin",
+             "probe_os_equation_lookup"], out / "build.log")
     exported = out / "y1.cbor"
     probe = checked([str(ROOT / "target/release/probe_os_equation.exe"),
                      str(flash), str(created), str(exported),
@@ -79,6 +80,14 @@ def main() -> None:
     hit = re.search(r"Y1 name read pc=(0x[0-9a-f]+) addr=(0x[0-9a-f]+)", trace)
     if not hit or int(hit[2], 16) != int(before[1], 16) - 20:
         raise RuntimeError("guest firmware did not read the Y1 name beside token data")
+    direct = checked([str(ROOT / "target/release/probe_os_equation_lookup.exe"),
+                      str(flash), str(created)], out / "direct-lookup.log")
+    lookup = re.search(r"lookup=(0x[0-9a-f]+) handle=(0x[0-9a-f]+) "
+                       r"object=(0x[0-9a-f]+) data=(0x[0-9a-f]+) "
+                       r"tokens=(\d+) guest resets=(\d+)", direct)
+    if (not lookup or lookup[1] != "0x004578e0" or
+            lookup[4] != before[1] or lookup[5] != "6" or lookup[6] != "0"):
+        raise RuntimeError("direct firmware lookup did not return the controlled Y1 object")
     EVIDENCE.mkdir(parents=True, exist_ok=True)
     retained = EVIDENCE / "flowevo-os-equation-y1.cbor"
     retained.write_bytes(exported.read_bytes())
@@ -96,6 +105,10 @@ def main() -> None:
         "ram_token_address": before[1],
         "firmware_name_read_pc": hit[1],
         "firmware_name_read_address": hit[2],
+        "firmware_lookup_entry": lookup[1],
+        "lookup_handle": lookup[2],
+        "lookup_object": lookup[3],
+        "lookup_token_count": int(lookup[5]),
         "guest_reset_count": 0,
         "y1_screen_sha256": hashlib.sha256((out / "y1-created.png").read_bytes()).hexdigest(),
     }

@@ -8,7 +8,9 @@ use evo_image::Layout;
 fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<String> = env::args().collect();
     if args.len() != 6 && args.len() != 7 {
-        return Err("usage: trace_guest_break FLASH STATE BREAK_ADDRESS KEY STATE_OUT [MAX_CYCLES]".into());
+        return Err(
+            "usage: trace_guest_break FLASH STATE BREAK_ADDRESS KEY STATE_OUT [MAX_CYCLES]".into(),
+        );
     }
     let flash = Path::new(&args[1]);
     let mut machine = Machine::from_nv(NvState::read_file(flash)?, &Layout::EVO_7_1)?;
@@ -41,6 +43,10 @@ fn main() -> Result<(), Box<dyn Error>> {
         machine.cpu.regs.pc,
         machine.cpu.regs.sp(),
         machine.cpu.regs.lr
+    );
+    println!(
+        "r0=0x{:08x} r1=0x{:08x} r2=0x{:08x} r3=0x{:08x}",
+        machine.cpu.regs.r[0], machine.cpu.regs.r[1], machine.cpu.regs.r[2], machine.cpu.regs.r[3]
     );
     for line in machine.recent_trace() {
         println!("{line}");

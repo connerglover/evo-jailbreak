@@ -27,17 +27,31 @@ and data bytes:
 The controlled RAM probe found those same token bytes once in the live guest
 and found the Y1 name word twenty bytes before them. A read watchpoint during
 the USB export stopped at firmware PC `0x0043e39e` as it compared that name.
-In two independently staged guest states, the token data appeared at
-`0x200f4180` and `0x200f4158`. A native FlowEVO reader therefore needs an OS
-lookup rather than either fixed RAM address. The
+The USB path called the OS lookup at `0x003bc0a4` with a pointer to the
+16-bit Y1 name in `r0`, internal type `9` in `r1`, and zero in `r2`. Its wrapper
+at `0x004578e0` returned a handle to the Y1 object. A separate emulator probe
+called that wrapper directly from a saved guest state, without USB, and
+checked the returned record against the controlled equation. In two
+independently staged guest states, the token data appeared at `0x200f4180`
+and `0x200f4158`, and the direct lookup succeeded in both. A native FlowEVO
+reader therefore needs the lookup rather than either fixed RAM address. The
 [machine-readable result](../../demo/flowce/evidence/flowevo-os-equation-probe.json)
-records the fresh run's resource hash, addresses, screen hash and zero resets.
+records the fresh run's resource hash, addresses, lookup result, screen hash
+and zero resets.
+
+For the observed Y1 record, the wrapper returned a handle pointer; one
+dereference yielded an object pointer. The name word was at object `+0x18`,
+the six-word count at `+0x28`, and the 16-bit token data at `+0x2c`. These
+offsets are observations from this OS build and equation type, not an
+established public ABI. The direct probe checks them rather than assuming the
+record's absolute RAM address.
 
 This is **format and lookup evidence**, not an implemented OS equation import.
-The firmware routine's callable signature, record lifetime, token conversion
-to FlowCE's CE equation format, deletion and replacement behavior, and physical
-hardware behavior remain unproven. The full FlowEVO image still clears RAM
-after its first key on the physical calculator.
+The wrapper's observed arguments and return value are verified in this
+emulator state, but record lifetime, token conversion to FlowCE's CE equation
+format, deletion and replacement behavior, and physical hardware behavior
+remain unproven. The full FlowEVO image still clears RAM after its first key
+on the physical calculator.
 
 ## Reproduce
 
@@ -50,5 +64,6 @@ python demo/flowce/probe_os_equation.py
 
 The script provisions a fresh guest, creates Y1 using calculator keys, exports
 it through guest USB, scans the running guest RAM, and traces the firmware
-name read. It prints the working directory under `.build/flowce/` and writes
+name read. It then calls the firmware lookup directly and checks its returned
+object. It prints the working directory under `.build/flowce/` and writes
 the compact checked result and CBOR sample under `demo/flowce/evidence/`.
