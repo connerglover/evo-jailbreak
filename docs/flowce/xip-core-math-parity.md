@@ -5,13 +5,13 @@ sidebar_position: 48
 
 # Core math through FlowEVO menus
 
-Five cases from the pinned [Phase 0 math corpus](../../demo/flowce/phase0_math.tsv)
+Eight cases from the pinned [Phase 0 math corpus](../../demo/flowce/phase0_math.tsv)
 now run through the original FlowCE `main1()` UI in the Evo guest emulator.
 Each starts from a fresh copy of the same installed Archive image. Calculator
 keys enter the expression, open the upstream menu, and evaluate the selected
 action. The [validation record](../../demo/flowce/evidence/flowevo-core-math-parity.json)
 compares the resulting upstream console rows against the pinned host Giac
-output, records one formatting difference, checks the reviewed answer screens, and confirms normal Quit and OS
+output, records formatting and route differences, checks the reviewed answer screens, and confirms normal Quit and OS
 memory release after the final case.
 
 | Case | Guest route | Console result | Reviewed screen |
@@ -21,6 +21,9 @@ memory release after the final case.
 | `integrate(x,x)` | Enter `X`; calculus menu → integral | `X^2/2` | [Integral answer](evidence/flowevo-core-intx.png) |
 | `integrate(1/(x+1),x)` | Enter a fraction; calculus menu → integral | `ln(abs(X+1))` | [Logarithmic answer](evidence/flowevo-core-intfrac.png) |
 | `partfrac(1/(x^2-1))` | Enter a fraction; F1 Algebra → Partial fractions | `1/(2*(X-1))-1/(2*(X+1))` | [Partial fractions answer](evidence/flowevo-core-partfrac.png) |
+| `solve(x^2=2,x)` | Enter `X²−2`; F1 Algebra → Solve for x | `X=-sqrt(2), X=sqrt(2)` | [Solutions](evidence/flowevo-core-solve.png) |
+| `normal((x^2-1)/(x-1))` | Enter the raw rational expression | `X+1` | [Simplified answer](evidence/flowevo-core-normal.png) |
+| `sin(pi/2)` | Use Sin, the forms menu's π, and a fraction | `1` | [Trig answer](evidence/flowevo-core-sinpi.png) |
 
 The host corpus uses lowercase `x`; FlowEVO's calculator key enters uppercase
 `X`. The validator compares the exact expressions after that case change.
@@ -30,8 +33,12 @@ That display behavior is checked by the reviewed screen fixtures, not inferred
 from the console text alone. Partial fractions has a **text formatting
 difference**: the host record uses `1/2/(x-1)`, while the guest history uses
 `1/(2*(X-1))`. These are the same fraction by elementary algebra, but the
-validator records `host_text_match: false`. The published CE UI has not been
-captured, so this is not yet a confirmed CE/Evo visual difference.
+validator records `host_text_match: false`. The Solve route similarly shows
+`X=−√2, X=√2` instead of the host's bare list of roots; it starts from the
+equivalent equation `X²−2=0`. The rational case reaches `X+1` through normal
+evaluation, so the explicit `normal(...)` command is still untested in the
+guest UI. The published CE UI has not been captured, so these are not yet
+confirmed CE/Evo visual differences.
 
 ## Reproduce
 

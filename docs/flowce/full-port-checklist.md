@@ -81,10 +81,11 @@ that one case and cleanly quits in the emulator, requesting 431,044 bytes
 from the OS. The OOM bridge still reset even when it signaled at 24,384
 bytes of free heap; a bounded 431,044-byte hardware allocation test passed
 by the owner's report. Safe OOM recovery remains open.
-The [core math UI replay](xip-core-math-parity.md) now matches the pinned
-host text for four factor, derivative, and integral cases through the original
-guest menus. The two integral screens add `+ C`. Partial fractions also ran
-through F1 but used a different, algebraically equivalent text form.
+The [core math UI replay](xip-core-math-parity.md) now exercises eight pinned
+cases. Six results match host text after variable case normalization; partial
+fractions and Solve use different display forms. The two integral screens add
+`+ C`. Solve used an equivalent equation, and rational simplification has not
+yet exercised the explicit `normal(...)` command.
 
 The [relocated Archive trial](xip-relocation-trial.md) ran that work image
 at an Archive address 851,280 bytes below its linked base, with byte-checked

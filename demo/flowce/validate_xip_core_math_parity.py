@@ -63,6 +63,29 @@ CASES = {
         "host_text_match": False,
         "screen_sha256": "fea8b39a392eccf54a517d4d16008e40b4437fe532acae9b908e6c2a92f802af",
     },
+    "solve": {
+        "reference": "solve(x^2=2,x)",
+        "stages": (("input", "xton square sub 2 enter wait=300", 600_000_000),
+                   ("menu", "yequ wait=300 enter wait=300", 300_000_000),
+                   ("result", "enter wait=600", 600_000_000)),
+        "console": ("solve(ans(),X)", "X=-sqrt(2), X=sqrt(2)"),
+        "host_text_match": False,
+        "route_note": "Solve for X on X^2-2=0; exact equation-entry route not tested",
+        "screen_sha256": "b83c6874974e46e5809025d14a4fd01e0e9cc339d203b9c5dff29dbe1d170c88",
+    },
+    "normal": {
+        "reference": "normal((x^2-1)/(x-1))",
+        "stages": (("result", "lparen xton square sub 1 rparen div lparen xton sub 1 rparen enter wait=500", 800_000_000),),
+        "console": ("(X^(2)-1)/((X-1))", "X+1"),
+        "route_note": "Raw rational evaluation; explicit normal() command not tested",
+        "screen_sha256": "3f9aaa2cbaca09b1767fb1f50bf35f795b5bc5bdca55c348d312d2f2a64c5bc7",
+    },
+    "sinpi": {
+        "reference": "sin(pi/2)",
+        "stages": (("result", "sin trace enter div 2 right rparen enter wait=500", 800_000_000),),
+        "console": ("sin((pi)/(2))", "1"),
+        "screen_sha256": "10c6a34357b30e7666bb7c4e6bb82b68e9b6e37fc7d35c9f53694f5450889750",
+    },
 }
 
 
@@ -117,6 +140,7 @@ def main() -> None:
                        "reference_output": reference,
                        "guest_console": lines,
                        "host_text_match": text_match,
+                       "route_note": spec.get("route_note", "original FlowCE menu or key route"),
                        "guest_screen_sha256": screen_sha,
                        "guest_reset_count": 0}
         final_flash, final_state = flash, state
