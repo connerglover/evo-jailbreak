@@ -4,6 +4,7 @@
 // Never put this object into a hardware package or call its link a full port.
 #include <stdint.h>
 #include <stddef.h>
+#include <string.h>
 
 extern void focus_status(void);
 extern void focus_status_msg(const char *);
@@ -91,6 +92,8 @@ extern int evo_archive_load_session(char *destination, unsigned capacity, unsign
 extern int evo_archive_save_theme(const char *data, unsigned length);
 extern int evo_archive_load_theme(char *destination, unsigned capacity, unsigned *length);
 extern const char *evo_archive_read_named(const char *name);
+extern int evo_archive_read_named_bytes(const char *name, const unsigned char **data,
+                                        int *length);
 extern int evo_archive_exists_named(const char *name);
 extern int evo_archive_save_named(const char *name, const char *data, unsigned length);
 extern int evo_archive_list_named(const char *extension, const char **names, int maximum);
@@ -280,18 +283,72 @@ int evo_equation_write(const char *name, const unsigned char *data, unsigned len
     ++evo_diagnostic_file_writes;
     return 0;
 }
+#ifdef EVO_MAIN_ARCHIVE_FILE_TRIAL
+/* FEVN named file MATA..MATJ contains EVM1, dimensions, then LE binary64
+ * elements in row-major order. An upstream import calls dims before elements;
+ * caching avoids scanning the full Archive for every cell. */
+static const unsigned char *evo_matrix_data;
+static char evo_matrix_name;
+static unsigned evo_matrix_rows, evo_matrix_columns;
+
+static int matrix_name(const char *name, char archive_name[5]) {
+    if (!name || name[0] < 'A' || name[0] > 'J' || name[1]) return 0;
+    archive_name[0] = 'M'; archive_name[1] = 'A';
+    archive_name[2] = 'T'; archive_name[3] = name[0];
+    archive_name[4] = 0;
+    return 1;
+}
+#endif
+
 int evo_matrix_dims(const char *name, int *rows, int *columns) {
-    (void)name;
     if (rows) *rows = 0;
     if (columns) *columns = 0;
     ++evo_diagnostic_file_reads;
+#ifdef EVO_MAIN_ARCHIVE_FILE_TRIAL
+    evo_matrix_data = 0;
+    evo_matrix_name = 0;
+    evo_matrix_rows = evo_matrix_columns = 0;
+    char archive_name[5];
+    if (!matrix_name(name, archive_name)) return 1;
+    const unsigned char *data = 0;
+    int length = 0;
+    if (!evo_archive_read_named_bytes(archive_name, &data, &length) ||
+        !data || length < 16 || memcmp(data, "EVM1", 4) ||
+        !data[4] || data[4] > 99 || !data[5] || data[5] > 99 ||
+        data[6] || data[7] ||
+        (unsigned)length != 8u + 8u * (unsigned)data[4] * (unsigned)data[5])
+        return 1;
+    evo_matrix_name = name[0];
+    evo_matrix_rows = data[4];
+    evo_matrix_columns = data[5];
+    evo_matrix_data = data + 8;
+    if (rows) *rows = (int)evo_matrix_rows;
+    if (columns) *columns = (int)evo_matrix_columns;
     return 0;
+#else
+    (void)name;
+    return 1;
+#endif
 }
+
 int evo_matrix_element(const char *name, int row, int column, double *value) {
-    (void)name; (void)row; (void)column;
-    if (value) *value = 0;
+    if (value) *value = 0.0;
     ++evo_diagnostic_file_reads;
+#ifdef EVO_MAIN_ARCHIVE_FILE_TRIAL
+    if (!name || !value || name[0] != evo_matrix_name || name[1] ||
+        !evo_matrix_data || row < 1 || column < 1 ||
+        (unsigned)row > evo_matrix_rows ||
+        (unsigned)column > evo_matrix_columns) return 1;
+    const unsigned char *cell = evo_matrix_data +
+        8u * ((unsigned)(row - 1) * evo_matrix_columns + (unsigned)(column - 1));
+    /* Reject NaN and infinities; the CE real-number import expects a value. */
+    if ((cell[7] & 0x7fu) == 0x7fu && (cell[6] & 0xf0u) == 0xf0u) return 1;
+    memcpy(value, cell, sizeof *value);
     return 0;
+#else
+    (void)name; (void)row; (void)column;
+    return 1;
+#endif
 }
 __attribute__((noreturn)) void evo_flowce_stop(const char *reason) {
     unsigned i = 0;

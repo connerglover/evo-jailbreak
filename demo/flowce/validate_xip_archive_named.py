@@ -50,7 +50,7 @@ def named_records(flash: bytes) -> list[dict]:
         file_id = ((tokens[3] - 0xe401) * 100 +
                    (tokens[4] - 0xe401) * 10 + tokens[5] - 0xe401)
         slot = tokens[6] - 0xe401
-        if not 96 <= total <= 8 + 52 + 32 + 32 + 1 + 24576 + 1:
+        if not 96 <= total <= 8 + 52 + 32 + 32 + 1 + 78416 + 1:
             continue
         body = p - ((total + 3) & ~3)
         if body < 0 or flash[body:body + 8] != bytes.fromhex("0100000001130000"):
@@ -60,7 +60,7 @@ def named_records(flash: bytes) -> list[dict]:
             continue
         version, generation, length, crc, stored_id, stored_slot, namelen = struct.unpack_from(
             "<7I", flash, marker + 4)
-        if (version != 1 or not generation or not 1 <= length <= 24576 or
+        if (version != 1 or not generation or not 1 <= length <= 78416 or
                 not 1 <= namelen <= 32 or stored_id != file_id or stored_slot != slot or
                 total != 8 + 52 + 32 + namelen + 1 + length + 1):
             continue
@@ -95,6 +95,10 @@ def main() -> None:
     if not (startup.get("xip_scan_trial") and startup.get("owned_work_trial") and
             startup.get("xip_reloc_trial")):
         raise RuntimeError("requires an OS-owned XIP scanner guest run")
+    owned_record = run / "pic-owned-verify.json"
+    if (not owned_record.is_file() or
+            not json.loads(owned_record.read_text()).get("owned_work_trial")):
+        raise RuntimeError("run validate_pic_owned_data.py on this guest run first")
     data_base = int(startup["linked_data_base"], 16)
     actual_data = int(startup["actual_data_base"], 16)
     archive = int(startup["archive_address"], 16)

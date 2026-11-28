@@ -110,6 +110,10 @@ The [named-file trial](xip-archive-named-trial.md) saves and reopens multiple
 The [equation trial](xip-equation-archive-trial.md) exports and reimports Y1
 through the original UI, including a fresh emulator boot, but uses private
 FlowEVO Archive records rather than Evo OS equation variables.
+The [matrix import trial](xip-matrix-archive-trial.md) takes a host CSV through
+guest USB into another private Archive record, then uses the original File
+menu and native Giac to import and evaluate Matrix A across emulator boots.
+It does not read Evo OS matrix variables or convert CE matrix files.
 Physical execution of the large image remains open.
 The [read-only transfer kit](hardware-xip-transfer-probe.md) carries a
 2,025,244-byte image through guest USB and hashes it from Archive in the

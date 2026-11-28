@@ -7,7 +7,8 @@
 
 #define FLASH_START 0x00c00000u
 #define FLASH_END 0x01000000u
-#define MAX_FILE_BYTES 24576u
+/* A 99 x 99 binary matrix is 78,416 bytes including its eight-byte header. */
+#define MAX_FILE_BYTES 78416u
 #define MAX_NAME_BYTES 32u
 #define MAX_FILE_ID 899u /* 900..999 reserved for downloaded carriers */
 #define HEADER_BYTES 32u

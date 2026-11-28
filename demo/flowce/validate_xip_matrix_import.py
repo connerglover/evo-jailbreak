@@ -1,0 +1,186 @@
+"""Import a host-packed matrix through FlowCE's original File menu in the Evo guest."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import pathlib
+import re
+import shutil
+import struct
+import subprocess
+import sys
+
+if sys.path and pathlib.Path(sys.path[0]).resolve() == pathlib.Path(__file__).resolve().parent:
+    sys.path.pop(0)
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
+
+from PIL import Image
+
+from demo.flowce.audit_main_memory import BUNDLE, ROOT, dump_state
+from demo.flowce.validate_xip_archive_named import named_records
+from demo.flowce.validate_xip_archive_session import SENDER, checked, guest
+
+NATIVE_SENDER = ROOT.parent / "ti84evo-emu/target/release/send_native.exe"
+RAM_START, RAM_END = 0x200f0000, 0x20145000
+MATRIX_RESULT_PIXELS = "10ec564c37297118dab236af272f38a20853aefff1373467dd2aab0da7187603"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("run_dir", type=pathlib.Path)
+    args = parser.parse_args()
+    run = args.run_dir.resolve()
+    startup = json.loads((run / "startup-summary.json").read_text())
+    if not all(startup.get(key) for key in ("xip_scan_trial", "owned_work_trial",
+                                                "xip_reloc_trial")):
+        raise RuntimeError("requires OS-owned XIP scanner guest run")
+    image = (run / "attempt-0.bin").read_bytes()
+    archive = int(startup["archive_address"], 16)
+    source = run / "matrix-source.csv"
+    source.write_text("1,2.5\n-3,4\n", encoding="ascii")
+    carrier = run / "FEF9010.8mp2"
+    checked([sys.executable, str(ROOT / "tools/pack_flowevo_matrix.py"),
+             str(source), "--name", "A", "--output", str(carrier)],
+            run / "matrix-pack.log")
+    flash = run / "matrix-verify.flash"
+    shutil.copyfile(run / "main-direct-third.flash", flash)
+    sent = run / "matrix-module-sent.state"
+    checked([str(NATIVE_SENDER), str(BUNDLE), str(flash), str(carrier), str(sent)],
+            run / "matrix-module-send.log")
+    records = [r for r in named_records(flash.read_bytes()) if r["filename"] == "MATA"]
+    expected = struct.pack("<4sBBBB4d", b"EVM1", 2, 2, 0, 0, 1., 2.5, -3., 4.)
+    if (len(records) != 1 or records[0]["id"] != 901 or
+            records[0]["generation"] != 1 or records[0]["data"] != expected):
+        raise RuntimeError("guest USB did not install the CRC-valid matrix carrier")
+    scanner_sent = run / "matrix-scanner-sent.state"
+    checked([str(SENDER), str(BUNDLE), str(flash), str(run / "XIPSCAN.py"),
+             "XIPSCAN", str(scanner_sent)], run / "matrix-scanner-send.log")
+    installed = guest(run, "matrix-installed", flash, scanner_sent,
+                      "on wait=300 right right right down down enter wait=300 enter wait=500",
+                      800_000_000)
+    launched = guest(run, "matrix-smartpad", flash, installed,
+                     "on wait=300 enter wait=300 down down down right right enter wait=500",
+                     900_000_000)
+    menu = guest(run, "matrix-file-menu", flash, launched,
+                 "graph " + "down " * 6 + "enter wait=300", 750_000_000)
+    prompt = guest(run, "matrix-import-prompt", flash, menu,
+                   "down " * 8 + "enter wait=300", 850_000_000)
+    imported = guest(run, "matrix-imported", flash, prompt,
+                     "r2c6 wait=500", 850_000_000)
+
+    nm = subprocess.run(["arm-none-eabi-nm", str(run / "attempt-0.elf")],
+                        cwd=ROOT, check=True, capture_output=True, text=True).stdout
+    actual_data = int(startup["actual_data_base"], 16)
+    linked_data = int(startup["linked_data_base"], 16)
+    symbols = {}
+    for name in ("evo_named_read_calls", "evo_named_last_id",
+                 "evo_diagnostic_file_reads", "_ZL9Edit_Line",
+                 "Line", "Last_Line"):
+        match = re.search(rf"^([0-9a-f]+) [A-Za-z] {re.escape(name)}$", nm, re.M)
+        if not match:
+            raise RuntimeError(f"missing native symbol {name}")
+        symbols[name] = actual_data + int(match[1], 16) - linked_data
+    ram = dump_state(imported, flash, RAM_START, RAM_END, run / "matrix-import-ram.bin")
+    pointer = struct.unpack_from("<I", ram, symbols["_ZL9Edit_Line"] - RAM_START)[0]
+    edit_text = (ram[pointer - RAM_START:pointer - RAM_START + 200].split(b"\0", 1)[0]
+                 .decode("latin1") if RAM_START <= pointer < RAM_END else "")
+    counters = {name: struct.unpack_from("<I", ram, address - RAM_START)[0]
+                for name, address in symbols.items()
+                if name in ("evo_named_read_calls", "evo_named_last_id",
+                            "evo_diagnostic_file_reads")}
+    if (counters["evo_named_read_calls"] < 1 or
+            counters["evo_named_last_id"] != 901 or
+            not edit_text.startswith("[[1,") or not edit_text.endswith("=>a") or
+            "-3,4" not in edit_text):
+        raise RuntimeError(f"upstream matrix import did not use Archive: {counters}, {edit_text!r}")
+    if flash.read_bytes()[archive + 16:archive + 16 + len(image)] != image:
+        raise RuntimeError("matrix transfer changed the XIP executable")
+    evaluated = guest(run, "matrix-evaluated", flash, imported,
+                      "enter wait=500", 850_000_000)
+    evaluated_ram = dump_state(evaluated, flash, RAM_START, RAM_END,
+                               run / "matrix-evaluated-ram.bin")
+
+    def u32(memory: bytes, address: int) -> int:
+        if address < RAM_START or address + 4 > RAM_END:
+            raise RuntimeError(f"matrix state pointer outside audited RAM: {address:#x}")
+        return struct.unpack_from("<I", memory, address - RAM_START)[0]
+
+    def current_edit(memory: bytes) -> str:
+        address = u32(memory, symbols["_ZL9Edit_Line"])
+        if not RAM_START <= address < RAM_END:
+            return ""
+        return memory[address - RAM_START:address - RAM_START + 200].split(b"\0", 1)[0].decode("latin1")
+
+    line_count = u32(evaluated_ram, symbols["Last_Line"])
+    line_base = u32(evaluated_ram, symbols["Line"])
+    if line_count < 2:
+        raise RuntimeError("matrix evaluation did not append console history")
+    lines = []
+    for index in (line_count - 2, line_count - 1):
+        pointer = u32(evaluated_ram, line_base + 16 * index)
+        if not RAM_START <= pointer < RAM_END:
+            raise RuntimeError("matrix history points outside audited RAM")
+        lines.append(evaluated_ram[pointer - RAM_START:pointer - RAM_START + 200]
+                     .split(b"\0", 1)[0].decode("latin1"))
+    if lines[0] != "[[1,5/2],[-3,4]]=>a" or lines[1].replace(" ", "") != "[[1,5/2],[-3,4]]":
+        raise RuntimeError(f"native Giac matrix history differs: {lines}")
+    with Image.open(run / "archive-xip-matrix-evaluated.png") as screen:
+        result_pixels = hashlib.sha256(screen.convert("RGB").tobytes()).hexdigest()
+    if result_pixels != MATRIX_RESULT_PIXELS:
+        raise RuntimeError(f"reviewed matrix result pixels changed: {result_pixels}")
+
+    # A fresh emulator boot must still find the downloaded matrix carrier.
+    fresh_flash = run / "matrix-fresh.flash"
+    shutil.copyfile(flash, fresh_flash)
+    flash = fresh_flash
+    fresh_sent = run / "matrix-fresh-scanner-sent.state"
+    checked([str(SENDER), str(BUNDLE), str(flash), str(run / "XIPSCAN.py"),
+             "XIPSCAN", str(fresh_sent)], run / "matrix-fresh-scanner-send.log")
+    fresh_installed = guest(run, "matrix-fresh-installed", flash, fresh_sent,
+                            "on wait=300 right right right down down enter wait=300 enter wait=500",
+                            800_000_000)
+    fresh_launched = guest(run, "matrix-fresh-smartpad", flash, fresh_installed,
+                           "on wait=300 enter wait=300 down down down right right enter wait=500",
+                           900_000_000)
+    fresh_menu = guest(run, "matrix-fresh-file-menu", flash, fresh_launched,
+                       "graph " + "down " * 6 + "enter wait=300", 750_000_000)
+    fresh_prompt = guest(run, "matrix-fresh-import-prompt", flash, fresh_menu,
+                         "down " * 8 + "enter wait=300", 850_000_000)
+    fresh_imported = guest(run, "matrix-fresh-imported", flash, fresh_prompt,
+                           "r2c6 wait=500", 850_000_000)
+    fresh_ram = dump_state(fresh_imported, flash, RAM_START, RAM_END,
+                           run / "matrix-fresh-import-ram.bin")
+    fresh_edit = current_edit(fresh_ram)
+    if (fresh_edit != edit_text or
+            u32(fresh_ram, symbols["evo_named_last_id"]) != 901 or
+            not any(r["filename"] == "MATA" and r["data"] == expected
+                    for r in named_records(flash.read_bytes()))):
+        raise RuntimeError(f"fresh boot did not reimport Archive matrix: {fresh_edit!r}")
+    report = {
+        "diagnostic_only": True,
+        "os_version": "7.1.0.4421",
+        "physical_hardware_tested": False,
+        "image_sha256": hashlib.sha256(image).hexdigest(),
+        "carrier_sha256": hashlib.sha256(carrier.read_bytes()).hexdigest(),
+        "matrix_name": "A",
+        "matrix_dimensions": [2, 2],
+        "matrix_values": [[1, 2.5], [-3, 4]],
+        "archive_record_id": 901,
+        "guest_usb_transfer": True,
+        "upstream_file_menu_import": True,
+        "native_counters": counters,
+        "imported_edit_text": edit_text,
+        "evaluated_history_tail": lines,
+        "result_pixels_sha256": result_pixels,
+        "fresh_boot_imported_edit_text": fresh_edit,
+        "fresh_boot_archive_record_retained": True,
+        "xip_image_unchanged": True,
+    }
+    (run / "matrix-import-summary.json").write_text(json.dumps(report, indent=2) + "\n")
+    print(json.dumps(report, indent=2))
+
+
+if __name__ == "__main__":
+    main()

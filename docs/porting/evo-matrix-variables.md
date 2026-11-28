@@ -6,10 +6,12 @@ sidebar_position: 4
 # Evo matrix variables
 
 FlowCE's `get_timatrix()` asks the CE OS for dimensions and each numeric
-element of matrices A–J. The current FlowEVO ARM adapter's `evo_matrix_dims()`
-and `evo_matrix_element()` are placeholders: they return no matrix. An Evo OS
-matrix can be transferred through the real guest USB path, but its native
-read API and element conversion have **not** yet been ported.
+element of matrices A–J. The FlowEVO ARM adapter can now import a private
+`EVM1` Archive matrix record through the original FlowCE File menu. The
+[guest trial](../flowce/xip-matrix-archive-trial.md) proves that bridge, but
+it does **not** read an Evo OS matrix variable. An Evo OS matrix can be
+transferred through the real guest USB path; its native read API and element
+conversion have **not** yet been ported.
 
 ## OS 7.1.0.4421 guest evidence
 
@@ -71,7 +73,7 @@ the transfer. Its disposable flash, states, logs and CBOR files are under
 
 This is **emulator and supplied-firmware evidence**, not a physical
 calculator matrix test. The USB request uses the guest OS; it does not run
-FlowEVO's native matrix adapter. A 1:1 port still needs a verified firmware
+FlowEVO's private matrix adapter. A 1:1 port still needs a verified firmware
 variable lookup/read contract, numeric element decoding and conversion to
 FlowCE's `real_t`, edits and exports back to Evo variables, persistence tests,
 and a hardware check. The observed Archive offsets are outcomes of these
