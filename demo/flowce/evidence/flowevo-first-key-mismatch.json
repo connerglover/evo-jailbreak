@@ -7,6 +7,12 @@
     "matrix_irq13": 12,
     "on_irq0": 0
   },
+  "five_key_os_allocation": {
+    "descriptor_header_before": "0x200f21e8",
+    "descriptor_header_after": "0x200f21e8",
+    "data_before": "0x200f21f0",
+    "data_after": "0x200f21f0"
+  },
   "cases": {
     "cos": {
       "key": "cos",

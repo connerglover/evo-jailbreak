@@ -17,6 +17,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from PIL import Image
 
 from demo.flowce.audit_main_memory import BUNDLE, CLI, ROOT
+from demo.flowce.validate_flowevo_hardware_launcher import read_word
 from demo.flowce.validate_xip_archive_session import checked, guest
 
 EDITOR_PIXELS = "424175098e19ce316b19367127ee6469ed3e335e1be67c56e3c472d6e8bd8913"
@@ -40,6 +41,12 @@ def main() -> None:
     source_flash = run / "before-smartpad.flash"
     if source_flash.read_bytes()[16:].find(image) < 0:
         raise RuntimeError("matching full image is absent from source Archive")
+    descriptor_slot = 0x2009B21C
+    header_before = read_word(source_state, source_flash, descriptor_slot,
+                              run / "first-key-header-before.bin")
+    if not 0x20000000 <= header_before < 0x201FFFF8:
+        raise RuntimeError("full image has no OS allocation at the splash")
+    data_before = header_before + 8
     result = {}
     for label, key in (("cos", "cos"), ("five", "5")):
         flash = run / f"first-key-{label}.flash"
@@ -57,6 +64,12 @@ def main() -> None:
                          "guest_reset_count": 0,
                          "screenshot_sha256": hashlib.sha256(
                              screenshot.read_bytes()).hexdigest()}
+        if label == "five":
+            header_after = read_word(state, flash, descriptor_slot,
+                                     run / "first-key-header-after.bin")
+            data_after = header_after + 8
+            if (header_after, data_after) != (header_before, data_before):
+                raise RuntimeError("OS allocation moved across the 5 key in the emulator")
     irq_entries = {}
     for label, address, end in (("matrix_irq13", 0x0010E05C, 0x0010E1DA),
                                 ("on_irq0", 0x00114188, 0x001141E0)):
@@ -77,6 +90,11 @@ def main() -> None:
               "emulator_only": True,
               "physical_hardware_result": "first key reset RAM after splash",
               "five_key_firmware_irq_entries": irq_entries,
+              "five_key_os_allocation": {
+                  "descriptor_header_before": f"0x{header_before:08x}",
+                  "descriptor_header_after": f"0x{header_after:08x}",
+                  "data_before": f"0x{data_before:08x}",
+                  "data_after": f"0x{data_after:08x}"},
               "cases": result}
     (run / "first-key-mismatch.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))

@@ -98,8 +98,10 @@ firmware's [matrix IRQ 13 handler](../../demo/flowce/evidence/flowevo-first-key-
 12 times and never enters its [ON IRQ 0 handler](../../demo/flowce/evidence/flowevo-first-key-on-irq0.log).
 The emulator therefore does execute the firmware's matrix interrupt path
 during this replay. The 12 entries depend on the emulator's unmeasured 1 ms
-scan period and do not establish the calculator's interrupt timing. Reproduce
-with:
+scan period and do not establish the calculator's interrupt timing. The
+category 0 descriptor header remains `0x200f21e8` across the key, with its
+owned data at `0x200f21f0`; this checks address stability in the emulator,
+not on the physical unit. Reproduce with:
 
 ```powershell
 python demo/flowce/validate_flowevo_splash_keys.py `
