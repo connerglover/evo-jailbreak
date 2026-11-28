@@ -34,6 +34,15 @@ modulo 4. It does not execute the image or write the SmartPad callback.
 4. If the calculator is responsive, open SmartPad. It should show its usual
    screen. The checker does not install FlowEVO.
 
+If TI Connect Evo calls `GIACTXT.8mp2` invalid while importing it again,
+first check whether `GIACTXT` is already listed in Archive from the successful
+`XIPCHK` test. If it is, skip that import and send only `XIPALN.py`. The
+repository's module is 2,025,399 bytes with SHA-256
+`94ea72fd4a9827d0bd97354be5f697a7853828996211287900e8bbffe86a9bf1`.
+Changing its extension to `.py` does not change its binary module format. If
+`GIACTXT` is absent and the original `.8mp2` import fails, stop and record
+the exact error; the read-only check has not yet run.
+
 The exact [manifest](../../deliver/FLOWALIGN/manifest.json) pins the Python
 and image hashes. This is a prerequisite measurement, not an instruction to
 launch the full image. Even `NATIVE 40` does not establish safe long-running
