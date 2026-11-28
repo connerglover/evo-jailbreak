@@ -60,7 +60,9 @@ physical responsiveness and CE parity are unmeasured.
 
 The later [direct modifier trial](../flowce/xip-key-modifier-trial.md)
 replays selected 2nd, alpha, lock, and case changes through the guest and
-checks the returned FlowCE codes. Applications must still validate the
+checks the returned FlowCE codes. The [function-chord replay](../flowce/xip-key-chords-trial.md)
+also checks seven two-key combinations against pinned FlowCE codes.
+Applications must still validate the
 remaining keys, OS callback-mode modifiers, held keys, repeat, ON
 cancellation, standby, and normal exit. Polling the matrix
 does not supply those behaviors by itself. Do not infer that this matrix

@@ -1,0 +1,44 @@
+{
+  "diagnostic_only": true,
+  "os_version": "7.1.0.4421",
+  "image_sha256": "f1ff3943af631be7fa4dfaa5443bd854fce04f891a04c2ce80b6618ad854103e",
+  "source": "pinned FlowCE v2.4 k_csdk.c and Evo keypad matrix",
+  "observations": [
+    {
+      "chord": "alpha-f11",
+      "code": 30919,
+      "returns": 19
+    },
+    {
+      "chord": "alpha-f12",
+      "code": 30920,
+      "returns": 19
+    },
+    {
+      "chord": "alpha-f13",
+      "code": 30921,
+      "returns": 19
+    },
+    {
+      "chord": "alpha-f14",
+      "code": 30922,
+      "returns": 19
+    },
+    {
+      "chord": "alpha-f15",
+      "code": 30923,
+      "returns": 19
+    },
+    {
+      "chord": "second-template",
+      "code": 31100,
+      "returns": 19
+    },
+    {
+      "chord": "second-prgm",
+      "code": 30923,
+      "returns": 19
+    }
+  ],
+  "physical_hardware": "untested"
+}

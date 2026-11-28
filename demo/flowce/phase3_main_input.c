@@ -157,6 +157,11 @@ static int direct_alpha(uint16_t raw) {
         if (raw == letters[i].raw)
             return letters[i].code + (alpha == 2 ? 32 : 0);
     switch (raw) {
+    case 0xe025u: return KEY_CTRL_F11;
+    case 0xe0c7u: return KEY_CTRL_F12;
+    case 0xe02du: return KEY_CTRL_F13;
+    case 0xe680u: return KEY_CTRL_F14;
+    case 0xe0c3u: return KEY_CTRL_F15;
     case 0xe404u: return KEY_CHAR_THETA;
     case 0xe401u: return KEY_CHAR_SPACE;
     case 0xe40bu: return ':';
@@ -175,6 +180,8 @@ static int direct_shift(uint16_t raw) {
     case 0xe02du: return KEY_CTRL_F8;
     case 0xe680u: return KEY_CTRL_F9;
     case 0xe0c3u: return KEY_CTRL_F10;
+    case 0xe817u: return KEY_EQW_TEMPLATE;
+    case 0xe02cu: return KEY_CTRL_F15;
     case 0xe0c4u: return KEY_CTRL_QUIT;
     case 0xe00eu: return KEY_CTRL_PASTE;
     case 0xe005u: return KEY_CTRL_PAGEDOWN;
