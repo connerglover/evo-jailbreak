@@ -15,6 +15,10 @@ after that boot. Reinstall from those retained modules then showed
 The separate [32 KiB OS memory probe](hardware-owned-arena-probe.md) also
 passed. The owner reported its expected `NATIVE 42`, usual
 SmartPad, `NATIVE 91`, usual SmartPad sequence on 2026-11-27.
+The later [330,980-byte bounded probe](hardware-owned-arena-331k-probe.md)
+also passed with the expected `42`, usual SmartPad, `91`, usual SmartPad
+sequence. A separate [angle mode probe](hardware-angle-mode-probe.md) is
+ready for RADIAN, DEGREE, and GRADIAN; its physical result is pending.
 Those hardware reports used the earlier **FLOWCE EVO** title. Current
 rebuilds show **FLOWEVO**; the renamed Phase 5 and 6 images have been
 revalidated in the emulator, not rerun on hardware.

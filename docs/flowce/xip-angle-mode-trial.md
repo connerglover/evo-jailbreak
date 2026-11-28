@@ -68,6 +68,8 @@ The tested image was **2,024,608 bytes** and requested **331,012 bytes** of
 OS-owned RAM. The largest physical bounded allocation probe reported so far
 covered **330,980 bytes** for a prior image. The full image and these angle
 addresses have not been tested on physical hardware.
+The [bounded calculator kit](hardware-angle-mode-probe.md) is ready to test
+those three indicators separately from the full image.
 The [named-file regression on this image](../../demo/flowce/evidence/flowevo-angle-named-regression.json)
 also passed two-name Archive save/load, fresh boots, corrupt-latest fallback,
 normal Quit, OS-handle release, and SmartPad restoration.

@@ -1,0 +1,45 @@
+{
+  "os_version": "7.1.0.4421",
+  "guest_facing_delivery": true,
+  "native_callback_traced": true,
+  "callback_address": "0x00fffbf0",
+  "code_bytes": 300,
+  "observations": {
+    "radian": {
+      "os_flags": [
+        0,
+        0,
+        0
+      ],
+      "native_marker": 91,
+      "original_smartpad_restored": true,
+      "cleanup_screen_sha256": "ea89233cc513b06a50756bc839afd5c4b64524a4209096d985d1a5126158742c"
+    },
+    "degree": {
+      "os_flags": [
+        0,
+        1,
+        0
+      ],
+      "native_marker": 92,
+      "original_smartpad_restored": true,
+      "cleanup_screen_sha256": "19ea8e37d6ffea04672d7a65f4b0330f8ac123c480fdfac22b38dc17f99f9cc5"
+    },
+    "gradian": {
+      "os_flags": [
+        0,
+        0,
+        1
+      ],
+      "native_marker": 93,
+      "original_smartpad_restored": true,
+      "cleanup_screen_sha256": "2539295831de7731205d0ad234b6414ab38b064b81905da57bbb1e0ee03271d5"
+    }
+  },
+  "aircr_resets": 0,
+  "physical_hardware_tested": false,
+  "sample_sha256": "249993cf4a3b90054dcc16e87f716508ee44911a9c1031e3594d399d479e3c09",
+  "code_sha256": "67ecd82e4fc89c4dcac7a536533c35487e4d536d662247ff0e2c098459bba5fb",
+  "bundle_sha256": "86fe1b026bbea4538511f6b3241b19c77361dfb95259d0105c941a2459953a96",
+  "evidence_dir": "C:\\Users\\conner\\Documents\\Projects\\evo-jailbreak\\.build\\flowce\\angle-callback-7w2eexpb"
+}
