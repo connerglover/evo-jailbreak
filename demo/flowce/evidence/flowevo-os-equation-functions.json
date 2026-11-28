@@ -35,6 +35,14 @@
       "screen_sha256": "ca0090ca7d0c2dad83baeb20e350ab530be7731d3bb37e209d79416e174b347e",
       "guest_reset_count": 0
     },
+    "sqrt": {
+      "input": "sqrt(2)",
+      "token": "0xe439",
+      "data_hex": "39e403e411e40000",
+      "resource_sha256": "76720bf8b8f44c504febe2e22cb90d613494dcc38a8daf106ab067e1d1076688",
+      "screen_sha256": "5b6c3b6a994c0324d714308ac748185658169e080a2ddcde6a1fa1d52687f959",
+      "guest_reset_count": 0
+    },
     "log": {
       "input": "log10((X))",
       "token": "0xe43d",

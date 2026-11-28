@@ -23,6 +23,7 @@ CASES = {
     "cos": (0xe441, "41e417e811e40000"),
     "tan": (0xe443, "43e417e811e40000"),
     "ln": (0xe43b, "3be417e811e40000"),
+    "sqrt": (0xe439, "39e403e411e40000"),
     # Evo's log key displays log10((X)) using a native log((X),10) token form.
     "log": (0xe43d, "3de410e410e417e811e411e417e402e401e411e40000"),
 }
@@ -48,8 +49,9 @@ def main() -> None:
     for name, (token, data_hex) in CASES.items():
         case_flash = out / f"{name}.flash"
         case_flash.write_bytes(baseline)
-        state = guest(out, name, case_flash, edit,
-                      f"{name} xton rparen enter wait=500", 400_000_000)
+        keys = ("2nd square 2 enter wait=500" if name == "sqrt" else
+                f"{name} xton rparen enter wait=500")
+        state = guest(out, name, case_flash, edit, keys, 400_000_000)
         resource_path = out / f"{name}.cbor"
         output = checked([str(exporter), str(case_flash), str(state),
                           str(resource_path), str(out / f"{name}-export.state")],
@@ -65,7 +67,8 @@ def main() -> None:
         retained = evidence / f"flowevo-os-equation-{name}.cbor"
         shutil.copyfile(resource_path, retained)
         report["cases"][name] = {
-            "input": "log10((X))" if name == "log" else f"{name}(X)",
+            "input": ("log10((X))" if name == "log" else
+                      "sqrt(2)" if name == "sqrt" else f"{name}(X)"),
             "token": f"0x{token:04x}",
             "data_hex": expected.hex(),
             "resource_sha256": hashlib.sha256(resource_path.read_bytes()).hexdigest(),

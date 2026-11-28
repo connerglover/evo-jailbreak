@@ -41,6 +41,7 @@ static int ce_token(uint16_t token) {
     case 0xe441u: return 0xc4; /* cos( */
     case 0xe443u: return 0xc6; /* tan( */
     case 0xe43bu: return 0xbe; /* ln( */
+    case 0xe439u: return 0xbc; /* sqrt( */
     default: return -1;
     }
 }
@@ -62,6 +63,7 @@ static uint16_t os_token(unsigned char token) {
     case 0xc4: return 0xe441u;
     case 0xc6: return 0xe443u;
     case 0xbe: return 0xe43bu;
+    case 0xbc: return 0xe439u;
     default: return 0;
     }
 }

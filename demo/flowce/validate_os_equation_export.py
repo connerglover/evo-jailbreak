@@ -1,4 +1,4 @@
-"""Replace a guest OS Y1 through FlowEVO's original evaluation path."""
+"""Write guest OS Y equations through FlowEVO's original evaluation path."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ RAM_START, RAM_END = 0x200f0000, 0x20145000
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_dir", type=pathlib.Path)
-    parser.add_argument("--case", choices=("shrink", "expand", "new", "unsupported"),
+    parser.add_argument("--case", choices=("shrink", "expand", "new", "sqrt", "unsupported"),
                         default="shrink")
     parser.add_argument("--slot", type=int, choices=range(1, 10), default=1,
                         help="Y slot for --case new (default: 1)")
@@ -39,21 +39,26 @@ def main() -> None:
         parser.error("--slot currently applies only to --case new")
     run = args.run_dir.resolve()
     expand = args.case == "expand"
+    fresh = args.case in ("new", "sqrt")
     label = ("os-equation-export-expand" if expand else
              "os-equation-export-new" if args.case == "new" else
+             "os-equation-export-sqrt" if args.case == "sqrt" else
              "os-equation-export-unsupported" if args.case == "unsupported" else
              "os-equation-export")
     if args.case == "new" and args.slot != 1:
         label += f"-y{args.slot}"
     initial_resource = ("flowevo-os-equation-sin.cbor" if expand else
-                        None if args.case == "new" else "flowevo-os-equation-y1.cbor")
-    input_keys = ("2nd square 2 right sto alpha 1 1 enter wait=500"
+                        None if fresh else "flowevo-os-equation-y1.cbor")
+    input_keys = ("sub 2nd square 2 right sto alpha 1 1 enter wait=500"
                   if args.case == "unsupported" else
+                  "2nd square 2 right sto alpha 1 1 enter wait=500"
+                  if args.case == "sqrt" else
                   "xton square add 1 sto alpha 1 1 enter wait=500" if expand else
                   f"{args.slot} sto alpha 1 {args.slot} enter wait=500"
                   if args.case == "new" else "1 sto alpha 1 1 enter wait=500")
     expected_data = (bytes.fromhex("17e82ce403e428e402e40000")
                      if expand or args.case == "unsupported" else
+                     bytes.fromhex("39e403e411e40000") if args.case == "sqrt" else
                      bytes((1 + args.slot, 0xe4, 0, 0)) if args.case == "new" else
                      bytes.fromhex("02e40000"))
     startup = json.loads((run / "startup-summary.json").read_text())
@@ -65,7 +70,7 @@ def main() -> None:
     checked(["cargo", "build", "--release", "--bin", "send_os_equation",
              "--bin", "export_os_equation"], run / "os-equation-export-build.log")
     sent = run / "home.state"
-    if args.case == "new":
+    if fresh:
         absent = subprocess.run([str(ROOT / "target/release/export_os_equation.exe"),
                                  str(flash), str(sent),
                                  str(run / f"{label}-before.cbor"),
@@ -83,7 +88,7 @@ def main() -> None:
                        run / f"{label}-send.log")
         if "guest resets=0" not in send:
             raise RuntimeError("initial OS Y1 transfer reset guest")
-    launcher = (sent if args.case == "new" else
+    launcher = (sent if fresh else
                 guest(run, f"{label}-launcher", flash, sent,
                       "on wait=500", 300_000_000))
     splash = guest(run, f"{label}-splash", flash, launcher,
@@ -139,7 +144,7 @@ def main() -> None:
             "emulator_only": True,
             "physical_hardware_tested": False,
             "case": "unsupported",
-            "original_ui_action": "FlowEVO evaluates sqrt(2)=>y1",
+            "original_ui_action": "FlowEVO evaluates -sqrt(2)=>y1",
             "native_write_hits": hits,
             "native_write_failures": failures,
             "os_y1_unchanged": resource["data"].hex(),
@@ -172,7 +177,8 @@ def main() -> None:
     # The OS palette includes black for Y3. A constant equation draws a
     # horizontal row 10 pixels per unit above the x axis (row 135), while
     # the axis itself is also a dark row. Check the expected row directly.
-    expected_row = 135 - 10 * args.slot if args.case == "new" else None
+    expected_row = (135 - 10 * args.slot if args.case == "new" else
+                    121 if args.case == "sqrt" else None)
     horizontal_pixels = (
         sum(1 for x in range(graph_image.width)
             if min(graph_image.getpixel((x, expected_row))) < 235)
@@ -189,17 +195,19 @@ def main() -> None:
         "case": args.case,
         "slot": f"Y{args.slot}",
         "original_ui_action": ("FlowEVO evaluates X^(2)+1=>y1" if expand else
+                               "FlowEVO evaluates sqrt(2)=>y1" if args.case == "sqrt" else
                                f"FlowEVO evaluates {args.slot}=>y{args.slot}"
                                if args.case == "new" else
                                "FlowEVO evaluates 1=>y1"),
         "source_os_equation": ("Y1=sin(X)" if expand else
-                               f"Y{args.slot} empty OS slot" if args.case == "new"
+                               f"Y{args.slot} empty OS slot" if fresh
                                else "Y1=X^2+1"),
         "written_os_equation": ("Y1=X^(2)+1" if expand else
+                                "Y1=sqrt(2)" if args.case == "sqrt" else
                                 f"Y{args.slot}={args.slot}" if args.case == "new" else "Y1=1"),
         "native_write_hits": hits,
         "native_write_failures": failures,
-        "os_usb_before": "NF" if args.case == "new" else "preloaded Y1",
+        "os_usb_before": "NF" if fresh else "preloaded Y1",
         "guest_usb_readback": resource["data"].hex(),
         "os_usb_flags": resource["metaData"]["flags"],
         "resource_sha256": hashlib.sha256(output.read_bytes()).hexdigest(),
@@ -212,6 +220,7 @@ def main() -> None:
         "guest_reset_count": 0,
     }
     report_name = ("flowevo-os-equation-export-expand.json" if expand else
+                   "flowevo-os-equation-export-sqrt.json" if args.case == "sqrt" else
                    f"flowevo-os-equation-export-new-y{args.slot}.json"
                    if args.case == "new" and args.slot != 1 else
                    "flowevo-os-equation-export-new.json" if args.case == "new" else
