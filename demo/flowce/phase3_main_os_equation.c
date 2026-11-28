@@ -43,6 +43,42 @@ static int ce_token(uint16_t token) {
     }
 }
 
+/* Evo's log10 template stores log(argument,10). CE uses one log10( token. */
+static int ce_log10(const uint8_t *tokens, unsigned words,
+                    unsigned *index, unsigned *output) {
+    unsigned start = *index;
+    if (start + 5u >= words || half(tokens + (start + 1u) * 2u) != 0xe410u)
+        return 0;
+    /* The log token supplies one open parenthesis. The first explicit
+     * opener belongs to Evo's hidden base template, so omit it. */
+    unsigned depth = 1;
+    unsigned comma = start + 2u;
+    for (; comma + 3u < words; ++comma) {
+        uint16_t token = half(tokens + comma * 2u);
+        if (token == 0xe410u) ++depth;
+        else if (token == 0xe411u) {
+            if (!depth) return 0;
+            --depth;
+        } else if (token == 0xe417u && !depth) break;
+    }
+    if (comma + 3u >= words || comma == start + 2u ||
+        half(tokens + (comma + 1u) * 2u) != 0xe402u ||
+        half(tokens + (comma + 2u) * 2u) != 0xe401u ||
+        half(tokens + (comma + 3u) * 2u) != 0xe411u)
+        return 0;
+    unsigned write = *output;
+    if (write + comma - start - 1u > MAX_WORDS) return 0;
+    ce_equation[write++] = 0xc0u;
+    for (unsigned j = start + 2u; j < comma; ++j) {
+        int translated = ce_token(half(tokens + j * 2u));
+        if (translated < 0) return 0;
+        ce_equation[write++] = (unsigned char)translated;
+    }
+    *output = write;
+    *index = comma + 3u;
+    return 1;
+}
+
 int evo_os_equation_read(const char *name, const unsigned char **data, int *length) {
     if (!name || name[0] != '^' || (unsigned char)name[1] != 0x10u || name[2])
         return 0;
@@ -59,16 +95,25 @@ int evo_os_equation_read(const char *name, const unsigned char **data, int *leng
         !in_ram((uintptr_t)object + 0x2cu, words * 2u)) return 0;
     const uint8_t *tokens = object + 0x2c;
     if (half(tokens + (words - 1u) * 2u) != 0) return 0;
+    unsigned output = 0;
     for (unsigned i = 0; i + 1u < words; ++i) {
-        int translated = ce_token(half(tokens + i * 2u));
+        uint16_t token = half(tokens + i * 2u);
+        if (token == 0xe43du) {
+            if (!ce_log10(tokens, words, &i, &output)) {
+                ++evo_os_equation_unsupported_tokens;
+                return 0;
+            }
+            continue;
+        }
+        int translated = ce_token(token);
         if (translated < 0) {
             ++evo_os_equation_unsupported_tokens;
             return 0;
         }
-        ce_equation[i] = (unsigned char)translated;
+        ce_equation[output++] = (unsigned char)translated;
     }
     if (data) *data = ce_equation;
-    if (length) *length = (int)words - 1;
+    if (length) *length = (int)output;
     ++evo_os_equation_read_hits;
     return 1;
 }

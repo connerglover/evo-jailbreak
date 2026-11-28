@@ -18,15 +18,19 @@ resources are beside it.
 | `cos(X)` | `0xe441` | `e441 e817 e411 0000` | Imported and evaluated |
 | `tan(X)` | `0xe443` | `e443 e817 e411 0000` | Imported and evaluated |
 | `ln(X)` | `0xe43b` | `e43b e817 e411 0000` | Imported and evaluated |
-| `log10((X))` | `0xe43d` | `e43d e410 e410 e817 e411 e417 e402 e401 e411 0000` | Safely declined; translation pending |
+| `log10((X))` | `0xe43d` | `e43d e410 e410 e817 e411 e417 e402 e401 e411 0000` | Imported and evaluated |
 
 The first four map to FlowCE's CE function tokens `c2`, `c4`, `c6`, and
-`be`, respectively. Their native records were imported through the
+`be`, respectively. Evo's `log` key inserts a longer native template that
+encodes the base `10` as an argument. The bridge checks that template and
+maps it to FlowCE's `log10(` token, preserving the observed parentheses.
+All five native records were imported through the
 [original File menu](xip-os-equation-import-trial.md) and evaluated by Giac
-in the emulator. Evo's `log` key inserts a longer native template that
-encodes the base `10` as an argument. The [negative import replay](../../demo/flowce/evidence/flowevo-os-equation-import-log.json)
-confirmed the bridge rejects it, leaves the editor empty, and returns
-without a guest reset rather than converting it into a different expression.
+in the emulator. The [log replay](../../demo/flowce/evidence/flowevo-os-equation-import-log.json)
+recorded editor text `log10((x))=>y1` and Giac result `ln(x)/ln(10)` with
+zero guest resets. Other log bases and nested templates are untested.
+
+![Giac result for the imported Evo log template](evidence/os-equation-log-evaluated.png)
 
 ## Reproduce
 

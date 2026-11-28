@@ -27,7 +27,7 @@ CASES = {
     "cos": ("flowevo-os-equation-cos.cbor", "cos(x)"),
     "tan": ("flowevo-os-equation-tan.cbor", "tan(x)"),
     "ln": ("flowevo-os-equation-ln.cbor", "ln(x)"),
-    "log": ("flowevo-os-equation-log.cbor", None),
+    "log": ("flowevo-os-equation-log.cbor", "log10((x))"),
 }
 
 
@@ -90,31 +90,6 @@ def main() -> None:
         raise RuntimeError("imported editor pointer outside owned RAM")
     edit_text = ram[edit_pointer - RAM_START:edit_pointer - RAM_START + 100]
     edit_text = edit_text.split(b"\0", 1)[0].decode("latin1")
-    if expression is None:
-        if reads != 0 or unsupported != 1 or edit_text:
-            raise RuntimeError(f"unsupported OS equation was not safely declined: "
-                               f"reads={reads} unsupported={unsupported} edit={edit_text!r}")
-        report = {
-            "diagnostic_only": True,
-            "firmware_version": "7.1.0.4421",
-            "emulator_only": True,
-            "physical_hardware_tested": False,
-            "case": args.case,
-            "path": "FlowEVO original File menu -> OS lookup -> token bridge refusal",
-            "os_lookup_address": "0x004578e0",
-            "native_read_hits": reads,
-            "unsupported_tokens": unsupported,
-            "imported_edit_text": edit_text,
-            "guest_reset_count": 0,
-            "import_screenshot_sha256": hashlib.sha256(
-                (run / f"archive-xip-{label}-imported.png").read_bytes()).hexdigest(),
-        }
-        (run / f"os-equation-{args.case}-summary.json").write_text(
-            json.dumps(report, indent=2) + "\n")
-        retained = ROOT / f"demo/flowce/evidence/flowevo-os-equation-import-{args.case}.json"
-        retained.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-        print(json.dumps(report, indent=2))
-        return
     if reads != 1 or unsupported != 0 or edit_text != f"{expression}=>y1":
         raise RuntimeError(f"OS Y1 did not reach editor: reads={reads} "
                            f"unsupported={unsupported} edit={edit_text!r}")
@@ -134,7 +109,8 @@ def main() -> None:
             raise RuntimeError("history pointer outside owned RAM")
         line = evaluated_ram[pointer - RAM_START:pointer - RAM_START + 100]
         lines.append(line.split(b"\0", 1)[0].decode("latin1"))
-    if lines[-2:] != [f"{expression}=>y1", expression]:
+    result = "ln(x)/ln(10)" if args.case == "log" else expression
+    if lines[-2:] != [f"{expression}=>y1", result]:
         raise RuntimeError(f"imported equation did not evaluate as expected: {lines}")
 
     report = {
