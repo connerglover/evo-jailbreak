@@ -52,12 +52,29 @@ instruction. The firmware's matrix keypad uses IRQ 13; the separate ON-key
 callback uses IRQ 0, so this test does not assume that a **5** press enters
 the ON callback.
 
-**Do not run this on the calculator yet.** Two earlier physical first-key
-trials cleared RAM. The package is prepared for a later controlled check,
-after preserving calculator data and verifying which module survived the
-second reset. A `NATIVE 42` installer result or visible splash would not
-establish that the checkpoint returned safely; the result to observe is what
-happens after one **5** press.
+## Optional calculator check
+
+This image has **not** been tested on hardware. Two earlier physical
+first-key trials cleared RAM. Preserve calculator data you need before this
+check, and stop at the first unexpected result. Use OS **7.1.0.4421** only.
+
+1. Open SmartPad once and confirm it shows its usual screen. In **Mem
+   Management/Delete → Python Programs**, check whether `GIACSKP MPY`
+   survived the last RAM clear. If present, remove only that module to free
+   Archive space. Keep the computer copy of it.
+2. Send [`GIACEND.8mp2`](../../deliver/FLOWEND/GIACEND.8mp2) with WebTILP.
+   Send [`ENDRUN.py`](../../deliver/FLOWEND/ENDRUN.py) as a Python program.
+3. Run **ENDRUN** once. Expected: `NATIVE 42`. If it differs, stop without
+   opening SmartPad.
+4. Quit Python, open SmartPad, and expect the FlowEVO splash. Press **5**
+   once. If the calculator resets or says **RAM Cleared**, stop and report it.
+5. If it does not reset, press **Y=** once to return Home, then reopen
+   SmartPad. Expected: the **usual SmartPad screen**. Report the exact
+   sequence, including whether pressing 5 itself changed the display.
+
+A `NATIVE 42` installer result or visible splash does not establish that the
+checkpoint returned safely. The result to observe is what happens after one
+**5** press and whether usual SmartPad reopens.
 
 ## Rebuild and replay
 
