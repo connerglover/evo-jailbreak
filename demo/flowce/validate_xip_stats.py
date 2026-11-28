@@ -22,6 +22,8 @@ from demo.flowce.validate_xip_archive_session import guest
 
 DATA_SCREEN = "c68790b54a16d2f2ecc25f7c6d570a46311e1e956bd83b76b44fd786fe76ecde"
 SUMMARY_SCREEN = "7f608dec392a6b886695bcb9299bf712650e2b1f77bb97bd9ab0d199990cf350"
+PAIRS_SCREEN = "ec4eb11db1e25b35181da89bae2b6bebce6f3af3e85abdad4c2dec58bf33568b"
+FIT_SCREEN = "d69419269b505f9c40e5f6d0f8bf11d333c12b393d723e43ee9feb482e539cab"
 
 
 def main() -> None:
@@ -43,9 +45,18 @@ def main() -> None:
                    900_000_000)
     summary = guest(run, "stats-x-summary", flash, filled,
                     "yequ wait=500", 700_000_000)
+    paired = guest(run, "stats-pairs", flash, filled,
+                   "up up up up right 3 enter wait=200 5 enter wait=200 "
+                   "7 enter wait=200 9 enter wait=500", 900_000_000)
+    fit_menu = guest(run, "stats-fit-menu", flash, paired,
+                     "zoom wait=300", 700_000_000)
+    linear = guest(run, "stats-linear", flash, fit_menu,
+                   "enter wait=500", 800_000_000)
     digests = {}
     for label, expected in (("stats-four", DATA_SCREEN),
-                            ("stats-x-summary", SUMMARY_SCREEN)):
+                            ("stats-x-summary", SUMMARY_SCREEN),
+                            ("stats-pairs", PAIRS_SCREEN),
+                            ("stats-linear", FIT_SCREEN)):
         screenshot = run / f"archive-xip-{label}.png"
         actual = hashlib.sha256(screenshot.read_bytes()).hexdigest()
         if actual != expected:
@@ -64,9 +75,10 @@ def main() -> None:
                          run / f"stats-{label}-missing.bin")
         return struct.unpack("<I", raw)[0]
 
-    before, after = missing(source_state, "before"), missing(summary, "after")
-    if before != after:
-        raise RuntimeError(f"statistics used placeholder service: {before} -> {after}")
+    before, after_summary = missing(source_state, "before"), missing(summary, "summary")
+    after_fit = missing(linear, "fit")
+    if len({before, after_summary, after_fit}) != 1:
+        raise RuntimeError(f"statistics used placeholder service: {before}, {after_summary}, {after_fit}")
     image = (run / "attempt-0.bin").read_bytes()
     archive = int(startup["archive_address"], 16)
     if flash.read_bytes()[archive + 16:archive + 16 + len(image)] != image:
@@ -78,11 +90,19 @@ def main() -> None:
                  "q3": statistics.median(values[2:]),
                  "sample_sd": statistics.stdev(values),
                  "population_sd": statistics.pstdev(values)}
+    regression = statistics.linear_regression(values, [3, 5, 7, 9])
+    if regression.slope != 2 or regression.intercept != 1:
+        raise RuntimeError("independent linear regression reference changed")
     report = {"diagnostic_only": True, "os_version": "7.1.0.4421",
               "values": values, "host_reference": reference,
+              "linear_fit": {"x": values, "y": [3, 5, 7, 9],
+                             "slope": regression.slope,
+                             "intercept": regression.intercept,
+                             "r_squared": statistics.correlation(values, [3, 5, 7, 9])**2},
               "screen_sha256": digests,
               "placeholder_calls_before": before,
-              "placeholder_calls_after": after,
+              "placeholder_calls_after_summary": after_summary,
+              "placeholder_calls_after_fit": after_fit,
               "xip_image_unchanged": True,
               "physical_hardware": "untested"}
     (run / "stats-summary.json").write_text(json.dumps(report, indent=2) + "\n")

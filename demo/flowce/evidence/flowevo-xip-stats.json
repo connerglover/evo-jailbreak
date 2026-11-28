@@ -17,12 +17,32 @@
     "sample_sd": 1.2909944487358056,
     "population_sd": 1.118033988749895
   },
+  "linear_fit": {
+    "x": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "y": [
+      3,
+      5,
+      7,
+      9
+    ],
+    "slope": 2.0,
+    "intercept": 1.0,
+    "r_squared": 1.0
+  },
   "screen_sha256": {
     "stats-four": "c68790b54a16d2f2ecc25f7c6d570a46311e1e956bd83b76b44fd786fe76ecde",
-    "stats-x-summary": "7f608dec392a6b886695bcb9299bf712650e2b1f77bb97bd9ab0d199990cf350"
+    "stats-x-summary": "7f608dec392a6b886695bcb9299bf712650e2b1f77bb97bd9ab0d199990cf350",
+    "stats-pairs": "ec4eb11db1e25b35181da89bae2b6bebce6f3af3e85abdad4c2dec58bf33568b",
+    "stats-linear": "d69419269b505f9c40e5f6d0f8bf11d333c12b393d723e43ee9feb482e539cab"
   },
   "placeholder_calls_before": 59,
-  "placeholder_calls_after": 59,
+  "placeholder_calls_after_summary": 59,
+  "placeholder_calls_after_fit": 59,
   "xip_image_unchanged": true,
   "physical_hardware": "untested"
 }
