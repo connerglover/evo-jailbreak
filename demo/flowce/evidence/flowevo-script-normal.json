@@ -1,0 +1,32 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "image_sha256": "4321a33f0a4ea323069a0d117a81b82adc00e50228800c78f1b33975b795ada8",
+  "carrier_sha256": "43af2e802f2650ee38b1f4eaed2b2a7c619e94682411782c3aad4fa935893b34",
+  "script": "normal((X^2-1)/(X-1))",
+  "file": "NORMAL.py",
+  "host_reference": "x+1",
+  "guest_console": [
+    "(2+3)*2",
+    "X+1"
+  ],
+  "script_read_calls": 2,
+  "last_named_id_after_run": 0,
+  "last_named_generation_after_run": 4,
+  "native_do_run_address": "0x00e4d588",
+  "native_do_run_traced": true,
+  "screen_sha256": "5e694a0cc7e7d34a241d07aae5a6768cadc3e5c93cb22792338bd3d986782f73",
+  "xip_image_unchanged": true,
+  "normal_quit_marker": "0x52535452",
+  "os_allocation_active": [
+    537862632,
+    700
+  ],
+  "os_allocation_released": [
+    0,
+    699
+  ],
+  "usual_smartpad_restored": true,
+  "guest_reset_count": 0
+}

@@ -72,6 +72,11 @@ records the exact counters and screenshot hashes. The receiver rejected a
 directly transferred type 19 record (`DP`); the accepted type 18 module
 transport is therefore part of the method.
 
+A later [explicit command trial](xip-script-normal-trial.md) transfers
+`normal((X^2-1)/(X-1))` through the same path, traces native `do_run()`,
+and displays `X+1` in the emulator. It verifies a second syntax shape but
+does not establish arbitrary script compatibility.
+
 ## Limits
 
 This run is **emulator-only**. The physical calculator has passed the

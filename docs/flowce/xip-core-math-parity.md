@@ -35,9 +35,11 @@ difference**: the host record uses `1/2/(x-1)`, while the guest history uses
 `1/(2*(X-1))`. These are the same fraction by elementary algebra, but the
 validator records `host_text_match: false`. Entering `X²=2` directly invokes
 FlowCE's equation solver and shows `X=−√2, X=√2` instead of the host's bare
-list of roots. The rational case reaches `X+1` through normal
-evaluation, so the explicit `normal(...)` command is still untested in the
-guest UI. The published CE UI has not been captured, so these are not yet
+list of roots. The rational case reaches `X+1` through ordinary evaluation.
+A later [downloaded-script replay](xip-script-normal-trial.md) runs the
+explicit `normal(...)` command through the native File menu, while typing
+that command in the editor remains untested. The published CE UI has not
+been captured, so these are not yet
 confirmed CE/Evo visual differences.
 
 ## Reproduce

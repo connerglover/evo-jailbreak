@@ -85,7 +85,10 @@ The [core math UI replay](xip-core-math-parity.md) now exercises eight pinned
 cases. Six results match host text after variable case normalization; partial
 fractions and Solve use different display forms. The two integral screens add
 `+ C`. Equation entry directly produced Solve's two roots; rational
-simplification has not yet exercised the explicit `normal(...)` command.
+simplification through the editor used ordinary evaluation. A later
+[Archive script replay](xip-script-normal-trial.md) ran explicit `normal(...)`
+through native `do_run()` and displayed `X+1` in the emulator; direct editor
+entry and hardware execution remain open.
 
 The [relocated Archive trial](xip-relocation-trial.md) ran that work image
 at an Archive address 851,280 bytes below its linked base, with byte-checked
