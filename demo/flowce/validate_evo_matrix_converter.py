@@ -26,6 +26,17 @@ CASES = {
     "two-digit": [[12., 34.], [56., 78.]],
     "large": [[255., 256.], [32767., 65535.]],
     "negative-large": [[-12., -256.], [-32767., 0.]],
+    "decimal": [[1.5, 0.], [0., 0.]],
+    "half": [[0.5, 0.], [0., 0.]],
+    "quarter": [[1.25, 0.], [0., 0.]],
+    "pi-ish": [[3.14, 0.], [0., 0.]],
+    "negative-decimal": [[-1.5, 0.], [0., 0.]],
+    "ten-and-half": [[10.5, 0.], [0., 0.]],
+    "small-decimal": [[0.001, 0.], [0., 0.]],
+    "large-decimal": [[123.456, 0.], [0., 0.]],
+    "negative-large-decimal": [[-123.456, 0.], [0., 0.]],
+    "precise-decimal": [[1.2345678901234, 0.], [0., 0.]],
+    "tiny-decimal": [[1e-8, 0.], [0., 0.]],
 }
 EXPECTED_CARRIER_SHA256 = "d68f7c6ac800f502fbb3fec376659792a0fdb340db2de09f7fcf5c2a86b0dad3"
 
@@ -57,8 +68,6 @@ def main() -> None:
         raise RuntimeError("Evo integer matrix carrier differs from guest-validated image")
     (OUT / "converted.8mp2").write_bytes(converted)
 
-    decimal = EVIDENCE / "flowevo-os-matrix-a-decimal.cbor"
-    reject(decimal)
     valid = cbor2.loads((EVIDENCE / "flowevo-os-matrix-a-one-four.cbor").read_bytes())
     for label, mutation in (
         ("wrong-name", lambda value: value["metaData"].update(name=b"B\0\0\0")),
@@ -71,13 +80,22 @@ def main() -> None:
         path = OUT / f"{label}.cbor"
         path.write_bytes(cbor2.dumps(copy))
         reject(path)
+    decimal = cbor2.loads((EVIDENCE / "flowevo-os-matrix-a-decimal.cbor").read_bytes())
+    for label, offset, replacement in (("invalid-bcd", 27, 0xa5),
+                                       ("invalid-sign", 28, 2)):
+        copy = cbor2.loads(cbor2.dumps(decimal))
+        damaged = bytearray(copy["data"])
+        damaged[offset] = replacement
+        copy["data"] = bytes(damaged)
+        path = OUT / f"{label}.cbor"
+        path.write_bytes(cbor2.dumps(copy))
+        reject(path)
     report = {
         "firmware_version": "7.1.0.4421", "emulator_only": True,
         "physical_hardware_tested": False,
         "guest_source_sha256": sources,
-        "decoded_integer_cases": CASES,
-        "decimal_rejected": True,
-        "damaged_metadata_length_and_token_rejected": True,
+        "decoded_numeric_cases": CASES,
+        "damaged_metadata_length_token_bcd_and_sign_rejected": True,
         "converted_carrier_sha256": digest(converted),
     }
     (OUT / "summary.json").write_text(json.dumps(report, indent=2) + "\n")

@@ -8,9 +8,20 @@
     "negative": "4e9b97f6f688e707ec6698ea570f85d08d98503ee567cde63ceefd0acb4cf753",
     "two-digit": "b42413a1c7031cc2437b92ed60bc1bd748838fc674bb13bc174addf5808e2284",
     "large": "b218e9b8ba4c418642e02b0b8b6a7da5a5a234bfc9a75f5bb5b9b75dda8fe4e2",
-    "negative-large": "55d445f8a9af852b8e8973d7a2f02f14c786c31b60d0c91744a3aceb37e40e01"
+    "negative-large": "55d445f8a9af852b8e8973d7a2f02f14c786c31b60d0c91744a3aceb37e40e01",
+    "decimal": "29c0448a3636e1f0ef809ac12b6f378607e391335215839f58a07ca589ead325",
+    "half": "554dba8769cab472b453b4e06f700bdc0c4656e691920b18cd7ad7a9a9853f22",
+    "quarter": "47bdd8ecbabba1343b63268a2ebabb5bbefeb8bb7ecd38fa422a56021ed9ed27",
+    "pi-ish": "1f9950f6f728d7ddd1967eb1ade5bc2629aa0b11d6735969ca8e09d6cd21ea78",
+    "negative-decimal": "eaf4f4d26b578ed7ab48dbb8202860baf60876bbdaf6d9e67cd4e852ad4b699e",
+    "ten-and-half": "67cce2136e59e284168a690024605076049f7cd0b1a92b48352c9544090eef5b",
+    "small-decimal": "188b35b1b557a9821c4ecb158dc67996311ec659a36bfaaec466c03683981b8a",
+    "large-decimal": "0856db507c272eb511bafc0c209d4366d4d5fa607cd9d393a459341f715fc759",
+    "negative-large-decimal": "4cb090d6a51d658c4ce1c763e1c008d12ef9c2a50cea5fa38cee18133fd6e240",
+    "precise-decimal": "e085b2375b2098cd4f768263315e77d702e891e2b419c90014ac28fc686640dd",
+    "tiny-decimal": "1b2e344aed6681b28d8ae6578696aa5b4c829cb2cdfd8b93e1d67128dde3a605"
   },
-  "decoded_integer_cases": {
+  "decoded_numeric_cases": {
     "one-four": [
       [
         1.0,
@@ -70,9 +81,118 @@
         -32767.0,
         0.0
       ]
+    ],
+    "decimal": [
+      [
+        1.5,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "half": [
+      [
+        0.5,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "quarter": [
+      [
+        1.25,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "pi-ish": [
+      [
+        3.14,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "negative-decimal": [
+      [
+        -1.5,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "ten-and-half": [
+      [
+        10.5,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "small-decimal": [
+      [
+        0.001,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "large-decimal": [
+      [
+        123.456,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "negative-large-decimal": [
+      [
+        -123.456,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "precise-decimal": [
+      [
+        1.2345678901234,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "tiny-decimal": [
+      [
+        1e-08,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
     ]
   },
-  "decimal_rejected": true,
-  "damaged_metadata_length_and_token_rejected": true,
+  "damaged_metadata_length_token_bcd_and_sign_rejected": true,
   "converted_carrier_sha256": "d68f7c6ac800f502fbb3fec376659792a0fdb340db2de09f7fcf5c2a86b0dad3"
 }

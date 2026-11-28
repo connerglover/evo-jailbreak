@@ -1,15 +1,17 @@
 """Convert a verified TI-84 Evo OS Matrix A CBOR resource to a FlowEVO carrier.
 
-Only the observed signed-integer token subset is decoded. Other numeric forms
-are rejected until their native encoding is independently established.
+Only observed signed integers and the tested packed-decimal token form are
+decoded. Other numeric forms are rejected.
 """
 
 from __future__ import annotations
 
 import argparse
 import hashlib
+import math
 import pathlib
 import struct
+from decimal import Decimal
 
 import cbor2
 
@@ -17,6 +19,7 @@ from pack_flowevo_matrix import DEFAULT_MPY, build_carrier
 
 ROW, END = 0x00E5, 0x00D9
 POSITIVE, NEGATIVE = 0x001F, 0x0020
+DECIMAL = 0x0023
 
 
 def read_matrix(source: pathlib.Path) -> list[list[float]]:
@@ -64,6 +67,25 @@ def read_matrix(source: pathlib.Path) -> list[list[float]]:
                 reversed_cells.append(float(-magnitude if tokens[position + 2] == NEGATIVE
                                             else magnitude))
                 position += 3
+            elif position + 6 <= len(tokens) and tokens[position + 5] == DECIMAL:
+                # Four LE words hold 16 BCD digits, most significant digit
+                # first. The next word is signed base-10 exponent in its high
+                # byte and sign (01/ff) in its low byte.
+                digits = "".join(f"{word:04x}" for word in
+                                 reversed(tokens[position:position + 4]))
+                exp_sign = tokens[position + 4]
+                sign = exp_sign & 0xff
+                exponent = (exp_sign >> 8) & 0xff
+                if exponent >= 128:
+                    exponent -= 256
+                if (not digits or digits[0] == "0" or any(char > "9" for char in digits)
+                        or sign not in (1, 0xff)):
+                    raise ValueError(f"unsupported Evo decimal token at word {position}")
+                number = float(Decimal(digits).scaleb(exponent - 15))
+                if not math.isfinite(number) or number == 0:
+                    raise ValueError("Evo decimal is outside finite FlowEVO range")
+                reversed_cells.append(-number if sign == 0xff else number)
+                position += 6
             else:
                 raise ValueError(f"unsupported Evo numeric token at word {position}")
         expect(END)

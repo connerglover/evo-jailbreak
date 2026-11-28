@@ -26,6 +26,7 @@ NATIVE_SENDER = ROOT.parent / "ti84evo-emu/target/release/send_native.exe"
 RAM_START, RAM_END = 0x200f0000, 0x20145000
 MATRIX_RESULT_PIXELS = "10ec564c37297118dab236af272f38a20853aefff1373467dd2aab0da7187603"
 MATRIX_EVO_RESULT_PIXELS = "7d6869312bb03fc94627d298168e1105d8014927101b3713f056091125f96c87"
+MATRIX_EVO_DECIMAL_RESULT_PIXELS = "b93fcceacf770bb24a961c3daa81dbb2a2573efa0d8cea989985617f69a6d357"
 
 
 def main() -> None:
@@ -46,13 +47,19 @@ def main() -> None:
         sys.path.insert(0, str(ROOT / "tools"))
         from convert_evo_matrix import read_matrix
         matrix_values = read_matrix(args.evo_resource)
-        if matrix_values != [[1., 2.], [3., 4.]]:
-            raise RuntimeError("guest replay expects the observed 1..4 Matrix A")
+        if matrix_values == [[1., 2.], [3., 4.]]:
+            expected_edit = "[[1,2],[3,4]]=>a"
+            expected_result = "[[1,2],[3,4]]"
+            evo_pixels = MATRIX_EVO_RESULT_PIXELS
+        elif matrix_values == [[1.5, 0.], [0., 0.]]:
+            expected_edit = "[[3/2,0],[0,0]]=>a"
+            expected_result = "[[3/2,0],[0,0]]"
+            evo_pixels = MATRIX_EVO_DECIMAL_RESULT_PIXELS
+        else:
+            raise RuntimeError("guest replay expects a checked integer or decimal Matrix A")
         checked([sys.executable, str(ROOT / "tools/convert_evo_matrix.py"),
                  str(args.evo_resource), "--output", str(carrier)],
                 run / "matrix-pack.log")
-        expected_edit = "[[1,2],[3,4]]=>a"
-        expected_result = "[[1,2],[3,4]]"
     else:
         source = run / "matrix-source.csv"
         source.write_text("1,2.5\n-3,4\n", encoding="ascii")
@@ -146,9 +153,8 @@ def main() -> None:
         raise RuntimeError(f"native Giac matrix history differs: {lines}")
     with Image.open(run / "archive-xip-matrix-evaluated.png") as screen:
         result_pixels = hashlib.sha256(screen.convert("RGB").tobytes()).hexdigest()
-    expected_pixels = (MATRIX_EVO_RESULT_PIXELS if args.evo_resource else
-                       MATRIX_RESULT_PIXELS)
-    if result_pixels != expected_pixels:
+    expected_pixels = evo_pixels if args.evo_resource else MATRIX_RESULT_PIXELS
+    if expected_pixels and result_pixels != expected_pixels:
         raise RuntimeError(f"reviewed matrix result pixels changed: {result_pixels}")
 
     # A fresh emulator boot must still find the downloaded matrix carrier.

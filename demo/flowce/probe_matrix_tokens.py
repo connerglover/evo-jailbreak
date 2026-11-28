@@ -29,6 +29,16 @@ CASES = {
     "decimal": "1.5,0\n0,0\n",
     "large": "255,256\n32767,65535\n",
     "negative-large": "-12,-256\n-32767,0\n",
+    "half": "0.5,0\n0,0\n",
+    "quarter": "1.25,0\n0,0\n",
+    "pi-ish": "3.14,0\n0,0\n",
+    "negative-decimal": "-1.5,0\n0,0\n",
+    "ten-and-half": "10.5,0\n0,0\n",
+    "small-decimal": "0.001,0\n0,0\n",
+    "large-decimal": "123.456,0\n0,0\n",
+    "negative-large-decimal": "-123.456,0\n0,0\n",
+    "precise-decimal": "1.234567890123456,0\n0,0\n",
+    "tiny-decimal": "0.00000001,0\n0,0\n",
 }
 
 
