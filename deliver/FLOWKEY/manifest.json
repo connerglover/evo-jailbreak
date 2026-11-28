@@ -1,7 +1,8 @@
 {
   "firmware_version": "7.1.0.4421",
   "diagnostic_only": true,
-  "physical_hardware_tested": false,
+  "physical_hardware_tested": true,
+  "physical_result": "owner reported RAM reset during KEYRUN first-key checkpoint; preceding screens not separately specified",
   "purpose": "return from restore_session immediately after the first GetKey",
   "source_image_sha256": "4b25c621dd700cbe8526e7d55028b92280bacee2d614b29c6b75748003ba9c34",
   "linked_branch_address": "0x00f1df5e",

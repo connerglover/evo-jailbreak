@@ -84,8 +84,9 @@ for the Python launcher and the archived native carrier.
 This establishes physical entry into the large native image far enough to
 render its splash. It does **not** establish a working editor or normal Quit
 on hardware. The [emulator correspondence log](emulator-correspondence.md)
-records the divergent first-key behavior; further hardware installation is
-paused until a narrower diagnostic identifies the failing transition.
+records the divergent first-key behavior. Three subsequent
+[isolation checkpoints](hardware-key-return-checkpoint.md) also reset RAM
+on hardware; none identified the exact fault.
 
 The [first-key replay](../../demo/flowce/validate_flowevo_splash_keys.py)
 starts from the same image at its splash screen and presses cos and 5 in
@@ -113,5 +114,5 @@ had passed on hardware, but that test did not exercise the splash exit,
 editor drawing, keypad polling, or sustained FlowEVO runtime. Do not infer
 which of those paths failed from the reset screen alone.
 The [splash-exit isolation kit](hardware-splash-exit-isolation.md) changes one
-call and is validated in the emulator; it is pending a separate hardware
-result.
+call. It reached the same physical reset. Later checkpoints skipped editor
+startup and then almost all post-key session work, with the same result.

@@ -44,10 +44,12 @@ faulting instruction.
 
 ## Optional physical check
 
-This image has **not** been tested on hardware. Three earlier first-key
-trials cleared RAM. Preserve any calculator data you need before choosing
-another trial. Use OS **7.1.0.4421** only, and stop at the first unexpected
-result.
+On 2026-11-28, the owner ran KEYRUN and reported **RAM reset**. Do not repeat
+it. The result shows that skipping the code after `GetKey` was insufficient to
+prevent the physical reset. It does **not** prove that the fault occurs inside
+`GetKey`: a keypad interrupt or an independent callback-lifecycle problem
+could produce the same observation. The steps below record the procedure
+that was offered; they are not a request to run it again.
 
 1. Confirm usual SmartPad opens. In **Mem Management/Delete → Python
    Programs**, remove only `GIACEND MPY` if it remains from the previous

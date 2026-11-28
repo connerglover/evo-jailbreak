@@ -88,7 +88,8 @@ def main() -> None:
     if len(native) > 4096:
         raise RuntimeError("key-return scanner exceeds 4 KiB")
     report = {"firmware_version": "7.1.0.4421", "diagnostic_only": True,
-              "physical_hardware_tested": False,
+              "physical_hardware_tested": True,
+              "physical_result": "owner reported RAM reset during KEYRUN first-key checkpoint; preceding screens not separately specified",
               "purpose": "return from restore_session immediately after the first GetKey",
               "source_image_sha256": previous["image_sha256"],
               "linked_branch_address": f"0x{LINKED_BRANCH:08x}",

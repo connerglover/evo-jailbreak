@@ -42,7 +42,7 @@ instead. The event route respects the OS keyboard processing, but the
 current callback hook is overwritten by an OS resource reload after the
 first upstream `main1()` key. Direct mode stays inside the callback to keep
 the native main loop running in the emulator. On hardware, the owner reached
-the large image's splash, but the first key caused a RAM reset in three
+the large image's splash, but the first key caused a RAM reset in four
 [controlled variants](../flowce/hardware-key-return-checkpoint.md). The cause
 has not been isolated to direct keypad reads, an IRQ, or subsequent app code.
 
