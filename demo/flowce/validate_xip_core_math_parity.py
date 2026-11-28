@@ -1,4 +1,4 @@
-"""Compare three pinned FlowCE math cases through FlowEVO's real guest UI."""
+"""Compare pinned FlowCE math cases through FlowEVO's real guest UI."""
 
 from __future__ import annotations
 
@@ -46,6 +46,23 @@ CASES = {
         "console": ("integrate(ans(),X)", "X^2/2"),
         "screen_sha256": "ebd3cf4fc63cc7ebfd8f23add25d44abfc9b819fda96e95418424c1096687eac",
     },
+    "intfrac": {
+        "reference": "integrate(1/(x+1),x)",
+        "stages": (("input", "1 div lparen xton add 1 rparen enter wait=300", 600_000_000),
+                   ("menu", "window enter wait=300", 300_000_000),
+                   ("result", "enter wait=600", 600_000_000)),
+        "console": ("integrate(ans(),X)", "ln(abs(X+1))"),
+        "screen_sha256": "a609217c7c0ce18d3a419345629b2523dd3785d76ba599acc45429bc88cfd294",
+    },
+    "partfrac": {
+        "reference": "partfrac(1/(x^2-1))",
+        "stages": (("input", "1 div lparen xton square sub 1 rparen enter wait=300", 600_000_000),
+                   ("menu", "yequ wait=300 down down down down down enter wait=300", 400_000_000),
+                   ("result", "enter wait=600", 600_000_000)),
+        "console": ("partfrac(ans())", "1/(2*(X-1))-1/(2*(X+1))"),
+        "host_text_match": False,
+        "screen_sha256": "fea8b39a392eccf54a517d4d16008e40b4437fe532acae9b908e6c2a92f802af",
+    },
 }
 
 
@@ -85,8 +102,10 @@ def main() -> None:
         if tuple(lines) != spec["console"]:
             raise RuntimeError(f"{name} guest result differs: {lines}")
         reference = host[spec["reference"]]
-        if lines[1].lower() != reference.lower():
-            raise RuntimeError(f"{name} differs from pinned host: {lines[1]} / {reference}")
+        text_match = lines[1].lower() == reference.lower()
+        if text_match != spec.get("host_text_match", True):
+            raise RuntimeError(f"{name} host text comparison changed: "
+                               f"{lines[1]} / {reference}")
         screenshot = run / f"archive-xip-core-{name}-result.png"
         screen_sha = hashlib.sha256(screenshot.read_bytes()).hexdigest()
         if screen_sha != spec["screen_sha256"]:
@@ -97,6 +116,7 @@ def main() -> None:
         cases[name] = {"reference_expression": spec["reference"],
                        "reference_output": reference,
                        "guest_console": lines,
+                       "host_text_match": text_match,
                        "guest_screen_sha256": screen_sha,
                        "guest_reset_count": 0}
         final_flash, final_state = flash, state

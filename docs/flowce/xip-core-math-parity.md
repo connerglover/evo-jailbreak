@@ -5,13 +5,13 @@ sidebar_position: 48
 
 # Core math through FlowEVO menus
 
-Three cases from the pinned [Phase 0 math corpus](../../demo/flowce/phase0_math.tsv)
+Five cases from the pinned [Phase 0 math corpus](../../demo/flowce/phase0_math.tsv)
 now run through the original FlowCE `main1()` UI in the Evo guest emulator.
 Each starts from a fresh copy of the same installed Archive image. Calculator
 keys enter the expression, open the upstream menu, and evaluate the selected
 action. The [validation record](../../demo/flowce/evidence/flowevo-core-math-parity.json)
 compares the resulting upstream console rows against the pinned host Giac
-output, checks the reviewed answer screen, and confirms normal Quit and OS
+output, records one formatting difference, checks the reviewed answer screens, and confirms normal Quit and OS
 memory release after the final case.
 
 | Case | Guest route | Console result | Reviewed screen |
@@ -19,13 +19,19 @@ memory release after the final case.
 | `factor(x^2-1)` | Enter `X²−1`; F1 Algebra → Factor | `(X-1)*(X+1)` | [Factor answer](evidence/flowevo-core-factor2.png) |
 | `diff(x^3,x)` | Enter `X³`; calculus menu → derivative | `3*X^2` | [Derivative answer](evidence/flowevo-core-diff3.png) |
 | `integrate(x,x)` | Enter `X`; calculus menu → integral | `X^2/2` | [Integral answer](evidence/flowevo-core-intx.png) |
+| `integrate(1/(x+1),x)` | Enter a fraction; calculus menu → integral | `ln(abs(X+1))` | [Logarithmic answer](evidence/flowevo-core-intfrac.png) |
+| `partfrac(1/(x^2-1))` | Enter a fraction; F1 Algebra → Partial fractions | `1/(2*(X-1))-1/(2*(X+1))` | [Partial fractions answer](evidence/flowevo-core-partfrac.png) |
 
 The host corpus uses lowercase `x`; FlowEVO's calculator key enters uppercase
 `X`. The validator compares the exact expressions after that case change.
-The integral's history result is `X^2/2`, matching Giac's host result, while
-the original answer view visibly adds **`+ C`** for the indefinite integral.
-That display behavior is checked by the reviewed screen fixture, not inferred
-from the console text alone.
+The two integrals' history results match Giac's host output, while the
+original answer view visibly adds **`+ C`** for each indefinite integral.
+That display behavior is checked by the reviewed screen fixtures, not inferred
+from the console text alone. Partial fractions has a **text formatting
+difference**: the host record uses `1/2/(x-1)`, while the guest history uses
+`1/(2*(X-1))`. These are the same fraction by elementary algebra, but the
+validator records `host_text_match: false`. The published CE UI has not been
+captured, so this is not yet a confirmed CE/Evo visual difference.
 
 ## Reproduce
 

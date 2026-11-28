@@ -11,6 +11,7 @@
         "factor(ans())",
         "(X-1)*(X+1)"
       ],
+      "host_text_match": true,
       "guest_screen_sha256": "c593a24a803acfd283ae4f03b136717ccbf708e1c355b1cd9fe305d99ee368d5",
       "guest_reset_count": 0
     },
@@ -21,6 +22,7 @@
         "diff(ans(),X)",
         "3*X^2"
       ],
+      "host_text_match": true,
       "guest_screen_sha256": "c746be58cb10d12b903ff28abb14d8ba635c73c5d8d9a994784ad075a2e513cb",
       "guest_reset_count": 0
     },
@@ -31,7 +33,30 @@
         "integrate(ans(),X)",
         "X^2/2"
       ],
+      "host_text_match": true,
       "guest_screen_sha256": "ebd3cf4fc63cc7ebfd8f23add25d44abfc9b819fda96e95418424c1096687eac",
+      "guest_reset_count": 0
+    },
+    "intfrac": {
+      "reference_expression": "integrate(1/(x+1),x)",
+      "reference_output": "ln(abs(x+1))",
+      "guest_console": [
+        "integrate(ans(),X)",
+        "ln(abs(X+1))"
+      ],
+      "host_text_match": true,
+      "guest_screen_sha256": "a609217c7c0ce18d3a419345629b2523dd3785d76ba599acc45429bc88cfd294",
+      "guest_reset_count": 0
+    },
+    "partfrac": {
+      "reference_expression": "partfrac(1/(x^2-1))",
+      "reference_output": "1/2/(x-1)-1/2/(x+1)",
+      "guest_console": [
+        "partfrac(ans())",
+        "1/(2*(X-1))-1/(2*(X+1))"
+      ],
+      "host_text_match": false,
+      "guest_screen_sha256": "fea8b39a392eccf54a517d4d16008e40b4437fe532acae9b908e6c2a92f802af",
       "guest_reset_count": 0
     }
   },
