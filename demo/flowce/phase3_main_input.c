@@ -21,6 +21,7 @@ volatile unsigned evo_input_returns;
 volatile int evo_input_last_code;
 #ifdef EVO_MAIN_DIRECT_POLL
 volatile unsigned evo_input_idle_calls;
+volatile unsigned evo_input_draw_captures;
 #endif
 static uint8_t shift, alpha, alpha_lock;
 
@@ -88,15 +89,51 @@ static uint16_t direct_raw(void) {
     }
     return 0;
 }
+#ifdef EVO_MAIN_BOOL_LATCH_CONTROL_TRIAL
 static unsigned direct_latched;
+#else
+static uint16_t direct_last_raw;
+#endif
 #if defined(EVO_MAIN_RAM_RESTORE_TRIAL) || defined(EVO_MAIN_PIC_OWNED_WORK_TRIAL)
 static unsigned trial_kill_index;
 #endif
+static uint16_t direct_capture(void) {
+    uint16_t raw = direct_raw();
+#ifdef EVO_MAIN_BOOL_LATCH_CONTROL_TRIAL
+    // Reproduce the earlier diagnostic for a same-source comparison.
+    if (!raw) direct_latched = 0;
+    else if (!direct_latched) {
+        direct_latched = 1;
+        evo_input_offer(raw);
+    }
+#else
+    if (raw != direct_last_raw) {
+        // A release-and-next-press can happen during drawing, before this
+        // reader observes an empty matrix. Retain the changed key anyway.
+        direct_last_raw = raw;
+        if (raw) evo_input_offer(raw);
+    }
+#endif
+    return raw;
+}
 #endif
 
-int key_waiting(void) { return count ? queue[0] : 0; }
+int key_waiting(void) {
+#ifdef EVO_MAIN_DIRECT_POLL
+    unsigned before = count;
+    (void)direct_capture();
+    if (count > before) ++evo_input_draw_captures;
+#endif
+    return count ? queue[0] : 0;
+}
 void key_discard(void) { if (count) (void)take(); }
-void key_latch(void) { /* callbacks already retain every offered press */ }
+void key_latch(void) {
+#ifdef EVO_MAIN_DIRECT_POLL
+    unsigned before = count;
+    (void)direct_capture();
+    if (count > before) ++evo_input_draw_captures;
+#endif
+}
 
 int evo_input_map(uint16_t raw) {
     if (raw >= 0xe401u && raw <= 0xe40au)
@@ -265,9 +302,21 @@ int getkey(int allow_suspend) {
             return code;
         }
 #endif
-        uint16_t raw = direct_raw();
-        if (!raw) {
-            direct_latched = 0;
+        uint16_t pressed = direct_capture();
+        if (count) {
+            uint16_t raw = take();
+#if defined(EVO_MAIN_RAM_RESTORE_TRIAL) || defined(EVO_MAIN_PIC_OWNED_WORK_TRIAL)
+            if (raw == 0xfffdu) {
+                trial_kill_index = 1;
+                continue;
+            }
+#endif
+            int code = direct_translate(raw);
+            evo_input_last_code = code;
+            ++evo_input_returns;
+            return code;
+        }
+        if (!pressed) {
             if (!(++idle_poll & 4095u)) {
                 uint32_t now = evo4_ticks_32768();
                 if ((uint32_t)(now - last_idle) >= 5u * 32768u) {
@@ -279,18 +328,6 @@ int getkey(int allow_suspend) {
             }
             continue;
         }
-        if (direct_latched) continue;
-        direct_latched = 1;
-#if defined(EVO_MAIN_RAM_RESTORE_TRIAL) || defined(EVO_MAIN_PIC_OWNED_WORK_TRIAL)
-        if (raw == 0xfffdu) {
-            trial_kill_index = 1;
-            continue;
-        }
-#endif
-        int code = direct_translate(raw);
-        evo_input_last_code = code;
-        ++evo_input_returns;
-        return code;
     }
 #else
     for (;;) {

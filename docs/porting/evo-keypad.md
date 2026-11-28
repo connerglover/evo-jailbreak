@@ -64,6 +64,8 @@ checks the returned FlowCE codes. The [function-chord replay](../flowce/xip-key-
 also checks seven two-key combinations against pinned FlowCE codes.
 The [Alpha legend replay](../flowce/xip-alpha-legend-trial.md) checks all 26
 letters and five special Alpha characters in the guest.
+The [draw-time replay](../flowce/xip-draw-key-buffer-trial.md) checks that
+FlowCE's native `key_latch()` retains a Down press while its menu paints.
 Applications must still validate the
 remaining keys, OS callback-mode modifiers, held keys, repeat, ON
 cancellation, standby, and normal exit. Polling the matrix

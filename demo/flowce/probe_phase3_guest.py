@@ -73,6 +73,7 @@ def main() -> None:
     on_trial = os.environ.get("EVO_MAIN_ON_TRIAL") == "1"
     irq13_mask_trial = os.environ.get("EVO_MAIN_IRQ13_MASK_TRIAL") == "1"
     rtc_set_trial = os.environ.get("EVO_MAIN_RTC_SET_TRIAL") == "1"
+    bool_latch_control = os.environ.get("EVO_MAIN_BOOL_LATCH_CONTROL_TRIAL") == "1"
     oom_trial = os.environ.get("EVO_MAIN_OOM_TRIAL") == "1"
     heap_bytes = int(os.environ.get("EVO_MAIN_HEAP_BYTES_TRIAL", "100000"))
     oom_headroom = int(os.environ.get("EVO_MAIN_OOM_HEADROOM_TRIAL", "24576"))
@@ -98,6 +99,8 @@ def main() -> None:
         raise RuntimeError("RTC set trial requires XIP scanner and direct polling")
     if oom_trial and not (xip_scan_trial and args.main_direct):
         raise RuntimeError("OOM trial requires XIP scanner and direct polling")
+    if bool_latch_control and not args.main_direct:
+        raise RuntimeError("boolean latch control requires direct keypad polling")
     if pic_trial and not args.main_direct:
         raise RuntimeError("PIC main trial requires --main-direct")
     if args.main_key:
@@ -520,6 +523,7 @@ def main() -> None:
                    "on_trial": on_trial,
                    "irq13_mask_trial": irq13_mask_trial,
                    "rtc_set_trial": rtc_set_trial,
+                   "bool_latch_control": bool_latch_control,
                    "oom_trial": oom_trial,
                    "oom_headroom_bytes": oom_headroom if oom_trial else None,
                    "heap_bytes": heap_bytes if owned_work_trial else None,

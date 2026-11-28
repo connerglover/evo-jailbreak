@@ -55,6 +55,7 @@ def main() -> None:
     on_trial = os.environ.get("EVO_MAIN_ON_TRIAL") == "1"
     irq13_mask_trial = os.environ.get("EVO_MAIN_IRQ13_MASK_TRIAL") == "1"
     rtc_set_trial = os.environ.get("EVO_MAIN_RTC_SET_TRIAL") == "1"
+    bool_latch_control = os.environ.get("EVO_MAIN_BOOL_LATCH_CONTROL_TRIAL") == "1"
     oom_trial = os.environ.get("EVO_MAIN_OOM_TRIAL") == "1"
     heap_bytes = int(os.environ.get("EVO_MAIN_HEAP_BYTES_TRIAL", "100000"))
     oom_headroom = int(os.environ.get("EVO_MAIN_OOM_HEADROOM_TRIAL", "24576"))
@@ -66,6 +67,8 @@ def main() -> None:
         raise RuntimeError("larger heap trial requires aligned owned work memory")
     if owned_pic_data_trial and not args.pic:
         raise RuntimeError("owned PIC data trial requires --pic")
+    if bool_latch_control and not args.direct_poll:
+        raise RuntimeError("boolean latch control requires direct keypad polling")
     if owned_work_trial and not owned_pic_data_trial:
         raise RuntimeError("owned PIC work trial requires owned PIC data")
     if owned_work_trial and (restore_trial or os_stack_trial):
@@ -140,6 +143,7 @@ def main() -> None:
                  "-fdata-sections", *pic_flags, "-DEVO_MAIN_DIRECT_POLL",
                  *(["-DEVO_MAIN_RAM_RESTORE_TRIAL"] if restore_trial else []),
                  *(["-DEVO_MAIN_PIC_OWNED_WORK_TRIAL"] if owned_work_trial else []),
+                 *(["-DEVO_MAIN_BOOL_LATCH_CONTROL_TRIAL"] if bool_latch_control else []),
                  "-I", str(OUT / "src"), "-c", str(DEMO / "phase3_main_input.c"),
                  "-o", str(direct_input)])
         objects.append(direct_input)

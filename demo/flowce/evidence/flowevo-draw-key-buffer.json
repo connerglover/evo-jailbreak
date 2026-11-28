@@ -1,0 +1,28 @@
+{
+  "diagnostic_only": true,
+  "os_version": "7.1.0.4421",
+  "guest_keys": "+yequ wait=1 -yequ +down wait=50 -down wait=300",
+  "new": {
+    "image_sha256": "eea5b5ff757063f0108e5f51547bf0af59d50ee90722ca6c5bb8b03fa67031a4",
+    "bool_latch_control": false,
+    "native_key_latch_pc": "0x00e77aec",
+    "capture_write_pc": "0x00e77b0a",
+    "menu_screen_sha256": "4c23be0b98378137396b2e06cb95d40273cd7e3d80e47c261c738143010a3aa3",
+    "draw_captures": 1,
+    "key_returns": 19,
+    "last_code": 2,
+    "guest_reset_count": 0
+  },
+  "old_control": {
+    "image_sha256": "05619a8c42f1cadc32f2525c55f9c99312f76c6a80288fcd2d71928851d7b084",
+    "bool_latch_control": true,
+    "native_key_latch_pc": "0x00e77ae8",
+    "capture_write_pc": null,
+    "menu_screen_sha256": "cd3247b866ea3ec31bf991b7eea27bdc75fd4cc022b7a4a77c97d34ede4ecbea",
+    "draw_captures": 0,
+    "key_returns": 18,
+    "last_code": 30009,
+    "guest_reset_count": 0
+  },
+  "physical_hardware": "untested"
+}
