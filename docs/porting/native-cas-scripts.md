@@ -34,7 +34,9 @@ than assuming a Python statement is supported.
 The [eight-command comparison](../flowce/xip-math-script-corpus.md) gives
 checked examples of factorization, differentiation, integration, summation,
 limits, matrix determinant, complex magnitude, and expansion. These are
-specific successful cases, not a complete language compatibility claim.
+specific successful cases. A separate [advanced CAS comparison](../flowce/xip-advanced-cas-parity.md)
+checks one system, series, vector cross product, inequality, and numeric
+formatting case. Neither is a complete language compatibility claim.
 
 ## Package for the Evo Archive
 

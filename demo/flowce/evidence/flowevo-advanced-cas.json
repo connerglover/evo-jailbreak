@@ -1,0 +1,74 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "case_group": "advanced",
+  "image_sha256": "1ba0910a38ed0a00767852628d8154346a779b55e2b3b5a1e3e9d00fb4c21886",
+  "guest_delivery": "USB native module -> Archive -> File -> Run Script",
+  "native_do_run_address": "0x00e4c418",
+  "native_do_run_traced": true,
+  "normal_quit_released_os_allocation": true,
+  "usual_smartpad_restored": true,
+  "cases": {
+    "system2": {
+      "source": "solve([X+y=3,X-y=1],[X,y])",
+      "pinned_host_result": "x=2, y=1",
+      "guest_console": [
+        "(2+3)*2",
+        "X=2, y=1"
+      ],
+      "file_reads": 2,
+      "carrier_sha256": "bdc763c59e830b6c60e2bbe6bb3e41b6d8ec40b3f37f21ecb0c0e4d9abe8760e",
+      "screen_sha256": "8f598c26df2ecbc479519af3f30dfac472e1a8e926c6f9055218a1dc53393f35",
+      "guest_reset_count": 0
+    },
+    "series5": {
+      "source": "series(sin(X),X,0,5)",
+      "pinned_host_result": "x-x^3/6+x^5/120+O(x^6)",
+      "guest_console": [
+        "(2+3)*2",
+        "X-X^3/6+X^5/120+O(X^6)"
+      ],
+      "file_reads": 2,
+      "carrier_sha256": "2d93231784464e371ce5d7c697a9e4fd30da79bed2ef79f46e3fc54bbcf6df09",
+      "screen_sha256": "f902c6ba3ef9c32d125dcfdafa728776df26d4de41f1ccbfb358f06697b23e04",
+      "guest_reset_count": 0
+    },
+    "cross3": {
+      "source": "cross([1,0,0],[0,1,0])",
+      "pinned_host_result": "[0, 0, 1]",
+      "guest_console": [
+        "(2+3)*2",
+        "[0, 0, 1]"
+      ],
+      "file_reads": 2,
+      "carrier_sha256": "981d170a59c7a7bbafd08d10eb20aa71f22eb7170f874a779d2e89266f05cdf1",
+      "screen_sha256": "54c2c02d8591c8202bd6e792051b0fdad3ac30abd34cd422b8a720d6c53123f4",
+      "guest_reset_count": 0
+    },
+    "inequality": {
+      "source": "solve(X^2<4,X)",
+      "pinned_host_result": "-2<x<2",
+      "guest_console": [
+        "(2+3)*2",
+        "-2<X<2"
+      ],
+      "file_reads": 2,
+      "carrier_sha256": "2f6b8c39d73d78de5fc05ab3607b49c23caeaf6d01f93a14b964f647bf70fe5a",
+      "screen_sha256": "43b5105733f73e3834aae554dfe27971dc33f8b152982f07d7e08427ac1a6e8a",
+      "guest_reset_count": 0
+    },
+    "evalfpi": {
+      "source": "evalf(pi,10)",
+      "pinned_host_result": "3.14159",
+      "guest_console": [
+        "(2+3)*2",
+        "3.14159"
+      ],
+      "file_reads": 2,
+      "carrier_sha256": "0cd92603488a45e937b892f1cd6970a0998b11835bf6926a7b0bc59a196af11f",
+      "screen_sha256": "af8d70f74834921a82345090dad4074367b410c88be2a99f1678f8e3c0b47692",
+      "guest_reset_count": 0
+    }
+  }
+}

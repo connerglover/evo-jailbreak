@@ -41,15 +41,23 @@ INTEGER_CASES = (
     ("int32", "2^32", "4294967296"),
     ("int64", "2^64", "18446744073709551616"),
 )
+ADVANCED_CASES = (
+    ("system2", "solve([X+y=3,X-y=1],[X,y])", "x=2, y=1"),
+    ("series5", "series(sin(X),X,0,5)", "x-x^3/6+x^5/120+O(x^6)"),
+    ("cross3", "cross([1,0,0],[0,1,0])", "[0, 0, 1]"),
+    ("inequality", "solve(X^2<4,X)", "-2<x<2"),
+    ("evalfpi", "evalf(pi,10)", "3.14159"),
+)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_dir", type=pathlib.Path)
-    parser.add_argument("--group", choices=("standard", "integer"),
+    parser.add_argument("--group", choices=("standard", "integer", "advanced"),
                         default="standard")
     args = parser.parse_args()
-    cases = STANDARD_CASES if args.group == "standard" else INTEGER_CASES
+    cases = {"standard": STANDARD_CASES, "integer": INTEGER_CASES,
+             "advanced": ADVANCED_CASES}[args.group]
     run = args.run_dir.resolve()
     startup = json.loads((run / "startup-summary.json").read_text())
     if not (startup.get("xip_scan_trial") and startup.get("owned_work_trial") and
@@ -113,7 +121,7 @@ def main() -> None:
         ran = guest(run, f"math-scripts-{label}-ran", flash, browser,
                     "enter wait=500", 900_000_000)
         lines = last_lines(run, ran, flash, data, f"math-scripts-{label}")
-        if not lines or lines[-1].lower() != reference:
+        if not lines or lines[-1].lower() != reference.lower():
             raise RuntimeError(f"{label}: expected {reference!r}, got {lines!r}")
         after = word(ran, flash, data("evo_named_read_calls"), f"{label}-after")
         if after <= before:
@@ -171,7 +179,7 @@ def main() -> None:
         "cases": results,
     }
     summary_name = ("math-scripts-summary.json" if args.group == "standard"
-                    else "math-scripts-integer-summary.json")
+                    else f"math-scripts-{args.group}-summary.json")
     (run / summary_name).write_text(
         json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
