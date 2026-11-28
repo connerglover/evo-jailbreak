@@ -1,19 +1,20 @@
 {
   "firmware_version": "7.1.0.4421",
   "diagnostic_only": true,
+  "observed_only": false,
   "physical_hardware_tested": false,
-  "image_sha256": "4321a33f0a4ea323069a0d117a81b82adc00e50228800c78f1b33975b795ada8",
+  "image_sha256": "a865bcc56d9e6b6d955708f2da7a6a09c284c83bbde9cda8d08c477740aa2871",
   "cases": {
     "factor2": {
       "reference_expression": "factor(x^2-1)",
       "reference_output": "(x-1)*(x+1)",
       "guest_console": [
         "factor(ans())",
-        "(X-1)*(X+1)"
+        "(x-1)*(x+1)"
       ],
       "host_text_match": true,
       "route_note": "original FlowCE menu or key route",
-      "guest_screen_sha256": "c593a24a803acfd283ae4f03b136717ccbf708e1c355b1cd9fe305d99ee368d5",
+      "guest_screen_sha256": "8eaf09e29f71604c0ad3ed8d2d161c074d68b0298ca2f52a72c8771f6e16f330",
       "placeholder_calls_before": 1,
       "placeholder_calls_after": 1,
       "guest_reset_count": 0
@@ -22,12 +23,12 @@
       "reference_expression": "diff(x^3,x)",
       "reference_output": "3*x^2",
       "guest_console": [
-        "diff(ans(),X)",
-        "3*X^2"
+        "diff(ans(),x)",
+        "3*x^2"
       ],
       "host_text_match": true,
       "route_note": "original FlowCE menu or key route",
-      "guest_screen_sha256": "c746be58cb10d12b903ff28abb14d8ba635c73c5d8d9a994784ad075a2e513cb",
+      "guest_screen_sha256": "d8829872a8449ca79805b5ccfc871fcb1f32d2e5c0309e714eec37812d356b4e",
       "placeholder_calls_before": 1,
       "placeholder_calls_after": 1,
       "guest_reset_count": 0
@@ -36,12 +37,12 @@
       "reference_expression": "integrate(x,x)",
       "reference_output": "x^2/2",
       "guest_console": [
-        "integrate(ans(),X)",
-        "X^2/2"
+        "integrate(ans(),x)",
+        "x^2/2"
       ],
       "host_text_match": true,
       "route_note": "original FlowCE menu or key route",
-      "guest_screen_sha256": "ebd3cf4fc63cc7ebfd8f23add25d44abfc9b819fda96e95418424c1096687eac",
+      "guest_screen_sha256": "7d49239276b910246c6101859686812a8c05d9dd81d7d9e032cda4f25e5d1a06",
       "placeholder_calls_before": 1,
       "placeholder_calls_after": 1,
       "guest_reset_count": 0
@@ -50,12 +51,12 @@
       "reference_expression": "integrate(1/(x+1),x)",
       "reference_output": "ln(abs(x+1))",
       "guest_console": [
-        "integrate(ans(),X)",
-        "ln(abs(X+1))"
+        "integrate(ans(),x)",
+        "ln(abs(x+1))"
       ],
       "host_text_match": true,
       "route_note": "original FlowCE menu or key route",
-      "guest_screen_sha256": "a609217c7c0ce18d3a419345629b2523dd3785d76ba599acc45429bc88cfd294",
+      "guest_screen_sha256": "1e4887b262f0cc49424ffb9ac4116613f6746e3bb07d822efd587d2bc06d9028",
       "placeholder_calls_before": 1,
       "placeholder_calls_after": 1,
       "guest_reset_count": 0
@@ -65,11 +66,11 @@
       "reference_output": "1/2/(x-1)-1/2/(x+1)",
       "guest_console": [
         "partfrac(ans())",
-        "1/(2*(X-1))-1/(2*(X+1))"
+        "1/(2*(x-1))-1/(2*(x+1))"
       ],
       "host_text_match": false,
       "route_note": "original FlowCE menu or key route",
-      "guest_screen_sha256": "fea8b39a392eccf54a517d4d16008e40b4437fe532acae9b908e6c2a92f802af",
+      "guest_screen_sha256": "5b0bed62c59d33575b40be832ac4f03d361337342a902e4a776e9976874b9473",
       "placeholder_calls_before": 1,
       "placeholder_calls_after": 1,
       "guest_reset_count": 0
@@ -78,12 +79,12 @@
       "reference_expression": "solve(x^2=2,x)",
       "reference_output": "list[-sqrt(2), sqrt(2)]",
       "guest_console": [
-        "X^(2)=2",
-        "X=-sqrt(2), X=sqrt(2)"
+        "x^(2)=2",
+        "x=-sqrt(2), x=sqrt(2)"
       ],
       "host_text_match": false,
       "route_note": "Entering X^2=2 directly invokes the original equation solver",
-      "guest_screen_sha256": "58c33eebc2933c0a4b09d8b1b0140662aacfa729477772feeefc1ed214cdad2e",
+      "guest_screen_sha256": "0ec7fbd901bddcdd3a3cb92456c31aa40ff061134dbb32f7a3a3e3409d576d23",
       "placeholder_calls_before": 1,
       "placeholder_calls_after": 1,
       "guest_reset_count": 0
@@ -92,12 +93,12 @@
       "reference_expression": "normal((x^2-1)/(x-1))",
       "reference_output": "x+1",
       "guest_console": [
-        "(X^(2)-1)/((X-1))",
-        "X+1"
+        "(x^(2)-1)/((x-1))",
+        "x+1"
       ],
       "host_text_match": true,
       "route_note": "Raw rational evaluation; explicit normal() command not tested",
-      "guest_screen_sha256": "3f9aaa2cbaca09b1767fb1f50bf35f795b5bc5bdca55c348d312d2f2a64c5bc7",
+      "guest_screen_sha256": "5e3a9afc149d6a699538ab465d398a1df9238454da47cdeed83fd58f28de6bd4",
       "placeholder_calls_before": 1,
       "placeholder_calls_after": 1,
       "guest_reset_count": 0

@@ -27,56 +27,56 @@ CASES = {
         "stages": (("input", "xton square sub 1 enter wait=300", 600_000_000),
                    ("menu", "yequ wait=300 down down enter wait=300", 300_000_000),
                    ("result", "enter wait=600", 600_000_000)),
-        "console": ("factor(ans())", "(X-1)*(X+1)"),
-        "screen_sha256": "c593a24a803acfd283ae4f03b136717ccbf708e1c355b1cd9fe305d99ee368d5",
+        "console": ("factor(ans())", "(x-1)*(x+1)"),
+        "screen_sha256": "8eaf09e29f71604c0ad3ed8d2d161c074d68b0298ca2f52a72c8771f6e16f330",
     },
     "diff3": {
         "reference": "diff(x^3,x)",
         "stages": (("input", "xton power 3 right enter wait=300", 600_000_000),
                    ("menu", "window right right enter wait=300", 300_000_000),
                    ("result", "enter wait=600", 600_000_000)),
-        "console": ("diff(ans(),X)", "3*X^2"),
-        "screen_sha256": "c746be58cb10d12b903ff28abb14d8ba635c73c5d8d9a994784ad075a2e513cb",
+        "console": ("diff(ans(),x)", "3*x^2"),
+        "screen_sha256": "d8829872a8449ca79805b5ccfc871fcb1f32d2e5c0309e714eec37812d356b4e",
     },
     "intx": {
         "reference": "integrate(x,x)",
         "stages": (("input", "xton enter wait=300", 400_000_000),
                    ("menu", "window enter wait=300", 300_000_000),
                    ("result", "enter wait=600", 600_000_000)),
-        "console": ("integrate(ans(),X)", "X^2/2"),
-        "screen_sha256": "ebd3cf4fc63cc7ebfd8f23add25d44abfc9b819fda96e95418424c1096687eac",
+        "console": ("integrate(ans(),x)", "x^2/2"),
+        "screen_sha256": "7d49239276b910246c6101859686812a8c05d9dd81d7d9e032cda4f25e5d1a06",
     },
     "intfrac": {
         "reference": "integrate(1/(x+1),x)",
         "stages": (("input", "1 div lparen xton add 1 rparen enter wait=300", 600_000_000),
                    ("menu", "window enter wait=300", 300_000_000),
                    ("result", "enter wait=600", 600_000_000)),
-        "console": ("integrate(ans(),X)", "ln(abs(X+1))"),
-        "screen_sha256": "a609217c7c0ce18d3a419345629b2523dd3785d76ba599acc45429bc88cfd294",
+        "console": ("integrate(ans(),x)", "ln(abs(x+1))"),
+        "screen_sha256": "1e4887b262f0cc49424ffb9ac4116613f6746e3bb07d822efd587d2bc06d9028",
     },
     "partfrac": {
         "reference": "partfrac(1/(x^2-1))",
         "stages": (("input", "1 div lparen xton square sub 1 rparen enter wait=300", 600_000_000),
                    ("menu", "yequ wait=300 down down down down down enter wait=300", 400_000_000),
                    ("result", "enter wait=600", 600_000_000)),
-        "console": ("partfrac(ans())", "1/(2*(X-1))-1/(2*(X+1))"),
+        "console": ("partfrac(ans())", "1/(2*(x-1))-1/(2*(x+1))"),
         "host_text_match": False,
-        "screen_sha256": "fea8b39a392eccf54a517d4d16008e40b4437fe532acae9b908e6c2a92f802af",
+        "screen_sha256": "5b0bed62c59d33575b40be832ac4f03d361337342a902e4a776e9976874b9473",
     },
     "solve": {
         "reference": "solve(x^2=2,x)",
         "stages": (("result", "xton square trace down down down enter 2 enter wait=300", 800_000_000),),
-        "console": ("X^(2)=2", "X=-sqrt(2), X=sqrt(2)"),
+        "console": ("x^(2)=2", "x=-sqrt(2), x=sqrt(2)"),
         "host_text_match": False,
         "route_note": "Entering X^2=2 directly invokes the original equation solver",
-        "screen_sha256": "58c33eebc2933c0a4b09d8b1b0140662aacfa729477772feeefc1ed214cdad2e",
+        "screen_sha256": "0ec7fbd901bddcdd3a3cb92456c31aa40ff061134dbb32f7a3a3e3409d576d23",
     },
     "normal": {
         "reference": "normal((x^2-1)/(x-1))",
         "stages": (("result", "lparen xton square sub 1 rparen div lparen xton sub 1 rparen enter wait=500", 800_000_000),),
-        "console": ("(X^(2)-1)/((X-1))", "X+1"),
+        "console": ("(x^(2)-1)/((x-1))", "x+1"),
         "route_note": "Raw rational evaluation; explicit normal() command not tested",
-        "screen_sha256": "3f9aaa2cbaca09b1767fb1f50bf35f795b5bc5bdca55c348d312d2f2a64c5bc7",
+        "screen_sha256": "5e3a9afc149d6a699538ab465d398a1df9238454da47cdeed83fd58f28de6bd4",
     },
     "sinpi": {
         "reference": "sin(pi/2)",
@@ -90,6 +90,8 @@ CASES = {
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_dir", type=pathlib.Path)
+    parser.add_argument("--observe", action="store_true",
+                        help="record outputs for review before updating pinned expectations")
     args = parser.parse_args()
     run = args.run_dir.resolve()
     startup = json.loads((run / "startup-summary.json").read_text())
@@ -128,16 +130,16 @@ def main() -> None:
         for stage, keys, cycles in spec["stages"]:
             state = guest(run, f"core-{name}-{stage}", flash, state, keys, cycles)
         lines = last_lines(run, state, flash, data, f"core-{name}")
-        if tuple(lines) != spec["console"]:
+        if not args.observe and tuple(lines) != spec["console"]:
             raise RuntimeError(f"{name} guest result differs: {lines}")
         reference = host[spec["reference"]]
         text_match = lines[1].lower() == reference.lower()
-        if text_match != spec.get("host_text_match", True):
+        if not args.observe and text_match != spec.get("host_text_match", True):
             raise RuntimeError(f"{name} host text comparison changed: "
                                f"{lines[1]} / {reference}")
         screenshot = run / f"archive-xip-core-{name}-result.png"
         screen_sha = hashlib.sha256(screenshot.read_bytes()).hexdigest()
-        if screen_sha != spec["screen_sha256"]:
+        if not args.observe and screen_sha != spec["screen_sha256"]:
             raise RuntimeError(f"{name} UI differs from reviewed screen: {screen_sha}")
         raw_flash = flash.read_bytes()
         if raw_flash[archive + 16:archive + 16 + len(image)] != image:
@@ -168,12 +170,14 @@ def main() -> None:
         raise RuntimeError("core math run did not quit and release OS memory")
     report = {"firmware_version": "7.1.0.4421",
               "diagnostic_only": True,
+              "observed_only": args.observe,
               "physical_hardware_tested": False,
               "image_sha256": hashlib.sha256(image).hexdigest(),
               "cases": cases,
               "integral_screen_adds_constant": True,
               "normal_quit_and_os_release": True}
-    (run / "core-math-parity.json").write_text(json.dumps(report, indent=2) + "\n")
+    report_name = "core-math-observation.json" if args.observe else "core-math-parity.json"
+    (run / report_name).write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
 
 

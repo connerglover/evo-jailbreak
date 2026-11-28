@@ -1,0 +1,9 @@
+  5882130417 N 00e28904: movs r2, #1
+  5882130418 N 00e28906: push.w {r4, r5, r6, r7, r8, r10, r11, lr}
+  6025670982 N 00e28904: movs r2, #1
+  6025670983 N 00e28906: push.w {r4, r5, r6, r7, r8, r10, r11, lr}
+  6025673592 N 00e28904: movs r2, #1
+  6025673593 N 00e28906: push.w {r4, r5, r6, r7, r8, r10, r11, lr}
+stop: cycle-limit pc=0x00e7755e cycles=6618700024
+resets: 0 (system resets the guest requested through AIRCR.SYSRESETREQ)
+unmapped: 10 distinct accesses logged

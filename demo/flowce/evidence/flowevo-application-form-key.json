@@ -1,0 +1,25 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "guest_route": "Evo keypad -> FlowCE F2 Applications -> Area form",
+  "image_sha256": "a865bcc56d9e6b6d955708f2da7a6a09c284c83bbde9cda8d08c477740aa2871",
+  "x_key_field_bytes": "x",
+  "native_console_newline_address": "0x00e28904",
+  "native_console_newline_traced": true,
+  "placeholder_calls": 1,
+  "archive_image_unchanged": true,
+  "exact_console": [
+    "area(x,0,1)",
+    "1/2"
+  ],
+  "decimal_console": [
+    "area(x,0,1)",
+    "0.5"
+  ],
+  "exact_screen_sha256": "60e6a1e9f60085aa24961da76a314e4a4ba23a41f77a034ce037bb891965ea0c",
+  "decimal_screen_sha256": "6868b6d11c7145ebaedcebc1f153aa767ce1e6846d5b76b4aaa43bc001e592c6",
+  "guest_reset_count": 0,
+  "normal_quit_released_os_allocation": true,
+  "usual_smartpad_restored": true
+}

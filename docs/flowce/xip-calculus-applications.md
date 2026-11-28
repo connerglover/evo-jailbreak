@@ -35,7 +35,9 @@ stage reported zero resets.
 The pinned application parser names its variable lowercase `x`. A control
 script `area(X,0,1)` returned `abs(X)` in both the host build and FlowEVO.
 Downloaded application scripts should use lowercase `x` where the command
-expects the integration variable. The pinned `run_script()` calls `do_run()`
+expects the integration variable. The original
+[Area form keypad replay](xip-application-form-key.md) now checks that the
+calculator's X/T/θ key inserts that lowercase `x`. The pinned `run_script()` calls `do_run()`
 without first adding a script-input history line. In this replay, the
 history/form view therefore labels the new answer with the preceding seeded
 expression `(2+3)*2`; the result itself changes from `1/2` to `0.5`. This
@@ -64,5 +66,6 @@ The checked host binary SHA-256 was
 the guest image SHA-256 was
 `1ba0910a38ed0a00767852628d8154346a779b55e2b3b5a1e3e9d00fb4c21886`.
 These are five examples and one case-sensitivity control through the script
-route. Application menu cards, worked steps, other bounds/functions, CE
-screen parity, and physical full-image execution remain open.
+route. The Area menu card has a separate keypad replay. Other application
+cards, worked steps, other bounds/functions, CE screen parity, and physical
+full-image execution remain open.

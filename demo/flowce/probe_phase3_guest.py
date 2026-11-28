@@ -682,7 +682,7 @@ def main() -> None:
                                    for offset in range(0, 32, 4))
                     symbolic_lines.append(raw.split(b"\0", 1)[0].decode("ascii"))
             symbolic_slot = read_word(cli, BUNDLE, flash, symbolic, 0x200a75e0)[0]
-            if (symbolic_lines != ["X^(2)+1", "X^2+1"] or
+            if (symbolic_lines != ["x^(2)+1", "x^2+1"] or
                     symbolic_slot != 0x2009c7a0):
                 raise RuntimeError(f"symbolic keypad calculation failed: "
                                    f"{symbolic_lines}, slot={symbolic_slot:#x}")

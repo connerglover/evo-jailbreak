@@ -16,26 +16,27 @@ memory release after the final case.
 
 | Case | Guest route | Console result | Reviewed screen |
 | --- | --- | --- | --- |
-| `factor(x^2-1)` | Enter `X²−1`; F1 Algebra → Factor | `(X-1)*(X+1)` | [Factor answer](evidence/flowevo-core-factor2.png) |
-| `diff(x^3,x)` | Enter `X³`; calculus menu → derivative | `3*X^2` | [Derivative answer](evidence/flowevo-core-diff3.png) |
-| `integrate(x,x)` | Enter `X`; calculus menu → integral | `X^2/2` | [Integral answer](evidence/flowevo-core-intx.png) |
-| `integrate(1/(x+1),x)` | Enter a fraction; calculus menu → integral | `ln(abs(X+1))` | [Logarithmic answer](evidence/flowevo-core-intfrac.png) |
-| `partfrac(1/(x^2-1))` | Enter a fraction; F1 Algebra → Partial fractions | `1/(2*(X-1))-1/(2*(X+1))` | [Partial fractions answer](evidence/flowevo-core-partfrac.png) |
-| `solve(x^2=2,x)` | Enter `X²=2` using F4 Forms → `=` | `X=-sqrt(2), X=sqrt(2)` | [Solutions](evidence/flowevo-core-solve.png) |
-| `normal((x^2-1)/(x-1))` | Enter the raw rational expression | `X+1` | [Simplified answer](evidence/flowevo-core-normal.png) |
+| `factor(x^2-1)` | Enter `x²−1`; F1 Algebra → Factor | `(x-1)*(x+1)` | [Factor answer](evidence/flowevo-core-factor2.png) |
+| `diff(x^3,x)` | Enter `x³`; calculus menu → derivative | `3*x^2` | [Derivative answer](evidence/flowevo-core-diff3.png) |
+| `integrate(x,x)` | Enter `x`; calculus menu → integral | `x^2/2` | [Integral answer](evidence/flowevo-core-intx.png) |
+| `integrate(1/(x+1),x)` | Enter a fraction; calculus menu → integral | `ln(abs(x+1))` | [Logarithmic answer](evidence/flowevo-core-intfrac.png) |
+| `partfrac(1/(x^2-1))` | Enter a fraction; F1 Algebra → Partial fractions | `1/(2*(x-1))-1/(2*(x+1))` | [Partial fractions answer](evidence/flowevo-core-partfrac.png) |
+| `solve(x^2=2,x)` | Enter `x²=2` using F4 Forms → `=` | `x=-sqrt(2), x=sqrt(2)` | [Solutions](evidence/flowevo-core-solve.png) |
+| `normal((x^2-1)/(x-1))` | Enter the raw rational expression | `x+1` | [Simplified answer](evidence/flowevo-core-normal.png) |
 | `sin(pi/2)` | Use Sin, the forms menu's π, and a fraction | `1` | [Trig answer](evidence/flowevo-core-sinpi.png) |
 
-The host corpus uses lowercase `x`; FlowEVO's calculator key enters uppercase
-`X`. The validator compares the exact expressions after that case change.
+The host corpus uses lowercase `x`, and the corrected FlowEVO X/T/θ key
+enters lowercase `x`. The older adapter inserted capital `X`; the
+[Area form replay](xip-application-form-key.md) exposed why that mattered.
 The two integrals' history results match Giac's host output, while the
 original answer view visibly adds **`+ C`** for each indefinite integral.
 That display behavior is checked by the reviewed screen fixtures, not inferred
 from the console text alone. Partial fractions has a **text formatting
 difference**: the host record uses `1/2/(x-1)`, while the guest history uses
-`1/(2*(X-1))`. These are the same fraction by elementary algebra, but the
-validator records `host_text_match: false`. Entering `X²=2` directly invokes
-FlowCE's equation solver and shows `X=−√2, X=√2` instead of the host's bare
-list of roots. The rational case reaches `X+1` through ordinary evaluation.
+`1/(2*(x-1))`. These are the same fraction by elementary algebra, but the
+validator records `host_text_match: false`. Entering `x²=2` directly invokes
+FlowCE's equation solver and shows `x=−√2, x=√2` instead of the host's bare
+list of roots. The rational case reaches `x+1` through ordinary evaluation.
 A later [downloaded-script replay](xip-script-normal-trial.md) runs the
 explicit `normal(...)` command through the native File menu, while typing
 that command in the editor remains untested. The published CE UI has not

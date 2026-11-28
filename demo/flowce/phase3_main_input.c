@@ -140,12 +140,14 @@ void key_latch(void) {
 int evo_input_map(uint16_t raw) {
     if (raw >= 0xe401u && raw <= 0xe40au)
         return KEY_CHAR_0 + raw - 0xe401u;
+    // X/T/theta has a token inside the A-Z range. Preserve its FlowCE
+    // context-sensitive key code before applying the letter fallback.
+    if (raw == 0xe817u) return KEY_CTRL_XTT;
     if (raw >= 0xe800u && raw <= 0xe819u)
         return KEY_CHAR_A + raw - 0xe800u;
     switch (raw) {
     case 0xe41cu: return KEY_CTRL_EXE;
     case 0xe104u: return KEY_CTRL_FRACCNVRT;
-    case 0xe817u: return KEY_CTRL_XTT;
     case 0xe00eu: return KEY_CTRL_DEL;
     case 0xe00bu: return KEY_CTRL_AC;
     case 0xe003u: return KEY_CTRL_LEFT;

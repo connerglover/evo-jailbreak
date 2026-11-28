@@ -25,8 +25,16 @@ verified on physical hardware.
 | `(` | 4 | 4 | Grouping |
 | `)` | 5 | 4 | Grouping |
 | `*` | 6 | 4 | Multiply |
-| X,T,θ,n | 3 | 7 | Insert symbolic X |
+| X,T,θ,n | 3 | 7 | Insert context-sensitive `x` |
 | x² | 2 | 4 | Square an expression |
+
+The X/T/θ key's OS token `0xe817` overlaps the generic A–Z token range.
+Map it to FlowCE's `KEY_CTRL_XTT` before the letter fallback. The
+[Area form replay](../flowce/xip-application-form-key.md) caught the older
+mapping in relocated guest RAM: capital `X` changed `area(x,0,1)` from
+`1/2` to `abs(X)`. The fixed emulator route produces the lowercase input,
+the exact `1/2`, and decimal `0.5`. This is emulator evidence; the large
+image's first-key hardware RAM clear is still unresolved.
 
 The [direct-keypad diagnostic](../flowce/main-direct-diagnostic.md) reads
 47 candidate ordinary matrix positions based on 46 OS event checks and the
