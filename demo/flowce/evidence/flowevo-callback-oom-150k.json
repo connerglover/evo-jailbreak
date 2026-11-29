@@ -20,11 +20,21 @@
     "1+1",
     "2"
   ],
+  "second_oom_result": [
+    "factor(ans())",
+    "Out of memory"
+  ],
+  "second_pressure_triggers": 2,
+  "second_reserve_releases": 2,
   "saved_history_tail": [
     "factor(ans())",
     "Out of memory",
     "1+1",
-    "2"
+    "2",
+    "x^(99)-1",
+    "x^99-1",
+    "factor(ans())",
+    "Out of memory"
   ],
   "control_result": "(x-1)*(x+1)*(x^2+x+1)*(x^2-x+1)*(x^4+x^3+x^2+x+1)*(x^4-x^3+x^2-x+1)*(x^8-x^7+x^5-x^4+x^3-x+1)*(x^8+x^7-x^5-x^4-x^3+x+1)",
   "control_pressure_triggers": 0,

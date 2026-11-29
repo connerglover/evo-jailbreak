@@ -16,6 +16,7 @@ build, not the hardware release policy.
 | Enter `x^99−1`, F1 Algebra → Factor, Enter | `factor(ans())` then `Out of memory`; no reset | RAM Cleared; one reset |
 | Inspect native OOM counters | One early signal at 58,080 free bytes; one reserve release; no retry failure | No guard compiled in |
 | Enter `1+1` after Factor | `2`; no reset | Previous session lost to reset |
+| Repeat `factor(x^99−1)` in the same session | Second `Out of memory`; pressure and reserve-release counters both reach two | Not reached |
 | Normal Quit and reopen SmartPad | History saved, category 0 allocation released, original SmartPad callback restored | Not reached |
 | Separate `factor(x^30−1)` control | Complete factorization; zero pressure triggers | Not needed for the failure comparison |
 
@@ -63,7 +64,8 @@ python demo/flowce/validate_callback_oom_recovery.py `
 
 The builder prints each run directory. The validator requires a complete
 callback lifecycle for the guarded hash; checks each input, result, counter,
-save, and cleanup state in guest RAM; then reproduces the unguarded reset and
+save, and cleanup state in guest RAM, including a second OOM in one session;
+then reproduces the unguarded reset and
 breakpoint. Its work directory under `.build/flowce` retains screenshots,
 states, and emulator logs. The recorded guarded image hash is
 `9bc8262511c0fe7daf04cfff983be060f283b36b1c4b9905989acf584cd37626`;

@@ -131,14 +131,35 @@ def main() -> None:
                           lambda name: address(guarded, gi, name), "recovered")
     if recovery != ["1+1", "2"]:
         raise RuntimeError(f"Giac did not recover after OOM: {recovery}")
-    quit_state = step("quit", gflash, recovered, "yequ wait=300", 300_000_000)
+    second_poly = step("second-polynomial", gflash, recovered,
+                       "xton power 9 9 right sub 1 enter wait=300", 1_200_000_000)
+    second_expression = last_lines(work, second_poly, gflash,
+                                   lambda name: address(guarded, gi, name),
+                                   "second-polynomial")
+    if second_expression != ["x^(99)-1", "x^99-1"]:
+        raise RuntimeError(f"second expression differed: {second_expression}")
+    second_ready = step("second-ready", gflash, second_poly,
+                        "alpha yequ wait=300 enter wait=300", 600_000_000)
+    second_result = step("second-result", gflash, second_ready,
+                         "enter wait=600", 1_200_000_000)
+    second_lines = last_lines(work, second_result, gflash,
+                              lambda name: address(guarded, gi, name), "second-result")
+    second_triggers = word(guarded, gi, second_result, gflash,
+                           "evo_oom_pressure_triggers", "second")
+    second_releases = word(guarded, gi, second_result, gflash,
+                           "evo_oom_reserve_releases", "second")
+    if (second_lines != glines or second_triggers != 2 or second_releases != 2 or
+            word(guarded, gi, second_result, gflash, "evo_oom_retry_failures", "second") != 0):
+        raise RuntimeError(f"second OOM did not recover: {second_lines}, "
+                           f"triggers={second_triggers}, releases={second_releases}")
+    quit_state = step("quit", gflash, second_result, "yequ wait=300", 300_000_000)
     saved = records(gflash.read_bytes())
     latest = max(saved, key=lambda item: item["generation"]) if saved else None
     history = [row["text"] for row in parse_record(latest["bytes"])["rows"]] if latest else []
     if (fixed_word(quit_state, gflash, 0x200A75E0, "quit") != 0x00674390 or
             fixed_word(quit_state, gflash, 0x2009B21C, "quit") != 0 or
             fixed_word(quit_state, gflash, 0x2009C798, "quit") != 0x71 or
-            history[-4:] != glines + recovery):
+            history[-8:] != glines + recovery + second_expression + second_lines):
         raise RuntimeError(f"guarded Quit lost history or hook: {history}")
     reopened = step("reopen", gflash, quit_state,
                     "down down down right right enter wait=300", 450_000_000)
@@ -171,7 +192,10 @@ def main() -> None:
         "guarded_result": glines,
         "guarded_counters": counters,
         "recovery_result": recovery,
-        "saved_history_tail": history[-4:],
+        "second_oom_result": second_lines,
+        "second_pressure_triggers": second_triggers,
+        "second_reserve_releases": second_releases,
+        "saved_history_tail": history[-8:],
         "control_result": control_lines[1],
         "control_pressure_triggers": control_triggers,
         "quit_released_os_allocation": True,
