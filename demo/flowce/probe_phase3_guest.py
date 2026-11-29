@@ -75,6 +75,7 @@ def main() -> None:
     on_trial = os.environ.get("EVO_MAIN_ON_TRIAL") == "1"
     irq13_mask_trial = os.environ.get("EVO_MAIN_IRQ13_MASK_TRIAL") == "1"
     rtc_set_trial = os.environ.get("EVO_MAIN_RTC_SET_TRIAL") == "1"
+    battery_trial = os.environ.get("EVO_MAIN_BATTERY_TRIAL") == "1"
     os_matrix_trial = os.environ.get("EVO_MAIN_OS_MATRIX_TRIAL") == "1"
     os_equation_mirror_trial = os.environ.get("EVO_MAIN_OS_EQUATION_MIRROR_TRIAL") == "1"
     bool_latch_control = os.environ.get("EVO_MAIN_BOOL_LATCH_CONTROL_TRIAL") == "1"
@@ -537,6 +538,7 @@ def main() -> None:
                    "on_trial": on_trial,
                    "irq13_mask_trial": irq13_mask_trial,
                    "rtc_set_trial": rtc_set_trial,
+                   "battery_trial": battery_trial,
                    "os_matrix_trial": os_matrix_trial,
                    "os_equation_mirror_trial": os_equation_mirror_trial,
                    "bool_latch_control": bool_latch_control,

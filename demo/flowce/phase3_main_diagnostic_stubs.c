@@ -31,7 +31,24 @@ volatile uint32_t evo_rtc_set_after;
 
 void _fini(void) {}
 void SetQuitHandler(void (*handler)(void)) { quit_handler = handler; }
+#ifdef EVO_MAIN_BATTERY_TRIAL
+// OS 7.1.0.4421 image 0, NS alias. The stock firmware calls this routine
+// from its battery UI at 0x00104da2 and 0x00104e58. It samples GPIO 11
+// after selecting thresholds on pins 5/7/12 and returns a 0..5 level.
+// FlowCE's status icon accepts 0..4, so only the full-scale 5 is clamped.
+volatile unsigned evo_battery_reads;
+volatile int evo_battery_raw;
+int evo_battery_level(void) {
+    int (*read_level)(void) = (int (*)(void))0x001051d1u;
+    int raw = read_level();
+    ++evo_battery_reads;
+    evo_battery_raw = raw;
+    if (raw < 0) return 0;
+    return raw > 4 ? 4 : raw;
+}
+#else
 int evo_battery_level(void) { ++evo_diagnostic_missing_calls; return 4; }
+#endif
 // OS 7.1.0.4421's Mode page has three one-hot selection bytes. The firmware
 // image references each address; guest Mode/Calculator/Home state comparisons
 // identify their order. All zero is the observed untouched default (radians).

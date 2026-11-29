@@ -60,6 +60,7 @@ def main() -> None:
     on_trial = os.environ.get("EVO_MAIN_ON_TRIAL") == "1"
     irq13_mask_trial = os.environ.get("EVO_MAIN_IRQ13_MASK_TRIAL") == "1"
     rtc_set_trial = os.environ.get("EVO_MAIN_RTC_SET_TRIAL") == "1"
+    battery_trial = os.environ.get("EVO_MAIN_BATTERY_TRIAL") == "1"
     bool_latch_control = os.environ.get("EVO_MAIN_BOOL_LATCH_CONTROL_TRIAL") == "1"
     oom_trial = os.environ.get("EVO_MAIN_OOM_TRIAL") == "1"
     heap_bytes = int(os.environ.get("EVO_MAIN_HEAP_BYTES_TRIAL", "100000"))
@@ -414,6 +415,7 @@ def main() -> None:
                  *(["-DEVO_MAIN_ON_TRIAL"] if on_trial else []),
                  *(["-DEVO_MAIN_IRQ13_MASK_TRIAL"] if irq13_mask_trial else []),
                  *(["-DEVO_MAIN_RTC_SET_TRIAL"] if rtc_set_trial else []),
+                 *(["-DEVO_MAIN_BATTERY_TRIAL"] if battery_trial else []),
                  f"-DEVO_MAIN_HEAP_BYTES={heap_bytes}",
                  *(["-DEVO_MAIN_OOM_TRIAL"] if oom_trial else []),
                  "-I", str(DEMO), "-c", str(DEMO / f"{stem}.c"),
@@ -510,6 +512,7 @@ def main() -> None:
                "xip_reloc_trial": xip_reloc_trial,
                "direct_poll": args.direct_poll,
                "callback_fiber_trial": args.callback_fiber,
+               "battery_trial": battery_trial,
                "ram_restore_trial": restore_trial,
                "os_stack_trial": os_stack_trial,
                "ram_file_trial": ram_file_trial,

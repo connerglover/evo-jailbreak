@@ -1,0 +1,16 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "image_sha256": "9c59a42a1d3ea859862271bcc25ee977e50225554b649653ef5614b480b52b0b",
+  "firmware_entry": "0x001051d0",
+  "firmware_callers": [
+    "0x00104da2",
+    "0x00104e58"
+  ],
+  "battery_reads_at_startup": 1,
+  "raw_battery_level": 5,
+  "flowce_icon_level": 4,
+  "placeholder_calls_at_startup": 0,
+  "callback_quit_and_reopen_passed": true,
+  "guest_resets_each_step": 0,
+  "physical_hardware": "untested"
+}
