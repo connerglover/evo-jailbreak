@@ -225,6 +225,29 @@ def main() -> None:
             not graph_tools.get("normal_quit_released_allocation") or
             graph_tools.get("guest_resets_each_step") != 0):
         raise RuntimeError("callback graph tools replay did not pass")
+    roots = json.loads(
+        (source / "callback-graph-roots-summary.json").read_text())
+    crossing = roots.get("two_curve_crossing", {})
+    if (roots.get("native_image_sha256") != sha256(image) or
+            roots.get("shifted_bracket_callback_tokens") != ["0xe40f", "0xe412"] or
+            roots.get("native_points") != [
+                [-1.0, 0.0, 1, "(-1, 0)"],
+                [0.0, -1.0, 10, "(0, -1)"],
+                [1.0, 0.0, 1, "(1, 0)"]] or
+            [roots.get("selected", {}).get(label, {}).get("trace_x")
+             for label in ("zero-left", "minimum", "zero-right")] != [-1.0, 0.0, 1.0] or
+            crossing.get("native_groups") != 2 or
+            crossing.get("native_functions") != 2 or
+            crossing.get("native_points") != [
+                [0.0, 0.0, 35, 0, "(0, 0)"],
+                [0.0, 0.0, 11, 1, "(0, 0)"],
+                [1.0, 1.0, 32, 0, "(1, 1)"]] or
+            crossing.get("selected_trace_x") != 1.0 or
+            not crossing.get("normal_quit_released_allocation") or
+            roots.get("placeholder_service_calls_before_after") != [1, 1] or
+            not roots.get("normal_quit_released_allocation") or
+            roots.get("guest_resets_each_step") != 0):
+        raise RuntimeError("callback graph roots and crossing replay did not pass")
     archive_address = int(startup["archive_address"], 16)
     matches = []
     for carrier in source.glob("attempt-0-pad-*.8mp2"):
@@ -285,6 +308,7 @@ def main() -> None:
             "callback_probability_cases": len(PROBABILITY_SCREENS),
             "callback_graph_pan_zoom_trace": True,
             "callback_graph_tangent_minimum_area_derivative": True,
+            "callback_graph_roots_and_crossing": True,
             "fresh_boot_session_restored": True,
             "guest_resets_each_step": 0,
         },

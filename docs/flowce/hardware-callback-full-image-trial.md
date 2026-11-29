@@ -72,6 +72,7 @@ python demo/flowce/validate_callback_stats.py <evidence_dir>
 python demo/flowce/validate_callback_probability.py <evidence_dir>
 python demo/flowce/validate_callback_graph_controls.py <evidence_dir>
 python demo/flowce/validate_callback_graph_tools.py <evidence_dir>
+python demo/flowce/validate_callback_graph_roots.py <evidence_dir>
 python demo/flowce/package_callback_trial.py <evidence_dir>
 ```
 
@@ -129,3 +130,8 @@ emulator-only; no physical graph-control result is claimed.
 The [callback graph-tools replay](callback-graph-tools.md) also checked a
 tangent, local minimum, shaded area, and derivative overlay for `x²+1`, then
 quit cleanly. These menu actions are likewise untested on the calculator.
+
+The [callback roots replay](callback-graph-roots.md) checked zeros, a local
+minimum, and a two-curve crossing after mapping SmartPad's shifted bracket
+tokens. The shift-token mapping is observed in the emulator and is not yet
+confirmed on physical hardware.

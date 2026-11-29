@@ -1,0 +1,97 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "native_image_sha256": "26dabdfb6dd073f44d5abc119016f25af174194ab718126a46b4437a9f6f5f1c",
+  "native_points": [
+    [
+      -1.0,
+      0.0,
+      1,
+      "(-1, 0)"
+    ],
+    [
+      0.0,
+      -1.0,
+      10,
+      "(0, -1)"
+    ],
+    [
+      1.0,
+      0.0,
+      1,
+      "(1, 0)"
+    ]
+  ],
+  "selected": {
+    "zero-left": {
+      "mode": 1,
+      "trace_x": -1.0
+    },
+    "minimum": {
+      "mode": 1,
+      "trace_x": 0.0
+    },
+    "zero-right": {
+      "mode": 1,
+      "trace_x": 1.0
+    }
+  },
+  "shifted_bracket_callback_tokens": [
+    "0xe40f",
+    "0xe412"
+  ],
+  "screens_sha256": {
+    "expression": "a113d542657c35a74df54782663a92b15e62a93bb2896eeb5e05acd6f4f24068",
+    "graph": "a005e0d069bf982652681d0bcab3bd049a5f8049846249cd5fc19eba089fa0a7",
+    "points": "ada652de4d2ac4fb95b33a530dd79df3b84daff9829bd76d8d5c2994d3c6c443",
+    "zero-left": "a1ced93b1271df1830280219707214ae15930fadc79fff3878587d4416af94cd",
+    "minimum": "20a3aed0e4d2d2641d7339449465d81ac0c2c575d14242a338faeb771c7bbaae",
+    "zero-right": "a45fcb2bb32cdc61d2cb1e76e31d97b96a1e40ecff0f80b15d8b63c205d4cdbf"
+  },
+  "two_curve_crossing": {
+    "native_groups": 2,
+    "native_functions": 2,
+    "native_points": [
+      [
+        0.0,
+        0.0,
+        35,
+        0,
+        "(0, 0)"
+      ],
+      [
+        0.0,
+        0.0,
+        11,
+        1,
+        "(0, 0)"
+      ],
+      [
+        1.0,
+        1.0,
+        32,
+        0,
+        "(1, 1)"
+      ]
+    ],
+    "selected_mode": 1,
+    "selected_trace_x": 1.0,
+    "screens_sha256": {
+      "template": "523686d5be2f5eba7d79f579907aea1226db33e3cdfba4f7fbb47f6d39eea72f",
+      "list": "775e9d44c7de63246bd28ebac8fb06e1f9920d92d7a3fa8a05115856d2131008",
+      "graph": "05a0d1a9a87b29800a58b4c437c353567531be5ec424df9457f576a171b93fb8",
+      "points": "1e145b4443b56d15821a4a52e59fb6cd0b4602cf18c5e48e741f1f1871766196",
+      "scroll": "5acd08bd2518f5bd3fd09274d5dbc3f83f9ca8160d8754a6667a5e1f70c5c7f4",
+      "selected": "04a09a81e884768e0fdf976378b16529dff6e7631597823885caf56f596f9eab"
+    },
+    "normal_quit_released_allocation": true
+  },
+  "placeholder_service_calls_before_after": [
+    1,
+    1
+  ],
+  "normal_quit_released_allocation": true,
+  "guest_resets_each_step": 0,
+  "physical_hardware": "untested",
+  "evidence_dir": "C:\\Users\\conner\\Documents\\Projects\\evo-jailbreak\\.build\\FlowCE\\giac-guest-dpri9w3m\\callback-graph-roots"
+}

@@ -46,10 +46,11 @@ FlowCE's `GetKey()` codes. The Y= position currently maps to the observed F1
 token, while the OS normally treats unshifted Y= as Quit. Its source is
 [phase3_main_input.c](../../demo/flowce/phase3_main_input.c). For ordinary
 SmartPad callbacks, the other branch of that file accepts OS key events
-instead. The event route respects the OS keyboard processing, but the
-current callback hook is overwritten by an OS resource reload after the
-first upstream `main1()` key. Direct mode stays inside the callback to keep
-the native main loop running in the emulator. On hardware, the owner reached
+instead. An earlier callback experiment lost its hook after the first
+upstream `main1()` key. The current [owned callback fiber](../flowce/owned-callback-fiber-trial.md)
+yields to the OS between keys and preserves that hook in the emulator;
+its first-key and longer-session behavior have not been tested on physical
+hardware. On hardware, the owner reached
 the large image's splash, but the first key caused a RAM reset in four
 [controlled variants](../flowce/hardware-key-return-checkpoint.md). The cause
 has not been isolated to direct keypad reads, an IRQ, or subsequent app code.
@@ -62,9 +63,18 @@ establishes that masking IRQ 13 is safe or fixes the RAM reset.
 FlowCE's graph also reads key rows while an arrow or `+`/`-` is held. The
 diagnostic shim maps Evo row 7's four arrow bits directly and shifts row 6's
 `+`/`-` bits into FlowCE's expected positions. It paces the scan loop with
-the guest 32,768 Hz timer. A short Right press moved the upstream graph by
-one visible step in the emulator. This timing is a provisional adapter;
-physical responsiveness and CE parity are unmeasured.
+the guest 32,768 Hz timer. The [callback graph-control replay](../flowce/callback-graph-controls.md)
+checks pan, zoom, and trace movement in the full image using guest keys and
+native view coordinates. This timing is a provisional adapter; physical
+responsiveness and CE parity are unmeasured.
+
+SmartPad consumes 2nd before delivering a callback event. In the emulator,
+2nd+multiply returned `0xe40f` and 2nd+subtract returned `0xe412`; the
+callback adapter maps these completed tokens to FlowCE's `[` and `]`. The
+[two-curve replay](../flowce/callback-graph-roots.md) checks both returned
+tokens, enters `plot([x,x²],x)`, and selects the crossing at `(1,1)`. The
+earlier image left these tokens unmapped and drew only one curve. This is
+OS-build-specific emulator evidence, not a general Evo token table.
 
 The later [direct modifier trial](../flowce/xip-key-modifier-trial.md)
 replays selected 2nd, alpha, lock, and case changes through the guest and

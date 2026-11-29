@@ -45,7 +45,9 @@ ordinary matrix key except Y= through the guest, with Y= tested separately
 as Quit and as shifted menu keys. It also checks ON and held Down. These are
 OS-processed tokens, not the raw keypad's GetCSC scan numbers. `2nd` and
 `alpha` do not themselves reach the callback; the OS applies them to later
-tokens. Lock, lowercase, exact modifier flags, and idle/wake need more work.
+tokens. The [shifted-bracket replay](../flowce/callback-graph-roots.md)
+measures two such completed tokens and maps them to FlowCE list brackets.
+Lock, lowercase, exact modifier flags, and idle/wake need more work.
 All of these emulator mappings need physical confirmation.
 
 This Phase 4 adapter itself has no persistent storage API. A later

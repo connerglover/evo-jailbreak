@@ -163,6 +163,10 @@ int evo_input_map(uint16_t raw) {
     case 0xe40bu: return KEY_CHAR_DP;
     case 0xe410u: return KEY_CHAR_LPAR;
     case 0xe411u: return KEY_CHAR_RPAR;
+    // SmartPad consumes 2nd and delivers these completed bracket tokens.
+    // The direct-poll path instead sees the modifier and base key separately.
+    case 0xe40fu: return KEY_CHAR_LBRCKT;
+    case 0xe412u: return KEY_CHAR_RBRCKT;
     case 0xe417u: return KEY_CHAR_COMMA;
     case 0xe41du: return KEY_CHAR_STORE;
     case 0xe41fu: return KEY_CHAR_SQUARE;
