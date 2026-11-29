@@ -75,6 +75,7 @@ python demo/flowce/validate_callback_theme_archive.py $run
 python demo/flowce/validate_callback_steps.py $run
 python demo/flowce/validate_callback_application_cards.py $run
 python demo/flowce/validate_callback_application_steps.py $run
+python demo/flowce/validate_callback_application_bounds.py $run
 python demo/flowce/validate_callback_stats.py $run
 python demo/flowce/validate_callback_probability.py $run
 python demo/flowce/validate_callback_probability_suite.py $run
@@ -131,7 +132,8 @@ The [callback application-card replay](callback-application-cards.md)
 checked all six original calculus forms, their exact results, five decimal
 forms, saved answers, and normal Quit in the emulator. Its follow-on replay
 traversed 34 worked-step pages and matched the first and final reference
-content for every card. These forms and steps remain
+content for every card. A separate replay deleted and replaced each form's
+upper bound and matched six pinned host results. These forms and steps remain
 untested on the calculator.
 
 The [callback statistics trial](callback-statistics-trial.md) entered two

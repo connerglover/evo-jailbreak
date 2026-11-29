@@ -32,6 +32,9 @@ from demo.flowce.validate_callback_application_steps import (
     FIRST_PAGES as APPLICATION_STEP_PAGES, pixels as step_pixels,
     reference as step_reference,
 )
+from demo.flowce.validate_callback_application_bounds import (
+    CASES as APPLICATION_BOUND_CASES, HOST_SHA256 as APPLICATION_HOST_SHA256,
+)
 from demo.flowce.validate_callback_stats import (
     REFERENCE_SCREENS as STATS_SCREENS, X_VALUES, Y_VALUES,
 )
@@ -243,6 +246,34 @@ def main() -> None:
                     page.get("matches_direct_reference") != bool(ref) or
                     (ref is not None and step_pixels(screenshot) != step_pixels(ref))):
                 raise RuntimeError(f"callback {label} step page {index} differs")
+    application_bounds = json.loads(
+        (source / "callback-application-bounds-summary.json").read_text())
+    bound_cases = application_bounds.get("cases", {})
+    if (application_bounds.get("native_image_sha256") != sha256(image) or
+            application_bounds.get("pinned_host_binary_sha256") !=
+            APPLICATION_HOST_SHA256 or
+            application_bounds.get("upper_field_offset") != 192 or
+            not application_bounds.get("all_cases_passed") or
+            set(bound_cases) != {row[0] for row in APPLICATION_BOUND_CASES}):
+        raise RuntimeError("callback edited calculus bounds did not pass")
+    for label, _, _, _, expression, exact, decimal, old in APPLICATION_BOUND_CASES:
+        case = bound_cases[label]
+        screen = (source / "callback-application-bounds" /
+                  f"archive-xip-{label}-result.png")
+        if (case.get("upper_bound_before_edit") != old or
+                case.get("upper_bound_after_edit") != "2" or
+                case.get("native_form_input") != expression or
+                case.get("exact_result") != exact or
+                case.get("decimal_result") != decimal or
+                case.get("saved_result") != exact or
+                case.get("placeholder_service_calls_before") !=
+                case.get("placeholder_service_calls_after") or
+                not case.get("normal_quit_restored_smartpad") or
+                not case.get("archive_image_unchanged") or
+                case.get("guest_resets") != 0 or
+                not screen.is_file() or
+                case.get("result_screen_sha256") != sha256(screen)):
+            raise RuntimeError(f"callback edited bounds {label} differ")
     stats = json.loads((source / "callback-stats-summary.json").read_text())
     if (stats.get("native_image_sha256") != sha256(image) or
             stats.get("input_lists") != {"L1": X_VALUES, "L2": Y_VALUES} or
@@ -515,6 +546,7 @@ def main() -> None:
             "callback_application_cards": len(APPLICATION_CARDS),
             "callback_application_step_pages": sum(
                 total for total, _ in APPLICATION_STEP_PAGES.values()),
+            "callback_application_edited_bound_cases": len(APPLICATION_BOUND_CASES),
             "callback_native_focus_steps_traced": True,
             "callback_statistics_fit_and_fresh_boot_restore": True,
             "callback_probability_cases": len(PROBABILITY_SUITE_DISPLAY),

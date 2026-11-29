@@ -60,6 +60,33 @@ record for the image it ships. The five non-Area viewers' intervening pages
 were traversed and checked for distinct content, but do not yet have
 independent direct-input references.
 
+## Edited upper bounds
+
+A second [replay](../../demo/flowce/validate_callback_application_bounds.py)
+enters each form, types its original upper bound (`1`, or `3` for Average),
+presses Del, and replaces it with `2`. It reads the original form's `AF_B`
+field before and after the edit. The resulting calls and answers match the
+pinned FlowCE v2.4 host build, SHA-256
+`9f4a0035e06a1b57a33105a6fb1ee83f9af5aa7c9cd44b9ba840748ffcdbc660`.
+
+| Card | Edited call | Exact result | Decimal form |
+| --- | --- | --- | --- |
+| Area | `area(x,0,2)` | `2` | Not checked |
+| Disks / washers | `volume(x,0,2,y=0)` | `8*pi/3` | `8.37758` |
+| Shells | `volume(x,0,2,x=0)` | `16*pi/3` | `16.7552` |
+| Arc length | `arclength(x,0,2)` | `2*sqrt(2)` | `2.82843` |
+| Surface area | `surfacearea(x,0,2,y=0)` | `4*pi*sqrt(2)` | `17.7715` |
+| Average value | `average(x^(2),0,2)` | `4/3` | `1.33333` |
+
+![Area upper bound edited to two](evidence/flowevo-callback-application-area-edited.png)
+
+![Average value after editing](evidence/flowevo-callback-application-average-two.png)
+
+The [checked record](../../demo/flowce/evidence/flowevo-callback-application-bounds.json)
+contains the before/after field values, result screen hashes, saved answers,
+unchanged Archive image, stable placeholder-service count, normal Quit, and
+zero guest resets. These are emulator results on one alternate bound set.
+
 ## Reproduce
 
 Build the [owned callback image](owned-callback-fiber-trial.md) and keep the
@@ -69,10 +96,17 @@ printed run directory. From the repository root:
 $run='.build/flowce/giac-guest-<printed-run-id>'
 python demo/flowce/validate_callback_application_cards.py $run
 python demo/flowce/validate_callback_application_steps.py $run
+python demo/flowce/validate_callback_application_bounds.py $run
 python demo/flowce/package_callback_trial.py $run
 ```
 
-These are one simple function and bound set per card. Other bounds, invalid
+The host reference can be reproduced with the pinned Phase 0 build:
+
+```powershell
+wsl -d Ubuntu -- bash -lc 'ASAN_OPTIONS=detect_leaks=0 /home/conner/flowce-phase0-host/bin/hostgiac-phase0 -p -k -F -e "area(x,0,2)" -e "volume(x,0,2,y=0)" -e "volume(x,0,2,x=0)" -e "arclength(x,0,2)" -e "surfacearea(x,0,2,y=0)" -e "average(x^2,0,2)"'
+```
+
+These are two simple bound sets per card. Broader bounds, invalid
 form input, the five non-Area cards' intervening step content, exact CE
 screen appearance, and physical calculator behavior remain unverified. The earlier direct-mode
 full image cleared RAM on the first key on hardware; this callback image has
