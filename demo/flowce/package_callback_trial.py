@@ -248,6 +248,26 @@ def main() -> None:
             not roots.get("normal_quit_released_allocation") or
             roots.get("guest_resets_each_step") != 0):
         raise RuntimeError("callback graph roots and crossing replay did not pass")
+    graph_table = json.loads(
+        (source / "callback-graph-table-summary.json").read_text())
+    one = graph_table.get("one_curve", {})
+    two = graph_table.get("two_curves", {})
+    expected_one = [[str(x), str(x * x + 1)] for x in range(-4, 5)]
+    expected_one_down = [[str(x), str(x * x + 1)] for x in range(0, 9)]
+    expected_two = [[str(x), str(x), str(x * x)] for x in range(-4, 5)]
+    expected_two_down = [[str(x), str(x), str(x * x)] for x in range(0, 9)]
+    if (graph_table.get("native_image_sha256") != sha256(image) or
+            one.get("columns") != ["x", "y"] or
+            one.get("rows") != {"initial": expected_one,
+                                "down": expected_one_down, "up": expected_one} or
+            not one.get("normal_quit_released_allocation") or
+            two.get("columns") != ["x", "y1", "y2"] or
+            two.get("rows") != {"initial": expected_two,
+                                "down": expected_two_down, "up": expected_two} or
+            not two.get("normal_quit_released_allocation") or
+            graph_table.get("placeholder_service_calls") != [1, 1, 1] or
+            graph_table.get("guest_resets_each_step") != 0):
+        raise RuntimeError("callback graph tables replay did not pass")
     archive_address = int(startup["archive_address"], 16)
     matches = []
     for carrier in source.glob("attempt-0-pad-*.8mp2"):
@@ -309,6 +329,7 @@ def main() -> None:
             "callback_graph_pan_zoom_trace": True,
             "callback_graph_tangent_minimum_area_derivative": True,
             "callback_graph_roots_and_crossing": True,
+            "callback_graph_one_and_two_curve_tables": True,
             "fresh_boot_session_restored": True,
             "guest_resets_each_step": 0,
         },

@@ -73,6 +73,7 @@ python demo/flowce/validate_callback_probability.py <evidence_dir>
 python demo/flowce/validate_callback_graph_controls.py <evidence_dir>
 python demo/flowce/validate_callback_graph_tools.py <evidence_dir>
 python demo/flowce/validate_callback_graph_roots.py <evidence_dir>
+python demo/flowce/validate_callback_graph_table.py <evidence_dir>
 python demo/flowce/package_callback_trial.py <evidence_dir>
 ```
 
@@ -135,3 +136,7 @@ The [callback roots replay](callback-graph-roots.md) checked zeros, a local
 minimum, and a two-curve crossing after mapping SmartPad's shifted bracket
 tokens. The shift-token mapping is observed in the emulator and is not yet
 confirmed on physical hardware.
+
+The [callback graph-table replay](callback-graph-table.md) also checked
+one- and two-curve rows, Down/Up scrolling, normal Quit, and SmartPad
+restoration. These table paths remain untested on the calculator.

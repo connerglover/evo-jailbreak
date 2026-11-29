@@ -304,8 +304,9 @@ does not establish a complete or stable public Evo OS API.
   normal Quit. The [callback graph-tools replay](callback-graph-tools.md)
   checks tangent, local minimum, area, and derivative overlay for that same
   function. The [callback roots replay](callback-graph-roots.md) checks two
-  zeros, a minimum, and a two-curve crossing. Physical held-key timing and
-  broader function behavior remain open.
+  zeros, a minimum, and a two-curve crossing. The [callback table replay](callback-graph-table.md)
+  checks nine rows and Down/Up navigation for one and two curves. Physical
+  held-key timing and broader function behavior remain open.
 - [ ] **Calculus applications:** the `focus_menu*`, `focus_graph.cc`, and
   answer/steps paths for area, volumes, arc length, surface area, average
   value, auto-found bounds, form editing, and worked solutions. The

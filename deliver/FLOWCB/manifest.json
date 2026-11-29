@@ -57,6 +57,7 @@
     "callback_graph_pan_zoom_trace": true,
     "callback_graph_tangent_minimum_area_derivative": true,
     "callback_graph_roots_and_crossing": true,
+    "callback_graph_one_and_two_curve_tables": true,
     "fresh_boot_session_restored": true,
     "guest_resets_each_step": 0
   },
