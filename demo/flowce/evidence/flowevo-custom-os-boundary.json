@@ -1,0 +1,58 @@
+{
+  "bundle_sha256": "86fe1b026bbea4538511f6b3241b19c77361dfb95259d0105c941a2459953a96",
+  "provisioned_flash_sha256_before_boot": "d4376eb544bc8d9665a6ab3ef0dac1dd3469eb91057796a7aaa762730710becf",
+  "cold_boot_stock_reached_home": true,
+  "cold_boot_changed_os_reached_install_screen": true,
+  "cold_boot_changed_smartpad_reached_install_screen": true,
+  "zero_aircr_resets_each": true,
+  "mutations": {
+    "os": {
+      "flash_offset": "0x00500000",
+      "old_byte": "0x3c",
+      "new_byte": "0x3d"
+    },
+    "smartpad": {
+      "flash_offset": "0x00674700",
+      "old_byte": "0x10",
+      "new_byte": "0x11"
+    }
+  },
+  "boot_copy": {
+    "watchpoints": [
+      "stop: watchpoint pc=0x0047d112 cycles=300309456 addr=0x200a75e0 dir=Write value=0x00000090",
+      "stop: watchpoint pc=0x0047d112 cycles=300309461 addr=0x200a75e1 dir=Write value=0x00000043"
+    ],
+    "after_second_byte_registers": {
+      "r0": "0x00613324",
+      "r1": "0x200a75e2",
+      "r6": "0x00000043",
+      "pc": "0x0047d116"
+    },
+    "source": "firmware app-record list at 0x00613322",
+    "destination": "SmartPad launcher slot at 0x200a75e0"
+  },
+  "screenshot_top_left_rgb": {
+    "stock": [
+      231,
+      231,
+      239
+    ],
+    "os": [
+      0,
+      0,
+      0
+    ],
+    "smartpad": [
+      0,
+      0,
+      0
+    ]
+  },
+  "screenshot_sha256": {
+    "stock": "a9e46fe62a7024878c4efe26ccd08f247e0ab0c06e2983e6d41504fce91b8e44",
+    "os": "62572295cdf0660996878874298ba98913c47c6ca2254d76ccf3eb13e160d37f",
+    "smartpad": "62572295cdf0660996878874298ba98913c47c6ca2254d76ccf3eb13e160d37f"
+  },
+  "evidence_dir": "C:\\Users\\conner\\Documents\\Projects\\evo-jailbreak\\.build\\app-install-boundary-2nob4wsw",
+  "scope": "emulator flash copies only; not a guest USB or hardware installer"
+}

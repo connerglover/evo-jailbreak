@@ -85,6 +85,11 @@ one-byte SmartPad result shows that this supplied boot path also refuses a
 changed auxiliary app image. The trial does **not** identify exactly which
 auxiliary-image check rejected it.
 
+The [custom OS feasibility note](custom-os-feasibility.md) separates direct
+emulator image injection from the modeled signed update path and the guest's
+own image checks. Loading a supplied image in the emulator is not evidence
+that an unsigned update can be installed on hardware.
+
 The OS image also contains the English error text “This application is not
 properly signed to run on this calculator” at `0x0056e4fd`; the firmware
 audit checks those bytes. That string is a clue that a separate app launch or
