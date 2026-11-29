@@ -1,8 +1,12 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* Emulator-only callback-lifetime probe. The Phase 2 loader's small RAM
- * arena is trial storage; only the separate 32 KiB allocation is OS-owned. */
+/* Callback-lifetime probe. The Phase 2 loader's small RAM arena is trial
+ * storage; only the separate allocation is OS-owned. */
+
+#ifndef EVO_CALLBACK_LIFETIME_BYTES
+#define EVO_CALLBACK_LIFETIME_BYTES 32768u
+#endif
 
 extern "C" {
 uint32_t initial_value = 7;
@@ -38,7 +42,7 @@ extern "C" void phase2_action() {
     ++callback_count;
     if (callback_count == 1) {
         allocate_fn allocate = (allocate_fn)0x00451021u;
-        handle_saved = allocate(0u, 32768u);
+        handle_saved = allocate(0u, EVO_CALLBACK_LIFETIME_BYTES);
         if (!handle_saved) { *marker = 1; return; }
         data_saved = *(volatile uint32_t *)handle_saved;
         if (*descriptor != data_saved - 8u) { *marker = 2; return; }

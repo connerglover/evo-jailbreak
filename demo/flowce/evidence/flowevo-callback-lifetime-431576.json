@@ -1,0 +1,16 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "physical_hardware_tested": false,
+  "allocation_bytes": 431576,
+  "guest_usb_delivery": true,
+  "sample_sha256": "c9ffeea5c68be0755fb2d2d97427cddc879d398bf12f7b6607d2ba0381d4f066",
+  "native_code_sha256": "ba52ed6b0b80ef87faa26a62c808e3160694a393deb2d8f15b52177b5976d9f2",
+  "first_callback_marker_cycle": 1581270690,
+  "first_callback_exit_cycle": 1581270704,
+  "second_callback_release_cycle": 1581385427,
+  "descriptor_while_first_callback_returns": "0x200f21e8",
+  "descriptor_after_second_callback": "0x00000000",
+  "usual_smartpad_rgb_sha256": "7c8cd133c07867c7a17f5b38ec478a2436111fda1687b375641916b5a57c8162",
+  "original_smartpad_reopened": true,
+  "guest_reset_count": 0
+}

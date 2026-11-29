@@ -68,3 +68,7 @@ callbacks. It does not establish a fixed base for the full roughly 430 KiB
 FlowEVO allocation under memory pressure, safe use of the experimental
 metadata words, successful first-key execution of the full image, or
 persistence of the launcher across a loading-screen boot.
+
+A [431,576-byte size-matched follow-up](hardware-callback-lifetime-431576-probe.md)
+has since passed the same two-callback path in the emulator. Its calculator
+result is still open.

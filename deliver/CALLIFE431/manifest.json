@@ -1,0 +1,27 @@
+{
+  "format": "EVO2",
+  "version": 1,
+  "os_build": 4421,
+  "owned_arena_probe": false,
+  "angle_mode_probe": false,
+  "callback_lifetime_probe": true,
+  "callback_lifetime_bytes": 431576,
+  "code_bytes": 328,
+  "code_sha256": "ba52ed6b0b80ef87faa26a62c808e3160694a393deb2d8f15b52177b5976d9f2",
+  "data_bytes": 4,
+  "bss_bytes": 156,
+  "constructor_offset": 304,
+  "relocation": {
+    "ram_offset": 152,
+    "code_offset": 72
+  },
+  "loader_bytes": 852,
+  "arena_base": "0x200ab000",
+  "arena_bytes": 4096,
+  "code_carrier_bytes": 1318,
+  "files": {
+    "EV2DATA.8mp2": "cf340365ec79f18477073b1717d7d40857b671babc83ab460d25e8d1c27118ff",
+    "EV2CODE.8mp2": "d2315721be19be45679c1fcebb041e763445e322793442281c6b03230d50e669",
+    "EV2LOAD.py": "8d5a0e6767da13c55f5fccbf7fbdaef82c7164ff0ffdbc5c69d50b8156386011"
+  }
+}

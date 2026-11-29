@@ -94,6 +94,10 @@ same guarded recovery and unguarded reset through guest USB delivery and the
 SmartPad callback. It also checks a calculation after OOM, saved history,
 allocation release, and original SmartPad reopening. This is still one
 emulator memory-pressure case, not full parity or hardware acceptance.
+The [32 KB callback lifetime kit](hardware-callback-lifetime-probe.md) returned
+`NATIVE 42` then conditional `NATIVE 95` on hardware, by the owner's report.
+A [431,576-byte size-matched kit](hardware-callback-lifetime-431576-probe.md)
+passes the same two-callback path in the emulator and awaits hardware evidence.
 The [core math UI replay](xip-core-math-parity.md) now exercises eight pinned
 cases. Six results match host text with the corrected lowercase X/T/θ key; partial
 fractions and Solve use different display forms. The two integral screens add

@@ -42,7 +42,8 @@ def build_obj(source: pathlib.Path, obj: pathlib.Path, cxx: bool = False,
               pic: bool = False, no_jump_tables: bool = False,
               owned_arena_probe: bool = False,
               angle_mode_probe: bool = False,
-              callback_lifetime_probe: bool = False) -> None:
+              callback_lifetime_probe: bool = False,
+              callback_lifetime_bytes: int = 32768) -> None:
     flags = ["-mcpu=cortex-m33", "-mthumb", "-Os", "-ffreestanding", "-fno-builtin",
              "-fno-stack-protector", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
              "-ffunction-sections", "-fdata-sections", "-I", str(DEMO)]
@@ -58,6 +59,8 @@ def build_obj(source: pathlib.Path, obj: pathlib.Path, cxx: bool = False,
         flags += ["-DEVO_ANGLE_MODE_PROBE"]
     if callback_lifetime_probe:
         flags += ["-DEVO_CALLBACK_LIFETIME_PROBE"]
+        if source.name == "phase2_callback_lifetime.cc":
+            flags += [f"-DEVO_CALLBACK_LIFETIME_BYTES={callback_lifetime_bytes}u"]
     run("arm-none-eabi-g++" if cxx else "arm-none-eabi-gcc", *flags, "-c", source, "-o", obj)
 
 
@@ -86,16 +89,26 @@ def main() -> None:
                         help="report SmartPad angle probe result on loader cleanup")
     parser.add_argument("--callback-lifetime-probe", action="store_true",
                         help="report success only after the second callback released its allocation")
+    parser.add_argument("--callback-lifetime-bytes", type=int, default=32768,
+                        help="OS allocation held across callbacks; default 32768")
     args = parser.parse_args()
     if sum((args.owned_arena_probe, args.angle_mode_probe,
             args.callback_lifetime_probe)) > 1:
         parser.error("choose one probe result mode")
+    if (args.callback_lifetime_bytes != 32768 and not args.callback_lifetime_probe) or not (
+            4096 <= args.callback_lifetime_bytes <= 500000):
+        parser.error("callback lifetime bytes require probe mode and 4096..500000 range")
+    if (args.callback_lifetime_probe and args.sample_source.resolve() !=
+            (DEMO / "phase2_callback_lifetime.cc").resolve()):
+        parser.error("callback lifetime probe requires phase2_callback_lifetime.cc")
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=True)
     sample_o = out / "sample.o"
     entry_o = out / "sample_entry.o"
     build_obj(args.sample_source.resolve(), sample_o, cxx=True,
-              no_jump_tables=args.no_sample_jump_tables)
+              no_jump_tables=args.no_sample_jump_tables,
+              callback_lifetime_probe=args.callback_lifetime_probe,
+              callback_lifetime_bytes=args.callback_lifetime_bytes)
     build_obj(args.entry_source.resolve(), entry_o)
     extras = []
     for index, source in enumerate(args.extra_source):
@@ -156,6 +169,8 @@ def main() -> None:
         "owned_arena_probe": args.owned_arena_probe,
         "angle_mode_probe": args.angle_mode_probe,
         "callback_lifetime_probe": args.callback_lifetime_probe,
+        "callback_lifetime_bytes": (args.callback_lifetime_bytes
+                                    if args.callback_lifetime_probe else None),
         "code_bytes": len(code), "code_sha256": hashlib.sha256(code).hexdigest(),
         "data_bytes": len(data), "bss_bytes": bss,
         "constructor_offset": ctor, "relocation": {"ram_offset": reloc_data,

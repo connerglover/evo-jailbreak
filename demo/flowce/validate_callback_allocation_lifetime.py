@@ -59,6 +59,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=pathlib.Path,
                         default=ROOT / ".build/flowce/callback-lifetime-kit")
+    parser.add_argument("--allocation-bytes", type=int, default=32768,
+                        help="OS allocation held across callbacks")
     args = parser.parse_args()
     kit = args.output.resolve()
     kit.mkdir(parents=True, exist_ok=True)
@@ -70,8 +72,12 @@ def main() -> None:
              "--bin", "send_native"], ROOT, kit / "sender-build.log", env)
     command([sys.executable, str(ROOT / "demo/flowce/build_phase2.py"),
              "--output", str(kit), "--sample-source", str(SAMPLE),
-             "--callback-lifetime-probe"],
+             "--callback-lifetime-probe", "--callback-lifetime-bytes",
+             str(args.allocation_bytes)],
             ROOT, kit / "native-build.log")
+    manifest = json.loads((kit / "manifest.json").read_text())
+    if manifest.get("callback_lifetime_bytes") != args.allocation_bytes:
+        raise RuntimeError("callback lifetime kit has the wrong allocation size")
 
     run = pathlib.Path(tempfile.mkdtemp(prefix="callback-lifetime-",
                                         dir=ROOT / ".build/flowce"))
@@ -149,6 +155,7 @@ def main() -> None:
 
     report = {
         "firmware_version": "7.1.0.4421", "physical_hardware_tested": False,
+        "allocation_bytes": args.allocation_bytes,
         "guest_usb_delivery": True, "sample_sha256": hashlib.sha256(SAMPLE.read_bytes()).hexdigest(),
         "native_code_sha256": hashlib.sha256((kit / "sample.text").read_bytes()).hexdigest(),
         "first_callback_marker_cycle": first_cycle,
