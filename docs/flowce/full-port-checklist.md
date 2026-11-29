@@ -299,7 +299,10 @@ does not establish a complete or stable public Evo OS API.
   curves were a control/display demo. Later [native graph
   replays](xip-field-conic-graphs-trial.md) cover one case each for function,
   parametric, polar, slope field, and implicit conic paths, but do not close
-  this full-feature checklist item.
+  this full-feature checklist item. The [full callback graph replay](callback-graph-controls.md)
+  also checks pan, zoom, and trace for `x²+1` through guest keys, with
+  normal Quit. Physical held-key timing and broader function behavior remain
+  open.
 - [ ] **Calculus applications:** the `focus_menu*`, `focus_graph.cc`, and
   answer/steps paths for area, volumes, arc length, surface area, average
   value, auto-found bounds, form editing, and worked solutions. The

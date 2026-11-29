@@ -1,0 +1,30 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "native_image_sha256": "8c2559cb362f9b282a6b88d34afe55d29983f1131108730de21c5d283bfd4d1e",
+  "view_x_bounds": [
+    -10.0,
+    10.0
+  ],
+  "pan_x0": -9.435736656188965,
+  "zoom_x_bounds": [
+    -8.800000190734863,
+    8.800000190734863
+  ],
+  "trace_x_before_after": [
+    0.0,
+    0.0626959279179573
+  ],
+  "screens_sha256": {
+    "view": "a8ca7cd8679de00d867ddea8a7b11b832cf9cfe1a288ee4819e5583641bab871",
+    "pan": "9a8afca675258ded7c45e38cdc0ca33e9b986fd2011d445efd4185a81ba43a31",
+    "zoom": "9de01f3ee699951c0b6f1a3116146e3dd7524611da463e054539bc9382ae3d18",
+    "trace": "8e978cd1779f7b5d8cbfb7d17b9bf5d4491cfbb16751e5b139981364457c8833",
+    "trace-move": "9364a02ecb29995fb96bf20db853baf1c9aa271669913ddcd0a9ae2245fbfddf",
+    "quit": "a9e46fe62a7024878c4efe26ccd08f247e0ab0c06e2983e6d41504fce91b8e44"
+  },
+  "normal_quit_released_allocation": true,
+  "guest_resets_each_step": 0,
+  "physical_hardware": "untested",
+  "evidence_dir": "C:\\Users\\conner\\Documents\\Projects\\evo-jailbreak\\.build\\FlowCE\\giac-guest-2cvqav3f\\callback-graph-controls"
+}

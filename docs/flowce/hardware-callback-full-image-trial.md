@@ -70,6 +70,7 @@ python demo/flowce/validate_callback_theme_archive.py <evidence_dir>
 python demo/flowce/validate_callback_steps.py <evidence_dir>
 python demo/flowce/validate_callback_stats.py <evidence_dir>
 python demo/flowce/validate_callback_probability.py <evidence_dir>
+python demo/flowce/validate_callback_graph_controls.py <evidence_dir>
 python demo/flowce/package_callback_trial.py <evidence_dir>
 ```
 
@@ -118,3 +119,8 @@ The [callback probability replay](callback-probability-trial.md) matched
 normal, inverse-normal, and binomial values against independent calculations
 through the original screens, then quit cleanly. Other distributions and
 physical behavior remain open.
+
+The [callback graph replay](callback-graph-controls.md) moved the original
+graph viewer's pan and trace coordinates with held Right, narrowed its x
+range with held `+`, and quit cleanly. This keypad polling path is still
+emulator-only; no physical graph-control result is claimed.

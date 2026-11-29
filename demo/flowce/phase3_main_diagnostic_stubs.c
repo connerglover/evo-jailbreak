@@ -1,7 +1,8 @@
 // Diagnostic-only unresolved services for reaching upstream main1() startup.
 // Most are placeholders. The opt-in Archive trial provides session and theme
-// persistence, but several OS settings, power and graph-key services remain
-// placeholders. Native OS matrix access is an opt-in read-only trial.
+// persistence, but several OS settings and power services remain placeholders.
+// Callback graph keys are polled from the observed keypad rows in the guest;
+// their physical timing and behavior are unverified.
 // Never put this object into a hardware package or call its link a full port.
 #include <stdint.h>
 #include <stddef.h>
@@ -10,9 +11,7 @@
 extern void focus_status(void);
 extern void focus_status_msg(const char *);
 extern void evo_main_fiber_done(void) __attribute__((noreturn));
-#ifdef EVO_MAIN_DIRECT_POLL
 extern uint32_t evo4_ticks_32768(void);
-#endif
 
 void *_atexit_functions;
 volatile char oom_hit, oom_soft;
@@ -48,19 +47,19 @@ int evo_get_angle_mode(void) {
 int os_get_angle_unit(void) { return evo_get_angle_mode() == 0; }
 int iskeydown(int key) { (void)key; ++evo_diagnostic_missing_calls; return 0; }
 void evo_keyboard_scan(void) {
-#ifndef EVO_MAIN_DIRECT_POLL
-    ++evo_diagnostic_missing_calls;
-#else
+#if defined(EVO_MAIN_DIRECT_POLL) || defined(EVO_MAIN_CALLBACK_FIBER_TRIAL)
     // The CE graph's hold loop repaints for every scan. Cap this diagnostic
     // path at roughly 60 frames/s instead of running as fast as the emulator.
     static uint32_t last_scan;
     if (last_scan)
         while ((uint32_t)(evo4_ticks_32768() - last_scan) < 546u) {}
     last_scan = evo4_ticks_32768();
+#else
+    ++evo_diagnostic_missing_calls;
 #endif
 }
 unsigned evo_keyboard_row(int group) {
-#ifdef EVO_MAIN_DIRECT_POLL
+#if defined(EVO_MAIN_DIRECT_POLL) || defined(EVO_MAIN_CALLBACK_FIBER_TRIAL)
     volatile const uint16_t *rows = (volatile const uint16_t *)0x40103010u;
     if (group == 7) return rows[7] & 15u; // Down, Left, Right, Up
     if (group == 6) return (rows[6] >> 1) & 6u; // + and - for FlowCE zoom
@@ -71,7 +70,7 @@ unsigned evo_keyboard_row(int group) {
     return 0u;
 }
 void os_wait_1ms(int ms) {
-#ifdef EVO_MAIN_DIRECT_POLL
+#if defined(EVO_MAIN_DIRECT_POLL) || defined(EVO_MAIN_CALLBACK_FIBER_TRIAL)
     if (ms <= 0) return;
     uint32_t start = evo4_ticks_32768();
     uint32_t duration = (uint32_t)ms * 32768u / 1000u;

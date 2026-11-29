@@ -199,6 +199,19 @@ def main() -> None:
             not probability.get("normal_quit_released_allocation_and_saved_session") or
             probability.get("guest_resets_each_step") != 0):
         raise RuntimeError("callback probability replay did not pass")
+    graph = json.loads(
+        (source / "callback-graph-controls-summary.json").read_text())
+    bounds = graph.get("view_x_bounds", [])
+    zoom_bounds = graph.get("zoom_x_bounds", [])
+    trace = graph.get("trace_x_before_after", [])
+    if (graph.get("native_image_sha256") != sha256(image) or
+            bounds != [-10.0, 10.0] or len(zoom_bounds) != 2 or
+            len(trace) != 2 or graph.get("pan_x0", -10) <= -9.9 or
+            not (zoom_bounds[0] > -10 and zoom_bounds[1] < 10 and
+                 trace[1] > trace[0] + .01) or
+            not graph.get("normal_quit_released_allocation") or
+            graph.get("guest_resets_each_step") != 0):
+        raise RuntimeError("callback graph controls replay did not pass")
     archive_address = int(startup["archive_address"], 16)
     matches = []
     for carrier in source.glob("attempt-0-pad-*.8mp2"):
@@ -257,6 +270,7 @@ def main() -> None:
             "callback_native_focus_steps_traced": True,
             "callback_statistics_fit_and_fresh_boot_restore": True,
             "callback_probability_cases": len(PROBABILITY_SCREENS),
+            "callback_graph_pan_zoom_trace": True,
             "fresh_boot_session_restored": True,
             "guest_resets_each_step": 0,
         },
