@@ -55,6 +55,7 @@
     "callback_statistics_fit_and_fresh_boot_restore": true,
     "callback_probability_cases": 3,
     "callback_graph_pan_zoom_trace": true,
+    "callback_graph_tangent_minimum_area_derivative": true,
     "fresh_boot_session_restored": true,
     "guest_resets_each_step": 0
   },

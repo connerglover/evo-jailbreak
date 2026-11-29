@@ -1,0 +1,41 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "native_image_sha256": "8c2559cb362f9b282a6b88d34afe55d29983f1131108730de21c5d283bfd4d1e",
+  "tangent_at_x0": true,
+  "local_minimum_at_x0": true,
+  "area_bounds": [
+    0.0,
+    1.0
+  ],
+  "derivative_curves": [
+    1,
+    2
+  ],
+  "derivative_color_groups": [
+    1,
+    2
+  ],
+  "red_plot_pixels": [
+    0,
+    441
+  ],
+  "screens_sha256": {
+    "tangent-menu": "8b060ce5628afa3254b59617a277f56095c39100e3f57e62f32b24c3bf13d62b",
+    "tangent": "03a6c13a4b67f21aef50862f7c8004f649495f243194b5080a4b941239b33f4f",
+    "points-menu": "629e8906231040597f9e246053d277f493b1255caf579f18ab29dc10d7251db9",
+    "minimum": "e48c0a841ca3908934068e7062e381be3f9ecac2d95af02f831b89cabe397ba9",
+    "area-form": "007ae985c14c1c1c8262127fd4cc3d3f0b9d982b83a40e3d57e990abcaeec8ca",
+    "area-from": "235db6117102bd234d6f260a563713f91ffff8ca1c6e0070a2255d97e3264f28",
+    "area-result": "b2993e801c92057a6431e5377718819baa8e5e0f3c45d7a71ca4c8a57bbf6f1a",
+    "derivative": "b67bcc5c198e270daac08fa6e68609f0d544dad3c400f3f11f45c2544876ec62"
+  },
+  "placeholder_service_calls_before_after": [
+    1,
+    1
+  ],
+  "normal_quit_released_allocation": true,
+  "guest_resets_each_step": 0,
+  "physical_hardware": "untested",
+  "evidence_dir": "C:\\Users\\conner\\Documents\\Projects\\evo-jailbreak\\.build\\FlowCE\\giac-guest-2cvqav3f\\callback-graph-tools"
+}

@@ -212,6 +212,19 @@ def main() -> None:
             not graph.get("normal_quit_released_allocation") or
             graph.get("guest_resets_each_step") != 0):
         raise RuntimeError("callback graph controls replay did not pass")
+    graph_tools = json.loads(
+        (source / "callback-graph-tools-summary.json").read_text())
+    if (graph_tools.get("native_image_sha256") != sha256(image) or
+            not graph_tools.get("tangent_at_x0") or
+            not graph_tools.get("local_minimum_at_x0") or
+            graph_tools.get("area_bounds") != [0.0, 1.0] or
+            graph_tools.get("derivative_curves") != [1, 2] or
+            graph_tools.get("derivative_color_groups") != [1, 2] or
+            graph_tools.get("red_plot_pixels") != [0, 441] or
+            graph_tools.get("placeholder_service_calls_before_after") != [1, 1] or
+            not graph_tools.get("normal_quit_released_allocation") or
+            graph_tools.get("guest_resets_each_step") != 0):
+        raise RuntimeError("callback graph tools replay did not pass")
     archive_address = int(startup["archive_address"], 16)
     matches = []
     for carrier in source.glob("attempt-0-pad-*.8mp2"):
@@ -271,6 +284,7 @@ def main() -> None:
             "callback_statistics_fit_and_fresh_boot_restore": True,
             "callback_probability_cases": len(PROBABILITY_SCREENS),
             "callback_graph_pan_zoom_trace": True,
+            "callback_graph_tangent_minimum_area_derivative": True,
             "fresh_boot_session_restored": True,
             "guest_resets_each_step": 0,
         },

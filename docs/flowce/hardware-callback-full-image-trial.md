@@ -71,6 +71,7 @@ python demo/flowce/validate_callback_steps.py <evidence_dir>
 python demo/flowce/validate_callback_stats.py <evidence_dir>
 python demo/flowce/validate_callback_probability.py <evidence_dir>
 python demo/flowce/validate_callback_graph_controls.py <evidence_dir>
+python demo/flowce/validate_callback_graph_tools.py <evidence_dir>
 python demo/flowce/package_callback_trial.py <evidence_dir>
 ```
 
@@ -124,3 +125,7 @@ The [callback graph replay](callback-graph-controls.md) moved the original
 graph viewer's pan and trace coordinates with held Right, narrowed its x
 range with held `+`, and quit cleanly. This keypad polling path is still
 emulator-only; no physical graph-control result is claimed.
+
+The [callback graph-tools replay](callback-graph-tools.md) also checked a
+tangent, local minimum, shaded area, and derivative overlay for `x²+1`, then
+quit cleanly. These menu actions are likewise untested on the calculator.
