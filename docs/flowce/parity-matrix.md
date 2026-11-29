@@ -64,6 +64,10 @@ safety and the physical full-image first-key failure remain unresolved.
 
 F02 update: the [equation-variable porting guide](../porting/evo-equation-variables.md)
 now records checked pi, inverse trig, and simple exponential token bridges.
+The [callback equation export replay](callback-os-equation-export.md) also
+checks `1=>y1` from the full SmartPad callback image through normal Quit,
+guest OS USB readback, native Y=, and OS Graph. This path has not passed on
+physical hardware.
 The [Matrix E host comparison](xip-native-os-matrix-trial.md) also establishes
 that lowercase `e` returns `undef` in the pinned host build, matching the
 guest File-menu import; the upstream menu supplies that lowercase name.

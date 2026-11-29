@@ -1,0 +1,17 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "physical_hardware_tested": false,
+  "delivery": "guest XIP archive, SmartPad callback, keypad expression",
+  "original_ui_action": "FlowEVO evaluates 1=>y1, then normal Quit",
+  "native_write_hits": 1,
+  "native_write_failures": 0,
+  "smartpad_slot_after_quit": "0x00674390",
+  "os_usb_before": "NF",
+  "os_usb_readback": "02e40000",
+  "os_usb_flags": 6,
+  "os_graph_expected_row_pixels": 319,
+  "editor_screenshot_sha256": "093ff08a03fb7d506e7627213e507f3311a7b0f45747e1b0ab4ae196fe58fc8a",
+  "graph_screenshot_sha256": "b9379900311a5337ef8d57670722527452b4831342db9b3c0410c4d336b5c456",
+  "guest_reset_count": 0
+}

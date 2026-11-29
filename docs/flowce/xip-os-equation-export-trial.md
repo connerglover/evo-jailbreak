@@ -58,6 +58,9 @@ available when the OS lookup has no usable Y object.
 The [function output trial](xip-os-equation-function-output.md) separately
 checked `sin(X)`, `cos(X)`, `tan(X)`, and `ln(X)` from the original FlowEVO
 editor into OS Y1, then through OS USB, Y=, and Graph.
+The [callback export replay](callback-os-equation-export.md) separately
+checks `1=>y1` through the full SmartPad callback image, normal Quit, OS USB,
+Y=, and Graph in the emulator.
 
 ## Checked guest results
 
