@@ -80,6 +80,12 @@ and integral Power-rule examples, traverses the final answer panel, and
 saves the answer on normal Quit. Other step methods and physical execution
 remain open.
 
+For E01 and U05, the [callback Catalog replay](callback-catalog.md) maps the
+guest OS's completed 2nd+0 token `0xe03d` to FlowCE Catalog. The full image
+searched `sin`, inserted its template, evaluated `sin(0) → 0`, and normally
+quit with zero guest resets. This token and workflow await hardware testing;
+other Catalog entries and CE screen parity remain open.
+
 For S01 and F01, the [callback statistics replay](callback-statistics-trial.md)
 entered L1/L2 through the original Data screen, matched the independent
 mean/quartile and linear-fit results, saved on normal Quit, and visibly

@@ -180,6 +180,8 @@ int evo_input_map(uint16_t raw) {
     case 0xe443u: return KEY_CHAR_TAN;
     case 0xe031u: return KEY_CTRL_SYMB;
     case 0xe034u: return KEY_CTRL_VARS;
+    // The guest OS folds 2nd+0 into this completed Catalog token.
+    case 0xe03du: return KEY_CTRL_CATALOG;
     case 0xe02cu: return KEY_CTRL_PRGM;
     case 0xe030u: return KEY_CTRL_STATS;
     case 0xe0c4u: return KEY_CTRL_SETUP;

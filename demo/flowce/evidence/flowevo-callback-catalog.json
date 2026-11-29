@@ -1,0 +1,17 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "native_image_sha256": "dcfbe1d45a6aa2f5a84e6c07e1ad2669e0e3ef00df0199e0b055a3b4453b6619",
+  "guest_catalog_token": "0xe03d",
+  "catalog_query": "sin",
+  "search_plot_sha256": "19e2061e47a996cd5652cba062f8711e64a9084f33a4c4d9ce70539dcd12f39b",
+  "history": [
+    "sin(0)",
+    "0"
+  ],
+  "unmapped_tokens": 0,
+  "normal_quit_released_allocation": true,
+  "guest_resets_each_step": 0,
+  "physical_hardware": "untested",
+  "evidence_dir": "C:\\Users\\conner\\Documents\\Projects\\evo-jailbreak\\.build\\FlowCE\\giac-guest-_w_azpfy\\callback-catalog"
+}

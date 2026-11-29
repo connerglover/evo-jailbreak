@@ -76,6 +76,12 @@ tokens, enters `plot([x,x²],x)`, and selects the crossing at `(1,1)`. The
 earlier image left these tokens unmapped and drew only one curve. This is
 OS-build-specific emulator evidence, not a general Evo token table.
 
+The same completed-token rule applies to 2nd+0: the guest returned
+`0xe03d` rather than a separate 2nd event and digit `0`. The [callback
+Catalog replay](../flowce/callback-catalog.md) maps that token to FlowCE's
+Catalog command, searches `sin`, evaluates `sin(0) → 0`, and quits normally.
+The token still needs confirmation on OS 7.1.0.4421 hardware.
+
 The pinned FlowCE keyboard source makes its first Alpha press lowercase,
 but the Evo callback delivers completed uppercase A–Z tokens. For example,
 Alpha+1 delivered `0xe818`, which the earlier adapter displayed as `Y`.

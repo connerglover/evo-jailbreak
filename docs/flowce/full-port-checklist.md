@@ -160,7 +160,9 @@ FlowCE menu. This path remains read-only and untested on physical hardware;
 Archive deletion, compaction and other numeric types are unresolved.
 The [Catalog trial](xip-catalog-search-trial.md) searches `sin`, inserts its
 original template, and evaluates `sin(0)` through native Giac in the emulator.
-Physical execution of the large image remains open.
+The [full callback replay](callback-catalog.md) now reaches the same screen
+through 2nd+0 after mapping the guest OS's completed token. Physical
+execution of the large image remains open.
 The [read-only transfer kit](hardware-xip-transfer-probe.md) carries a
 2,025,244-byte image through guest USB and hashes it from Archive in the
 emulator. On physical OS 7.1.0.4421 hardware, TI Connect Evo rejected the

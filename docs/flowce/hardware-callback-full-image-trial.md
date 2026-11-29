@@ -77,6 +77,7 @@ python demo/flowce/validate_callback_graph_table.py <evidence_dir>
 python demo/flowce/validate_callback_other_plots.py <evidence_dir>
 python demo/flowce/validate_callback_field_conic.py <evidence_dir>
 python demo/flowce/validate_callback_ode_solution.py <evidence_dir>
+python demo/flowce/validate_callback_catalog.py <evidence_dir>
 python demo/flowce/package_callback_trial.py <evidence_dir>
 ```
 
@@ -158,3 +159,8 @@ The [callback ODE solution replay](callback-ode-solution.md) entered
 and matched the earlier direct-mode solution pixels. This equation and
 initial point are emulator-only evidence; physical behavior and broader ODE
 coverage remain open.
+
+The [callback Catalog replay](callback-catalog.md) mapped the guest OS's
+completed 2nd+0 token, opened the original Commands screen, searched `sin`,
+inserted it, evaluated `sin(0) → 0`, and quit normally. This key token and
+full-image workflow remain untested on the calculator.
