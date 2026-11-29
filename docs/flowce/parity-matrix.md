@@ -55,6 +55,13 @@ and theme slices are recorded [separately](hardware-results-2026-11-26.md).
 | L04 | ON cancellation and memory pressure | Source has cancellation path; no controlled CE case captured | Phase 5 scaffold displayed ON CANCEL on hardware. The [full-image ON trial](xip-on-interrupt-trial.md) interrupted a timed `factor(X^30−1)` evaluation in the emulator and restored the original callback after Quit. The [memory pressure trial](xip-memory-pressure-trial.md) found a null-destination reset at 100 and 150 KB Newlib heaps; the corrected-key 200 KB image completed `factor(x^99−1)` and quit with a 431,576-byte OS allocation. With a 60 KB early guard, the earlier 150 KB image displayed Out of memory for that Factor case, then evaluated arithmetic, completed a smaller Factor control, and quit cleanly in the emulator. That guard also interrupts a case the unguarded 200 KB image completes, and general OOM safety remains open. An earlier [431,044-byte bounded allocation](hardware-owned-arena-431k-probe.md) passed on hardware, by the owner's report; the [current-size kit](hardware-owned-arena-431576-probe.md) passes only in the emulator. Four [first-key full-image trials](hardware-key-return-checkpoint.md) instead reset RAM on hardware; the emulator does not reproduce that reset. | 3, 4, 7 |
 | L05 | ON cancellation in callback mode | Pinned FlowCE uses Giac control hook and ON; no controlled CE screen captured | The [owned callback ON replay](callback-on-cancellation.md) factored `x^99-1` in a control run, interrupted the same calculation with ON during Giac phase 81, saved Interrupted, restored the firmware ON pointer before releasing memory, and reopened SmartPad with zero resets. One calculation, CE visual comparison, physical IRQ timing, and hardware full-image execution remain open. | 5, 7 partial |
 
+L04 update: the [owned callback OOM comparison](callback-oom-recovery.md)
+reproduces the 150 KB unguarded reset and a guarded Out of memory result
+through the same guest delivery and SmartPad callback path. The guarded
+image then computes again, saves history, releases its OS allocation, and
+reopens usual SmartPad. This is one emulator pressure case; general OOM
+safety and the physical full-image first-key failure remain unresolved.
+
 F02 update: the [equation-variable porting guide](../porting/evo-equation-variables.md)
 now records checked pi, inverse trig, and simple exponential token bridges.
 The [opt-in Archive mirror](xip-os-equation-mirror-trial.md) recovers private

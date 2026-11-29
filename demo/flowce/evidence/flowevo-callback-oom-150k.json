@@ -1,0 +1,41 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "delivery": "guest USB Archive module, SmartPad callback",
+  "guarded_image_sha256": "9bc8262511c0fe7daf04cfff983be060f283b36b1c4b9905989acf584cd37626",
+  "unguarded_image_sha256": "c173451926cc0bb1b17ed3ceffc476dc1d0978689605f8401164801a9153c961",
+  "heap_bytes": 150000,
+  "guard_headroom_bytes": 60000,
+  "guarded_result": [
+    "factor(ans())",
+    "Out of memory"
+  ],
+  "guarded_counters": {
+    "evo_oom_pressure_triggers": 1,
+    "evo_oom_free_at_trigger": 58080,
+    "evo_oom_reserve_releases": 1,
+    "evo_oom_retry_failures": 0,
+    "oom_hit": 0
+  },
+  "recovery_result": [
+    "1+1",
+    "2"
+  ],
+  "saved_history_tail": [
+    "factor(ans())",
+    "Out of memory",
+    "1+1",
+    "2"
+  ],
+  "control_result": "(x-1)*(x+1)*(x^2+x+1)*(x^2-x+1)*(x^4+x^3+x^2+x+1)*(x^4-x^3+x^2-x+1)*(x^8-x^7+x^5-x^4+x^3-x+1)*(x^8+x^7-x^5-x^4-x^3+x+1)",
+  "control_pressure_triggers": 0,
+  "quit_released_os_allocation": true,
+  "usual_smartpad_reopened": true,
+  "unguarded_reset_count": 1,
+  "unguarded_fault_pc": "0x100bcde0",
+  "screenshots_sha256": {
+    "guarded-result": "9b29091e40dbd5bb469efa9f6ee2972e104e0b7647ac47f579ae818229896ecc",
+    "recovered": "d418ba14671d23331ae11850185a231f046b1f7d3671b36eff8fcb6ee7b87be7",
+    "unguarded-reset": "bb283e691c89714d4daf16a01ebadd25ddbdd8e7eb6f3bbf847ffbe1d6a4db30"
+  },
+  "physical_hardware": "untested"
+}

@@ -1,0 +1,4 @@
+stop: cycle-limit pc=0x00160b8a cycles=5318700022
+asleep: the CPU is in WFI/WFE, waiting for an interrupt or event
+resets: 1 (system resets the guest requested through AIRCR.SYSRESETREQ)
+unmapped: 10 distinct accesses logged

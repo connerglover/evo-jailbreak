@@ -144,6 +144,12 @@ Quit and OS allocation release. The default remains 100 KB when the heap
 variable is absent. The optional OOM bridge has a tested 150 KB recovery case,
 but is still a diagnostic, not a release option.
 
+The [owned callback comparison](callback-oom-recovery.md) repeats the 150 KB
+guarded and unguarded `factor(x^99−1)` cases through guest USB delivery and
+the SmartPad callback. The guarded build saves its OOM result, computes again,
+and restores SmartPad; the unguarded build resets. This comparison is still
+emulator-only and leaves the general allocation-failure path open.
+
 The [431,044-byte bounded kit](hardware-owned-arena-431k-probe.md) passed on
 physical OS 7.1.0.4421 in one short callback, by the owner's report. The
 current image's 431,576-byte request has not been measured on hardware. That

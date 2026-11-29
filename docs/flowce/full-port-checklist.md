@@ -89,6 +89,11 @@ result does not cover the current 431,576-byte request; a
 [matching bounded kit](hardware-owned-arena-431576-probe.md) passes in the
 emulator and awaits a physical check. General OOM safety
 and full-image hardware behavior remain open.
+The [owned callback comparison](callback-oom-recovery.md) now confirms the
+same guarded recovery and unguarded reset through guest USB delivery and the
+SmartPad callback. It also checks a calculation after OOM, saved history,
+allocation release, and original SmartPad reopening. This is still one
+emulator memory-pressure case, not full parity or hardware acceptance.
 The [core math UI replay](xip-core-math-parity.md) now exercises eight pinned
 cases. Six results match host text with the corrected lowercase X/T/θ key; partial
 fractions and Solve use different display forms. The two integral screens add

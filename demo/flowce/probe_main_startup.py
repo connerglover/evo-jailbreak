@@ -87,8 +87,9 @@ def main() -> None:
     if on_trial and not (owned_work_trial and xip_reloc_trial and
                          (args.direct_poll or args.callback_fiber)):
         raise RuntimeError("ON trial requires relocated owned-work main-loop mode")
-    if oom_trial and not (owned_work_trial and xip_reloc_trial and args.direct_poll):
-        raise RuntimeError("OOM trial requires relocated owned-work direct mode")
+    if oom_trial and not (owned_work_trial and xip_reloc_trial and
+                          (args.direct_poll or args.callback_fiber)):
+        raise RuntimeError("OOM trial requires relocated owned-work main-loop mode")
     if args.callback_fiber and (args.direct_poll or not (
             args.pic and owned_pic_data_trial and owned_work_trial and xip_reloc_trial)):
         raise RuntimeError("callback fiber requires relocated owned PIC work and no direct polling")
