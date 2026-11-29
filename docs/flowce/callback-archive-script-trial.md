@@ -62,7 +62,7 @@ script ID.
 ## Limits
 
 The full callback image and downloaded script path have not run on the
-owner's calculator. A later [eight-command callback corpus](callback-math-script-corpus.md)
+owner's calculator. A later [25-command callback corpus](callback-math-script-corpus.md)
 covers more single-expression CAS syntax through this same File route.
 USB transfer under physical storage pressure, longer scripts, errors, and
 interruption remain open. This file transport is a FlowCE script feature,

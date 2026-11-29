@@ -1,0 +1,65 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "guest_usb_delivery": true,
+  "case_group": "advanced",
+  "case_subset": null,
+  "native_image_sha256": "391a0e896c4670f6f66b6fa17881c183259ad216d37a532973ab694c7f0da77d",
+  "native_do_run_address": "0x00e4d8e8",
+  "native_do_run_traced": true,
+  "host_comparison_ignores_variable_case": true,
+  "cases": {
+    "system2": {
+      "script": "solve([X+y=3,X-y=1],[X,y])",
+      "pinned_host_result": "x=2, y=1",
+      "guest_result": "X=2, y=1",
+      "native_file_reads": 2,
+      "carrier_sha256": "bdc763c59e830b6c60e2bbe6bb3e41b6d8ec40b3f37f21ecb0c0e4d9abe8760e",
+      "screen_sha256": "8a3a5ad501bf5d7da860b2002466d3784eba3044a18c4b11d1840aa2138f8777",
+      "session_result_retained": true,
+      "guest_resets": 0
+    },
+    "series5": {
+      "script": "series(sin(X),X,0,5)",
+      "pinned_host_result": "x-x^3/6+x^5/120+O(x^6)",
+      "guest_result": "X-X^3/6+X^5/120+O(X^6)",
+      "native_file_reads": 2,
+      "carrier_sha256": "2d93231784464e371ce5d7c697a9e4fd30da79bed2ef79f46e3fc54bbcf6df09",
+      "screen_sha256": "54d1bdcd6b2a9ea86f652e0829232495a7a54a7b971e1efd049341ede1ef2280",
+      "session_result_retained": true,
+      "guest_resets": 0
+    },
+    "cross3": {
+      "script": "cross([1,0,0],[0,1,0])",
+      "pinned_host_result": "[0, 0, 1]",
+      "guest_result": "[0, 0, 1]",
+      "native_file_reads": 2,
+      "carrier_sha256": "981d170a59c7a7bbafd08d10eb20aa71f22eb7170f874a779d2e89266f05cdf1",
+      "screen_sha256": "7a0158593d2e2b68aa82a797beaa0337bf106dd9d9f91087570152f88ade7f41",
+      "session_result_retained": true,
+      "guest_resets": 0
+    },
+    "inequality": {
+      "script": "solve(X^2<4,X)",
+      "pinned_host_result": "-2<x<2",
+      "guest_result": "-2<X<2",
+      "native_file_reads": 2,
+      "carrier_sha256": "2f6b8c39d73d78de5fc05ab3607b49c23caeaf6d01f93a14b964f647bf70fe5a",
+      "screen_sha256": "3484ec7749cbbc0421dc92f3391bbb0cf2506eaba465853f1ffd59f21051132a",
+      "session_result_retained": true,
+      "guest_resets": 0
+    },
+    "evalfpi": {
+      "script": "evalf(pi,10)",
+      "pinned_host_result": "3.14159",
+      "guest_result": "3.14159",
+      "native_file_reads": 2,
+      "carrier_sha256": "0cd92603488a45e937b892f1cd6970a0998b11835bf6926a7b0bc59a196af11f",
+      "screen_sha256": "d2cf006759ac54d93c133e4abe19f5ac75183d3c3ac783c7c3799a28eab4681b",
+      "session_result_retained": true,
+      "guest_resets": 0
+    }
+  },
+  "all_cases_passed": true,
+  "physical_hardware": "untested"
+}

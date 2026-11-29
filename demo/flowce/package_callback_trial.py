@@ -20,7 +20,9 @@ import shutil
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from demo.flowce.validate_xip_math_scripts import STANDARD_CASES
+from demo.flowce.validate_xip_math_scripts import (
+    ADVANCED_CASES, APPLICATION_CASES, INTEGER_CASES, STANDARD_CASES,
+)
 
 FLASH_HEADER_BYTES = 16
 
@@ -40,7 +42,6 @@ def main() -> None:
     startup = json.loads((source / "startup-summary.json").read_text())
     replay = json.loads((source / "callback-fiber-summary.json").read_text())
     script = json.loads((source / "callback-script-summary.json").read_text())
-    corpus = json.loads((source / "callback-math-scripts-summary.json").read_text())
     required = ("callback_fiber_trial", "owned_pic_data_trial",
                 "owned_work_trial", "xip_reloc_trial", "xip_scan_trial",
                 "main1_traced")
@@ -63,30 +64,39 @@ def main() -> None:
             script.get("result_history") != ["5"] or
             script.get("guest_resets_each_step") != 0):
         raise RuntimeError("callback downloaded-script replay did not pass")
-    expected_cases = {label: (expression, host)
-                      for label, expression, host in STANDARD_CASES}
-    cases = corpus.get("cases", {})
-    if (corpus.get("case_subset") is not None or
-            not corpus.get("all_cases_passed") or
-            not corpus.get("native_do_run_traced") or
-            not corpus.get("guest_usb_delivery") or
-            set(cases) != set(expected_cases)):
-        raise RuntimeError("callback CAS script corpus did not pass")
-    for label, (expression, host) in expected_cases.items():
-        case = cases[label]
-        if (case.get("script") != expression or
-                case.get("pinned_host_result") != host or
-                case.get("guest_result", "").lower() != host.lower() or
-                case.get("native_file_reads", 0) < 1 or
-                not case.get("session_result_retained") or
-                case.get("guest_resets") != 0):
-            raise RuntimeError(f"callback CAS case {label} did not pass")
     image = source / "attempt-0.bin"
     expected_image = image.read_bytes()
     if sha256(image) != replay.get("image_sha256"):
         raise RuntimeError("tested image hash differs from replay record")
-    if sha256(image) != corpus.get("native_image_sha256"):
-        raise RuntimeError("callback CAS corpus tested a different native image")
+    groups = {"standard": STANDARD_CASES, "integer": INTEGER_CASES,
+              "advanced": ADVANCED_CASES, "applications": APPLICATION_CASES}
+    for group, group_cases in groups.items():
+        summary_name = ("callback-math-scripts-summary.json" if group == "standard"
+                        else f"callback-math-scripts-{group}-summary.json")
+        corpus = json.loads((source / summary_name).read_text())
+        expected_cases = {label: (expression, host)
+                          for label, expression, host in group_cases}
+        cases = corpus.get("cases", {})
+        if (corpus.get("case_subset") is not None or
+                not corpus.get("all_cases_passed") or
+                not corpus.get("native_do_run_traced") or
+                not corpus.get("guest_usb_delivery") or
+                corpus.get("native_image_sha256") != sha256(image) or
+                (group != "standard" and corpus.get("case_group") != group) or
+                set(cases) != set(expected_cases)):
+            raise RuntimeError(f"callback {group} script corpus did not pass")
+        for label, (expression, host) in expected_cases.items():
+            case = cases[label]
+            exact, separator, approximate = host.partition("  ~ ")
+            if (case.get("script") != expression or
+                    case.get("pinned_host_result") != host or
+                    case.get("guest_result", "").lower() != exact.lower() or
+                    case.get("guest_approximate") !=
+                    (approximate if separator else None) or
+                    case.get("native_file_reads", 0) < 1 or
+                    not case.get("session_result_retained") or
+                    case.get("guest_resets") != 0):
+                raise RuntimeError(f"callback {group} case {label} did not pass")
     archive_address = int(startup["archive_address"], 16)
     matches = []
     for carrier in source.glob("attempt-0-pad-*.8mp2"):
@@ -131,8 +141,12 @@ def main() -> None:
             "factor_history": replay["callback_f1_factor_history"],
             "downloaded_script_native_do_run_traced": True,
             "downloaded_script_result": script["result_history"],
-            "standard_cas_script_cases": len(cases),
+            "standard_cas_script_cases": len(STANDARD_CASES),
             "standard_cas_script_results_retained": True,
+            "callback_script_group_counts": {
+                group: len(group_cases) for group, group_cases in groups.items()
+            },
+            "callback_script_total_cases": sum(map(len, groups.values())),
             "fresh_boot_session_restored": True,
             "guest_resets_each_step": 0,
         },

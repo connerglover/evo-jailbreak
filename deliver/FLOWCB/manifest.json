@@ -39,6 +39,13 @@
     ],
     "standard_cas_script_cases": 8,
     "standard_cas_script_results_retained": true,
+    "callback_script_group_counts": {
+      "standard": 8,
+      "integer": 6,
+      "advanced": 5,
+      "applications": 6
+    },
+    "callback_script_total_cases": 25,
     "fresh_boot_session_restored": true,
     "guest_resets_each_step": 0
   },
