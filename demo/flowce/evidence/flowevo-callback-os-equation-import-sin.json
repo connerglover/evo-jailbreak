@@ -1,0 +1,22 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "physical_hardware_tested": false,
+  "case": "sin",
+  "source": "Evo OS Y1 through guest USB",
+  "path": "SmartPad callback -> FlowEVO File menu -> OS lookup -> Giac",
+  "os_lookup_address": "0x004578e0",
+  "native_reader_address": "0x00f984e8",
+  "native_reader_traced": true,
+  "native_read_hits": 1,
+  "unsupported_tokens": 0,
+  "imported_edit_text": "sin(x)=>y1",
+  "evaluated_history_tail": [
+    "sin(x)=>y1",
+    "sin(x)"
+  ],
+  "normal_quit_restored_smartpad": true,
+  "guest_reset_count": 0,
+  "import_screenshot_sha256": "dbd3edbdcb0a14671518a472812638e0c96457410969c19c9436aeac2564fb8d",
+  "evaluate_screenshot_sha256": "55b4dfb850c5fa57dea9f27882ef6413620a514b185a5b37175824b147be7fb6"
+}

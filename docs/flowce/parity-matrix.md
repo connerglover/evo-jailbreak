@@ -64,6 +64,10 @@ safety and the physical full-image first-key failure remain unresolved.
 
 F02 update: the [equation-variable porting guide](../porting/evo-equation-variables.md)
 now records checked pi, inverse trig, and simple exponential token bridges.
+The [callback equation import replay](callback-os-equation-import.md) now
+checks polynomial, sine, base-10 log, exponential, and Y9 resources through
+guest USB, the original File menu, native OS lookup, and Giac; each case
+quits and restores SmartPad with zero emulator resets.
 The [callback equation export replay](callback-os-equation-export.md) also
 checks `1=>y1` from the full SmartPad callback image through normal Quit,
 guest OS USB readback, native Y=, and OS Graph. This path has not passed on

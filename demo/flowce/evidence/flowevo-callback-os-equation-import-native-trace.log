@@ -1,0 +1,5 @@
+  4791009478 N 00f984e8: push.w {r4, r5, r6, r7, r8, r10, r11, lr}
+stop: cycle-limit pc=0x00160b8e cycles=5440224072
+asleep: the CPU is in WFI/WFE, waiting for an interrupt or event
+resets: 0 (system resets the guest requested through AIRCR.SYSRESETREQ)
+unmapped: 10 distinct accesses logged

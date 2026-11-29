@@ -105,3 +105,6 @@ the trial image is not a hardware release.
 The separate [native OS equation export trial](xip-os-equation-export-trial.md)
 checks the reverse path from FlowEVO's original `=>y1` action into Evo Y= and
 Graph. It uses the same guarded OS 7.1.0.4421 trial image.
+The [callback import replay](callback-os-equation-import.md) checks five
+equations through the full SmartPad callback image, including a native
+instruction trace and normal Quit, in the emulator.

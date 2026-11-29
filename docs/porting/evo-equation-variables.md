@@ -66,6 +66,11 @@ needs a rule for reconciling OS edits, the private mirror, and the next boot.
 The [native token probe](../flowce/xip-os-equation-function-tokens.md#reproduce)
 uses the OS editor and guest USB. The [writer guide](../flowce/xip-os-equation-export-trial.md#reproduce)
 builds the native FlowEVO image and checks OS USB, Y=, and Graph. The
+[full callback import](../flowce/callback-os-equation-import.md) checks five
+equations from guest OS USB through the original File menu and Giac, including
+a native instruction trace and normal Quit. The
+[full callback export](../flowce/callback-os-equation-export.md) checks the
+reverse `1=>y1` path into OS Y= and Graph. The
 [mirror guide](../flowce/xip-os-equation-mirror-trial.md#reproduce) checks
 fresh-boot recovery. All of those runs use the supplied OS image in the
 emulator and record zero guest resets on the stated paths.
