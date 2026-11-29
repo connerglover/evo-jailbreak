@@ -1,0 +1,12 @@
+   111461042 N 0015304e: movw r6, #0x3600
+   111461043 N 00153052: ldr r5, [r1]
+   111461044 N 00153054: movt r6, #0x2001
+   111461045 N 00153058: strb r0, [r6]
+   123948469 N 0015304e: movw r6, #0x3600
+   123948470 N 00153052: ldr r5, [r1]
+   123948471 N 00153054: movt r6, #0x2001
+   123948472 N 00153058: strb r0, [r6]
+stop: cycle-limit pc=0x00160b8c cycles=2200000000
+asleep: the CPU is in WFI/WFE, waiting for an interrupt or event
+resets: 0 (system resets the guest requested through AIRCR.SYSRESETREQ)
+unmapped: 10 distinct accesses logged

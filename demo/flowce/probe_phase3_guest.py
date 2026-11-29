@@ -76,6 +76,9 @@ def main() -> None:
     irq13_mask_trial = os.environ.get("EVO_MAIN_IRQ13_MASK_TRIAL") == "1"
     rtc_set_trial = os.environ.get("EVO_MAIN_RTC_SET_TRIAL") == "1"
     battery_trial = os.environ.get("EVO_MAIN_BATTERY_TRIAL") == "1"
+    battery_cache_trial = os.environ.get("EVO_MAIN_BATTERY_CACHE_TRIAL") == "1"
+    if battery_trial and battery_cache_trial:
+        raise RuntimeError("choose one battery service trial")
     os_matrix_trial = os.environ.get("EVO_MAIN_OS_MATRIX_TRIAL") == "1"
     os_equation_mirror_trial = os.environ.get("EVO_MAIN_OS_EQUATION_MIRROR_TRIAL") == "1"
     bool_latch_control = os.environ.get("EVO_MAIN_BOOL_LATCH_CONTROL_TRIAL") == "1"
@@ -539,6 +542,7 @@ def main() -> None:
                    "irq13_mask_trial": irq13_mask_trial,
                    "rtc_set_trial": rtc_set_trial,
                    "battery_trial": battery_trial,
+                   "battery_cache_trial": battery_cache_trial,
                    "os_matrix_trial": os_matrix_trial,
                    "os_equation_mirror_trial": os_equation_mirror_trial,
                    "bool_latch_control": bool_latch_control,

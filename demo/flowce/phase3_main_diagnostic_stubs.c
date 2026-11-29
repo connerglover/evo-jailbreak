@@ -31,7 +31,21 @@ volatile uint32_t evo_rtc_set_after;
 
 void _fini(void) {}
 void SetQuitHandler(void (*handler)(void)) { quit_handler = handler; }
-#ifdef EVO_MAIN_BATTERY_TRIAL
+#if defined(EVO_MAIN_BATTERY_CACHE_TRIAL)
+// OS 7.1.0.4421 power check writes this class (0 = full, 7 = lowest).
+// A separate firmware threshold callback reads it to restore GPIO pins.
+// Reading the byte avoids changing the comparator outputs inside FlowEVO.
+volatile unsigned evo_battery_cache_reads;
+volatile unsigned evo_battery_cache_raw;
+volatile unsigned evo_battery_cache_invalid;
+int evo_battery_level(void) {
+    unsigned raw = *(volatile const uint8_t *)0x20013600u;
+    ++evo_battery_cache_reads;
+    evo_battery_cache_raw = raw;
+    if (raw > 7u) { ++evo_battery_cache_invalid; return 4; }
+    return (int)(((7u - raw) * 4u + 3u) / 7u);
+}
+#elif defined(EVO_MAIN_BATTERY_TRIAL)
 // OS 7.1.0.4421 image 0, NS alias. The stock firmware calls this routine
 // from its battery UI at 0x00104da2 and 0x00104e58. It samples GPIO 11
 // after selecting thresholds on pins 5/7/12 and returns a 0..5 level.

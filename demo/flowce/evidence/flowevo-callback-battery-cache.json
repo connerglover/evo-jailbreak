@@ -1,0 +1,24 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "image_sha256": "ab00cf4092a9ac14abeb0c2aa6022042f3fc6a1cebc138fb6dcf90d1a07ca229",
+  "os_cache_address": "0x20013600",
+  "synthetic_rank_to_os_class": {
+    "0": 7,
+    "1": 7,
+    "2": 6,
+    "3": 5,
+    "4": 4,
+    "5": 3,
+    "6": 2,
+    "7": 1,
+    "8": 0
+  },
+  "flowevo_cache_reads_at_startup": 1,
+  "flowevo_cached_class": 0,
+  "flowevo_invalid_classes": 0,
+  "flowevo_icon_level_at_startup": 4,
+  "placeholder_calls_at_startup": 0,
+  "callback_quit_and_reopen_passed": true,
+  "guest_resets_each_step": 0,
+  "physical_hardware": "untested"
+}

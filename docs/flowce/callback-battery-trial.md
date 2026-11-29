@@ -97,3 +97,6 @@ intermediate-level adapter. A future implementation needs an OS-owned cached
 level or a synchronized sampling contract, plus checks for minute rollover,
 long sessions, and physical calculator behavior. Keep
 `EVO_MAIN_BATTERY_TRIAL` opt-in.
+
+The [read-only OS cache trial](callback-battery-cache.md) avoids these GPIO
+writes and has a separate emulator validation path.
