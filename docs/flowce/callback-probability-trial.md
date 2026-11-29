@@ -21,6 +21,7 @@ python -m pip install scipy==1.18.1
 $run='.build/flowce/giac-guest-<printed-run-id>'
 python demo/flowce/validate_callback_probability.py $run
 python demo/flowce/validate_callback_probability_suite.py $run
+python demo/flowce/validate_callback_probability_parameters.py $run
 ```
 
 The replay opens More → Probability after leaving the splash. It switches
@@ -33,6 +34,9 @@ allocation release, SmartPad restoration, intact XIP image, and zero guest
 resets. The expanded suite selects each of the five distributions, opens all
 four Tests cards, compares the native `pres` result in guest RAM against
 SciPy to displayed precision, and quits from the nested t-test screen.
+The edited-input replay changes Normal and Binomial parameters through the
+original on-screen fields, cycles the region and inverse actions, checks
+invalid-input recovery, and compares each result with SciPy.
 
 ## Checked results
 
@@ -70,6 +74,35 @@ The [expanded result](../../demo/flowce/evidence/flowevo-callback-probability-su
 records all nine native result strings, the independent calculations, screen
 hashes, zero resets, and normal Quit from inside a test.
 
+## Edited fields and region modes
+
+The [edited-input result](../../demo/flowce/evidence/flowevo-callback-probability-parameters.json)
+uses the standard callback image SHA-256
+`272eb5060059edda25899480fb3a4f2212e62613550d97fbba9fa64a5728eca6`.
+The Normal case sets mean 2, standard deviation 3, lower 1 and upper 4.
+The Binomial case sets n=12, p=0.3, lower 3 and upper 7.
+
+| Original UI mode | Displayed result | Independent SciPy value |
+| --- | --- | --- |
+| Normal interval | `P(1<=X<=4)=0.3781` | 0.378066… |
+| Normal left / right | `0.7475` / `0.6306` | 0.747507… / 0.630558… |
+| Inverse Normal left / right | `x=6.935` / `x=-2.935` | 6.934560… / −2.934560… |
+| Inverse Normal middle | `-3.88<=X<=7.88` | −3.879891… to 7.879891… |
+| Binomial interval | `P(3<=X<=7)=0.7377` | 0.737695… |
+| Binomial left / right / exactly 3 | `0.9905` / `0.7472` / `0.2397` | 0.990510… / 0.747184… / 0.239700… |
+
+Entering standard deviation 0 displayed **More than 0** while retaining
+the previous result. Deleting that input and entering 2 recovered a result
+of `0.3829`, matching the independent 0.382924… value. No unresolved
+platform-service counter changed. Both replay branches saved a session,
+released the OS allocation, restored SmartPad and recorded zero guest resets.
+
+![Invalid standard deviation](evidence/flowevo-callback-probability-normal_invalid_sigma.png)
+
+![Inverse Normal middle area](evidence/flowevo-callback-probability-normal_inverse_middle.png)
+
+![Binomial exact probability](evidence/flowevo-callback-probability-binomial_equal.png)
+
 ## Tests-card reset and repair
 
 The first replay of the Tests action reset the emulator. The pinned source
@@ -88,8 +121,9 @@ normal, inverse-normal, and binomial screen hashes remained unchanged.
 
 ## Limits
 
-These are default settings from the larger FlowCE statistics feature. Other
-parameters, tail modes, inverse distributions, test alternatives, CE visual
-parity, and physical execution remain unverified. This repair does not explain the
+The edited replay covers one nondefault parameter set for Normal and
+Binomial. Other distributions' parameter sets, interval/test alternatives,
+invalid-input cases, CE visual parity, and physical execution remain
+unverified. This repair does not explain the
 first-key RAM clear seen with earlier direct-mode full images on the
 owner's calculator.

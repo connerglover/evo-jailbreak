@@ -67,7 +67,9 @@ checks all five pinned distributions and four interval/test cards at their
 default inputs against independent SciPy values. It exposed a null-label
 call in the original Tests-card path; the Evo overlay now repaints valid
 probability tabs. A baseline guest reset became zero resets, and normal
-Quit from the nested t-test restored SmartPad. Other inputs and physical
+Quit from the nested t-test restored SmartPad. An edited-input replay now
+checks Normal and Binomial parameters, tail modes, inverse modes, and one
+invalid-input recovery with two normal exits. Other inputs and physical
 execution remain open.
 
 F02 update: the [equation-variable porting guide](../porting/evo-equation-variables.md)
@@ -77,9 +79,9 @@ checks polynomial, sine, base-10 log, exponential, and Y9 resources through
 guest USB, the original File menu, native OS lookup, and Giac; each case
 quits and restores SmartPad with zero emulator resets.
 The [callback equation export replay](callback-os-equation-export.md) also
-checks `1=>y1` from the full SmartPad callback image through normal Quit,
-guest OS USB readback, native Y=, and OS Graph. This path has not passed on
-physical hardware.
+checks `N=>yN` for N=1..9 from the full SmartPad callback image through
+normal Quit, guest OS USB readback, native Y=, and OS Graph. This path has
+not passed on physical hardware and is outside the standard hardware kit.
 The [Matrix E host comparison](xip-native-os-matrix-trial.md) also establishes
 that lowercase `e` returns `undef` in the pinned host build, matching the
 guest File-menu import; the upstream menu supplies that lowercase name.

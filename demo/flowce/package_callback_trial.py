@@ -45,6 +45,7 @@ from demo.flowce.validate_callback_probability import (
     REFERENCE_SCREENS as PROBABILITY_SCREENS,
 )
 from demo.flowce.validate_callback_probability_suite import DISPLAY as PROBABILITY_SUITE_DISPLAY
+from demo.flowce.validate_callback_probability_parameters import DISPLAY as PROBABILITY_PARAMETERS_DISPLAY
 from demo.flowce.validate_callback_other_plots import REFERENCE as OTHER_PLOTS
 from demo.flowce.validate_callback_field_conic import REFERENCE as FIELD_CONIC
 from demo.flowce.validate_callback_ode_solution import PLOT_SHA256 as ODE_PLOT_SHA256
@@ -360,6 +361,23 @@ def main() -> None:
         if (case.get("result") != expected or not screenshot.is_file() or
                 case.get("screenshot_sha256") != sha256(screenshot)):
             raise RuntimeError(f"callback probability {label} evidence differs")
+    parameters = json.loads((source / "callback-probability-parameters/summary.json").read_text())
+    parameter_cases = parameters.get("cases", {})
+    if (parameters.get("native_image_sha256") != sha256(image) or
+            set(parameter_cases) != set(PROBABILITY_PARAMETERS_DISPLAY) or
+            parameters.get("invalid_sigma_message") != "More than 0" or
+            parameters.get("placeholder_service_calls_before") !=
+            parameters.get("placeholder_service_calls_after") or
+            not parameters.get("normal_and_binomial_quit_restored_smartpad") or
+            parameters.get("guest_reset_count") != 0):
+        raise RuntimeError("edited callback probability replay did not pass")
+    for label, expected in PROBABILITY_PARAMETERS_DISPLAY.items():
+        screenshot = (source / "callback-probability-parameters" /
+                      f"archive-xip-{label}.png")
+        case = parameter_cases[label]
+        if (case.get("display") != expected or not screenshot.is_file() or
+                case.get("screenshot_sha256") != sha256(screenshot)):
+            raise RuntimeError(f"edited callback probability {label} evidence differs")
     graph = json.loads(
         (source / "callback-graph-controls-summary.json").read_text())
     bounds = graph.get("view_x_bounds", [])
@@ -584,6 +602,7 @@ def main() -> None:
             "callback_native_focus_steps_traced": True,
             "callback_statistics_fit_and_fresh_boot_restore": True,
             "callback_probability_cases": len(PROBABILITY_SUITE_DISPLAY),
+            "callback_probability_edited_cases": len(PROBABILITY_PARAMETERS_DISPLAY),
             "callback_graph_pan_zoom_trace": True,
             "callback_graph_tangent_minimum_area_derivative": True,
             "callback_graph_roots_and_crossing": True,

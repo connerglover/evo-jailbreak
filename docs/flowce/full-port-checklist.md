@@ -356,8 +356,10 @@ does not establish a complete or stable public Evo OS API.
   [callback probability replay](callback-probability-trial.md) now checks
   default inputs for all five distributions and all four interval/test
   cards against independent SciPy values. It also fixes a null-label
-  Tests-card reset in the Evo build overlay. Other parameters, tails,
-  alternatives, CE visuals, and hardware remain open.
+  Tests-card reset in the Evo build overlay. A second callback replay checks
+  edited Normal and Binomial parameters, left/right/exact region modes,
+  inverse Normal modes, and invalid standard-deviation recovery. Other
+  parameter sets, test alternatives, CE visuals, and hardware remain open.
 - [ ] **Complete UI:** `focus.cc`, `focus_menu.cc`, `focus_catalog.cc`,
   `console.cc`, `ui_gfx.c`, `ui_font*.c`: status/home/history, five key menus,
   catalog/search, suggestions, 2D output layout, scrolling, cursor/blink,

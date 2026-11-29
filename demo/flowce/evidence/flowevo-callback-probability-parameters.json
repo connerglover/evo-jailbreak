@@ -1,0 +1,126 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "physical_hardware_tested": false,
+  "native_image_sha256": "272eb5060059edda25899480fb3a4f2212e62613550d97fbba9fa64a5728eca6",
+  "scipy_version": "1.18.1",
+  "cases": {
+    "normal_recovered_sigma": {
+      "display": "P(-1<=X<=1)=0.3829",
+      "display_values": [
+        0.3829
+      ],
+      "independent_scipy_values": [
+        0.38292492254802624
+      ],
+      "screenshot_sha256": "451f13c2b55ef5c836e6a13245ec7fce1bae1be385ef65e7ebb2105cc767a689"
+    },
+    "normal_interval": {
+      "display": "P(1<=X<=4)=0.3781",
+      "display_values": [
+        0.3781
+      ],
+      "independent_scipy_values": [
+        0.3780661222713134
+      ],
+      "screenshot_sha256": "3f70eb428f30468057230e7dcb0a9394efcdccdd5cf4b7b347a962e18f67686d"
+    },
+    "normal_left": {
+      "display": "P(X<=4)=0.7475",
+      "display_values": [
+        0.7475
+      ],
+      "independent_scipy_values": [
+        0.7475074624530771
+      ],
+      "screenshot_sha256": "175d748cac5901b5308ec306be8852288012d18dca0838e7cbea86510d637bc0"
+    },
+    "normal_right": {
+      "display": "P(X>=1)=0.6306",
+      "display_values": [
+        0.6306
+      ],
+      "independent_scipy_values": [
+        0.6305586598182363
+      ],
+      "screenshot_sha256": "cd354910f67a294287321950fc08c0f35c13460d176adc50458bbf420abf66d1"
+    },
+    "normal_inverse_left": {
+      "display": "x=6.935",
+      "display_values": [
+        6.935
+      ],
+      "independent_scipy_values": [
+        6.934560880854416
+      ],
+      "screenshot_sha256": "332fdd5d955d89b45265ea3fde1f04651431a93fdc4949fbf46649d09d697509"
+    },
+    "normal_inverse_right": {
+      "display": "x=-2.935",
+      "display_values": [
+        -2.935
+      ],
+      "independent_scipy_values": [
+        -2.9345608808544164
+      ],
+      "screenshot_sha256": "07215ffabad460e71f15f521ee711b30f442cfb7b0fc3f607af45d51dcdecef0"
+    },
+    "normal_inverse_middle": {
+      "display": "-3.88<=X<=7.88",
+      "display_values": [
+        -3.88,
+        7.88
+      ],
+      "independent_scipy_values": [
+        -3.879891953620163,
+        7.879891953620162
+      ],
+      "screenshot_sha256": "65863a3519b1ed3b96bf7b3411c85c4eca6d325f84f1eb1e37cca7330bf78bea"
+    },
+    "binomial_interval": {
+      "display": "P(3<=X<=7)=0.7377",
+      "display_values": [
+        0.7377
+      ],
+      "independent_scipy_values": [
+        0.7376952810150001
+      ],
+      "screenshot_sha256": "d44c52db8de381d83c53fe9d149f584cac1676a4aeca378d1a00709b1a7acf5d"
+    },
+    "binomial_left": {
+      "display": "P(X<=7)=0.9905",
+      "display_values": [
+        0.9905
+      ],
+      "independent_scipy_values": [
+        0.99051062887
+      ],
+      "screenshot_sha256": "12392f6b7a5702dfcdb44260f2078115696255c48b1dffa01552a68f07a969b6"
+    },
+    "binomial_right": {
+      "display": "P(X>=3)=0.7472",
+      "display_values": [
+        0.7472
+      ],
+      "independent_scipy_values": [
+        0.7471846521450002
+      ],
+      "screenshot_sha256": "66bd5531582dd7f4061616eeb4772654a3da05d6da51fb14af3902f4c925b353"
+    },
+    "binomial_equal": {
+      "display": "P(X=3)=0.2397",
+      "display_values": [
+        0.2397
+      ],
+      "independent_scipy_values": [
+        0.23970042557999985
+      ],
+      "screenshot_sha256": "1d0ff253d5a304763caca8cbc0dedccfe032cb513453d73ea92b4e8c0dda6772"
+    }
+  },
+  "invalid_sigma_message": "More than 0",
+  "placeholder_service_calls_before": 1,
+  "placeholder_service_calls_after": 1,
+  "normal_and_binomial_quit_restored_smartpad": true,
+  "guest_reset_count": 0
+}

@@ -58,6 +58,7 @@
     "callback_native_focus_steps_traced": true,
     "callback_statistics_fit_and_fresh_boot_restore": true,
     "callback_probability_cases": 9,
+    "callback_probability_edited_cases": 11,
     "callback_graph_pan_zoom_trace": true,
     "callback_graph_tangent_minimum_area_derivative": true,
     "callback_graph_roots_and_crossing": true,

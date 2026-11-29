@@ -80,6 +80,7 @@ python demo/flowce/validate_callback_application_errors.py $run
 python demo/flowce/validate_callback_stats.py $run
 python demo/flowce/validate_callback_probability.py $run
 python demo/flowce/validate_callback_probability_suite.py $run
+python demo/flowce/validate_callback_probability_parameters.py $run
 python demo/flowce/validate_callback_graph_controls.py $run
 python demo/flowce/validate_callback_graph_tools.py $run
 python demo/flowce/validate_callback_graph_roots.py $run
@@ -148,7 +149,9 @@ normal, inverse-normal, and binomial values against independent calculations
 through the original screens, then quit cleanly. The separate nine-case
 suite checked normal, t, chi-square, binomial, and Poisson distributions,
 plus Z and t intervals and tests, against SciPy. It checked nested Quit,
-usual SmartPad restoration, and zero guest resets. Physical behavior and
+usual SmartPad restoration, and zero guest resets. An eleven-case edited
+replay also checked Normal and Binomial parameters, region and inverse
+modes, invalid-input recovery, and both Quit paths. Physical behavior and
 broader input coverage remain open.
 
 The [callback graph replay](callback-graph-controls.md) moved the original
