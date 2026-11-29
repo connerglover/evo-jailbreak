@@ -1,0 +1,29 @@
+  4732742254 N 00f97400: cmp r0, #23
+  4732742255 N 00f97402: push {r4, lr}
+  4732742258 N 00f97404: bhi 0xf9743e
+  4732742259 N 00f97406: cmp r1, #59
+  4732742260 N 00f97408: bhi 0xf9743e
+  4732742261 N 00f9740a: ldr r2, [pc, #52]
+  4732742262 N 00f9740c: ldr r4, [r2, #68]
+  4732742263 N 00f9740e: bic.w r3, r4, #0x1fe00
+  4732742264 N 00f97412: bic.w r3, r3, #0x1c0
+  4732742265 N 00f97416: orr.w r1, r3, r1, lsl #6
+  4732742266 N 00f9741a: orr.w r0, r1, r0, lsl #12
+  4732742267 N 00f9741e: ldr r3, [pc, #36]
+  4732742268 N 00f97420: str r0, [r2, #68]
+  4732742269 N 00f97422: ldr.w r1, [r9, r3]
+  4732742270 N 00f97426: ldr r3, [r1]
+  4732742271 N 00f97428: adds r3, #1
+  4732742272 N 00f9742a: str r3, [r1]
+  4732742273 N 00f9742c: ldr r3, [pc, #24]
+  4732742274 N 00f9742e: ldr.w r3, [r9, r3]
+  4732742275 N 00f97432: str r4, [r3]
+  4732742276 N 00f97434: ldr r3, [pc, #20]
+  4732742277 N 00f97436: ldr r2, [r2, #68]
+  4732742278 N 00f97438: ldr.w r3, [r9, r3]
+  4732742279 N 00f9743c: str r2, [r3]
+  4732742280 N 00f9743e: pop {r4, pc}
+stop: cycle-limit pc=0x00160b8e cycles=5318700022
+asleep: the CPU is in WFI/WFE, waiting for an interrupt or event
+resets: 0 (system resets the guest requested through AIRCR.SYSRESETREQ)
+unmapped: 10 distinct accesses logged

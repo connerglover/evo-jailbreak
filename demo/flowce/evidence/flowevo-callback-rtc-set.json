@@ -1,0 +1,19 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "image_sha256": "d8ea86b608fe2a94d81c69d4f10ea032b5ce8a1459d28ccbc274467def6e1324",
+  "guest_delivery": "USB Archive module, SmartPad callback",
+  "source_menu_path": "More > File > Config > Set time",
+  "native_set_time_entry": "0x00f97400",
+  "native_set_time_traced": true,
+  "rtc_before": "0x0000001e",
+  "rtc_after": "0x0000cc9e",
+  "hours": 12,
+  "minutes": 50,
+  "seconds_preserved": true,
+  "readback_pixels_sha256": "840c6340fa7ed8def7a350f5b7129e8d2452936415ab7ac65bb477108017f90f",
+  "invalid_24_hours_rejected": true,
+  "original_on_callback_after_quit": "0x0015f121",
+  "usual_smartpad_reopened": true,
+  "guest_resets_each_step": 0,
+  "physical_hardware": "untested"
+}

@@ -103,8 +103,8 @@ def main() -> None:
         raise RuntimeError("ON trial requires XIP scanner and a main-loop input mode")
     if irq13_mask_trial and not (xip_scan_trial and args.main_direct):
         raise RuntimeError("IRQ 13 mask trial requires XIP scanner and direct polling")
-    if rtc_set_trial and not (xip_scan_trial and args.main_direct):
-        raise RuntimeError("RTC set trial requires XIP scanner and direct polling")
+    if rtc_set_trial and not (xip_scan_trial and (args.main_direct or args.main_fiber)):
+        raise RuntimeError("RTC set trial requires XIP scanner and a main-loop input mode")
     if oom_trial and not (xip_scan_trial and args.main_direct):
         raise RuntimeError("OOM trial requires XIP scanner and direct polling")
     if bool_latch_control and not args.main_direct:

@@ -81,3 +81,7 @@ FlowEVO, standby, and a loading-screen boot. This diagnostic is not included
 in the hardware FLOWIRQ package. The full 1:1 port remains open.
 The read/modify/write sequence can also race an RTC second tick; a verified
 firmware setter would be preferable before treating this as a release API.
+
+The [full callback trial](callback-rtc-set.md) separately reaches the same
+setter through SmartPad events, checks the OS readback, and restores SmartPad
+and the ON callback on Quit in the emulator.
