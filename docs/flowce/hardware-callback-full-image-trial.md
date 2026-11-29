@@ -73,6 +73,7 @@ python demo/flowce/validate_callback_math_scripts.py $run --group applications
 python demo/flowce/validate_callback_multiline_script.py $run
 python demo/flowce/validate_callback_theme_archive.py $run
 python demo/flowce/validate_callback_steps.py $run
+python demo/flowce/validate_callback_steps_methods.py $run
 python demo/flowce/validate_callback_editor_templates.py $run
 python demo/flowce/validate_callback_application_cards.py $run
 python demo/flowce/validate_callback_application_steps.py $run
@@ -128,8 +129,10 @@ physical loading-screen boot.
 
 The [callback steps trial](callback-steps-trial.md) traced the original
 step viewer for one derivative and one integral, returned to the answers,
-and saved both sessions on normal Quit in the emulator. These step screens
-and navigation remain untested on the calculator.
+and saved both sessions on normal Quit in the emulator. The [expanded method
+replay](callback-steps-methods.md) checked five more expressions, including
+chain rule, product rule, and substitution, and visited every native viewer
+section. These step screens and navigation remain untested on the calculator.
 
 The [multi-field template replay](callback-editor-templates.md) checked
 definite integral, sum, limit, base logarithm, and n-th root through the

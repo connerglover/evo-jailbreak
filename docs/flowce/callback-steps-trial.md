@@ -55,8 +55,10 @@ traces show the native step viewer entry.
 
 ## Limits
 
-Only one Power-rule derivative and one Power-rule integral were checked.
-Other methods, alternatives, cancellation, memory pressure, CE visual
-parity, and the full callback image's physical first-key behavior remain
+This particular replay covers one Power-rule derivative and one Power-rule
+integral. The [expanded method replay](callback-steps-methods.md) checks five
+more expressions, including chain rule, product rule, and substitution, through
+the same callback image. Alternatives, cancellation, memory pressure, CE
+visual parity, and the full callback image's physical first-key behavior remain
 unverified. Earlier direct-mode full images cleared RAM after a physical
 first key; this callback replay does not override that observation.

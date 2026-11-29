@@ -1,0 +1,24 @@
+== diff(sin(x),x)   [ok, 1 steps, 1 ms]
+  Known derivative:  diff(sin(x), x)=(cos(x))
+   FlowCE answer: cos(x)
+== diff(sin(x^2),x)   [ok, 3 steps, 1 ms]
+  Chain rule:  diff(sin(x^2), x)=(cos(x^2)*diff(x^2, x))
+      Power rule:  diff(x^2, x)=(2*x)
+  = diff(sin(x^2), x)=(2*x*cos(x^2))
+   FlowCE answer: 2*x*cos(x^2)
+== diff(x*sin(x),x)   [ok, 3 steps, 1 ms]
+  Product rule:  diff(x*sin(x), x)=(diff(x, x)*sin(x)+x*diff(sin(x), x))
+      Known derivative:  diff(sin(x), x)=(cos(x))
+  = diff(x*sin(x), x)=(sin(x)+x*cos(x))
+   FlowCE answer: x*cos(x)+sin(x)
+== integrate(sin(x),x)   [ok, 1 steps, 0 ms]
+  Known integral:  integrate(sin(x),x)=(-cos(x))
+   FlowCE answer: -cos(x)
+== integrate(2*x*cos(x^2),x)   [ok, 6 steps, 2 ms]
+  Constant multiple:  integrate(2*x*cos(x^2),x)=(2*integrate(x*cos(x^2),x))
+  Substitution:  u=(x^2), du=(2*x*dx)
+  = integrate(x*cos(x^2),x)=(integrate(1/2*cos(u),u))
+      Known integral:  integrate(1/2*cos(u),u)=(1/2*sin(u))
+  Substitute back:  integrate(x*cos(x^2),x)=(1/2*sin(x^2))
+  = integrate(2*x*cos(x^2),x)=(sin(x^2))
+   FlowCE answer: sin(x^2)

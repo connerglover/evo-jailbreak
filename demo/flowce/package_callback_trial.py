@@ -27,6 +27,7 @@ from demo.flowce.validate_callback_multiline_script import CASES as MULTILINE_CA
 from demo.flowce.validate_callback_steps import (
     CASES as STEPS_CASES, REFERENCE_SCREEN_SHA256,
 )
+from demo.flowce.validate_callback_steps_methods import CASES as STEP_METHOD_CASES
 from demo.flowce.validate_callback_editor_templates import CASES as EDITOR_TEMPLATE_CASES
 from demo.flowce.validate_callback_application_cards import CASES as APPLICATION_CARDS
 from demo.flowce.validate_callback_application_steps import (
@@ -194,6 +195,38 @@ def main() -> None:
             if (screen_case == label and
                     case.get("screens_sha256", {}).get(stage) != screen_hash):
                 raise RuntimeError(f"callback {label} {stage} screen differs")
+    step_methods = json.loads(
+        (source / "callback-steps-methods/summary.json").read_text())
+    method_cases = step_methods.get("cases", {})
+    if (step_methods.get("native_image_sha256") != sha256(image) or
+            not step_methods.get("all_cases_passed") or
+            set(method_cases) != set(STEP_METHOD_CASES) or
+            step_methods.get("guest_reset_count") != 0):
+        raise RuntimeError("callback non-power-rule steps did not pass")
+    for label, spec in STEP_METHOD_CASES.items():
+        case = method_cases[label]
+        page_hashes = case.get("step_screen_sha256", [])
+        screens = [source / "callback-steps-methods" /
+                   f"archive-xip-{label}-section-{i}.png"
+                   for i in range(1, spec["sections"] + 1)]
+        if (case.get("expression") != spec["expression"] or
+                case.get("answer") != spec["answer"] or
+                case.get("pinned_host_step_count") != spec["host_steps"] or
+                case.get("pinned_host_first_method") != spec["first_method"] or
+                case.get("native_step_sections") != spec["sections"] or
+                len(page_hashes) != spec["sections"] or
+                page_hashes[0] != spec["rule_screen"] or
+                ("second_screen" in spec and
+                 page_hashes[1] != spec["second_screen"]) or
+                any(not screen.is_file() or sha256(screen) != screen_hash
+                    for screen, screen_hash in zip(screens, page_hashes)) or
+                case.get("placeholder_service_calls_before") !=
+                case.get("placeholder_service_calls_after") or
+                case.get("saved_history") !=
+                [spec["expression"], spec["answer"]] or
+                not case.get("normal_quit_restored_smartpad") or
+                case.get("guest_reset_count") != 0):
+            raise RuntimeError(f"callback steps method {label} differs")
     editor_templates = json.loads(
         (source / "callback-editor-templates/summary.json").read_text())
     editor_cases = editor_templates.get("cases", {})
@@ -622,6 +655,7 @@ def main() -> None:
             "callback_theme_fresh_boot_restored_after_reinstall": True,
             "callback_theme_crc_fallback": True,
             "callback_steps_cases": len(STEPS_CASES),
+            "callback_non_power_rule_steps_cases": len(STEP_METHOD_CASES),
             "callback_multifield_math_templates": len(EDITOR_TEMPLATE_CASES),
             "callback_application_cards": len(APPLICATION_CARDS),
             "callback_application_step_pages": sum(

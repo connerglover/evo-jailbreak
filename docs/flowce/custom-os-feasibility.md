@@ -22,6 +22,16 @@ the verification path. The emulator's synthetic update tests use a test key
 that is trusted only by their synthetic active image. They supply no TI
 signing key or hardware installation route.
 
+The Rust emulator is the machine hosting the **guest ARM firmware**; it is
+not the calculator's OS. Direct bundle loading skips the physical acquisition
+and earliest bootloader steps, but the supplied guest BSP still validates
+the OS image before entering it. A fresh disposable-flash check reached Home
+with the stock bundle and **Install OS & Apps** after a one-byte OS change or
+a separate one-byte SmartPad change. That observation specifically refutes
+the idea that accepting a host-provided image implies an unsigned OS or app
+will run through the guest's boot path. It does not prove that the physical
+device has exactly the same early checks.
+
 ## Distinct paths and their checks
 
 | Path | Evidence | Present conclusion |

@@ -1,0 +1,113 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "physical_hardware_tested": false,
+  "native_image_sha256": "272eb5060059edda25899480fb3a4f2212e62613550d97fbba9fa64a5728eca6",
+  "host_reference": "pinned FlowCE v2.4 hostgiac-phase0 -S",
+  "cases": {
+    "sin_derivative": {
+      "expression": "diff(sin(x),x)",
+      "answer": "cos(x)",
+      "pinned_host_step_count": 1,
+      "pinned_host_first_method": "Known derivative",
+      "native_step_sections": 2,
+      "step_screen_sha256": [
+        "6ed2081cb3fdc997f1673a057daa3588361dace46afcef73b19d69a3cb94f29d",
+        "f1e6d0be5cc2f1685e7a9ced3d84bdc5e60710440892565c6a4cd0bd697c6252"
+      ],
+      "placeholder_service_calls_before": 1,
+      "placeholder_service_calls_after": 1,
+      "normal_quit_restored_smartpad": true,
+      "saved_history": [
+        "diff(sin(x),x)",
+        "cos(x)"
+      ],
+      "guest_reset_count": 0
+    },
+    "chain_derivative": {
+      "expression": "diff(sin(x^(2)),x)",
+      "answer": "2*x*cos(x^2)",
+      "pinned_host_step_count": 3,
+      "pinned_host_first_method": "Chain rule",
+      "native_step_sections": 4,
+      "step_screen_sha256": [
+        "2e74860c24c3085dee0e4b5739f3f726f1d414f6b4a5ff8a43ef6b34616a18b9",
+        "c76b17121583e241ec79fbacf2fdf36c2751feb3e05c419b576d7f3f33340a6f",
+        "e465508b82a51e66751bb79a034a62e7c9ec37f8e31effa8c60b0b5ec058a6cb",
+        "d3a4fdf1d5005df275f28da85384bb998285ab9a3c08212beed2c94c32c3f206"
+      ],
+      "placeholder_service_calls_before": 1,
+      "placeholder_service_calls_after": 1,
+      "normal_quit_restored_smartpad": true,
+      "saved_history": [
+        "diff(sin(x^(2)),x)",
+        "2*x*cos(x^2)"
+      ],
+      "guest_reset_count": 0
+    },
+    "product_derivative": {
+      "expression": "diff(x*sin(x),x)",
+      "answer": "x*cos(x)+sin(x)",
+      "pinned_host_step_count": 3,
+      "pinned_host_first_method": "Product rule",
+      "native_step_sections": 4,
+      "step_screen_sha256": [
+        "5c3e3abb6f79b10214e9102edb94204fbbc59421b2bac168bb350e1af8dc403d",
+        "c3ebe42118a7b5126ad9d093c4d72805c31fb53de35b5f1752cc90285abd5acf",
+        "cff5f6e833e340070a07fe452e9b71dc566c6b505db9e0601b7ec718d1671308",
+        "39333a1e3a0282ffe79158c06f0e4a4e65cebd235068c5dc8b4ea989bee2d772"
+      ],
+      "placeholder_service_calls_before": 1,
+      "placeholder_service_calls_after": 1,
+      "normal_quit_restored_smartpad": true,
+      "saved_history": [
+        "diff(x*sin(x),x)",
+        "x*cos(x)+sin(x)"
+      ],
+      "guest_reset_count": 0
+    },
+    "sin_integral": {
+      "expression": "integrate(sin(x),x)",
+      "answer": "-cos(x)",
+      "pinned_host_step_count": 1,
+      "pinned_host_first_method": "Known integral",
+      "native_step_sections": 2,
+      "step_screen_sha256": [
+        "b7797c5a309ac4ae2d807ed29e15ad24ff3f6ea969ff171c9a191e6606cf6d49",
+        "00ac3d284d0afc5ffdedadaea14cebdbf0478cd39c034c524882f5cec713e7e4"
+      ],
+      "placeholder_service_calls_before": 1,
+      "placeholder_service_calls_after": 1,
+      "normal_quit_restored_smartpad": true,
+      "saved_history": [
+        "integrate(sin(x),x)",
+        "-cos(x)"
+      ],
+      "guest_reset_count": 0
+    },
+    "substitution_integral": {
+      "expression": "integrate(2*x*cos(x^(2)),x)",
+      "answer": "sin(x^2)",
+      "pinned_host_step_count": 6,
+      "pinned_host_first_method": "Constant multiple",
+      "native_step_sections": 5,
+      "step_screen_sha256": [
+        "194e659ed91bacbc54335fe034bac2f4a8306a44d3617a8197558fadc507f901",
+        "8d57ec97ec06446d7374733f487237157a15873d819ebeb11e270e9514d768d3",
+        "ca1a02fb0f68e54f4a82880958f1da733b1d5618937f264a2c5f86ad1013be51",
+        "4e4c0b7013be8f98d2ddc7db679b98ccf8281f64669472444b01727e47585e03",
+        "3519a5398ffe52069a7b319c3d294c14fcbdade9deb02e62a458383c16611b92"
+      ],
+      "placeholder_service_calls_before": 1,
+      "placeholder_service_calls_after": 1,
+      "normal_quit_restored_smartpad": true,
+      "saved_history": [
+        "integrate(2*x*cos(x^(2)),x)",
+        "sin(x^2)"
+      ],
+      "guest_reset_count": 0
+    }
+  },
+  "all_cases_passed": true,
+  "guest_reset_count": 0
+}

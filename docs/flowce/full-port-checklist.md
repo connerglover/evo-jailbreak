@@ -313,7 +313,10 @@ does not establish a complete or stable public Evo OS API.
 - [ ] **Answers and steps:** `answer.cc`, `steps.cc`, `focus_steps.cc`,
   `analyze.cc`: textbook forms, decimal line, `+ C`, `F4` alternatives,
   action suggestions, the supported step methods, and honest “no method”
-  behavior where upstream has no explanation.
+  behavior where upstream has no explanation. The [callback method
+  replay](callback-steps-methods.md) covers five non-Power-rule expressions,
+  including chain rule, product rule, and substitution, but does not close
+  the full method or hardware coverage.
 - [ ] **Graphing:** `focus_graph.cc`, `ui_math.cc`, `graphic.c`: functions,
   equations/conics, parametric and polar curves, slope fields, pan/zoom,
   trace, roots/extrema/inflections, tangent/normal/osculating circle,
