@@ -29,6 +29,15 @@ menu wrote and read back 12:50 through the guest RTC with seconds preserved.
 The write is an OS-build-specific register experiment, not a confirmed
 physical calculator service.
 
+The [opt-in battery trial](../flowce/callback-battery-trial.md) calls a
+stock OS 7.1.0.4421 routine at Thumb pointer `0x001051d1` from the full
+callback image. The emulator returned raw level 5, mapped to FlowCE icon
+level 4, and the callback still quit and restored SmartPad normally. The
+routine changes GPIO threshold outputs and its intermediate levels have not
+been modeled or checked on hardware. A port should isolate this private
+firmware address behind its battery service boundary and keep a separate
+mapping into its UI's level range.
+
 The service writes the OS drawing buffer at `0x2006d800`, rather than the
 portrait LCD controller's raw framebuffer. The existing physical blue-line
 SmartPad probe supports that drawing-buffer address on the owner's device;
@@ -66,8 +75,8 @@ Full compatibility for sessions, history, settings, lists, matrices,
 equations, and the OS file browser still requires a guest file/variable
 contract with integrity and fresh-boot checks. The Phase 4 demo's archived
 code and data modules survive a fresh guest boot, but that alone does not
-save mutable state. Battery/exam/status and power also
-require explicit firmware-backed contracts. Do not implement these by writing
+save mutable state. Exam state, power, and a physically verified battery
+contract still need work. Do not implement these by writing
 guessed OS RAM or flash structures or by treating an emulator flash file as an
 on-calculator API. See the [storage boundary](../flowce/phase-4-storage-audit.md)
 for the evidence and required native round-trip test. The
