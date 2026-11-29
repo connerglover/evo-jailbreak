@@ -34,6 +34,7 @@ from demo.flowce.validate_callback_probability import (
     REFERENCE_SCREENS as PROBABILITY_SCREENS,
 )
 from demo.flowce.validate_callback_other_plots import REFERENCE as OTHER_PLOTS
+from demo.flowce.validate_callback_field_conic import REFERENCE as FIELD_CONIC
 
 FLASH_HEADER_BYTES = 16
 
@@ -285,6 +286,28 @@ def main() -> None:
                 measured.get("placeholder_calls_before_after") != [1, 1] or
                 not measured.get("normal_quit_released_allocation")):
             raise RuntimeError(f"callback {name} plot replay did not pass")
+    field_conic = json.loads(
+        (source / "callback-field-conic-summary.json").read_text())
+    if (field_conic.get("native_image_sha256") != sha256(image) or
+            field_conic.get("guest_resets_each_step") != 0 or
+            field_conic.get("alpha_letter_probe") != {
+                "smartpad_token": "0xe818", "flowce_code": 121,
+                "unmapped_events": 0} or
+            set(field_conic.get("cases", {})) != set(FIELD_CONIC)):
+        raise RuntimeError("callback field or conic replay did not pass")
+    for name, expected in FIELD_CONIC.items():
+        measured = field_conic["cases"][name]
+        if ((measured.get("graph_kind"), measured.get("native_functions"),
+             measured.get("color_groups"), measured.get("field_segments")) !=
+                (expected["kind"], expected["functions"], expected["groups"],
+                 expected["segments"]) or
+                measured.get("plot_sha256") != expected["plot_sha256"] or
+                measured.get("placeholder_calls_before_after") != [1, 1] or
+                not measured.get("normal_quit_released_allocation") or
+                (name == "conic" and
+                 (measured.get("blue_pixels") != expected["blue_pixels"] or
+                  measured.get("blue_box") != expected["blue_box"]))):
+            raise RuntimeError(f"callback {name} graph replay did not pass")
     archive_address = int(startup["archive_address"], 16)
     matches = []
     for carrier in source.glob("attempt-0-pad-*.8mp2"):
@@ -348,6 +371,7 @@ def main() -> None:
             "callback_graph_roots_and_crossing": True,
             "callback_graph_one_and_two_curve_tables": True,
             "callback_polar_and_parametric_plots": True,
+            "callback_slope_field_and_conic": True,
             "fresh_boot_session_restored": True,
             "guest_resets_each_step": 0,
         },

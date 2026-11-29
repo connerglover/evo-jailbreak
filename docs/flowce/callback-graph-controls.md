@@ -36,7 +36,7 @@ native Archive image remained byte for byte unchanged.
 The previous callback image (commit `8545ec8`, SHA-256
 `391a0e896c4670f6f66b6fa17881c183259ad216d37a532973ab694c7f0da77d`)
 failed the same validator: held Right left `vx0` at −10. The new image is
-SHA-256 `26dabdfb6dd073f44d5abc119016f25af174194ab718126a46b4437a9f6f5f1c`.
+SHA-256 `3d31b2f1ec999f084728328479d0cdc05b06f27fadc8db971ff2f6fcc75e02e8`.
 
 ![Function graph before panning](evidence/flowevo-callback-graph-view.png)
 

@@ -310,6 +310,8 @@ does not establish a complete or stable public Evo OS API.
   polar and parametric replay](callback-other-plots.md) also checks one
   circle and one parabola through the full image, with plotted pixels equal
   to the earlier direct-mode references outside the changing status icon.
+  The [callback field/conic replay](callback-field-conic.md) checks one
+  slope field and implicit circle after correcting Alpha-letter case.
 - [ ] **Calculus applications:** the `focus_menu*`, `focus_graph.cc`, and
   answer/steps paths for area, volumes, arc length, surface area, average
   value, auto-found bounds, form editing, and worked solutions. The

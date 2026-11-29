@@ -1,0 +1,51 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "native_image_sha256": "3d31b2f1ec999f084728328479d0cdc05b06f27fadc8db971ff2f6fcc75e02e8",
+  "cases": {
+    "field": {
+      "input": "plotfield(x)",
+      "graph_kind": 3,
+      "native_functions": 1,
+      "color_groups": 0,
+      "field_segments": 165,
+      "plot_sha256": "c1bfb83de7d714307015f4a526c8c57401c2b82073953d0fad56e27a1d49c5ab",
+      "screen_sha256": "59b8031eb5eb9fe7ea12d86221d551c1cd537d056cb09bdb85676fcb3d34d21b",
+      "blue_pixels": 0,
+      "placeholder_calls_before_after": [
+        1,
+        1
+      ],
+      "normal_quit_released_allocation": true
+    },
+    "conic": {
+      "input": "plot(x^2+y^2=4,x)",
+      "graph_kind": 0,
+      "native_functions": 2,
+      "color_groups": 1,
+      "field_segments": 0,
+      "plot_sha256": "b04647ea8c00404febdcd11bb1b8ab6a0dc829936e83cabab1802ca909e52343",
+      "screen_sha256": "9f01d82d1a25613a526d882b52311b02f394e0df6ce902cd1d44f6591529681e",
+      "blue_pixels": 1090,
+      "blue_box": [
+        81,
+        38,
+        238,
+        194
+      ],
+      "placeholder_calls_before_after": [
+        1,
+        1
+      ],
+      "normal_quit_released_allocation": true
+    }
+  },
+  "alpha_letter_probe": {
+    "smartpad_token": "0xe818",
+    "flowce_code": 121,
+    "unmapped_events": 0
+  },
+  "guest_resets_each_step": 0,
+  "physical_hardware": "untested",
+  "evidence_dir": "C:\\Users\\conner\\Documents\\Projects\\evo-jailbreak\\.build\\FlowCE\\giac-guest-fonisfzl\\callback-field-conic"
+}

@@ -47,7 +47,10 @@ OS-processed tokens, not the raw keypad's GetCSC scan numbers. `2nd` and
 `alpha` do not themselves reach the callback; the OS applies them to later
 tokens. The [shifted-bracket replay](../flowce/callback-graph-roots.md)
 measures two such completed tokens and maps them to FlowCE list brackets.
-Lock, lowercase, exact modifier flags, and idle/wake need more work.
+The [implicit-conic replay](../flowce/callback-field-conic.md) also maps
+completed A–Z tokens to the lowercase letters produced by FlowCE's first
+Alpha press. Uppercase entry, lock state, exact modifier flags, and idle/wake
+need more work.
 All of these emulator mappings need physical confirmation.
 
 This Phase 4 adapter itself has no persistent storage API. A later

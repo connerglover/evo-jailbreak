@@ -143,8 +143,11 @@ int evo_input_map(uint16_t raw) {
     // X/T/theta has a token inside the A-Z range. Preserve its FlowCE
     // context-sensitive key code before applying the letter fallback.
     if (raw == 0xe817u) return KEY_CTRL_XTT;
+    // Evo sends a completed A-Z token after Alpha. FlowCE's first Alpha
+    // press produces lowercase letters (k_csdk.c: decal=32); retain that
+    // editor behavior even though the Evo token itself is uppercase.
     if (raw >= 0xe800u && raw <= 0xe819u)
-        return KEY_CHAR_A + raw - 0xe800u;
+        return KEY_CHAR_A + raw - 0xe800u + 32;
     switch (raw) {
     case 0xe41cu: return KEY_CTRL_EXE;
     case 0xe104u: return KEY_CTRL_FRACCNVRT;

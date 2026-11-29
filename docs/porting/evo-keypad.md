@@ -76,6 +76,14 @@ tokens, enters `plot([x,x²],x)`, and selects the crossing at `(1,1)`. The
 earlier image left these tokens unmapped and drew only one curve. This is
 OS-build-specific emulator evidence, not a general Evo token table.
 
+The pinned FlowCE keyboard source makes its first Alpha press lowercase,
+but the Evo callback delivers completed uppercase A–Z tokens. For example,
+Alpha+1 delivered `0xe818`, which the earlier adapter displayed as `Y`.
+The [implicit-conic replay](../flowce/callback-field-conic.md) showed that
+`x²+Y²=4` was rejected; mapping these tokens to lowercase entered
+`x²+y²=4` and drew the circle. The callback's uppercase-entry route and
+physical case behavior still need separate evidence.
+
 The later [direct modifier trial](../flowce/xip-key-modifier-trial.md)
 replays selected 2nd, alpha, lock, and case changes through the guest and
 checks the returned FlowCE codes. The [function-chord replay](../flowce/xip-key-chords-trial.md)

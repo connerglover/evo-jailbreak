@@ -3,12 +3,12 @@
   "diagnostic_only": true,
   "physical_hardware_tested": false,
   "carrier": "GIACTXT.8mp2",
-  "carrier_sha256": "90072977f440338e70f2f682d55b6f9d62f563b1e36056b45db9f50f792abadb",
+  "carrier_sha256": "d9ac041c296f303e47ff13275fd8f7acb248654f80fdeeed82e0f759c28e5b4c",
   "image_bytes": 2023800,
-  "image_sha256": "26dabdfb6dd073f44d5abc119016f25af174194ab718126a46b4437a9f6f5f1c",
+  "image_sha256": "3d31b2f1ec999f084728328479d0cdc05b06f27fadc8db971ff2f6fcc75e02e8",
   "archive_address_in_emulator": "0x00e11e50",
   "scanner": "XIPSCAN.py",
-  "scanner_sha256": "b5e1b2cb69c9d25ba8290c3b8a453e70dddf3f565feaa84fe9700239a891d1f1",
+  "scanner_sha256": "cfb5d28a427d2e637775a0a2711f6ab56fb7e9dbee84bfa5b5696f74bda0e8f1",
   "scanner_native_bytes": 332,
   "emulator_replay": {
     "guest_usb_delivery": true,
@@ -59,6 +59,7 @@
     "callback_graph_roots_and_crossing": true,
     "callback_graph_one_and_two_curve_tables": true,
     "callback_polar_and_parametric_plots": true,
+    "callback_slope_field_and_conic": true,
     "fresh_boot_session_restored": true,
     "guest_resets_each_step": 0
   },

@@ -75,6 +75,7 @@ python demo/flowce/validate_callback_graph_tools.py <evidence_dir>
 python demo/flowce/validate_callback_graph_roots.py <evidence_dir>
 python demo/flowce/validate_callback_graph_table.py <evidence_dir>
 python demo/flowce/validate_callback_other_plots.py <evidence_dir>
+python demo/flowce/validate_callback_field_conic.py <evidence_dir>
 python demo/flowce/package_callback_trial.py <evidence_dir>
 ```
 
@@ -145,3 +146,8 @@ restoration. These table paths remain untested on the calculator.
 The [callback polar and parametric replay](callback-other-plots.md) checked
 one circle and one parabola against the earlier direct-mode graph pixels,
 then quit cleanly. These plot types remain untested on the calculator.
+
+The [callback field/conic replay](callback-field-conic.md) also checked one
+slope field and one implicit circle after aligning Evo Alpha tokens with
+FlowCE's lowercase first-press behavior. The mapping and graph paths are
+still untested on the calculator.
