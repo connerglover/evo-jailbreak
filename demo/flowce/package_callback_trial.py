@@ -110,6 +110,25 @@ def main() -> None:
     expected_image = image.read_bytes()
     if sha256(image) != replay.get("image_sha256"):
         raise RuntimeError("tested image hash differs from replay record")
+    on_enabled = bool(startup.get("on_trial"))
+    if on_enabled:
+        on_summary = json.loads((source / "callback-on-summary.json").read_text())
+        on_integration = json.loads(
+            (source / "callback-on-integration-summary.json").read_text())
+        if (on_summary.get("image_sha256") != sha256(image) or
+                on_summary.get("cancel_result") != "Interrupted" or
+                on_summary.get("on_presses") != 1 or
+                on_summary.get("on_consumed") != 1 or
+                on_summary.get("original_on_callback_after_quit") != "0x0015f121" or
+                not on_summary.get("session_saved_interrupted_result") or
+                not on_summary.get("usual_smartpad_reopened") or
+                on_summary.get("guest_resets_each_step") != 0 or
+                on_integration.get("native_image_sha256") != sha256(image) or
+                on_integration.get("step_method_cases") != len(STEP_METHOD_CASES) or
+                on_integration.get("answer_form_cases") != len(ANSWER_FORM_CASES) or
+                not on_integration.get("original_on_callback_restored") or
+                on_integration.get("guest_reset_count") != 0):
+            raise RuntimeError("ON-enabled image lacks matching cancellation integration")
     groups = {"standard": STANDARD_CASES, "integer": INTEGER_CASES,
               "advanced": ADVANCED_CASES, "applications": APPLICATION_CASES}
     for group, group_cases in groups.items():
@@ -658,6 +677,7 @@ def main() -> None:
         "firmware_version": "7.1.0.4421",
         "diagnostic_only": True,
         "physical_hardware_tested": False,
+        "on_hook_enabled": on_enabled,
         "carrier": carrier_out.name,
         "carrier_sha256": sha256(carrier_out),
         "image_bytes": len(expected_image),
@@ -713,6 +733,7 @@ def main() -> None:
             "stock_evo_shifted_keys_checked": len(OS_SHIFT_MEANINGS),
             "fresh_boot_session_restored": True,
             "guest_resets_each_step": 0,
+            "on_cancellation_in_guest": on_enabled,
         },
         "physical_prerequisite": "CALLIFE owner report: 42 then conditional 95",
     }

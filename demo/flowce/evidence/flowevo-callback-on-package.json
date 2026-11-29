@@ -1,0 +1,18 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "image_sha256": "1647e57341b82b63e10390d4b817dba3595e279b5d2ab8f30b0b42eba05d52a0",
+  "guest_delivery": "USB Archive module, SmartPad callback",
+  "control_result": "(x-1)*(x^2+x+1)*(x^6+x^3+1)*(x^10+x^9+x^8+x^7+x^6+x^5+x^4+x^3+x^2+x+1)*(x^20-x^19+x^17-x^16+x^14-x^13+x^11-x^10+x^9-x^7+x^6-x^4+x^3-x+1)*(x^60-x^57+x^51-x^48+x^42-x^39+x^33-x^30+x^27-x^21+x^18-x^12+x^9-x^3+1)",
+  "cancel_result": "Interrupted",
+  "cancel_screen_sha256": "65922374b19b31d8af11885ee355b0bf40524de9920c9d066653c3f6d116ec0f",
+  "on_watch_cycle": 4181100065,
+  "on_during_giac_phase": 81,
+  "native_giac_hook": "0x00e2ff05",
+  "on_presses": 1,
+  "on_consumed": 1,
+  "original_on_callback_after_quit": "0x0015f121",
+  "session_saved_interrupted_result": true,
+  "usual_smartpad_reopened": true,
+  "guest_resets_each_step": 0,
+  "physical_hardware": "untested"
+}

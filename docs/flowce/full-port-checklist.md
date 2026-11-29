@@ -203,8 +203,8 @@ has not run on the calculator.
 The [owned callback ON trial](callback-on-cancellation.md) now interrupts
 `factor(x^99-1)` during native Giac evaluation and restores the original ON
 callback before releasing the image. The [ON integration replay](callback-on-integration.md)
-also checks five step methods and six answer-form cases in that exact image.
-Its physical result is still unknown.
+also checks five step methods, six answer-form cases, and the full callback
+package gate in that exact image. Its physical result is still unknown.
 
 ## 0. Feasibility gates — resolve before promising a full on-device port
 

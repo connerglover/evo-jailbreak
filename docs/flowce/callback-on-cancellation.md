@@ -71,6 +71,7 @@ their first splash key. This callback image has **not** run on physical
 hardware. The existing `deliver/FLOWCB` package is a different image and
 does not include this opt-in ON hook.
 
-The same image subsequently passed the [step and form integration replay](callback-on-integration.md).
-This checks coexistence for the recorded cases; the remaining callback
-feature suite and physical execution are still open.
+A subsequent rebuilt ON image passed the [full callback package and step/form
+integration replay](callback-on-integration.md). The image documented above
+predated the probability Tests-card repair and is not that package. Physical
+execution remains open.

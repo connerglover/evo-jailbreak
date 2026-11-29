@@ -1,0 +1,81 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "diagnostic_only": true,
+  "physical_hardware_tested": false,
+  "on_hook_enabled": true,
+  "carrier": "GIACTXT.8mp2",
+  "carrier_sha256": "a4ec8a8d1c6a818efae8221bf369fcc2a2156ba580eef48060ff290536fd1477",
+  "image_bytes": 2024404,
+  "image_sha256": "1647e57341b82b63e10390d4b817dba3595e279b5d2ab8f30b0b42eba05d52a0",
+  "archive_address_in_emulator": "0x00e11bf0",
+  "scanner": "XIPSCAN.py",
+  "scanner_sha256": "34aafc1f4bd598265fb5d914ce9793f99123dd09ceb398d140722e418a8b25a3",
+  "scanner_native_bytes": 332,
+  "emulator_replay": {
+    "guest_usb_delivery": true,
+    "saved_history": [
+      "1"
+    ],
+    "calculation_history": [
+      "1+1",
+      "2"
+    ],
+    "calculation_saved_on_quit": true,
+    "graph_quit_saved": true,
+    "graph_history": [
+      "x^(2)+1",
+      "x^2+1",
+      "plot(x^2+1)",
+      "Graph"
+    ],
+    "alpha_yequ_f1_menu": true,
+    "second_yequ_quit_saved": true,
+    "factor_history": [
+      "factor(2)",
+      "2"
+    ],
+    "downloaded_script_native_do_run_traced": true,
+    "downloaded_script_result": [
+      "5"
+    ],
+    "standard_cas_script_cases": 8,
+    "standard_cas_script_results_retained": true,
+    "callback_script_group_counts": {
+      "standard": 8,
+      "integer": 6,
+      "advanced": 5,
+      "applications": 6
+    },
+    "callback_script_total_cases": 25,
+    "callback_multiline_cases": 3,
+    "callback_script_error_recovered": true,
+    "callback_theme_fresh_boot_restored_after_reinstall": true,
+    "callback_theme_crc_fallback": true,
+    "callback_steps_cases": 2,
+    "callback_non_power_rule_steps_cases": 5,
+    "callback_answer_form_cases": 6,
+    "callback_multifield_math_templates": 5,
+    "callback_application_cards": 6,
+    "callback_application_step_pages": 34,
+    "callback_application_edited_bound_cases": 6,
+    "callback_application_error_recoveries": 6,
+    "callback_native_focus_steps_traced": true,
+    "callback_statistics_fit_and_fresh_boot_restore": true,
+    "callback_probability_cases": 9,
+    "callback_probability_edited_cases": 11,
+    "callback_graph_pan_zoom_trace": true,
+    "callback_graph_tangent_minimum_area_derivative": true,
+    "callback_graph_roots_and_crossing": true,
+    "callback_graph_one_and_two_curve_tables": true,
+    "callback_polar_and_parametric_plots": true,
+    "callback_slope_field_and_conic": true,
+    "callback_ode_solution_native_traced": true,
+    "callback_catalog_search_and_evaluate": true,
+    "callback_shifted_keys_mapped": 36,
+    "stock_evo_shifted_keys_checked": 9,
+    "fresh_boot_session_restored": true,
+    "guest_resets_each_step": 0,
+    "on_cancellation_in_guest": true
+  },
+  "physical_prerequisite": "CALLIFE owner report: 42 then conditional 95"
+}
