@@ -1,0 +1,28 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "native_image_sha256": "3d31b2f1ec999f084728328479d0cdc05b06f27fadc8db971ff2f6fcc75e02e8",
+  "input": "plotode(x), Points > Solution through (0,0)",
+  "native_solve_ode_entry": "0x00e3560c",
+  "native_entry_traced": true,
+  "graph_kind": 3,
+  "field_segments": 165,
+  "solutions_before_after": [
+    0,
+    1
+  ],
+  "initial_point": [
+    0.0,
+    0.0
+  ],
+  "plot_sha256": "25cd5a0c76aca757e8f741a0a415971d29548b704e952d22ef9e83383f4d6b60",
+  "screen_sha256": "1ba607c6f6ec7f26ce4273fd7d720da23c375ea241b890b3db6f6abef2deb1a6",
+  "placeholder_calls_before_after": [
+    1,
+    1
+  ],
+  "normal_quit_released_allocation": true,
+  "guest_resets_each_step": 0,
+  "physical_hardware": "untested",
+  "evidence_dir": "C:\\Users\\conner\\Documents\\Projects\\evo-jailbreak\\.build\\FlowCE\\giac-guest-fonisfzl\\callback-ode-solution"
+}

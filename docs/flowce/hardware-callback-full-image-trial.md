@@ -76,6 +76,7 @@ python demo/flowce/validate_callback_graph_roots.py <evidence_dir>
 python demo/flowce/validate_callback_graph_table.py <evidence_dir>
 python demo/flowce/validate_callback_other_plots.py <evidence_dir>
 python demo/flowce/validate_callback_field_conic.py <evidence_dir>
+python demo/flowce/validate_callback_ode_solution.py <evidence_dir>
 python demo/flowce/package_callback_trial.py <evidence_dir>
 ```
 
@@ -151,3 +152,9 @@ The [callback field/conic replay](callback-field-conic.md) also checked one
 slope field and one implicit circle after aligning Evo Alpha tokens with
 FlowCE's lowercase first-press behavior. The mapping and graph paths are
 still untested on the calculator.
+
+The [callback ODE solution replay](callback-ode-solution.md) entered
+`plotode(x)` and `(0,0)` through guest keys, traced native `solve_ode(int)`,
+and matched the earlier direct-mode solution pixels. This equation and
+initial point are emulator-only evidence; physical behavior and broader ODE
+coverage remain open.

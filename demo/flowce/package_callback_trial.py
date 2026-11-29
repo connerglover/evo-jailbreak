@@ -35,6 +35,7 @@ from demo.flowce.validate_callback_probability import (
 )
 from demo.flowce.validate_callback_other_plots import REFERENCE as OTHER_PLOTS
 from demo.flowce.validate_callback_field_conic import REFERENCE as FIELD_CONIC
+from demo.flowce.validate_callback_ode_solution import PLOT_SHA256 as ODE_PLOT_SHA256
 
 FLASH_HEADER_BYTES = 16
 
@@ -308,6 +309,23 @@ def main() -> None:
                  (measured.get("blue_pixels") != expected["blue_pixels"] or
                   measured.get("blue_box") != expected["blue_box"]))):
             raise RuntimeError(f"callback {name} graph replay did not pass")
+    ode = json.loads(
+        (source / "callback-ode-solution-summary.json").read_text())
+    ode_entry = ode.get("native_solve_ode_entry", "")
+    ode_trace = source / "callback-ode-solution/native-solve-ode.log"
+    if (ode.get("native_image_sha256") != sha256(image) or
+            not ode.get("native_entry_traced") or
+            not ode_entry.startswith("0x") or
+            ode_entry[2:] + ":" not in ode_trace.read_text() or
+            ode.get("graph_kind") != 3 or
+            ode.get("field_segments") != 165 or
+            ode.get("solutions_before_after") != [0, 1] or
+            ode.get("initial_point") != [0.0, 0.0] or
+            ode.get("plot_sha256") != ODE_PLOT_SHA256 or
+            ode.get("placeholder_calls_before_after") != [1, 1] or
+            not ode.get("normal_quit_released_allocation") or
+            ode.get("guest_resets_each_step") != 0):
+        raise RuntimeError("callback ODE solution replay did not pass")
     archive_address = int(startup["archive_address"], 16)
     matches = []
     for carrier in source.glob("attempt-0-pad-*.8mp2"):
@@ -372,6 +390,7 @@ def main() -> None:
             "callback_graph_one_and_two_curve_tables": True,
             "callback_polar_and_parametric_plots": True,
             "callback_slope_field_and_conic": True,
+            "callback_ode_solution_native_traced": True,
             "fresh_boot_session_restored": True,
             "guest_resets_each_step": 0,
         },

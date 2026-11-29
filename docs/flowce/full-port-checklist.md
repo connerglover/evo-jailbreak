@@ -312,6 +312,9 @@ does not establish a complete or stable public Evo OS API.
   to the earlier direct-mode references outside the changing status icon.
   The [callback field/conic replay](callback-field-conic.md) checks one
   slope field and implicit circle after correcting Alpha-letter case.
+  The [callback ODE solution replay](callback-ode-solution.md) traces native
+  `solve_ode(int)` for `plotode(x)` at `(0,0)` and matches its plotted pixels
+  against direct mode. Other equations, initial values, and hardware are open.
 - [ ] **Calculus applications:** the `focus_menu*`, `focus_graph.cc`, and
   answer/steps paths for area, volumes, arc length, surface area, average
   value, auto-found bounds, form editing, and worked solutions. The
