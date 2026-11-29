@@ -316,7 +316,10 @@ does not establish a complete or stable public Evo OS API.
   behavior where upstream has no explanation. The [callback method
   replay](callback-steps-methods.md) covers five non-Power-rule expressions,
   including chain rule, product rule, and substitution, but does not close
-  the full method or hardware coverage.
+  the full method or hardware coverage. The [answer-form replay](callback-answer-forms.md)
+  cycles decimal, factored, completed-square, trig and antiderivative-check
+  alternatives through the original result screen, but not every source
+  method or physical behavior.
 - [ ] **Graphing:** `focus_graph.cc`, `ui_math.cc`, `graphic.c`: functions,
   equations/conics, parametric and polar curves, slope fields, pan/zoom,
   trace, roots/extrema/inflections, tangent/normal/osculating circle,

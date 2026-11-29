@@ -74,6 +74,7 @@ python demo/flowce/validate_callback_multiline_script.py $run
 python demo/flowce/validate_callback_theme_archive.py $run
 python demo/flowce/validate_callback_steps.py $run
 python demo/flowce/validate_callback_steps_methods.py $run
+python demo/flowce/validate_callback_answer_forms.py $run
 python demo/flowce/validate_callback_editor_templates.py $run
 python demo/flowce/validate_callback_application_cards.py $run
 python demo/flowce/validate_callback_application_steps.py $run
@@ -133,6 +134,11 @@ and saved both sessions on normal Quit in the emulator. The [expanded method
 replay](callback-steps-methods.md) checked five more expressions, including
 chain rule, product rule, and substitution, and visited every native viewer
 section. These step screens and navigation remain untested on the calculator.
+
+The [callback answer-form replay](callback-answer-forms.md) also cycles six
+numeric, algebraic, trigonometric, and antiderivative result types through
+TRACE/F4, returns to the original result, and saves it on Quit. These
+alternative screens have not run on physical hardware with this image.
 
 The [multi-field template replay](callback-editor-templates.md) checked
 definite integral, sum, limit, base logarithm, and n-th root through the

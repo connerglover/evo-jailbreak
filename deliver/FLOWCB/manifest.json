@@ -52,6 +52,7 @@
     "callback_theme_crc_fallback": true,
     "callback_steps_cases": 2,
     "callback_non_power_rule_steps_cases": 5,
+    "callback_answer_form_cases": 6,
     "callback_multifield_math_templates": 5,
     "callback_application_cards": 6,
     "callback_application_step_pages": 34,

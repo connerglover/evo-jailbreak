@@ -1,0 +1,139 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "physical_hardware_tested": false,
+  "native_image_sha256": "272eb5060059edda25899480fb3a4f2212e62613550d97fbba9fa64a5728eca6",
+  "native_console_cycle_form_address": "0x00e4cd14",
+  "cases": {
+    "fraction": {
+      "expression": "(1)/(2)",
+      "original_answer": "1/2",
+      "method": "decimal",
+      "form_answers": [
+        "0.5"
+      ],
+      "form_screens_sha256": [
+        "5d31e69928a71500d6eb1cd9c7d05956faf09b5cbf489892d86ecf20ceaaea2a"
+      ],
+      "returned_to_original": true,
+      "saved_history": [
+        "(1)/(2)",
+        "1/2"
+      ],
+      "native_console_cycle_form_traced": true,
+      "placeholder_service_calls_before": 1,
+      "placeholder_service_calls_after": 1,
+      "guest_reset_count": 0,
+      "normal_quit_restored_smartpad": true
+    },
+    "radical": {
+      "expression": "sqrt(2)",
+      "original_answer": "sqrt(2)",
+      "method": "decimal",
+      "form_answers": [
+        "1.41421"
+      ],
+      "form_screens_sha256": [
+        "97ce23f55985ec61b40edf47493b84df050f710139c39e195982e82565672cf6"
+      ],
+      "returned_to_original": true,
+      "saved_history": [
+        "sqrt(2)",
+        "sqrt(2)"
+      ],
+      "native_console_cycle_form_traced": false,
+      "placeholder_service_calls_before": 1,
+      "placeholder_service_calls_after": 1,
+      "guest_reset_count": 0,
+      "normal_quit_restored_smartpad": true
+    },
+    "polynomial": {
+      "expression": "x^(2)-1",
+      "original_answer": "x^2-1",
+      "method": "factored",
+      "form_answers": [
+        "(x-1)*(x+1)"
+      ],
+      "form_screens_sha256": [
+        "b5469a3c2ad0855e4e8165b8e9d8d1f7328626253349db3b2ffe40ecae6fb8bf"
+      ],
+      "returned_to_original": true,
+      "saved_history": [
+        "x^(2)-1",
+        "x^2-1"
+      ],
+      "native_console_cycle_form_traced": false,
+      "placeholder_service_calls_before": 1,
+      "placeholder_service_calls_after": 1,
+      "guest_reset_count": 0,
+      "normal_quit_restored_smartpad": true
+    },
+    "completed_square": {
+      "expression": "x^(2)+4*x+5",
+      "original_answer": "x^2+4*x+5",
+      "method": "completed square",
+      "form_answers": [
+        "(x+2)^2+1"
+      ],
+      "form_screens_sha256": [
+        "a0f881fe5858be2ec0369fd040dd0b6f86e031fbd429f0925b9e28c7fd197504"
+      ],
+      "returned_to_original": true,
+      "saved_history": [
+        "x^(2)+4*x+5",
+        "x^2+4*x+5"
+      ],
+      "native_console_cycle_form_traced": false,
+      "placeholder_service_calls_before": 1,
+      "placeholder_service_calls_after": 1,
+      "guest_reset_count": 0,
+      "normal_quit_restored_smartpad": true
+    },
+    "trig": {
+      "expression": "2*sin(x)*cos(x)",
+      "original_answer": "2*sin(x)*cos(x)",
+      "method": "trig combined, then in terms of tan",
+      "form_answers": [
+        "sin(2*x)",
+        "2*tan(x)/(tan(x)^2+1)"
+      ],
+      "form_screens_sha256": [
+        "1bbbb90f107388a025c7212e68ed666db60a21303e334a53baf07e87decebb14",
+        "317678215a5eadfc98340d9a1ee3d89a4123b6b0918c8ffac27182fe4f6d1a2e"
+      ],
+      "returned_to_original": true,
+      "saved_history": [
+        "2*sin(x)*cos(x)",
+        "2*sin(x)*cos(x)"
+      ],
+      "native_console_cycle_form_traced": false,
+      "placeholder_service_calls_before": 1,
+      "placeholder_service_calls_after": 1,
+      "guest_reset_count": 0,
+      "normal_quit_restored_smartpad": true
+    },
+    "antiderivative_check": {
+      "expression": "integrate(x,x)",
+      "original_answer": "x^2/2",
+      "method": "d/dx: matches the integrand",
+      "form_answers": [
+        "x"
+      ],
+      "form_screens_sha256": [
+        "55f1de5e8cb082976bba40aeb0707fb216462d15a09da942d799ab03bc3d1f11"
+      ],
+      "returned_to_original": true,
+      "saved_history": [
+        "integrate(x,x)",
+        "x^2/2"
+      ],
+      "native_console_cycle_form_traced": false,
+      "placeholder_service_calls_before": 1,
+      "placeholder_service_calls_after": 1,
+      "guest_reset_count": 0,
+      "normal_quit_restored_smartpad": true
+    }
+  },
+  "all_cases_passed": true,
+  "guest_reset_count": 0
+}

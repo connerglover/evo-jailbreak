@@ -28,6 +28,7 @@ from demo.flowce.validate_callback_steps import (
     CASES as STEPS_CASES, REFERENCE_SCREEN_SHA256,
 )
 from demo.flowce.validate_callback_steps_methods import CASES as STEP_METHOD_CASES
+from demo.flowce.validate_callback_answer_forms import CASES as ANSWER_FORM_CASES
 from demo.flowce.validate_callback_editor_templates import CASES as EDITOR_TEMPLATE_CASES
 from demo.flowce.validate_callback_application_cards import CASES as APPLICATION_CARDS
 from demo.flowce.validate_callback_application_steps import (
@@ -227,6 +228,39 @@ def main() -> None:
                 not case.get("normal_quit_restored_smartpad") or
                 case.get("guest_reset_count") != 0):
             raise RuntimeError(f"callback steps method {label} differs")
+    forms = json.loads((source / "callback-answer-forms/summary.json").read_text())
+    form_cases = forms.get("cases", {})
+    cycle_entry = forms.get("native_console_cycle_form_address", "")
+    trace = (source / "callback-answer-forms/native-cycle-form.log").read_text()
+    if (forms.get("native_image_sha256") != sha256(image) or
+            not forms.get("all_cases_passed") or
+            forms.get("guest_reset_count") != 0 or
+            set(form_cases) != set(ANSWER_FORM_CASES) or
+            not cycle_entry.startswith("0x") or
+            f"N {cycle_entry[2:]}:" not in trace):
+        raise RuntimeError("callback answer forms did not pass")
+    for label, spec in ANSWER_FORM_CASES.items():
+        case = form_cases[label]
+        expected_history = [spec["expression"], spec["answer"]]
+        hashes = case.get("form_screens_sha256", [])
+        screens = [source / "callback-answer-forms" /
+                   f"archive-xip-{label}-form-{i}.png"
+                   for i in range(1, len(spec["forms"]) + 1)]
+        if (case.get("expression") != spec["expression"] or
+                case.get("original_answer") != spec["answer"] or
+                case.get("method") != spec["method"] or
+                case.get("form_answers") != list(spec["forms"]) or
+                hashes != list(spec["screens"]) or
+                any(not screen.is_file() or sha256(screen) != screen_hash
+                    for screen, screen_hash in zip(screens, hashes)) or
+                not case.get("returned_to_original") or
+                case.get("saved_history") != expected_history or
+                case.get("native_console_cycle_form_traced") != (label == "fraction") or
+                case.get("placeholder_service_calls_before") !=
+                case.get("placeholder_service_calls_after") or
+                not case.get("normal_quit_restored_smartpad") or
+                case.get("guest_reset_count") != 0):
+            raise RuntimeError(f"callback answer form {label} differs")
     editor_templates = json.loads(
         (source / "callback-editor-templates/summary.json").read_text())
     editor_cases = editor_templates.get("cases", {})
@@ -656,6 +690,7 @@ def main() -> None:
             "callback_theme_crc_fallback": True,
             "callback_steps_cases": len(STEPS_CASES),
             "callback_non_power_rule_steps_cases": len(STEP_METHOD_CASES),
+            "callback_answer_form_cases": len(ANSWER_FORM_CASES),
             "callback_multifield_math_templates": len(EDITOR_TEMPLATE_CASES),
             "callback_application_cards": len(APPLICATION_CARDS),
             "callback_application_step_pages": sum(
