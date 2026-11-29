@@ -73,6 +73,7 @@ python demo/flowce/validate_callback_math_scripts.py $run --group applications
 python demo/flowce/validate_callback_multiline_script.py $run
 python demo/flowce/validate_callback_theme_archive.py $run
 python demo/flowce/validate_callback_steps.py $run
+python demo/flowce/validate_callback_editor_templates.py $run
 python demo/flowce/validate_callback_application_cards.py $run
 python demo/flowce/validate_callback_application_steps.py $run
 python demo/flowce/validate_callback_application_bounds.py $run
@@ -129,6 +130,11 @@ The [callback steps trial](callback-steps-trial.md) traced the original
 step viewer for one derivative and one integral, returned to the answers,
 and saved both sessions on normal Quit in the emulator. These step screens
 and navigation remain untested on the calculator.
+
+The [multi-field template replay](callback-editor-templates.md) checked
+definite integral, sum, limit, base logarithm, and n-th root through the
+original Math menu. All five matched pinned FlowCE host answers and quit
+normally. Their key navigation and rendering remain untested on hardware.
 
 The [callback application-card replay](callback-application-cards.md)
 checked all six original calculus forms, their exact results, five decimal

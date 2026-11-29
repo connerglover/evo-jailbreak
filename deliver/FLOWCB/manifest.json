@@ -51,6 +51,7 @@
     "callback_theme_fresh_boot_restored_after_reinstall": true,
     "callback_theme_crc_fallback": true,
     "callback_steps_cases": 2,
+    "callback_multifield_math_templates": 5,
     "callback_application_cards": 6,
     "callback_application_step_pages": 34,
     "callback_application_edited_bound_cases": 6,

@@ -1,0 +1,71 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "physical_hardware_tested": false,
+  "native_image_sha256": "272eb5060059edda25899480fb3a4f2212e62613550d97fbba9fa64a5728eca6",
+  "host_reference": "pinned FlowCE v2.4 hostgiac-phase0 -k -p",
+  "cases": {
+    "definite_integral": {
+      "template": "integrate(,x,,)",
+      "expression": "integrate(x,x,0,1)",
+      "guest_answer": "1/2",
+      "pinned_host_flowce_answer": "1/2  ~ 0.5",
+      "template_screen_sha256": "241613ab269ad17cdf6d1e3155e2e9b0482ea9faf3d3844c64dc6e8f74f09907",
+      "result_screen_sha256": "76c5ac093b5f150535c2458088a094b9fb72348e3660d1c4fdaabde97d015f13",
+      "placeholder_service_calls_before": 1,
+      "placeholder_service_calls_after": 1,
+      "normal_quit_restored_smartpad": true,
+      "guest_reset_count": 0
+    },
+    "sum": {
+      "template": "sum(,k,,)",
+      "expression": "sum(x,k,1,3)",
+      "guest_answer": "3*x",
+      "pinned_host_flowce_answer": "3*x",
+      "template_screen_sha256": "02c88667069ae6fc59d93bc78bbe21599f8e86d8df070a456cda2874bb45e257",
+      "result_screen_sha256": "c0472b7d28a27ec198c4ef53e55279a6b1a782830ca9850eda341b8a0da42794",
+      "placeholder_service_calls_before": 1,
+      "placeholder_service_calls_after": 1,
+      "normal_quit_restored_smartpad": true,
+      "guest_reset_count": 0
+    },
+    "limit": {
+      "template": "limit(,x,)",
+      "expression": "limit(x,x,0)",
+      "guest_answer": "0",
+      "pinned_host_flowce_answer": "0",
+      "template_screen_sha256": "c399d97986f462a3655226bdede57ee18c3868df345e8eb455328efd89e365d7",
+      "result_screen_sha256": "a9977f6d80a30576a11d1d79a264995e884b1f4d4c71e925f544dc111b638aff",
+      "placeholder_service_calls_before": 1,
+      "placeholder_service_calls_after": 1,
+      "normal_quit_restored_smartpad": true,
+      "guest_reset_count": 0
+    },
+    "log_base": {
+      "template": "logb(,)",
+      "expression": "logb(8,2)",
+      "guest_answer": "3",
+      "pinned_host_flowce_answer": "3",
+      "template_screen_sha256": "da41598eebc83ac561935b96f7f3eb58a1ed580c64cf1e48236dd2dd0680d542",
+      "result_screen_sha256": "978810b119aaffcee434fa9ad14991be9f9d9b62241fa747d7bbd48608ab1a7b",
+      "placeholder_service_calls_before": 1,
+      "placeholder_service_calls_after": 1,
+      "normal_quit_restored_smartpad": true,
+      "guest_reset_count": 0
+    },
+    "nth_root": {
+      "template": "surd(,)",
+      "expression": "surd(8,3)",
+      "guest_answer": "2",
+      "pinned_host_flowce_answer": "2",
+      "template_screen_sha256": "5255988ffb2dc46cd8e1bbeefc4044bbc975ce157faf203f3ec098c7057a875c",
+      "result_screen_sha256": "c3c0c9de16b4716942d548510268412fcd18995981859bf8a2da218ee31354d0",
+      "placeholder_service_calls_before": 1,
+      "placeholder_service_calls_after": 1,
+      "normal_quit_restored_smartpad": true,
+      "guest_reset_count": 0
+    }
+  },
+  "all_cases_passed": true,
+  "guest_reset_count": 0
+}

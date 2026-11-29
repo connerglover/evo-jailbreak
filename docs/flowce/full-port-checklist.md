@@ -300,8 +300,12 @@ does not establish a complete or stable public Evo OS API.
 
 - [ ] **Expression entry:** `mathinput*`, `mathedit*`, `tiinput*`, and
   `console.cc`: 2D fractions, exponents, roots, integrals, sums, limits,
-  templates, caret/selection movement, implicit multiplication, Ans, ENTRY,
-  store, negative sign, and typed-command rewrites.
+  templates, caret movement, history selection, implicit multiplication,
+  Ans, ENTRY, store, negative sign, and typed-command rewrites. The
+  [standard callback replay](callback-editor-templates.md) now checks five
+  multi-field Math templates with original menu and guest keys. The
+  subexpression-selection editor is gated by `FLOWCE_KHICAS` in the pinned
+  source and is not a standard-release requirement.
 - [ ] **Core CAS:** Giac plus `main.cc`: exact arithmetic, symbolic algebra,
   equations/systems/inequalities, calculus, vectors/matrices/complex values,
   differential equations, series, precision/angle conventions, and error

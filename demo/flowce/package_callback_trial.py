@@ -27,6 +27,7 @@ from demo.flowce.validate_callback_multiline_script import CASES as MULTILINE_CA
 from demo.flowce.validate_callback_steps import (
     CASES as STEPS_CASES, REFERENCE_SCREEN_SHA256,
 )
+from demo.flowce.validate_callback_editor_templates import CASES as EDITOR_TEMPLATE_CASES
 from demo.flowce.validate_callback_application_cards import CASES as APPLICATION_CARDS
 from demo.flowce.validate_callback_application_steps import (
     FIRST_PAGES as APPLICATION_STEP_PAGES, pixels as step_pixels,
@@ -193,6 +194,33 @@ def main() -> None:
             if (screen_case == label and
                     case.get("screens_sha256", {}).get(stage) != screen_hash):
                 raise RuntimeError(f"callback {label} {stage} screen differs")
+    editor_templates = json.loads(
+        (source / "callback-editor-templates/summary.json").read_text())
+    editor_cases = editor_templates.get("cases", {})
+    if (editor_templates.get("native_image_sha256") != sha256(image) or
+            not editor_templates.get("all_cases_passed") or
+            set(editor_cases) != set(EDITOR_TEMPLATE_CASES) or
+            editor_templates.get("guest_reset_count") != 0):
+        raise RuntimeError("callback math template replay did not pass")
+    for label, spec in EDITOR_TEMPLATE_CASES.items():
+        case = editor_cases[label]
+        template_screen = (source / "callback-editor-templates" /
+                           f"archive-xip-{label}-template.png")
+        result_screen = (source / "callback-editor-templates" /
+                         f"archive-xip-{label}-result.png")
+        if (case.get("template") != spec["template"] or
+                case.get("expression") != spec["expression"] or
+                case.get("guest_answer") != spec["answer"] or
+                case.get("pinned_host_flowce_answer") != spec["host"] or
+                case.get("placeholder_service_calls_before") !=
+                case.get("placeholder_service_calls_after") or
+                not case.get("normal_quit_restored_smartpad") or
+                case.get("guest_reset_count") != 0 or
+                not template_screen.is_file() or
+                not result_screen.is_file() or
+                case.get("template_screen_sha256") != sha256(template_screen) or
+                case.get("result_screen_sha256") != sha256(result_screen)):
+            raise RuntimeError(f"callback math template {label} differs")
     applications = json.loads(
         (source / "callback-application-cards-summary.json").read_text())
     application_cases = applications.get("cases", {})
@@ -594,6 +622,7 @@ def main() -> None:
             "callback_theme_fresh_boot_restored_after_reinstall": True,
             "callback_theme_crc_fallback": True,
             "callback_steps_cases": len(STEPS_CASES),
+            "callback_multifield_math_templates": len(EDITOR_TEMPLATE_CASES),
             "callback_application_cards": len(APPLICATION_CARDS),
             "callback_application_step_pages": sum(
                 total for total, _ in APPLICATION_STEP_PAGES.values()),
