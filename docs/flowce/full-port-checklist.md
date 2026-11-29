@@ -346,7 +346,9 @@ does not establish a complete or stable public Evo OS API.
   traverses 34 worked-step pages, matching the first and final direct-input
   references for every card and all four Area pages. Its edited-bound replay
   replaces the upper field in every form, with all six exact results and five
-  decimal forms matching the pinned host build. Broader inputs, error paths,
+  decimal forms matching the pinned host build. Its missing-bound replay
+  checks each card's native error message and recovery without an early
+  history row. Broader inputs, other error paths,
   and the other cards' intervening step content remain.
 - [ ] **Statistics/probability:** `focus_stats.cc` and Giac command paths:
   data entry, descriptive statistics, fits/plots, distributions, inverse

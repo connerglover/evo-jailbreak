@@ -54,6 +54,7 @@
     "callback_application_cards": 6,
     "callback_application_step_pages": 34,
     "callback_application_edited_bound_cases": 6,
+    "callback_application_error_recoveries": 6,
     "callback_native_focus_steps_traced": true,
     "callback_statistics_fit_and_fresh_boot_restore": true,
     "callback_probability_cases": 9,

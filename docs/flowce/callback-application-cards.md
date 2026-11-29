@@ -87,6 +87,30 @@ contains the before/after field values, result screen hashes, saved answers,
 unchanged Archive image, stable placeholder-service count, normal Quit, and
 zero guest resets. These are emulator results on one alternate bound set.
 
+## Missing-bound errors and recovery
+
+The [error replay](../../demo/flowce/validate_callback_application_errors.py)
+leaves the upper bound empty after entering the lower bound, then presses
+Enter to compute. Area and both Volume cards show **“this one too, or
+neither”** because their bounds are optional as a pair. Arc length, Surface
+area, and Average value show **“fill this in first”** because their bounds
+are required. The replay reads the native error text and selected field
+from guest memory and confirms that no history row was added.
+
+![Area requires both bounds together](evidence/flowevo-callback-application-area-error.png)
+
+![Arc length requires its upper bound](evidence/flowevo-callback-application-arclength-error.png)
+
+After the error, typing `2` in the selected upper field produces the same
+host-matching answer shown in the edited-bound table. All six recovery
+paths saved their result on Quit, restored the SmartPad slot, left the
+Archive image intact, made no new placeholder-service calls, and reported
+zero guest resets. The
+[six-case record](../../demo/flowce/evidence/flowevo-callback-application-errors.json)
+pins the error messages, selected fields, screen hashes, and recovered
+answers. This checks one missing-field error per card; other invalid input
+classes and boundary values remain open.
+
 ## Reproduce
 
 Build the [owned callback image](owned-callback-fiber-trial.md) and keep the
@@ -97,6 +121,7 @@ $run='.build/flowce/giac-guest-<printed-run-id>'
 python demo/flowce/validate_callback_application_cards.py $run
 python demo/flowce/validate_callback_application_steps.py $run
 python demo/flowce/validate_callback_application_bounds.py $run
+python demo/flowce/validate_callback_application_errors.py $run
 python demo/flowce/package_callback_trial.py $run
 ```
 
@@ -106,8 +131,8 @@ The host reference can be reproduced with the pinned Phase 0 build:
 wsl -d Ubuntu -- bash -lc 'ASAN_OPTIONS=detect_leaks=0 /home/conner/flowce-phase0-host/bin/hostgiac-phase0 -p -k -F -e "area(x,0,2)" -e "volume(x,0,2,y=0)" -e "volume(x,0,2,x=0)" -e "arclength(x,0,2)" -e "surfacearea(x,0,2,y=0)" -e "average(x^2,0,2)"'
 ```
 
-These are two simple bound sets per card. Broader bounds, invalid
-form input, the five non-Area cards' intervening step content, exact CE
+These are two simple bound sets per card. Broader bounds, other invalid
+form inputs, the five non-Area cards' intervening step content, exact CE
 screen appearance, and physical calculator behavior remain unverified. The earlier direct-mode
 full image cleared RAM on the first key on hardware; this callback image has
 not yet had that physical first-key test.
