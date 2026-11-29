@@ -1,0 +1,20 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "native_image_sha256": "391a0e896c4670f6f66b6fa17881c183259ad216d37a532973ab694c7f0da77d",
+  "independent_reference": {
+    "normal_minus1_to_1": 0.6826894921370857,
+    "inverse_normal_0_95": 1.6448536269514715,
+    "binomial_n10_p_half_2_to_5": 0.6123046875
+  },
+  "screen_sha256": {
+    "normal": "7bf615bb1fceff7bad7c5915e4c52ed421e57dcb61478b5744f819e08804c399",
+    "inverse": "0b2353c5128e6b9cba717a719668220c52638c118a1aff7a45b267e7cd6abb02",
+    "binomial": "21637b9c07cb6afe929f1a62f781021db3c26ca370840faaa20a3907bf662cb3"
+  },
+  "placeholder_service_calls_before": 1,
+  "placeholder_service_calls_after": 1,
+  "normal_quit_released_allocation_and_saved_session": true,
+  "guest_resets_each_step": 0,
+  "physical_hardware": "untested"
+}

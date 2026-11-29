@@ -87,6 +87,12 @@ restored both lists after a fresh emulator boot and manual scanner reinstall.
 Other fits, automatic reattachment, and physical full-image behavior remain
 open.
 
+For S02, the [callback probability replay](callback-probability-trial.md)
+reached the original normal, inverse-normal, and binomial screens through
+the Evo keypad. The displayed values matched independent calculations to
+screen precision, and normal Quit restored SmartPad with zero guest resets.
+Other distributions and physical execution remain open.
+
 The exact math inputs and host outputs are kept in the tab-separated
 [comparison corpus](../../demo/flowce/phase0_math.tsv). Later runs should add
 columns or linked evidence for CE UI and Evo results without silently

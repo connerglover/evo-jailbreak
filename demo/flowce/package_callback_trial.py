@@ -30,6 +30,9 @@ from demo.flowce.validate_callback_steps import (
 from demo.flowce.validate_callback_stats import (
     REFERENCE_SCREENS as STATS_SCREENS, X_VALUES, Y_VALUES,
 )
+from demo.flowce.validate_callback_probability import (
+    REFERENCE_SCREENS as PROBABILITY_SCREENS,
+)
 
 FLASH_HEADER_BYTES = 16
 
@@ -183,6 +186,19 @@ def main() -> None:
             not stats.get("normal_quit_released_allocation") or
             stats.get("guest_resets_each_step") != 0):
         raise RuntimeError("callback statistics persistence replay did not pass")
+    probability = json.loads(
+        (source / "callback-probability-summary.json").read_text())
+    probability_reference = probability.get("independent_reference", {})
+    if (probability.get("native_image_sha256") != sha256(image) or
+            probability.get("screen_sha256") != PROBABILITY_SCREENS or
+            abs(probability_reference.get("normal_minus1_to_1", 0) - .6827) > .00005 or
+            abs(probability_reference.get("inverse_normal_0_95", 0) - 1.645) > .0005 or
+            abs(probability_reference.get("binomial_n10_p_half_2_to_5", 0) - .6123) > .00005 or
+            probability.get("placeholder_service_calls_before") !=
+            probability.get("placeholder_service_calls_after") or
+            not probability.get("normal_quit_released_allocation_and_saved_session") or
+            probability.get("guest_resets_each_step") != 0):
+        raise RuntimeError("callback probability replay did not pass")
     archive_address = int(startup["archive_address"], 16)
     matches = []
     for carrier in source.glob("attempt-0-pad-*.8mp2"):
@@ -240,6 +256,7 @@ def main() -> None:
             "callback_steps_cases": len(STEPS_CASES),
             "callback_native_focus_steps_traced": True,
             "callback_statistics_fit_and_fresh_boot_restore": True,
+            "callback_probability_cases": len(PROBABILITY_SCREENS),
             "fresh_boot_session_restored": True,
             "guest_resets_each_step": 0,
         },

@@ -53,6 +53,7 @@
     "callback_steps_cases": 2,
     "callback_native_focus_steps_traced": true,
     "callback_statistics_fit_and_fresh_boot_restore": true,
+    "callback_probability_cases": 3,
     "fresh_boot_session_restored": true,
     "guest_resets_each_step": 0
   },

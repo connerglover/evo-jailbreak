@@ -69,6 +69,7 @@ python demo/flowce/validate_callback_multiline_script.py <evidence_dir>
 python demo/flowce/validate_callback_theme_archive.py <evidence_dir>
 python demo/flowce/validate_callback_steps.py <evidence_dir>
 python demo/flowce/validate_callback_stats.py <evidence_dir>
+python demo/flowce/validate_callback_probability.py <evidence_dir>
 python demo/flowce/package_callback_trial.py <evidence_dir>
 ```
 
@@ -112,3 +113,8 @@ The [callback statistics trial](callback-statistics-trial.md) entered two
 four-value lists, displayed the expected x-summary and `y = 2x + 1` fit,
 saved the lists on Quit, and restored them after a fresh emulator boot and
 explicit scanner reinstall. This has not been repeated on hardware.
+
+The [callback probability replay](callback-probability-trial.md) matched
+normal, inverse-normal, and binomial values against independent calculations
+through the original screens, then quit cleanly. Other distributions and
+physical behavior remain open.
