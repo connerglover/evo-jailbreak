@@ -20,6 +20,9 @@ to one tested emulator build. Check their hashes against the manifest before
 transfer. `GIACTXT.8mp2` is the roughly 2 MB Archive carrier;
 `XIPSCAN.py` is the small scanner/installer. **Do not run `GIACTXT` as a
 Python program.**
+That packaged image predates the [probability Tests-card repair](callback-probability-trial.md#tests-card-reset-and-repair).
+Its Tests action can reset the guest. Rebuild and validate the current source
+before using that action; the packaged kit has not yet been refreshed.
 
 1. Check that SmartPad opens its usual screen. If it does not, stop. From
    Mem Management/Delete, remove an older `GIACTXT MPY` before replacing it.
@@ -70,6 +73,7 @@ python demo/flowce/validate_callback_theme_archive.py <evidence_dir>
 python demo/flowce/validate_callback_steps.py <evidence_dir>
 python demo/flowce/validate_callback_stats.py <evidence_dir>
 python demo/flowce/validate_callback_probability.py <evidence_dir>
+python demo/flowce/validate_callback_probability_suite.py <evidence_dir>
 python demo/flowce/validate_callback_graph_controls.py <evidence_dir>
 python demo/flowce/validate_callback_graph_tools.py <evidence_dir>
 python demo/flowce/validate_callback_graph_roots.py <evidence_dir>

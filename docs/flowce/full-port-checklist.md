@@ -344,7 +344,12 @@ does not establish a complete or stable public Evo OS API.
   step content remain.
 - [ ] **Statistics/probability:** `focus_stats.cc` and Giac command paths:
   data entry, descriptive statistics, fits/plots, distributions, inverse
-  functions, intervals, and tests that the standard release exposes.
+  functions, intervals, and tests that the standard release exposes. The
+  [callback probability replay](callback-probability-trial.md) now checks
+  default inputs for all five distributions and all four interval/test
+  cards against independent SciPy values. It also fixes a null-label
+  Tests-card reset in the Evo build overlay. Other parameters, tails,
+  alternatives, CE visuals, and hardware remain open.
 - [ ] **Complete UI:** `focus.cc`, `focus_menu.cc`, `focus_catalog.cc`,
   `console.cc`, `ui_gfx.c`, `ui_font*.c`: status/home/history, five key menus,
   catalog/search, suggestions, 2D output layout, scrolling, cursor/blink,

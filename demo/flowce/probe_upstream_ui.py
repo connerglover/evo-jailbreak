@@ -137,6 +137,11 @@ def main() -> None:
             "{UC_INK, UC_INK, UC_INK, UC_INK, UC_ACC, UC_ACC, UC_ACC};")
     replace(splash, 'const char * tag = "calculus on your TI-84 Plus CE";',
             'const char * tag = "calculus on your TI-84 Evo";')
+    stats = OUT / "src/focus_stats.cc"
+    # The pinned Tests branch passes NULL to focus_bar_tabs(), whose five
+    # label reads fault on ARM. Repaint the already prepared probability tabs.
+    replace(stats, "focus_bar_tabs(0, -1); paint_prob(); // (the card over a repainted view)",
+            "ptabs(); paint_prob(); // (the card over a repainted view)")
     replace(OUT / "src/textGUI.cc", '#include "textGUI.h"',
             '#include "textGUI.h"\n#ifdef EVO_ARM\n#include <strings.h>\n#endif')
     console = OUT / "src/console.cc"

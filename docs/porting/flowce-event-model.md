@@ -40,6 +40,15 @@ SmartPad hook after its first key. A separate
 `main1()` inside the callback and completed three calculations in the emulator.
 Neither path has a hardware-safe lifecycle or full editor parity.
 
+The later [owned callback image](../flowce/owned-callback-fiber-trial.md)
+replays a much wider key, CAS, graph, File, and Quit set. When porting UI
+branches, validate their guest control flow as well as their rendered
+screens. The [probability Tests-card replay](../flowce/callback-probability-trial.md#tests-card-reset-and-repair)
+found a pinned source call that passed a null pointer to a drawing function
+which dereferenced five labels. The Evo build overlay substitutes the
+already prepared non-null probability tabs. The original source remains
+pinned; the failing guest trace and repaired replay are retained.
+
 ## Requirements before using the real lifecycle
 
 1. Extend the assembly context switch only after testing deeper C++ call

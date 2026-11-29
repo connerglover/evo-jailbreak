@@ -1,0 +1,93 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "physical_hardware_tested": false,
+  "native_image_sha256": "272eb5060059edda25899480fb3a4f2212e62613550d97fbba9fa64a5728eca6",
+  "scipy_version": "1.18.1",
+  "original_pinned_source_fault": "focus_bar_tabs(NULL,-1) in Tests card",
+  "repair": "Evo overlay repaints the prepared probability tabs",
+  "cases": {
+    "normal": {
+      "result": "P(-1<=X<=1)=0.6827",
+      "note": "",
+      "screenshot_sha256": "7bf615bb1fceff7bad7c5915e4c52ed421e57dcb61478b5744f819e08804c399"
+    },
+    "t": {
+      "result": "P(-1<=X<=1)=0.6591",
+      "note": "",
+      "screenshot_sha256": "4197734435c8572573109a61f4eb909a7f5a45f827d024d8126543af59ac4c44"
+    },
+    "chi": {
+      "result": "P(-1<=X<=1)=0.03743",
+      "note": "",
+      "screenshot_sha256": "11b1b6ea0c2e4a0e04a8da56fabc362998d41f86b17a2fd467432c15a0497990"
+    },
+    "binomial": {
+      "result": "P(2<=X<=5)=0.6123",
+      "note": "",
+      "screenshot_sha256": "21637b9c07cb6afe929f1a62f781021db3c26ca370840faaa20a3907bf662cb3"
+    },
+    "poisson": {
+      "result": "P(2<=X<=5)=0.7169",
+      "note": "",
+      "screenshot_sha256": "c2faee87f5ee6e6782dd4c55ef7a66d937c5df656db325bf63da75cdcd782c96"
+    },
+    "z_interval": {
+      "result": "(0.4833,0.6767)",
+      "note": "\u0002p = 0.58   ME = 0.09674   z* = 1.96",
+      "screenshot_sha256": "4eca7af7303fa8ea4bb3d62368a0394fd8f17bad582d335dca32053553e468c7"
+    },
+    "z_test": {
+      "result": "z=1.6,  p=0.1096",
+      "note": "H0: p = 0.5    Ha: p \u00e2\u0089\u00a0 0.5    p \u00e2\u0089\u00a5 0.05: not significant",
+      "screenshot_sha256": "062f499f763036d3bdfbe17d092bccec02ef882ba1d5d900bfb9d579e3a22952"
+    },
+    "t_interval": {
+      "result": "(4.505,5.495)",
+      "note": "\u0001x = 5   ME = 0.4953   t* = 2.064   df = 24",
+      "screenshot_sha256": "a3fe103717a55d5749689f06f7aadf31bafa67133458de3c7a7ba6d1715ca336"
+    },
+    "t_test": {
+      "result": "t=1.667,  p=0.1086",
+      "note": "H0: \u00ce\u00bc = 5    Ha: \u00ce\u00bc \u00e2\u0089\u00a0 5    p \u00e2\u0089\u00a5 0.05: not significant    df = 24",
+      "screenshot_sha256": "164f990f009ab8eca8c12fa6bb26c2047f4230176c2e162cccfd8809fd893c69"
+    }
+  },
+  "independent_scipy_values": {
+    "normal": [
+      0.6826894921370859
+    ],
+    "t": [
+      0.6591068676979401
+    ],
+    "chi": [
+      0.03743422675270361
+    ],
+    "binomial": [
+      0.6123046875
+    ],
+    "poisson": [
+      0.7169337844972408
+    ],
+    "z_interval": [
+      0.4832643101683205,
+      0.6767356898316794
+    ],
+    "z_test": [
+      1.5999999999999992,
+      0.10959858339911614
+    ],
+    "t_interval": [
+      4.5046643452092745,
+      5.4953356547907255
+    ],
+    "t_test": [
+      1.6666666666666683,
+      0.10858012302472266
+    ]
+  },
+  "placeholder_service_calls_before": 1,
+  "placeholder_service_calls_after": 1,
+  "nested_test_quit_restored_smartpad": true,
+  "guest_reset_count": 0
+}

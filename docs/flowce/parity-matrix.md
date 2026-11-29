@@ -62,6 +62,14 @@ image then computes again, saves history, releases its OS allocation, and
 reopens usual SmartPad. This is one emulator pressure case; general OOM
 safety and the physical full-image first-key failure remain unresolved.
 
+S02 update: the [expanded probability replay](callback-probability-trial.md)
+checks all five pinned distributions and four interval/test cards at their
+default inputs against independent SciPy values. It exposed a null-label
+call in the original Tests-card path; the Evo overlay now repaints valid
+probability tabs. A baseline guest reset became zero resets, and normal
+Quit from the nested t-test restored SmartPad. Other inputs and physical
+execution remain open.
+
 F02 update: the [equation-variable porting guide](../porting/evo-equation-variables.md)
 now records checked pi, inverse trig, and simple exponential token bridges.
 The [callback equation import replay](callback-os-equation-import.md) now
