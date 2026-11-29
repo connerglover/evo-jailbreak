@@ -13,6 +13,15 @@ not have to obtain that image from the calculator's USB updater. TI's
 describes OS update and reinstall through its connected service, but does
 not document an unsigned custom-OS package route.
 
+**Why an image is enough for the emulator:** the host can place arbitrary
+bytes into its virtual flash before starting the CPU. This is equivalent to
+having a flash programmer, not to submitting an OS package to a running
+calculator. A public key can verify a signed image; creating a signature
+accepted under that key requires the corresponding private key or a flaw in
+the verification path. The emulator's synthetic update tests use a test key
+that is trusted only by their synthetic active image. They supply no TI
+signing key or hardware installation route.
+
 ## Distinct paths and their checks
 
 | Path | Evidence | Present conclusion |
@@ -29,6 +38,14 @@ product-ID, and auxiliary-header checks before OS image 1 starts. That is
 evidence from executed guest firmware. The separate Rust secondary-slot
 update check is an emulator model of a completed secure update; it should
 not be mistaken for a proof of every physical BL2 or ROM step.
+
+There are therefore two separate barriers for a replacement OS: delivering
+its bytes to device flash and passing the device's boot checks. Altering the
+running OS in RAM through the existing native-code path may support a
+temporary launcher or shell, but the observed loading-screen boot restores
+the original launcher slot. No persistent firmware patch has been shown on
+hardware. These boundaries leave room to research an update flaw or a more
+durable native hook; they do not establish one from direct emulator loading.
 
 The [launcher and boot investigation](launcher-persistence-investigation.md)
 records the firmware app table, the SmartPad slot copy on boot, and the
