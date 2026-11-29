@@ -68,6 +68,12 @@ matched the pinned host results up to variable case; four applications also
 matched decimal forms. These checks extend the emulator evidence for those
 rows. They do not supply a physical full-image result or a CE screen capture.
 
+For U06 and L03, the [callback theme replay](callback-theme-archive.md) saved
+two menu selections to Archive, restored the latest after a fresh emulator
+boot and **manual scanner reinstall**, and fell back to the older valid copy
+after CRC damage. The owner's loading-screen boot removed the in-RAM hook;
+automatic reattachment and physical full-image recovery remain unproven.
+
 The exact math inputs and host outputs are kept in the tab-separated
 [comparison corpus](../../demo/flowce/phase0_math.tsv). Later runs should add
 columns or linked evidence for CE UI and Evo results without silently

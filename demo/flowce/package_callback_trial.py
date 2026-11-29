@@ -116,6 +116,28 @@ def main() -> None:
                 (label == "missing-separators" and
                  case.get("recovery_console") != ["1+1", "2"])):
             raise RuntimeError(f"callback multiline case {label} did not pass")
+    theme = json.loads((source / "callback-theme-summary.json").read_text())
+    theme_states = (
+        ("night_saved", 1, 1, 1, [8, 8, 16]),
+        ("paper_saved", 2, 2, 2, [247, 231, 173]),
+        ("fresh_boot_paper_restored_after_manual_reinstall", 2, 2, 0,
+         [247, 231, 173]),
+        ("crc_fallback_to_night_after_manual_reinstall", 1, 1, 0,
+         [8, 8, 16]),
+    )
+    if (theme.get("native_image_sha256") != sha256(image) or
+            not theme.get("normal_quit_released_allocation") or
+            theme.get("guest_resets_each_step") != 0):
+        raise RuntimeError("callback theme Archive replay did not pass")
+    for name, index, generation, saves, color in theme_states:
+        state = theme.get(name, {})
+        if (state.get("theme_index") != index or
+                state.get("archive_generation") != generation or
+                state.get("save_calls") != saves or
+                state.get("save_failures") != 0 or
+                state.get("background_rgb") != color or
+                (saves == 0 and state.get("load_calls") != 1)):
+            raise RuntimeError(f"callback theme state {name} did not pass")
     archive_address = int(startup["archive_address"], 16)
     matches = []
     for carrier in source.glob("attempt-0-pad-*.8mp2"):
@@ -168,6 +190,8 @@ def main() -> None:
             "callback_script_total_cases": sum(map(len, groups.values())),
             "callback_multiline_cases": len(MULTILINE_CASES),
             "callback_script_error_recovered": True,
+            "callback_theme_fresh_boot_restored_after_reinstall": True,
+            "callback_theme_crc_fallback": True,
             "fresh_boot_session_restored": True,
             "guest_resets_each_step": 0,
         },

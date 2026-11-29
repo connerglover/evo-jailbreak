@@ -1,0 +1,64 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "native_image_sha256": "391a0e896c4670f6f66b6fa17881c183259ad216d37a532973ab694c7f0da77d",
+  "night_saved": {
+    "theme_index": 1,
+    "archive_generation": 1,
+    "archive_bytes_hex": "3100",
+    "save_calls": 1,
+    "save_failures": 0,
+    "load_calls": 1,
+    "background_rgb": [
+      8,
+      8,
+      16
+    ],
+    "screen_sha256": "b7eedafcee02eeb77e45560532e772e3962c61f8223a2251a47c3183cba8a4e9"
+  },
+  "paper_saved": {
+    "theme_index": 2,
+    "archive_generation": 2,
+    "archive_bytes_hex": "3200",
+    "save_calls": 2,
+    "save_failures": 0,
+    "load_calls": 1,
+    "background_rgb": [
+      247,
+      231,
+      173
+    ],
+    "screen_sha256": "0726316a24c22ed50e551bb872b80a1164865011096cff70c8e22f2485001a7a"
+  },
+  "fresh_boot_paper_restored_after_manual_reinstall": {
+    "theme_index": 2,
+    "archive_generation": 2,
+    "archive_bytes_hex": "3200",
+    "save_calls": 0,
+    "save_failures": 0,
+    "load_calls": 1,
+    "background_rgb": [
+      247,
+      231,
+      173
+    ],
+    "screen_sha256": "64b5979af211834fa694a5f8ddf1e7c8e0a730b9f681462671961beb55d2dca4"
+  },
+  "crc_fallback_to_night_after_manual_reinstall": {
+    "theme_index": 1,
+    "archive_generation": 1,
+    "archive_bytes_hex": "3100",
+    "save_calls": 0,
+    "save_failures": 0,
+    "load_calls": 1,
+    "background_rgb": [
+      8,
+      8,
+      16
+    ],
+    "screen_sha256": "8655ecb457b41145262ac24e4f0ae8b910c741eb21eac1a4b99edfc7bb199064"
+  },
+  "normal_quit_released_allocation": true,
+  "guest_resets_each_step": 0,
+  "physical_hardware": "untested"
+}
