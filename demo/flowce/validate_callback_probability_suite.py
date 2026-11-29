@@ -175,6 +175,8 @@ def main() -> None:
         "nested_test_quit_restored_smartpad": True,
         "guest_reset_count": 0,
     }
+    (run / "callback-probability-suite-summary.json").write_text(
+        json.dumps(report, indent=2) + "\n", encoding="utf-8")
     (EVIDENCE / "flowevo-callback-probability-suite.json").write_text(
         json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))

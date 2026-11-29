@@ -20,9 +20,9 @@ to one tested emulator build. Check their hashes against the manifest before
 transfer. `GIACTXT.8mp2` is the roughly 2 MB Archive carrier;
 `XIPSCAN.py` is the small scanner/installer. **Do not run `GIACTXT` as a
 Python program.**
-That packaged image predates the [probability Tests-card repair](callback-probability-trial.md#tests-card-reset-and-repair).
-Its Tests action can reset the guest. Rebuild and validate the current source
-before using that action; the packaged kit has not yet been refreshed.
+The packaged image includes the [probability Tests-card repair](callback-probability-trial.md#tests-card-reset-and-repair).
+Its nine probability screens passed the emulator replay described below.
+The repaired image has not been tested on physical hardware.
 
 1. Check that SmartPad opens its usual screen. If it does not, stop. From
    Mem Management/Delete, remove an older `GIACTXT MPY` before replacing it.
@@ -49,7 +49,7 @@ shown for this build.
 ## Rebuild and validate
 
 From the repository root on Windows, using the bundled OS 7.1.0.4421, ARM
-toolchain, Python and sibling `ti84evo-emu` checkout described in the
+toolchain, Python with SciPy 1.18.1, and sibling `ti84evo-emu` checkout described in the
 [owned callback trial](owned-callback-fiber-trial.md):
 
 ```powershell
@@ -62,29 +62,31 @@ $env:EVO_MAIN_HEAP_BYTES_TRIAL='200000'
 $env:EVO_MAIN_RAM_FILE_TRIAL='1'
 $env:EVO_MAIN_ARCHIVE_FILE_TRIAL='1'
 python demo/flowce/probe_phase3_guest.py --main-fiber
-python demo/flowce/validate_callback_owned_fiber.py <evidence_dir>
-python demo/flowce/validate_callback_archive_script.py <evidence_dir>
-python demo/flowce/validate_callback_math_scripts.py <evidence_dir>
-python demo/flowce/validate_callback_math_scripts.py <evidence_dir> --group integer
-python demo/flowce/validate_callback_math_scripts.py <evidence_dir> --group advanced
-python demo/flowce/validate_callback_math_scripts.py <evidence_dir> --group applications
-python demo/flowce/validate_callback_multiline_script.py <evidence_dir>
-python demo/flowce/validate_callback_theme_archive.py <evidence_dir>
-python demo/flowce/validate_callback_steps.py <evidence_dir>
-python demo/flowce/validate_callback_stats.py <evidence_dir>
-python demo/flowce/validate_callback_probability.py <evidence_dir>
-python demo/flowce/validate_callback_probability_suite.py <evidence_dir>
-python demo/flowce/validate_callback_graph_controls.py <evidence_dir>
-python demo/flowce/validate_callback_graph_tools.py <evidence_dir>
-python demo/flowce/validate_callback_graph_roots.py <evidence_dir>
-python demo/flowce/validate_callback_graph_table.py <evidence_dir>
-python demo/flowce/validate_callback_other_plots.py <evidence_dir>
-python demo/flowce/validate_callback_field_conic.py <evidence_dir>
-python demo/flowce/validate_callback_ode_solution.py <evidence_dir>
-python demo/flowce/validate_callback_catalog.py <evidence_dir>
-python demo/flowce/validate_callback_shift_tokens.py <evidence_dir>
-python demo/flowce/validate_os_shift_meanings.py <evidence_dir>
-python demo/flowce/package_callback_trial.py <evidence_dir>
+$run = (Get-ChildItem .build/flowce -Directory -Filter 'giac-guest-*' |
+  Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
+python demo/flowce/validate_callback_owned_fiber.py $run
+python demo/flowce/validate_callback_archive_script.py $run
+python demo/flowce/validate_callback_math_scripts.py $run
+python demo/flowce/validate_callback_math_scripts.py $run --group integer
+python demo/flowce/validate_callback_math_scripts.py $run --group advanced
+python demo/flowce/validate_callback_math_scripts.py $run --group applications
+python demo/flowce/validate_callback_multiline_script.py $run
+python demo/flowce/validate_callback_theme_archive.py $run
+python demo/flowce/validate_callback_steps.py $run
+python demo/flowce/validate_callback_stats.py $run
+python demo/flowce/validate_callback_probability.py $run
+python demo/flowce/validate_callback_probability_suite.py $run
+python demo/flowce/validate_callback_graph_controls.py $run
+python demo/flowce/validate_callback_graph_tools.py $run
+python demo/flowce/validate_callback_graph_roots.py $run
+python demo/flowce/validate_callback_graph_table.py $run
+python demo/flowce/validate_callback_other_plots.py $run
+python demo/flowce/validate_callback_field_conic.py $run
+python demo/flowce/validate_callback_ode_solution.py $run
+python demo/flowce/validate_callback_catalog.py $run
+python demo/flowce/validate_callback_shift_tokens.py $run
+python demo/flowce/validate_os_shift_meanings.py $run
+python demo/flowce/package_callback_trial.py $run
 ```
 
 The packager rejects a build without a passing callback and fresh-boot
@@ -130,8 +132,11 @@ explicit scanner reinstall. This has not been repeated on hardware.
 
 The [callback probability replay](callback-probability-trial.md) matched
 normal, inverse-normal, and binomial values against independent calculations
-through the original screens, then quit cleanly. Other distributions and
-physical behavior remain open.
+through the original screens, then quit cleanly. The separate nine-case
+suite checked normal, t, chi-square, binomial, and Poisson distributions,
+plus Z and t intervals and tests, against SciPy. It checked nested Quit,
+usual SmartPad restoration, and zero guest resets. Physical behavior and
+broader input coverage remain open.
 
 The [callback graph replay](callback-graph-controls.md) moved the original
 graph viewer's pan and trace coordinates with held Right, narrowed its x
