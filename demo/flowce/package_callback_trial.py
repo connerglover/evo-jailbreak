@@ -28,6 +28,10 @@ from demo.flowce.validate_callback_steps import (
     CASES as STEPS_CASES, REFERENCE_SCREEN_SHA256,
 )
 from demo.flowce.validate_callback_application_cards import CASES as APPLICATION_CARDS
+from demo.flowce.validate_callback_application_steps import (
+    FIRST_PAGES as APPLICATION_STEP_PAGES, pixels as step_pixels,
+    reference as step_reference,
+)
 from demo.flowce.validate_callback_stats import (
     REFERENCE_SCREENS as STATS_SCREENS, X_VALUES, Y_VALUES,
 )
@@ -208,6 +212,37 @@ def main() -> None:
                 not screen.is_file() or
                 case.get("exact_screen_sha256") != sha256(screen)):
             raise RuntimeError(f"callback application card {label} differs")
+    application_steps = json.loads(
+        (source / "callback-application-steps-summary.json").read_text())
+    step_cases = application_steps.get("cases", {})
+    if (application_steps.get("native_image_sha256") != sha256(image) or
+            not application_steps.get("all_cases_passed") or
+            set(step_cases) != set(APPLICATION_STEP_PAGES)):
+        raise RuntimeError("callback calculus application steps did not pass")
+    for label, (total, _) in APPLICATION_STEP_PAGES.items():
+        case = step_cases[label]
+        pages = case.get("pages", [])
+        if (case.get("page_count") != total or len(pages) != total or
+                case.get("native_focus_steps_traced") != (label == "area") or
+                case.get("placeholder_service_calls_before") !=
+                case.get("placeholder_service_calls_after") or
+                not all(case.get(key) for key in (
+                    "answer_restored", "normal_quit_restored_smartpad",
+                    "archive_image_unchanged")) or
+                case.get("saved_answer") != application_cases[label]["exact_result"] or
+                case.get("guest_resets") != 0 or
+                len({page.get("content_sha256") for page in pages}) != total):
+            raise RuntimeError(f"callback application steps {label} differ")
+        for index, page in enumerate(pages, 1):
+            screenshot = (source / "callback-application-steps" /
+                          f"archive-xip-{label}-page-{index}.png")
+            ref = step_reference(label, index, total)
+            if (page.get("index") != index or not screenshot.is_file() or
+                    page.get("screenshot_sha256") != sha256(screenshot) or
+                    page.get("content_sha256") != step_pixels(screenshot) or
+                    page.get("matches_direct_reference") != bool(ref) or
+                    (ref is not None and step_pixels(screenshot) != step_pixels(ref))):
+                raise RuntimeError(f"callback {label} step page {index} differs")
     stats = json.loads((source / "callback-stats-summary.json").read_text())
     if (stats.get("native_image_sha256") != sha256(image) or
             stats.get("input_lists") != {"L1": X_VALUES, "L2": Y_VALUES} or
@@ -478,6 +513,8 @@ def main() -> None:
             "callback_theme_crc_fallback": True,
             "callback_steps_cases": len(STEPS_CASES),
             "callback_application_cards": len(APPLICATION_CARDS),
+            "callback_application_step_pages": sum(
+                total for total, _ in APPLICATION_STEP_PAGES.values()),
             "callback_native_focus_steps_traced": True,
             "callback_statistics_fit_and_fresh_boot_restore": True,
             "callback_probability_cases": len(PROBABILITY_SUITE_DISPLAY),

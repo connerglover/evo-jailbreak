@@ -342,7 +342,9 @@ does not establish a complete or stable public Evo OS API.
   checks each card's first and final pages, traverses every page, and checks
   all four Area pages. The [full callback replay](callback-application-cards.md)
   checks all six original forms, exact results, five decimal forms, saved
-  history, normal Quit, and SmartPad restoration. Other bounds, editing,
+  history, normal Quit, and SmartPad restoration. Its callback step replay
+  traverses 34 worked-step pages, matching the first and final direct-input
+  references for every card and all four Area pages. Other bounds, editing,
   and the other cards' intervening step content remain.
 - [ ] **Statistics/probability:** `focus_stats.cc` and Giac command paths:
   data entry, descriptive statistics, fits/plots, distributions, inverse

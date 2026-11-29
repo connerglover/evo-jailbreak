@@ -74,6 +74,7 @@ def main() -> None:
                       f"{label}-missing-before")
         state = guest(work, f"{label}-result", flash, state,
                       keys + " wait=500", 900_000_000)
+        shutil.copyfile(flash, work / f"{label}-result.flash")
         lines = last_lines(work, state, flash, data, f"{label}-result")
         if lines != [expression, exact]:
             raise RuntimeError(f"{label}: expected {[expression, exact]!r}, got {lines!r}")
