@@ -33,10 +33,12 @@ The [opt-in battery trial](../flowce/callback-battery-trial.md) calls a
 stock OS 7.1.0.4421 routine at Thumb pointer `0x001051d1` from the full
 callback image. The emulator returned raw level 5, mapped to FlowCE icon
 level 4, and the callback still quit and restored SmartPad normally. The
-routine changes GPIO threshold outputs and its intermediate levels have not
-been modeled or checked on hardware. A port should isolate this private
-firmware address behind its battery service boundary and keep a separate
-mapping into its UI's level range.
+routine changes GPIO threshold outputs. A [synthetic partial-level replay](../flowce/callback-battery-trial.md#comparator-and-os-threshold-race)
+then found the OS's own threshold helper changing those outputs during the
+call, so its intermediate result is not reliable in the checked callback
+context. Physical behavior has not been checked. A port should isolate this
+private address behind its battery service boundary and obtain an OS-owned
+cached level or a synchronized sampling contract before using it normally.
 
 The service writes the OS drawing buffer at `0x2006d800`, rather than the
 portrait LCD controller's raw framebuffer. The existing physical blue-line

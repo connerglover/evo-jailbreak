@@ -63,9 +63,37 @@ to 0. The callback lifecycle replay accepted `5` and `1`, calculated
 `1+1 → 2`, saved and restored a session, normally quit, released the OS
 allocation, and reopened usual SmartPad with zero guest resets.
 
-The emulator drives the battery comparator pin high as a binary board input;
-it does not model an analog threshold ladder or battery discharge. This
-result proves the firmware routine executes and returns the emulator's full
-reading through the guest callback path. Intermediate levels, minute rollover,
-pin side effects over long sessions, and physical calculator behavior remain
-unverified. Keep `EVO_MAIN_BATTERY_TRIAL` opt-in until those are checked.
+The emulator normally drives the battery comparator pin high. This result
+proves the firmware routine executes and returns that full reading through
+the guest callback path. It does not prove that the routine is safe as an
+application battery service at other levels.
+
+## Comparator and OS threshold race
+
+The sibling emulator now has an optional synthetic comparator setting. With
+the same pinned image and saved Home state, reproduce the partial-level
+check after building its current CLI:
+
+```powershell
+cargo build --release -p evo-cli --manifest-path ../ti84evo-emu/Cargo.toml
+python demo/flowce/validate_callback_battery_race.py <evidence_dir>
+```
+
+The [race record](../../demo/flowce/evidence/flowevo-callback-battery-race.json)
+shows one native battery read at each synthetic rank. Rank 8 returned raw 5;
+rank 7 returned raw 0. [Before the second comparator delay](../../demo/flowce/evidence/flowevo-battery-code4.log)
+at rank 7, FlowEVO's firmware call had selected GPIO output `0x26`
+(threshold code 4).
+During that delay, a [watchpoint](../../demo/flowce/evidence/flowevo-battery-overwrite.log)
+stopped at the BSP GPIO write `0x0015cc74` with output `0x06`.
+The [GDB register capture](../../demo/flowce/evidence/flowevo-battery-writer-gdb.log)
+shows LR `0x00105453`, returning to the stock threshold helper at
+`0x00105444`. This is evidence that an OS path can change the threshold pins
+while the application is sampling them in this emulator replay. The synthetic
+rank is not a calibrated voltage or charge percentage.
+
+The direct firmware call therefore cannot be treated as a reliable
+intermediate-level adapter. A future implementation needs an OS-owned cached
+level or a synchronized sampling contract, plus checks for minute rollover,
+long sessions, and physical calculator behavior. Keep
+`EVO_MAIN_BATTERY_TRIAL` opt-in.

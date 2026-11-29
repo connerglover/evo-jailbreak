@@ -1,0 +1,4 @@
+stop: watchpoint pc=0x0015cc74 cycles=1887792528 addr=0x40105000 dir=Write value=0x00000006
+resets: 0 (system resets the guest requested through AIRCR.SYSRESETREQ)
+unmapped: 10 distinct accesses logged
+gpio: out=0x6 in=0x206 dir=0x11a7

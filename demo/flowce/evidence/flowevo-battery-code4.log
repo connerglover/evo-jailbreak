@@ -1,0 +1,4 @@
+stop: breakpoint pc=0x0010529a cycles=1886288512
+resets: 0 (system resets the guest requested through AIRCR.SYSRESETREQ)
+unmapped: 10 distinct accesses logged
+gpio: out=0x26 in=0xa26 dir=0x11a7

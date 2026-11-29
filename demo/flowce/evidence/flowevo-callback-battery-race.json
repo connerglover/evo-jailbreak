@@ -1,0 +1,20 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "image_sha256": "9c59a42a1d3ea859862271bcc25ee977e50225554b649653ef5614b480b52b0b",
+  "synthetic_comparator_ranks": {
+    "7": {
+      "raw": 0,
+      "reads": 1
+    },
+    "8": {
+      "raw": 5,
+      "reads": 1
+    }
+  },
+  "flowevo_threshold_before_delay": "0x00000026",
+  "os_overwrite_output": "0x00000006",
+  "writer_pc": "0x0015cc74",
+  "writer_lr": "0x00105453",
+  "guest_resets": 0,
+  "physical_hardware": "untested"
+}
