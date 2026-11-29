@@ -70,3 +70,7 @@ full-image direct-input trials cleared RAM on the owner's calculator after
 their first splash key. This callback image has **not** run on physical
 hardware. The existing `deliver/FLOWCB` package is a different image and
 does not include this opt-in ON hook.
+
+The same image subsequently passed the [step and form integration replay](callback-on-integration.md).
+This checks coexistence for the recorded cases; the remaining callback
+feature suite and physical execution are still open.

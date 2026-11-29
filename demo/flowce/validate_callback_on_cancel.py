@@ -164,6 +164,7 @@ def main() -> None:
     }
     output = json.dumps(summary, indent=2) + "\n"
     (work / "summary.json").write_text(output)
+    (source / "callback-on-summary.json").write_text(output, encoding="utf-8")
     print(output, end="")
     print(f"evidence_dir: {work}")
 

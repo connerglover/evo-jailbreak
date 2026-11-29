@@ -61,6 +61,8 @@ CASES = {
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_dir", type=pathlib.Path)
+    parser.add_argument("--no-publish", action="store_true",
+                        help="keep evidence in run_dir without replacing committed reference files")
     args = parser.parse_args()
     run = args.run_dir.resolve()
     startup = json.loads((run / "startup-summary.json").read_text())
@@ -159,10 +161,10 @@ def main() -> None:
             "saved_history": saved_rows[-2:],
             "guest_reset_count": 0,
         }
-        if label in ("chain_derivative", "product_derivative", "sin_integral"):
+        if not args.no_publish and label in ("chain_derivative", "product_derivative", "sin_integral"):
             shutil.copyfile(work / f"archive-xip-{label}-section-1.png",
                             screenshots / f"flowevo-callback-steps-{label}-rule.png")
-        if label == "substitution_integral":
+        if not args.no_publish and label == "substitution_integral":
             for page in (1, 2, sections):
                 shutil.copyfile(work / f"archive-xip-{label}-section-{page}.png",
                                 screenshots / f"flowevo-callback-steps-{label}-section-{page}.png")
@@ -177,8 +179,9 @@ def main() -> None:
         "guest_reset_count": 0,
     }
     (work / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
-    (ROOT / "demo/flowce/evidence/flowevo-callback-steps-methods.json").write_text(
-        json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    if not args.no_publish:
+        (ROOT / "demo/flowce/evidence/flowevo-callback-steps-methods.json").write_text(
+            json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))
     print(f"work_dir: {work}")
 

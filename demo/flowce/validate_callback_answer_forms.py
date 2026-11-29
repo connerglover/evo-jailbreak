@@ -72,6 +72,8 @@ def sha256(path: pathlib.Path) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_dir", type=pathlib.Path)
+    parser.add_argument("--no-publish", action="store_true",
+                        help="keep evidence in run_dir without replacing committed reference files")
     args = parser.parse_args()
     run = args.run_dir.resolve()
     startup = json.loads((run / "startup-summary.json").read_text())
@@ -134,7 +136,7 @@ def main() -> None:
             if (lines != [spec["expression"], form] or
                     form_hashes[-1] != spec["screens"][index - 1]):
                 raise RuntimeError(f"{label}: form {index} differs: {lines}")
-            if index == 1 or label == "trig":
+            if not args.no_publish and (index == 1 or label == "trig"):
                 shutil.copyfile(screen, screenshots /
                                 f"flowevo-callback-form-{label}-{index}.png")
         restored = guest(work, f"{label}-restored", flash, state,
@@ -180,10 +182,11 @@ def main() -> None:
     }
     (work / "summary.json").write_text(json.dumps(summary, indent=2) + "\n",
                                         encoding="utf-8")
-    (ROOT / "demo/flowce/evidence/flowevo-callback-answer-forms.json").write_text(
-        json.dumps(summary, indent=2) + "\n", encoding="utf-8")
-    shutil.copyfile(work / "native-cycle-form.log",
-                    ROOT / "demo/flowce/evidence/flowevo-callback-form-native-trace.log")
+    if not args.no_publish:
+        (ROOT / "demo/flowce/evidence/flowevo-callback-answer-forms.json").write_text(
+            json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+        shutil.copyfile(work / "native-cycle-form.log",
+                        ROOT / "demo/flowce/evidence/flowevo-callback-form-native-trace.log")
     print(json.dumps(summary, indent=2))
 
 

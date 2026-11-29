@@ -1,0 +1,12 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "native_image_sha256": "d22cddcb3eeef5859664d6e7e2cab454ee591ff78c1be303e2bd97dbd97b7722",
+  "on_cancellation": "Interrupted during native factorization",
+  "original_on_callback_restored": true,
+  "step_method_cases": 5,
+  "answer_form_cases": 6,
+  "normal_quit_and_archive_history": true,
+  "guest_reset_count": 0,
+  "emulator_only": true,
+  "physical_hardware_tested": false
+}
