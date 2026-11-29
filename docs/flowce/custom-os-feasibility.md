@@ -20,7 +20,7 @@ not document an unsigned custom-OS package route.
 | Put custom bytes directly in emulator flash | `Machine::from_bundle` places the supplied bundle before CPU startup; `Machine::from_nv` trusts the active secure image after bounds/vector checks. The sibling emulator's `persisted_boot_preserves_updated_code_and_uses_its_header` test boots synthetic code returning 42. | Useful for developing an OS in the emulator; this bypasses the early physical bootloader path and proves no hardware installation method. |
 | Install a secure update through the modeled secondary slot | The sibling emulator's `activate_pending` checks SHA-256, RSA-3072 PSS, a key hash matched against a public key in the active secure image, and a nondecreasing security counter. Signed synthetic updates activate; altered hashes/signatures are rejected in targeted tests. | A candidate needs a valid signature under a trusted key in this modeled path. No key capable of signing a hardware-accepted TI update has been identified. The emulator models the completed swap, not every hardware bootloader step. |
 | Change the installed OS or SmartPad image | In a fresh [disposable flash replay](../../demo/flowce/evidence/flowevo-custom-os-boundary.json), stock flash reached Home. A one-byte change to either the OS image or SmartPad image reached **Install OS & Apps**. | The supplied guest boot path rejects those changed images. This is a cold-boot flash-copy test, not a modified USB update or a physical calculator test. |
-| Run FlowEVO as archived native code | Small SmartPad-hook probes ran on physical OS 7.1.0.4421; the full image reached its splash, but the first key cleared RAM. The archived code survives a loading-screen boot, while the RAM hook does not. | The current guest-facing route needs a full-image first-key fix and manual reattachment after a cold boot. |
+| Run FlowEVO as archived native code | Small SmartPad-hook probes ran on physical OS 7.1.0.4421; the earlier direct-mode full image reached its splash, but the first key cleared RAM. The archived code survives a loading-screen boot, while the RAM hook does not. | The repaired callback build passes the first-key transition in the emulator. It still needs a physical test and manual reattachment after a cold boot. |
 
 The supplied firmware's nonsecure BSP also runs an OS-image validation
 service. The local firmware trace in the sibling emulator's
@@ -68,7 +68,9 @@ Likewise, modifying the running OS in RAM would not by itself make the
 change survive a loading-screen boot.
 
 FlowEVO development can continue in the emulator without claiming a
-hardware custom-OS installer. The immediate calculator gate is still the
-full-image first-key reset. The size-matched
-[callback lifetime probe](hardware-callback-lifetime-431576-probe.md) is
-prepared to narrow one cause when a hardware test becomes convenient.
+hardware custom-OS installer. The owner reported `42` then a conditional
+`95` from a [callback lifetime probe](hardware-callback-lifetime-probe.md)
+using one retained 32 KiB allocation. The repaired
+[full-image callback kit](hardware-callback-full-image-trial.md) passes its
+first-key transition and later UI replays in the emulator, but has not run
+on the calculator. Its physical first-key result is the immediate gate.
