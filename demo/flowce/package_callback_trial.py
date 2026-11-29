@@ -23,6 +23,7 @@ sys.path.insert(0, str(ROOT))
 from demo.flowce.validate_xip_math_scripts import (
     ADVANCED_CASES, APPLICATION_CASES, INTEGER_CASES, STANDARD_CASES,
 )
+from demo.flowce.validate_callback_multiline_script import CASES as MULTILINE_CASES
 
 FLASH_HEADER_BYTES = 16
 
@@ -97,6 +98,24 @@ def main() -> None:
                     not case.get("session_result_retained") or
                     case.get("guest_resets") != 0):
                 raise RuntimeError(f"callback {group} case {label} did not pass")
+    multiline = json.loads((source / "callback-multiline-summary.json").read_text())
+    if (not multiline.get("all_cases_passed") or
+            not multiline.get("native_do_run_traced") or
+            multiline.get("native_image_sha256") != sha256(image) or
+            set(multiline.get("cases", {})) != {label for label, _, _ in MULTILINE_CASES}):
+        raise RuntimeError("callback multiline script replay did not pass")
+    for label, script_bytes, expected in MULTILINE_CASES:
+        case = multiline["cases"][label]
+        if (case.get("script_hex") != script_bytes.hex() or
+                expected not in case.get("console", [""])[-1] or
+                case.get("native_file_reads", 0) < 1 or
+                not case.get("usual_smartpad_restored") or
+                case.get("guest_resets") != 0 or
+                case.get("saved_answer") !=
+                ("2" if label == "missing-separators" else "2, 3, 5") or
+                (label == "missing-separators" and
+                 case.get("recovery_console") != ["1+1", "2"])):
+            raise RuntimeError(f"callback multiline case {label} did not pass")
     archive_address = int(startup["archive_address"], 16)
     matches = []
     for carrier in source.glob("attempt-0-pad-*.8mp2"):
@@ -147,6 +166,8 @@ def main() -> None:
                 group: len(group_cases) for group, group_cases in groups.items()
             },
             "callback_script_total_cases": sum(map(len, groups.values())),
+            "callback_multiline_cases": len(MULTILINE_CASES),
+            "callback_script_error_recovered": True,
             "fresh_boot_session_restored": True,
             "guest_resets_each_step": 0,
         },

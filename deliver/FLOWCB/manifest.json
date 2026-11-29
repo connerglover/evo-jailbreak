@@ -46,6 +46,8 @@
       "applications": 6
     },
     "callback_script_total_cases": 25,
+    "callback_multiline_cases": 3,
+    "callback_script_error_recovered": true,
     "fresh_boot_session_restored": true,
     "guest_resets_each_step": 0
   },

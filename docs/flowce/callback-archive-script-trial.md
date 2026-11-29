@@ -64,6 +64,8 @@ script ID.
 The full callback image and downloaded script path have not run on the
 owner's calculator. A later [25-command callback corpus](callback-math-script-corpus.md)
 covers more single-expression CAS syntax through this same File route.
-USB transfer under physical storage pressure, longer scripts, errors, and
-interruption remain open. This file transport is a FlowCE script feature,
+The [multiline callback trial](callback-multiline-script-trial.md) covers LF,
+CRLF, one malformed script, and recovery. USB transfer under physical storage
+pressure, longer scripts, other errors, and interruption remain open. This
+file transport is a FlowCE script feature,
 not a general C/ASM application loader.

@@ -1,0 +1,53 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "native_image_sha256": "391a0e896c4670f6f66b6fa17881c183259ad216d37a532973ab694c7f0da77d",
+  "native_do_run_address": "0x00e4d8e8",
+  "native_do_run_traced": true,
+  "cases": {
+    "lf": {
+      "script_hex": "613a3d323b0a623a3d333b0a612b62",
+      "console": [
+        "2, 3, 5"
+      ],
+      "recovery_console": null,
+      "saved_answer": "2, 3, 5",
+      "native_file_reads": 2,
+      "carrier_sha256": "64c717e21b0a75b89b70123e9cf88837d2d36dbf3a1b48d5c0621bf7c1f36c44",
+      "screen_sha256": "2c887d7becaecfed300ab5048ba3104c97e5f523e96b0b12f4d9dbc1927f4a3e",
+      "usual_smartpad_restored": true,
+      "guest_resets": 0
+    },
+    "crlf": {
+      "script_hex": "613a3d323b0d0a623a3d333b0d0a612b62",
+      "console": [
+        "2, 3, 5"
+      ],
+      "recovery_console": null,
+      "saved_answer": "2, 3, 5",
+      "native_file_reads": 2,
+      "carrier_sha256": "42d41c7fb238cb1d6df77777b3cb07f47947ab8e9aa2eb12bf2bba7e7f0722e3",
+      "screen_sha256": "2c887d7becaecfed300ab5048ba3104c97e5f523e96b0b12f4d9dbc1927f4a3e",
+      "usual_smartpad_restored": true,
+      "guest_resets": 0
+    },
+    "missing-separators": {
+      "script_hex": "613a3d320a623a3d330a612b62",
+      "console": [
+        "\"// sto 2*b not allowed! Error: Bad Argument Type\""
+      ],
+      "recovery_console": [
+        "1+1",
+        "2"
+      ],
+      "saved_answer": "2",
+      "native_file_reads": 2,
+      "carrier_sha256": "6e737ffe4eb9b3e31bdce5ca83ffaa502acb567c361cce278e8e56abf299c3e5",
+      "screen_sha256": "fd18ac3fd7649f3164cde4b12a88f49be516cd56de7824797b45353486673651",
+      "usual_smartpad_restored": true,
+      "guest_resets": 0
+    }
+  },
+  "all_cases_passed": true,
+  "physical_hardware": "untested"
+}

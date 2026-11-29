@@ -65,6 +65,7 @@ python demo/flowce/validate_callback_math_scripts.py <evidence_dir>
 python demo/flowce/validate_callback_math_scripts.py <evidence_dir> --group integer
 python demo/flowce/validate_callback_math_scripts.py <evidence_dir> --group advanced
 python demo/flowce/validate_callback_math_scripts.py <evidence_dir> --group applications
+python demo/flowce/validate_callback_multiline_script.py <evidence_dir>
 python demo/flowce/package_callback_trial.py <evidence_dir>
 ```
 
@@ -84,7 +85,10 @@ editor. The [callback File trial](callback-archive-script-trial.md) also
 transferred a downloaded `2+3` script over guest USB, ran it through the
 original File menu and native `do_run()`, and displayed `5`. The
 [callback CAS corpus](callback-math-script-corpus.md) also matched 25
-pinned host results through independent downloaded-script runs. These menu,
+pinned host results through independent downloaded-script runs. The
+[multiline callback trial](callback-multiline-script-trial.md) also ran LF
+and CRLF scripts, displayed a syntax error for missing separators, recovered
+with `1+1 → 2`, and quit cleanly. These menu,
 script, and modified-key routes have not been checked on physical hardware
 with this image. All replay stages
 reported zero guest resets. Those results
