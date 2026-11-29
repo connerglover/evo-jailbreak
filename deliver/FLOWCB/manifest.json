@@ -51,6 +51,7 @@
     "callback_theme_fresh_boot_restored_after_reinstall": true,
     "callback_theme_crc_fallback": true,
     "callback_steps_cases": 2,
+    "callback_application_cards": 6,
     "callback_native_focus_steps_traced": true,
     "callback_statistics_fit_and_fresh_boot_restore": true,
     "callback_probability_cases": 9,

@@ -340,8 +340,10 @@ does not establish a complete or stable public Evo OS API.
   answers for one input each in the emulator; four card decimal forms and
   the Area decimal form also match. The [worked-step replay](xip-application-steps.md)
   checks each card's first and final pages, traverses every page, and checks
-  all four Area pages. Other bounds, editing, and the other cards' intervening
-  step content remain.
+  all four Area pages. The [full callback replay](callback-application-cards.md)
+  checks all six original forms, exact results, five decimal forms, saved
+  history, normal Quit, and SmartPad restoration. Other bounds, editing,
+  and the other cards' intervening step content remain.
 - [ ] **Statistics/probability:** `focus_stats.cc` and Giac command paths:
   data entry, descriptive statistics, fits/plots, distributions, inverse
   functions, intervals, and tests that the standard release exposes. The

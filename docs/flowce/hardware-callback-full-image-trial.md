@@ -73,6 +73,7 @@ python demo/flowce/validate_callback_math_scripts.py $run --group applications
 python demo/flowce/validate_callback_multiline_script.py $run
 python demo/flowce/validate_callback_theme_archive.py $run
 python demo/flowce/validate_callback_steps.py $run
+python demo/flowce/validate_callback_application_cards.py $run
 python demo/flowce/validate_callback_stats.py $run
 python demo/flowce/validate_callback_probability.py $run
 python demo/flowce/validate_callback_probability_suite.py $run
@@ -124,6 +125,11 @@ The [callback steps trial](callback-steps-trial.md) traced the original
 step viewer for one derivative and one integral, returned to the answers,
 and saved both sessions on normal Quit in the emulator. These step screens
 and navigation remain untested on the calculator.
+
+The [callback application-card replay](callback-application-cards.md)
+checked all six original calculus forms, their exact results, five decimal
+forms, saved answers, and normal Quit in the emulator. These forms remain
+untested on the calculator.
 
 The [callback statistics trial](callback-statistics-trial.md) entered two
 four-value lists, displayed the expected x-summary and `y = 2x + 1` fit,

@@ -27,6 +27,7 @@ from demo.flowce.validate_callback_multiline_script import CASES as MULTILINE_CA
 from demo.flowce.validate_callback_steps import (
     CASES as STEPS_CASES, REFERENCE_SCREEN_SHA256,
 )
+from demo.flowce.validate_callback_application_cards import CASES as APPLICATION_CARDS
 from demo.flowce.validate_callback_stats import (
     REFERENCE_SCREENS as STATS_SCREENS, X_VALUES, Y_VALUES,
 )
@@ -181,6 +182,32 @@ def main() -> None:
             if (screen_case == label and
                     case.get("screens_sha256", {}).get(stage) != screen_hash):
                 raise RuntimeError(f"callback {label} {stage} screen differs")
+    applications = json.loads(
+        (source / "callback-application-cards-summary.json").read_text())
+    application_cases = applications.get("cases", {})
+    if (applications.get("native_image_sha256") != sha256(image) or
+            not applications.get("all_cases_passed") or
+            set(application_cases) != {row[0] for row in APPLICATION_CARDS}):
+        raise RuntimeError("callback calculus application cards did not pass")
+    for label, _, _, expression, exact, decimal in APPLICATION_CARDS:
+        case = application_cases[label]
+        screen = (source / "callback-application-cards" /
+                  f"archive-xip-{label}-result.png")
+        if (case.get("native_form_input") != expression or
+                not case.get("native_first_field", "").startswith("x") or
+                case.get("exact_result") != exact or
+                case.get("decimal_result") != decimal or
+                case.get("saved_result") != exact or
+                case.get("native_console_newline_traced") != (label == "area") or
+                case.get("placeholder_service_calls_before") !=
+                case.get("placeholder_service_calls_after") or
+                not case.get("archive_image_unchanged") or
+                not case.get("os_allocation_released") or
+                not case.get("normal_quit_restored_smartpad") or
+                case.get("guest_resets") != 0 or
+                not screen.is_file() or
+                case.get("exact_screen_sha256") != sha256(screen)):
+            raise RuntimeError(f"callback application card {label} differs")
     stats = json.loads((source / "callback-stats-summary.json").read_text())
     if (stats.get("native_image_sha256") != sha256(image) or
             stats.get("input_lists") != {"L1": X_VALUES, "L2": Y_VALUES} or
@@ -450,6 +477,7 @@ def main() -> None:
             "callback_theme_fresh_boot_restored_after_reinstall": True,
             "callback_theme_crc_fallback": True,
             "callback_steps_cases": len(STEPS_CASES),
+            "callback_application_cards": len(APPLICATION_CARDS),
             "callback_native_focus_steps_traced": True,
             "callback_statistics_fit_and_fresh_boot_restore": True,
             "callback_probability_cases": len(PROBABILITY_SUITE_DISPLAY),
