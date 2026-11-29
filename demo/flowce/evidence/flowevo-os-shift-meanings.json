@@ -1,0 +1,46 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "native_os_editor": true,
+  "shifted_keys": {
+    "r3c4": {
+      "observed_ui": "scientific E",
+      "screen_plot_sha256": "dd34a11027fc2eee2f2b723a57730a3e8dc643cd0decddc422a5a5d38e8a293f"
+    },
+    "r3c6": {
+      "observed_ui": "Angle menu",
+      "screen_plot_sha256": "a15f44b4c9e73cd75de244043d7566005a1f26a4b4f47dbaa0601c26d8c15f2c"
+    },
+    "r5c6": {
+      "observed_ui": "Matrix menu",
+      "screen_plot_sha256": "75e5b3c379d680f1d54e283c2f7ee3f683027ba0bfb71a1f17b0f9b2d6b41d20"
+    },
+    "r6c1": {
+      "observed_ui": "Memory menu",
+      "screen_plot_sha256": "0c7df765de9dfd653af35f4258d4a3ab794e6177725d3272ec02fe5fa2a33bfb"
+    },
+    "r6c2": {
+      "observed_ui": "right bracket",
+      "screen_plot_sha256": "8c36ebfac6884af5af89d3aad2f3948126865ca0ee84b066516629ac0e091fe6"
+    },
+    "r6c3": {
+      "observed_ui": "left bracket",
+      "screen_plot_sha256": "60b18271523d8e06c418f6ae8618dff98bab22dd3de28ec0ee07f93689c73ed8"
+    },
+    "r6c4": {
+      "observed_ui": "Euler e",
+      "screen_plot_sha256": "e24ba2559b4c766984abf729fc6d9266e46b4bce1fdb306c71966cf2408c6dfa"
+    },
+    "r6c5": {
+      "observed_ui": "pi",
+      "screen_plot_sha256": "78034524c8d9f3a3231607c908029c43c2ef9591fa36b4961ae5205be76c10d1"
+    },
+    "r6c6": {
+      "observed_ui": "no visible change from empty editor",
+      "screen_plot_sha256": "c51890bf3fc99c227c155db4819b4ba8223ff26e2b409faa3e663060df9f82ad"
+    }
+  },
+  "guest_resets_each_step": 0,
+  "physical_hardware": "untested",
+  "evidence_dir": "C:\\Users\\conner\\Documents\\Projects\\evo-jailbreak\\.build\\FlowCE\\giac-guest-29fwpqsm\\os-shift-meanings"
+}

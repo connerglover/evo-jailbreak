@@ -21,7 +21,7 @@ from demo.flowce.validate_xip_archive_session import guest
 from demo.flowce.validate_xip_on_irq import symbol
 
 # Matrix positions and completed tokens observed with the OS 7.1.0.4421
-# emulator. Expected FlowCE codes come from the release's direct_shift().
+# emulator. Expected codes use pinned FlowCE definitions and stock Evo UI.
 CASES = {
     "r1c0": (0xe0c9, "KEY_CTRL_F10"),
     "r1c1": (0xe03a, "KEY_CTRL_F9"),
@@ -55,10 +55,15 @@ CASES = {
     "r5c4": (0xe415, "KEY_CHAR_RBRACE"),
     "r5c5": (0xe444, "KEY_CHAR_ATAN"),
     "r6c0": (0xe010, "KEY_CHAR_CR"),
+    "r6c2": (0xe413, "KEY_CHAR_RBRCKT"),
+    "r6c3": (0xe412, "KEY_CHAR_LBRCKT"),
+    "r6c4": (0xe40f, "KEY_CHAR_EXP"),
+    "r6c5": (0xe40d, "KEY_CHAR_PI"),
 }
 
 Y1_PLOT_SHA256 = "aec9a993adcfe5be74caf12f67cac82214156f67188bf61dba9cc5cabaf73fbc"
 ASIN_PLOT_SHA256 = "e43b1a9ff83b113f88bdc015444e2ba79ef05d7c94ec591e8bdaffac8f2cf714"
+PI_PLOT_SHA256 = "6a3cefdfd67d8bd235cfafc75e2323e5819f9806da411cd0caccf0e2d782b11a"
 
 
 def main() -> None:
@@ -145,6 +150,27 @@ def main() -> None:
             word("quit", quit_state, asin_flash, 0x200a75e0) != 0x00674390 or
             word("quit", quit_state, asin_flash, 0x2009b21c) != 0):
         raise RuntimeError("inverse-sine Quit did not restore SmartPad and release RAM")
+    pi_flash = work / "pi-evaluate.flash"
+    shutil.copyfile(base_flash, pi_flash)
+    pi_state = guest(work, "pi-evaluate", pi_flash, editor,
+                     "sin 2nd div div 2 right enter wait=600", 900_000_000)
+    pi_count = word("pi", pi_state, pi_flash, symbol(elf, "Last_Line") + delta)
+    pi_base = word("pi", pi_state, pi_flash, symbol(elf, "Line") + delta)
+    pi_history = []
+    for index in range(pi_count):
+        pointer = word("pi", pi_state, pi_flash, pi_base + index * 16)
+        raw = dump_state(pi_state, pi_flash, pointer, pointer + 64,
+                         work / f"pi-row-{index}.bin")
+        pi_history.append(raw.split(b"\0", 1)[0].decode("latin1"))
+    if (pi_history != ["sin((pi)/(2))", "1"] or
+            plot_hash("pi-evaluate") != PI_PLOT_SHA256):
+        raise RuntimeError(f"2nd+divide did not evaluate sin(pi/2): {pi_history}")
+    pi_quit = guest(work, "pi-quit", pi_flash, pi_state,
+                    "yequ wait=300", 300_000_000)
+    if (word("pi-quit", pi_quit, pi_flash, 0x2009c798) != 0x71 or
+            word("pi-quit", pi_quit, pi_flash, 0x200a75e0) != 0x00674390 or
+            word("pi-quit", pi_quit, pi_flash, 0x2009b21c) != 0):
+        raise RuntimeError("pi calculation Quit did not restore SmartPad")
     report = {
         "firmware_version": "7.1.0.4421", "emulator_only": True,
         "native_image_sha256": hashlib.sha256((run / "attempt-0.bin").read_bytes()).hexdigest(),
@@ -152,6 +178,7 @@ def main() -> None:
         "y1_plot_sha256": Y1_PLOT_SHA256,
         "inverse_sine_history": history,
         "inverse_sine_plot_sha256": ASIN_PLOT_SHA256,
+        "pi_history": pi_history, "pi_plot_sha256": PI_PLOT_SHA256,
         "normal_quit_released_allocation": True,
         "guest_resets_each_step": 0, "physical_hardware": "untested",
         "evidence_dir": str(work),

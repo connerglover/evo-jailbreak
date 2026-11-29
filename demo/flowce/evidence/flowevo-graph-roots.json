@@ -1,7 +1,7 @@
 {
   "firmware_version": "7.1.0.4421",
   "physical_hardware_tested": false,
-  "image_sha256": "a865bcc56d9e6b6d955708f2da7a6a09c284c83bbde9cda8d08c477740aa2871",
+  "image_sha256": "16af73ae367442350494fde7149dac682627b53a7f907150b57cf0cc6eb148d4",
   "input": "x^2-1 through the original FlowCE editor and Graph action",
   "native_points": [
     {

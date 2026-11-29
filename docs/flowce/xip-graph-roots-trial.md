@@ -27,6 +27,10 @@ uses Graph's original `plot(expr,x)` template to enter `plot([x,x²],x)`,
 opens **Points**, scrolls to the crossing, selects it, and quits. It records
 screens, guest states, flash copies, and `graph-roots-verify.json` in the run
 directory.
+The input now uses 2nd+subtract for `[` and 2nd+plus for `]`, matching the
+[stock Evo editor replay](os-shift-meanings.md). The earlier diagnostic used
+the wrong physical chords even though its adapter produced the bracket
+characters.
 
 ## Observed guest behavior
 

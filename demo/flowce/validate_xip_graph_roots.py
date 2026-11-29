@@ -157,7 +157,7 @@ def main() -> None:
     state = source
     for label, keys, cycles in (
         ("template", "graph wait=300 down down down enter wait=300 enter wait=300", 700_000_000),
-        ("list", "2nd mul xton comma xton square 2nd sub wait=300", 600_000_000),
+        ("list", "2nd sub xton comma xton square 2nd add wait=300", 600_000_000),
         ("graph", "enter wait=300 xton enter wait=600", 900_000_000),
         ("points", "zoom wait=500", 900_000_000),
         ("scroll", "down down down down down down wait=300", 500_000_000),

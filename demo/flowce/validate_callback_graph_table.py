@@ -103,7 +103,7 @@ def main() -> None:
                          "5 wait=300 graph wait=300 down down down enter wait=300 enter wait=300",
                          1_200_000_000)
     two_list = guest(work, "two-list", two_flash, two_template,
-                     "2nd mul xton comma xton square 2nd sub wait=300", 600_000_000)
+                     "2nd sub xton comma xton square 2nd add wait=300", 600_000_000)
     two_graph = guest(work, "two-graph", two_flash, two_list,
                       "enter wait=300 xton enter wait=600", 900_000_000)
     two_table = guest(work, "two-table", two_flash, two_graph,

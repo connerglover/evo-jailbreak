@@ -22,7 +22,7 @@ The replay enters `x²−1`, opens Graph and Points, then selects the two zeros
 and minimum through the guest keypad. It reads the three records in FlowCE's
 native key-point array and checks the selected trace coordinate. A second
 run enters `plot([x,x²],x)` through the Graph template and the callback's
-2nd+multiply and 2nd+subtract keys. The point picker reports two points at
+2nd+subtract and 2nd+plus keys. The point picker reports two points at
 `(0,0)` and a crossing at `(1,1)`; selecting the crossing sets native trace
 x to 1. Normal Quit restored SmartPad and released the OS allocation in
 both branches, with zero guest resets and no additional placeholder service
@@ -43,11 +43,12 @@ calls.
 
 The [compact result](../../demo/flowce/evidence/flowevo-callback-graph-roots.json)
 records exact native records, selected coordinates, screen hashes, the
-tested image identity, and cleanup. The earlier callback image received
-`0xe40f` for 2nd+multiply and `0xe412` for 2nd+subtract but did not map
-them, so the same input became `plot(x,x²)` and drew only one curve. These
-two tokens were observed in saved guest callback states; their behavior on
-physical hardware remains unverified.
+tested image identity, and cleanup. The [native Evo editor check](os-shift-meanings.md)
+identified `0xe412` as `[` from 2nd+subtract and `0xe413` as `]` from
+2nd+plus. An earlier replay used 2nd+multiply and 2nd+subtract for those
+brackets; it proved the graph path but assigned the wrong physical keys.
+The corrected tokens are emulator observations; physical behavior remains
+unverified.
 
 ## Limits
 

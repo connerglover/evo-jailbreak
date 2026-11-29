@@ -79,6 +79,7 @@ python demo/flowce/validate_callback_field_conic.py <evidence_dir>
 python demo/flowce/validate_callback_ode_solution.py <evidence_dir>
 python demo/flowce/validate_callback_catalog.py <evidence_dir>
 python demo/flowce/validate_callback_shift_tokens.py <evidence_dir>
+python demo/flowce/validate_os_shift_meanings.py <evidence_dir>
 python demo/flowce/package_callback_trial.py <evidence_dir>
 ```
 
@@ -166,7 +167,10 @@ completed 2nd+0 token, opened the original Commands screen, searched `sin`,
 inserted it, evaluated `sin(0) → 0`, and quit normally. This key token and
 full-image workflow remain untested on the calculator.
 
-The [shifted-key replay](callback-shift-tokens.md) maps 32 additional
-completed 2nd-key tokens to the pinned FlowCE codes. It checks visible `Y1`
-insertion and `asin(0) → 0`, plus normal Quit. Six observed shifted tokens
-remain unmapped, and none of these chords has been checked on hardware.
+The [shifted-key replay](callback-shift-tokens.md) checks 36 completed
+2nd-key tokens, including 34 previously missing mappings and two corrected
+operator meanings. It checks visible `Y1` insertion, `asin(0) → 0`, and
+`sin(π/2) → 1`, plus normal Quit. The [stock Evo editor replay](os-shift-meanings.md) fixes the
+physical bracket, Euler `e`, and `π` chords used by the callback. Four
+observed shifted tokens remain unmapped, and none of these chords has been
+checked on hardware.

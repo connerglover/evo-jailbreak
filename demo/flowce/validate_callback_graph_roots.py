@@ -121,7 +121,7 @@ def main() -> None:
     state = run / "startup-progress-0.state"
     for label, keys, cycles in (
             ("template", "5 wait=300 graph wait=300 down down down enter wait=300 enter wait=300", 1_200_000_000),
-            ("list", "2nd mul xton comma xton square 2nd sub wait=300", 600_000_000),
+            ("list", "2nd sub xton comma xton square 2nd add wait=300", 600_000_000),
             ("graph", "enter wait=300 xton enter wait=600", 900_000_000),
             ("points", "zoom wait=500", 900_000_000),
             ("scroll", "down down down down down down wait=300", 500_000_000),
@@ -132,15 +132,15 @@ def main() -> None:
             bracket_flash = work / "brackets.flash"
             shutil.copyfile(crossing_flash, bracket_flash)
             open_state = guest(work, "bracket-open", bracket_flash, state,
-                               "2nd mul wait=300", 300_000_000)
+                               "2nd sub wait=300", 300_000_000)
             close_state = guest(work, "bracket-close", bracket_flash, open_state,
-                                "2nd sub wait=300", 300_000_000)
+                                "2nd add wait=300", 300_000_000)
             bracket_tokens = [
                 native("bracket-open", open_state, bracket_flash,
                        "evo_main_last_raw_key", "<I"),
                 native("bracket-close", close_state, bracket_flash,
                        "evo_main_last_raw_key", "<I")]
-            if (bracket_tokens != [0xe40f, 0xe412] or
+            if (bracket_tokens != [0xe412, 0xe413] or
                     native("bracket-close", close_state, bracket_flash,
                            "evo_input_unmapped", "<I") != 0):
                 raise RuntimeError("SmartPad shifted bracket tokens differ")

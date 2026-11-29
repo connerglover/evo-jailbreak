@@ -39,7 +39,9 @@ from demo.flowce.validate_callback_ode_solution import PLOT_SHA256 as ODE_PLOT_S
 from demo.flowce.validate_callback_catalog import REFERENCE_SEARCH
 from demo.flowce.validate_callback_shift_tokens import (
     CASES as SHIFT_CASES, Y1_PLOT_SHA256, ASIN_PLOT_SHA256,
+    PI_PLOT_SHA256,
 )
+from demo.flowce.validate_os_shift_meanings import MEANINGS as OS_SHIFT_MEANINGS
 from PIL import Image
 
 FLASH_HEADER_BYTES = 16
@@ -243,7 +245,7 @@ def main() -> None:
         (source / "callback-graph-roots-summary.json").read_text())
     crossing = roots.get("two_curve_crossing", {})
     if (roots.get("native_image_sha256") != sha256(image) or
-            roots.get("shifted_bracket_callback_tokens") != ["0xe40f", "0xe412"] or
+            roots.get("shifted_bracket_callback_tokens") != ["0xe412", "0xe413"] or
             roots.get("native_points") != [
                 [-1.0, 0.0, 1, "(-1, 0)"],
                 [0.0, -1.0, 10, "(0, -1)"],
@@ -354,6 +356,8 @@ def main() -> None:
             shifted.get("y1_plot_sha256") != Y1_PLOT_SHA256 or
             shifted.get("inverse_sine_history") != ["asin(0)", "0"] or
             shifted.get("inverse_sine_plot_sha256") != ASIN_PLOT_SHA256 or
+            shifted.get("pi_history") != ["sin((pi)/(2))", "1"] or
+            shifted.get("pi_plot_sha256") != PI_PLOT_SHA256 or
             not shifted.get("normal_quit_released_allocation") or
             shifted.get("guest_resets_each_step") != 0):
         raise RuntimeError("callback shifted-key replay did not pass")
@@ -361,6 +365,17 @@ def main() -> None:
         row = shifted["mapped_shift_chords"][key]
         if row.get("token") != f"0x{token:04x}" or row.get("unmapped") != 0:
             raise RuntimeError(f"callback shifted key {key} differs")
+    os_shift = json.loads((source / "os-shift-meanings-summary.json").read_text())
+    if (os_shift.get("firmware_version") != "7.1.0.4421" or
+            not os_shift.get("native_os_editor") or
+            os_shift.get("guest_resets_each_step") != 0 or
+            set(os_shift.get("shifted_keys", {})) != set(OS_SHIFT_MEANINGS)):
+        raise RuntimeError("stock Evo shifted-key reference did not pass")
+    for key, (meaning, screen_hash) in OS_SHIFT_MEANINGS.items():
+        row = os_shift["shifted_keys"][key]
+        if (row.get("observed_ui") != meaning or
+                row.get("screen_plot_sha256") != screen_hash):
+            raise RuntimeError(f"stock Evo 2nd+{key} reference differs")
     archive_address = int(startup["archive_address"], 16)
     matches = []
     for carrier in source.glob("attempt-0-pad-*.8mp2"):
@@ -428,6 +443,7 @@ def main() -> None:
             "callback_ode_solution_native_traced": True,
             "callback_catalog_search_and_evaluate": True,
             "callback_shifted_keys_mapped": len(SHIFT_CASES),
+            "stock_evo_shifted_keys_checked": len(OS_SHIFT_MEANINGS),
             "fresh_boot_session_restored": True,
             "guest_resets_each_step": 0,
         },

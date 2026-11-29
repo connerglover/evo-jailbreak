@@ -172,10 +172,12 @@ int evo_input_map(uint16_t raw) {
     case 0xe40bu: return KEY_CHAR_DP;
     case 0xe410u: return KEY_CHAR_LPAR;
     case 0xe411u: return KEY_CHAR_RPAR;
-    // SmartPad consumes 2nd and delivers these completed bracket tokens.
-    // The direct-poll path instead sees the modifier and base key separately.
-    case 0xe40fu: return KEY_CHAR_LBRCKT;
-    case 0xe412u: return KEY_CHAR_RBRCKT;
+    // Stock Evo editor confirms these completed 2nd+operator tokens:
+    // subtract/plus are brackets; multiply/divide are e and pi.
+    case 0xe412u: return KEY_CHAR_LBRCKT;
+    case 0xe413u: return KEY_CHAR_RBRCKT;
+    case 0xe40fu: return KEY_CHAR_EXP;
+    case 0xe40du: return KEY_CHAR_PI;
     case 0xe417u: return KEY_CHAR_COMMA;
     case 0xe41du: return KEY_CHAR_STORE;
     case 0xe41fu: return KEY_CHAR_SQUARE;
@@ -286,8 +288,10 @@ static int direct_shift(uint16_t raw) {
     case 0xe411u: return KEY_CHAR_RBRACE;
     case 0xe43du: return KEY_CHAR_EXPN10;
     case 0xe43bu: return KEY_CHAR_EXPN;
-    case 0xe42au: return KEY_CHAR_LBRCKT;
-    case 0xe429u: return KEY_CHAR_RBRCKT;
+    case 0xe429u: return KEY_CHAR_LBRCKT;
+    case 0xe428u: return KEY_CHAR_RBRCKT;
+    case 0xe42au: return KEY_CHAR_EXP;
+    case 0xe42bu: return KEY_CHAR_PI;
     case 0xe41du: return KEY_SHIFT_ANS;
     case 0xe401u: return KEY_CTRL_CATALOG;
     case 0xe40bu: return KEY_CHAR_IMGNRY;

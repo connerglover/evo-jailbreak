@@ -68,13 +68,15 @@ checks pan, zoom, and trace movement in the full image using guest keys and
 native view coordinates. This timing is a provisional adapter; physical
 responsiveness and CE parity are unmeasured.
 
-SmartPad consumes 2nd before delivering a callback event. In the emulator,
-2nd+multiply returned `0xe40f` and 2nd+subtract returned `0xe412`; the
-callback adapter maps these completed tokens to FlowCE's `[` and `]`. The
-[two-curve replay](../flowce/callback-graph-roots.md) checks both returned
-tokens, enters `plot([x,x²],x)`, and selects the crossing at `(1,1)`. The
-earlier image left these tokens unmapped and drew only one curve. This is
-OS-build-specific emulator evidence, not a general Evo token table.
+SmartPad consumes 2nd before delivering a callback event. The [stock Evo
+editor replay](../flowce/os-shift-meanings.md) identified `0xe412` from
+2nd+subtract as `[`, `0xe413` from 2nd+plus as `]`, `0xe40f` from
+2nd+multiply as Euler `e`, and `0xe40d` from 2nd+divide as `π`.
+The [two-curve replay](../flowce/callback-graph-roots.md) uses the corrected
+bracket keys to enter `plot([x,x²],x)` and select the `(1,1)` crossing.
+The previous adapter rendered brackets through the wrong physical keys;
+the graph itself still worked. This is OS-build-specific emulator evidence,
+not a general Evo token table.
 
 The same completed-token rule applies to 2nd+0: the guest returned
 `0xe03d` rather than a separate 2nd event and digit `0`. The [callback
@@ -84,9 +86,10 @@ The token still needs confirmation on OS 7.1.0.4421 hardware.
 
 An [emulator audit of 45 shifted positions](../flowce/callback-shift-tokens.md)
 found 38 tokens missing from the preceding callback adapter. The current
-adapter maps 32 of them to the same FlowCE codes as its direct-key branch.
+adapter maps 34 of them to FlowCE codes, and corrects the meaning of two
+previously mapped operator tokens using the native Evo editor as reference.
 The audit verifies the returned native codes, visible `Y1` insertion, and
-`asin(0) → 0`; six observed completed tokens remain unmapped. Do not infer
+`asin(0) → 0`; four observed completed tokens remain unmapped. Do not infer
 hardware key parity or a general-purpose token table from this emulator
 result.
 

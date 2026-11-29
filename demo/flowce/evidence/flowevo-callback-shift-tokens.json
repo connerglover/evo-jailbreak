@@ -1,7 +1,7 @@
 {
   "firmware_version": "7.1.0.4421",
   "emulator_only": true,
-  "native_image_sha256": "8090a28c3fa39fc0c02e03f0235eff2375eaccf7672db2e671a67eb8503dd175",
+  "native_image_sha256": "f4f4b1b59d801a923eda2dc30c47d5520ad13396a5c62b0952442ed3f03acb86",
   "mapped_shift_chords": {
     "r1c0": {
       "token": "0xe0c9",
@@ -162,17 +162,42 @@
       "token": "0xe010",
       "flowce_code": 13,
       "unmapped": 0
+    },
+    "r6c2": {
+      "token": "0xe413",
+      "flowce_code": 93,
+      "unmapped": 0
+    },
+    "r6c3": {
+      "token": "0xe412",
+      "flowce_code": 91,
+      "unmapped": 0
+    },
+    "r6c4": {
+      "token": "0xe40f",
+      "flowce_code": 15,
+      "unmapped": 0
+    },
+    "r6c5": {
+      "token": "0xe40d",
+      "flowce_code": 208,
+      "unmapped": 0
     }
   },
-  "mapped_count": 32,
+  "mapped_count": 36,
   "y1_plot_sha256": "aec9a993adcfe5be74caf12f67cac82214156f67188bf61dba9cc5cabaf73fbc",
   "inverse_sine_history": [
     "asin(0)",
     "0"
   ],
   "inverse_sine_plot_sha256": "e43b1a9ff83b113f88bdc015444e2ba79ef05d7c94ec591e8bdaffac8f2cf714",
+  "pi_history": [
+    "sin((pi)/(2))",
+    "1"
+  ],
+  "pi_plot_sha256": "6a3cefdfd67d8bd235cfafc75e2323e5819f9806da411cd0caccf0e2d782b11a",
   "normal_quit_released_allocation": true,
   "guest_resets_each_step": 0,
   "physical_hardware": "untested",
-  "evidence_dir": "C:\\Users\\conner\\Documents\\Projects\\evo-jailbreak\\.build\\FlowCE\\giac-guest-0uy7565k\\callback-shift-tokens"
+  "evidence_dir": "C:\\Users\\conner\\Documents\\Projects\\evo-jailbreak\\.build\\FlowCE\\giac-guest-29fwpqsm\\callback-shift-tokens"
 }

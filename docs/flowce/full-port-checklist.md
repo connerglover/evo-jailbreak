@@ -163,10 +163,10 @@ original template, and evaluates `sin(0)` through native Giac in the emulator.
 The [full callback replay](callback-catalog.md) now reaches the same screen
 through 2nd+0 after mapping the guest OS's completed token. Physical
 execution of the large image remains open.
-The [shifted-key audit](callback-shift-tokens.md) maps 32 more completed
-tokens to pinned FlowCE codes, including `Y1` and inverse sine. Six tokens
-remain unmapped in the measured subset; no physical shifted-key result is
-claimed.
+The [shifted-key audit](callback-shift-tokens.md) checks 36 completed
+tokens, including `Y1` and inverse sine. The [stock Evo editor check](os-shift-meanings.md)
+corrected bracket, Euler `e`, and `π` keys. Four tokens remain unmapped in
+the measured subset; no physical shifted-key result is claimed.
 The [read-only transfer kit](hardware-xip-transfer-probe.md) carries a
 2,025,244-byte image through guest USB and hashes it from Archive in the
 emulator. On physical OS 7.1.0.4421 hardware, TI Connect Evo rejected the
