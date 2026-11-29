@@ -6,17 +6,19 @@ sidebar_position: 54
 # Native Evo function equation output
 
 This trial checks the reverse direction of the [function token
-probe](xip-os-equation-function-tokens.md): FlowEVO evaluates eight expressions
+probe](xip-os-equation-function-tokens.md): FlowEVO evaluates nine expressions
 through its original editor and writes their Y1 results into Evo OS equation
 storage. The build is the OS 7.1.0.4421 XIP trial from the
 [equation export guide](xip-os-equation-export-trial.md).
 
 ## Emulator result
 
-Each run began with guest USB reporting `NF` for Y1. After FlowEVO evaluated
-the indicated `=>y1` expression and quit, guest USB returned the same
-type-7 resource hash as a separate equation entered in Evo's native Y=
-editor. The native Y= and Graph screens displayed each function. Every case
+Each run began with guest USB reporting `NF` for Y1. For the original eight
+cases, guest USB returned the same type-7 resource hash as a separate
+equation entered in Evo's native Y= editor. The ninth, `log10(X)`, is
+canonicalized by pinned Giac to `ln(X)/ln(10)` before the OS write; it is
+mathematically equal but has different token bytes from the native Y= log
+template. The native Y= and Graph screens displayed each function. Every case
 recorded one native writer hit, no writer failure, and zero guest resets.
 
 | Original FlowEVO entry | Native Y1 tokens | OS Graph colored pixels | Evidence |
@@ -29,6 +31,12 @@ recorded one native writer hit, no writer failure, and zero guest resets.
 | `atan(X)=>y1` | `e444 e817 e411 0000` | 638 | [Report](../../demo/flowce/evidence/flowevo-os-equation-export-atan.json) |
 | `ln(X)=>y1` | `e43b e817 e411 0000` | 346 | [Report](../../demo/flowce/evidence/flowevo-os-equation-export-ln.json) |
 | `exp(X)=>y1` | `e43c e410 e817 e411 e411 0000` | 501 | [Report](../../demo/flowce/evidence/flowevo-os-equation-export-exp.json) |
+| `log10(X)=>y1` | `e43b e817 e411 e42b e43b e402 e401 e411 0000` | 324 | [Report](../../demo/flowce/evidence/flowevo-os-equation-export-log.json) |
+
+The pinned host build also returns `ln(x)/ln(10)` for `log10(x)=>y1`. The
+guest OS Y= screen showed that form and OS Graph drew the positive-domain
+curve with zero resets. This checks a semantic export, not an exact native
+log-template round trip.
 
 The graph counts are a coarse check. The retained screenshots show the actual
 curves, including tangent's repeated asymptotes, logarithm's positive-X
@@ -52,6 +60,10 @@ domain, and the inverse sine and cosine domains of -1 to 1.
 
 ![Evo Graph showing FlowEVO's exp(X)](evidence/os-equation-export-exp-graph.png)
 
+![Evo Y= editor showing canonical log10(X)](evidence/os-equation-export-log-yequ.png)
+
+![Evo Graph showing canonical log10(X)](evidence/os-equation-export-log-graph.png)
+
 ## Reproduce
 
 Build the diagnostic image with the flags in the
@@ -61,12 +73,13 @@ Build the diagnostic image with the flags in the
 ```powershell
 $run='.build/flowce/giac-guest-<printed-run-id>'
 python demo/flowce/probe_os_equation_functions.py
-foreach ($case in @('sin','asin','cos','acos','tan','atan','ln','exp')) {
+foreach ($case in @('sin','asin','cos','acos','tan','atan','ln','exp','log')) {
   python demo/flowce/validate_os_equation_export.py $run --case $case
 }
 foreach ($case in @('asin','acos','atan','exp')) {
   python demo/flowce/validate_os_equation_import.py $run --case $case
 }
+wsl -d Ubuntu -- bash -lc 'ASAN_OPTIONS=detect_leaks=0 /home/conner/flowce-phase0-host/bin/hostgiac-phase0 -p -k -e "log10(x)=>y1"'
 ```
 
 The probe creates native Y1 records through the guest OS editor and guest

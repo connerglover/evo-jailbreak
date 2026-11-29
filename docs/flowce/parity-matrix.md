@@ -64,6 +64,9 @@ safety and the physical full-image first-key failure remain unresolved.
 
 F02 update: the [equation-variable porting guide](../porting/evo-equation-variables.md)
 now records checked pi, inverse trig, and simple exponential token bridges.
+The [Matrix E host comparison](xip-native-os-matrix-trial.md) also establishes
+that lowercase `e` returns `undef` in the pinned host build, matching the
+guest File-menu import; the upstream menu supplies that lowercase name.
 The [opt-in Archive mirror](xip-os-equation-mirror-trial.md) recovers private
 Y1 and Y9 copies after a fresh emulator boot; a live OS replacement can
 make that copy stale. Native OS Y= persistence and physical execution are

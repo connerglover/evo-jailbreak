@@ -34,7 +34,11 @@ def main() -> None:
                  "cos": "41e417e811e40000", "acos": "42e417e811e40000",
                  "tan": "43e417e811e40000", "atan": "44e417e811e40000",
                  "ln": "3be417e811e40000",
-                 "exp": "3ce410e417e811e411e40000"}
+                 "exp": "3ce410e417e811e411e40000",
+                 # The pinned Giac evaluator canonicalizes log10(X) before
+                 # the OS writer sees it, so the native variable stores
+                 # ln(X)/ln(10), not the editor's log template token.
+                 "log": "3be417e811e42be43be402e401e411e40000"}
     parser.add_argument("--case", choices=("shrink", "expand", "new", "sqrt", "negative-sqrt", "fraction", "pi", "unsupported", "unsupported-nested-exp", *functions),
                         default="shrink")
     parser.add_argument("--slot", type=int, choices=range(1, 10), default=1,
@@ -238,6 +242,7 @@ def main() -> None:
                                if args.case == "negative-sqrt" else
                                "FlowEVO evaluates 1/2=>y1" if args.case == "fraction" else
                                "FlowEVO evaluates pi=>y1" if args.case == "pi" else
+                               "FlowEVO evaluates log10(X)=>y1" if args.case == "log" else
                                f"FlowEVO evaluates {args.case}(X)=>y1"
                                if args.case in functions else
                                f"FlowEVO evaluates {args.slot}=>y{args.slot}"
@@ -251,6 +256,7 @@ def main() -> None:
                                 "Y1=-sqrt(2)" if args.case == "negative-sqrt" else
                                 "Y1=1/2" if args.case == "fraction" else
                                 "Y1=pi" if args.case == "pi" else
+                                "Y1=ln(X)/ln(10)" if args.case == "log" else
                                 f"Y1={args.case}(X)" if args.case in functions else
                                 f"Y{args.slot}={args.slot}" if args.case == "new" else "Y1=1"),
         "native_write_hits": hits,

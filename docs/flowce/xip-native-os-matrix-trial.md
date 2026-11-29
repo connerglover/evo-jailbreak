@@ -77,9 +77,12 @@ boot reimport, and zero resets in twelve guest stages per name:
 
 For E, the File menu inserted `[[1,2],[3,4]]=>e` after four successful
 native element reads, but Giac evaluated it as `undef`. The pinned FlowCE
-menu itself appends the lowercase target letter. The Evo result does not
-establish whether CE hardware behaves the same way; a CE reference capture is
-still needed. The OS matrix was retained and reimported after fresh boot.
+menu itself appends the lowercase target letter. The [pinned host comparison](../../demo/flowce/evidence/flowevo-matrix-e-host.json)
+now confirms that the same `=>e` expression returns `undef` in the source's
+Giac build, while `=>E` succeeds and retains the matrix. This is source-host
+parity for the menu's spelling, not an Evo conversion failure. A CE hardware
+screen capture is still needed for device-level parity. The OS matrix was
+retained and reimported after fresh boot.
 
 ![FlowEVO Matrix I import and result](evidence/flowevo-native-os-matrix-I.png)
 
@@ -113,6 +116,7 @@ python demo/flowce/validate_os_matrix_a.py
 python demo/flowce/probe_matrix_tokens.py negative decimal negative-decimal
 python demo/flowce/probe_matrix_names.py
 python demo/flowce/probe_matrix_shapes.py
+python demo/flowce/validate_matrix_e_reference.py
 
 $env:EVO_MAIN_PIC_TRIAL='1'
 $env:EVO_MAIN_PIC_OWNED_DATA_TRIAL='1'
@@ -185,6 +189,6 @@ shape. Guest samples cover 1×1 through 10×10, including two rectangular cases;
 larger shapes and other numeric types need guest samples. Archive deletion and
 compaction semantics have not been established. The pinned FlowCE File menu
 offers A–I even though the parser recognizes J. The E assignment behavior
-needs a CE reference. A hardware first-key fix and
-physical import test are required before this can be presented as a usable
-calculator feature.
+has a pinned host reference, but not a CE hardware screen. A hardware
+first-key fix and physical import test are required before this can be
+presented as a usable calculator feature.

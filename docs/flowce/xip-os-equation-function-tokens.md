@@ -26,7 +26,7 @@ hashes; the exact CBOR resources are beside it.
 | `1/2` | `0xe42b` for division | `e402 e42b e403 0000` | Imported, evaluated, and written back to OS Y1 |
 | `pi` | `0xe40d` | `e40d 0000` | Imported, evaluated, and written back to OS Y1 |
 | `e^(X)` | `0xe43c` | `e43c e410 e817 e411 e411 0000` | Imported as `exp(x)`, evaluated, and written back to OS Y1 |
-| `log10((X))` | `0xe43d` | `e43d e410 e410 e817 e411 e417 e402 e401 e411 0000` | Imported and evaluated |
+| `log10((X))` | `0xe43d` | `e43d e410 e410 e817 e411 e417 e402 e401 e411 0000` | Imported and evaluated; `log10(X)` export canonicalized to `ln(X)/ln(10)` |
 
 The sine, cosine, tangent, and natural-log tokens map to FlowCE's CE tokens
 `c2`, `c4`, `c6`, and `be`. Their inverse trig neighbors map to CE
@@ -48,7 +48,11 @@ fixed. All thirteen native records were imported through the
 [original File menu](xip-os-equation-import-trial.md) and evaluated by Giac
 in the emulator. The [log replay](../../demo/flowce/evidence/flowevo-os-equation-import-log.json)
 recorded editor text `log10((x))=>y1` and Giac result `ln(x)/ln(10)` with
-zero guest resets. The [square-root import](../../demo/flowce/evidence/flowevo-os-equation-import-sqrt.json)
+zero guest resets. The [export replay](xip-os-equation-function-output.md)
+entered `log10(X)=>y1` in FlowEVO; pinned host Giac and the guest both
+canonicalized it to `ln(X)/ln(10)`, which the writer stored in OS Y1 and
+graphed. The native editor's dedicated log template has different bytes.
+The [square-root import](../../demo/flowce/evidence/flowevo-os-equation-import-sqrt.json)
 held `sqrt(2)=>y1` in the editor and evaluated to `sqrt(2)`; the
 [reverse trial](xip-os-equation-export-trial.md) wrote the same OS token
 sequence from FlowEVO's original `=>y1` path. Other log bases and nested

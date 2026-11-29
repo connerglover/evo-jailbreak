@@ -1,0 +1,18 @@
+{
+  "reference": "pinned FlowCE v2.4 host Giac build",
+  "source_commit": "e84a621858cbcefb2637d165f119f9157f02df24",
+  "host_binary_sha256": "9f4a0035e06a1b57a33105a6fb1ee83f9af5aa7c9cd44b9ba840748ffcdbc660",
+  "host_expressions": [
+    "[[1,2],[3,4]]=>e",
+    "e",
+    "[[1,2],[3,4]]=>E",
+    "E"
+  ],
+  "host_stdout": "[[1,2],[3,4]]=>e -> undef\ne -> e  ~ 2.71828\n[[1,2],[3,4]]=>E -> [[1, 2],  \n[3, 4]]\nE -> [[1, 2],  \n[3, 4]]\n",
+  "guest_evidence_sha256": "30c5d65c7090550b1168d8c705071e74f152cf0a2ecfbbd254c07626e5bde0ff",
+  "guest_import_text": "[[1,2],[3,4]]=>e",
+  "guest_result": "undef",
+  "guest_reset_count": 0,
+  "ce_hardware": "unmeasured",
+  "evo_hardware": "unmeasured"
+}

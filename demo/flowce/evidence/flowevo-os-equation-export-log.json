@@ -1,0 +1,21 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "physical_hardware_tested": false,
+  "case": "log",
+  "slot": "Y1",
+  "original_ui_action": "FlowEVO evaluates log10(X)=>y1",
+  "source_os_equation": "Y1 empty OS slot",
+  "written_os_equation": "Y1=ln(X)/ln(10)",
+  "native_write_hits": 1,
+  "native_write_failures": 0,
+  "os_usb_before": "NF",
+  "guest_usb_readback": "3be417e811e42be43be402e401e411e40000",
+  "os_usb_flags": 6,
+  "resource_sha256": "4fc2028460a57eccc3d62603c57d799947037a2d257449bd83381b7fe8b0e3f1",
+  "y_editor_screenshot_sha256": "f789b0ec631468109374cb17d54db7bf00361def742446e4ddff8be77d662fb2",
+  "graph_screenshot_sha256": "eb5037ee5e294f834a498fa9e83d6454d6246a244269979eccc08aee2a67a852",
+  "os_graph_color_pixels": 324,
+  "os_graph_expected_row_pixels": null,
+  "guest_reset_count": 0
+}
