@@ -56,7 +56,10 @@ python demo/flowce/validate_callback_battery_cache.py <evidence_dir>
 
 The last validator requires the emulator CLI's `--battery-cutoff` option,
 runs nine fresh OS boots, reads the OS cache in each saved guest state, then
-checks the native FlowEVO counter and value at startup. The lifecycle replay
+changes the comparator from rank 8 to rank 4 in a restored running session.
+It presses `5`, traces the firmware matrix interrupt, and watches for cache
+writes during another 2.2 billion guest cycles. It then checks the native
+FlowEVO counter and value at startup. The lifecycle replay
 checks guest USB delivery, keys, calculation, session save and fresh-boot
 restore, normal Quit, allocation release, and usual SmartPad.
 
@@ -67,11 +70,19 @@ the native cache-read counter was 1, the invalid-value counter was 0,
 and the unresolved startup-service count was 0. The lifecycle replay
 reported zero guest resets.
 
+The [running-session rank-change log](../../demo/flowce/evidence/flowevo-battery-cache-rank-change.log)
+records 13 firmware matrix-interrupt entries during the synthetic `5` replay,
+no write to the cache, and zero guest resets. The cache remained class 0
+although a fresh boot at rank 4 stored class 4. Thus this byte is not a
+verified live battery meter in the tested 2.2-billion-cycle interval. It may
+be refreshed by a later or different OS action; that has not been measured.
+
 ## Limits
 
 The byte address and firmware instructions are specific to the supplied OS
 7.1.0.4421. The physical calculator has not run this full callback build or
 confirmed the cache address. The emulator's comparator ranks are synthetic,
-and the icon mapping is approximate. Cache freshness after battery changes,
-sleep and wake, long sessions, and actual voltage thresholds remain
-unverified. Keep `EVO_MAIN_BATTERY_CACHE_TRIAL` opt-in until those are checked.
+and the icon mapping is approximate. The one running-session rank change did
+not refresh the class, so battery-change behavior, sleep and wake, longer
+sessions, and actual voltage thresholds remain unresolved. Keep
+`EVO_MAIN_BATTERY_CACHE_TRIAL` opt-in until those are checked.

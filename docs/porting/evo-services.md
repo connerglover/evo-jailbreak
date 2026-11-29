@@ -42,8 +42,9 @@ cached level or a synchronized sampling contract before using it normally.
 The [read-only cache trial](../flowce/callback-battery-cache.md) now reads the
 OS power check's `0x20013600` class in an opt-in callback build. Nine fresh
 emulator boots checked its 0–7 range, and the full callback lifecycle passed.
-The address, freshness after a battery change, and physical behavior remain
-private, unverified contracts.
+In a running-session rank-change replay, the byte stayed at its prior class
+for another 2.2 billion guest cycles after a key event. The address, later
+refresh conditions, and physical behavior remain private, unverified contracts.
 
 The service writes the OS drawing buffer at `0x2006d800`, rather than the
 portrait LCD controller's raw framebuffer. The existing physical blue-line

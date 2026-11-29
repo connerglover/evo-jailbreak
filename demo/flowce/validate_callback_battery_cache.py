@@ -65,6 +65,29 @@ def main() -> None:
     if classes != expected:
         raise RuntimeError(f"OS battery class differs: {classes} != {expected}")
 
+    # A cold-boot class alone does not establish that the OS refreshes it
+    # during a running session. Change the synthetic comparator after restore,
+    # press a key, and observe the cache for another 2.2 billion guest cycles.
+    changed_state = work / "rank-8-to-4.state"
+    changed = subprocess.run(
+        [str(CLI), "run", str(BUNDLE), "--flash-file", str(work / "rank-8.flash"),
+         "--load-state", str(work / "rank-8.state"), "--battery-cutoff", "4",
+         "--keys", "5", "--max-cycles", "2200000000",
+         "--trace-range", "0x0010e05c..0x0010e060",
+         "--watch-write", f"0x{CACHE:08x}", "--save-state", str(changed_state)],
+        capture_output=True, text=True, check=True)
+    changed_report = changed.stdout + changed.stderr
+    (work / "rank-8-to-4.log").write_text(changed_report)
+    if "resets: 0" not in changed_report or "stop: cycle-limit" not in changed_report:
+        raise RuntimeError(f"running-session battery probe changed: {changed_report[-600:]}")
+    irq13_entries = changed_report.count("0010e05c:")
+    if irq13_entries < 1:
+        raise RuntimeError("synthetic key did not reach the firmware matrix interrupt")
+    changed_class = dump_state(changed_state, work / "rank-8.flash", CACHE,
+                               CACHE + 1, work / "rank-8-to-4-class.bin")[0]
+    if changed_class != 0:
+        raise RuntimeError(f"running-session cache unexpectedly refreshed to {changed_class}")
+
     delta = int(startup["actual_data_base"], 16) - int(startup["linked_data_base"], 16)
     state = run / "startup-progress-0.state"
     flash = run / "before-smartpad.flash"
@@ -85,6 +108,10 @@ def main() -> None:
         "image_sha256": image_hash,
         "os_cache_address": f"0x{CACHE:08x}",
         "synthetic_rank_to_os_class": classes,
+        "rank8_to4_after_key5_guest_cycles": 2200000000,
+        "rank8_to4_cache_class": changed_class,
+        "rank8_to4_cache_write_seen": False,
+        "rank8_to4_irq13_entries": irq13_entries,
         "flowevo_cache_reads_at_startup": reads,
         "flowevo_cached_class": raw_class,
         "flowevo_invalid_classes": invalid,

@@ -13,6 +13,10 @@
     "7": 1,
     "8": 0
   },
+  "rank8_to4_after_key5_guest_cycles": 2200000000,
+  "rank8_to4_cache_class": 0,
+  "rank8_to4_cache_write_seen": false,
+  "rank8_to4_irq13_entries": 13,
   "flowevo_cache_reads_at_startup": 1,
   "flowevo_cached_class": 0,
   "flowevo_invalid_classes": 0,
