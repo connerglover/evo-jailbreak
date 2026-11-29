@@ -85,6 +85,10 @@ guest OS's completed 2nd+0 token `0xe03d` to FlowCE Catalog. The full image
 searched `sin`, inserted its template, evaluated `sin(0) → 0`, and normally
 quit with zero guest resets. This token and workflow await hardware testing;
 other Catalog entries and CE screen parity remain open.
+The [shifted-key audit](callback-shift-tokens.md) then mapped 32 more
+completed 2nd tokens to the pinned FlowCE key codes. `Y1` appeared from
+2nd+1 and `asin(0) → 0` from 2nd+Sin. Six measured tokens remain unmapped;
+the callback chords are still untested on hardware.
 
 For S01 and F01, the [callback statistics replay](callback-statistics-trial.md)
 entered L1/L2 through the original Data screen, matched the independent

@@ -1,0 +1,317 @@
+[
+  {
+    "key": "r1c0",
+    "token": "0xe0c9",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r1c1",
+    "token": "0xe03a",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r1c2",
+    "token": "0xe0d4",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r1c3",
+    "token": "0xe0ca",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r1c4",
+    "token": "0xfffd",
+    "unmapped": 0,
+    "returns": 2,
+    "last_code": 30029
+  },
+  {
+    "key": "r1c7",
+    "token": "0xe00c",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r2c0",
+    "token": "0xe406",
+    "unmapped": 0,
+    "returns": 1,
+    "last_code": 53
+  },
+  {
+    "key": "r2c1",
+    "token": "0xe00f",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r2c2",
+    "token": "0xe43c",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r2c3",
+    "token": "0xe43e",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r2c4",
+    "token": "0xe439",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r2c5",
+    "token": "0xe42d",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r2c6",
+    "token": "0xe032",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r3c0",
+    "token": "0xe03d",
+    "unmapped": 0,
+    "returns": 2,
+    "last_code": 30100
+  },
+  {
+    "key": "r3c1",
+    "token": "0xe830",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r3c2",
+    "token": "0xe833",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r3c3",
+    "token": "0xe870",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r3c4",
+    "token": "0xe40c",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r3c5",
+    "token": "0xe440",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r3c6",
+    "token": "0xe038",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r3c7",
+    "token": "0xe0c0",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r4c0",
+    "token": "0xe40e",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r4c1",
+    "token": "0xe831",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r4c2",
+    "token": "0xe834",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r4c3",
+    "token": "0xe871",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r4c4",
+    "token": "0xe414",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r4c5",
+    "token": "0xe442",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r4c6",
+    "token": "0xe02e",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r4c7",
+    "token": "0xe039",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r5c0",
+    "token": "0xe81b",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r5c1",
+    "token": "0xe832",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r5c2",
+    "token": "0xe835",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r5c3",
+    "token": "0xe872",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r5c4",
+    "token": "0xe415",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r5c5",
+    "token": "0xe444",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r5c6",
+    "token": "0xe036",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r5c7",
+    "token": "0xe406",
+    "unmapped": 0,
+    "returns": 1,
+    "last_code": 53
+  },
+  {
+    "key": "r6c0",
+    "token": "0xe010",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r6c1",
+    "token": "0xe035",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r6c2",
+    "token": "0xe413",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r6c3",
+    "token": "0xe412",
+    "unmapped": 0,
+    "returns": 2,
+    "last_code": 93
+  },
+  {
+    "key": "r6c4",
+    "token": "0xe40f",
+    "unmapped": 0,
+    "returns": 2,
+    "last_code": 91
+  },
+  {
+    "key": "r6c5",
+    "token": "0xe40d",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r6c6",
+    "token": "0xe106",
+    "unmapped": 1,
+    "returns": 2,
+    "last_code": 30202
+  },
+  {
+    "key": "r6c7",
+    "token": "0xe406",
+    "unmapped": 0,
+    "returns": 1,
+    "last_code": 53
+  }
+]

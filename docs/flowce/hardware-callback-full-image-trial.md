@@ -78,6 +78,7 @@ python demo/flowce/validate_callback_other_plots.py <evidence_dir>
 python demo/flowce/validate_callback_field_conic.py <evidence_dir>
 python demo/flowce/validate_callback_ode_solution.py <evidence_dir>
 python demo/flowce/validate_callback_catalog.py <evidence_dir>
+python demo/flowce/validate_callback_shift_tokens.py <evidence_dir>
 python demo/flowce/package_callback_trial.py <evidence_dir>
 ```
 
@@ -164,3 +165,8 @@ The [callback Catalog replay](callback-catalog.md) mapped the guest OS's
 completed 2nd+0 token, opened the original Commands screen, searched `sin`,
 inserted it, evaluated `sin(0) → 0`, and quit normally. This key token and
 full-image workflow remain untested on the calculator.
+
+The [shifted-key replay](callback-shift-tokens.md) maps 32 additional
+completed 2nd-key tokens to the pinned FlowCE codes. It checks visible `Y1`
+insertion and `asin(0) → 0`, plus normal Quit. Six observed shifted tokens
+remain unmapped, and none of these chords has been checked on hardware.

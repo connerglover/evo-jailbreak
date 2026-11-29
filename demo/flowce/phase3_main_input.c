@@ -140,6 +140,12 @@ void key_latch(void) {
 int evo_input_map(uint16_t raw) {
     if (raw >= 0xe401u && raw <= 0xe40au)
         return KEY_CHAR_0 + raw - 0xe401u;
+    // SmartPad delivers completed 2nd+digit tokens, unlike direct polling.
+    // Its first six list tokens are contiguous; L7-L9 occupy a second range.
+    if (raw >= 0xe830u && raw <= 0xe835u)
+        return KEY_LIST1 + raw - 0xe830u;
+    if (raw >= 0xe870u && raw <= 0xe872u)
+        return KEY_LIST1 + 6 + raw - 0xe870u;
     // X/T/theta has a token inside the A-Z range. Preserve its FlowCE
     // context-sensitive key code before applying the letter fallback.
     if (raw == 0xe817u) return KEY_CTRL_XTT;
@@ -182,6 +188,30 @@ int evo_input_map(uint16_t raw) {
     case 0xe034u: return KEY_CTRL_VARS;
     // The guest OS folds 2nd+0 into this completed Catalog token.
     case 0xe03du: return KEY_CTRL_CATALOG;
+    // Observed completed 2nd chords, translated to the pinned FlowCE codes.
+    case 0xe0cau: return KEY_CTRL_F7;
+    case 0xe0d4u: return KEY_CTRL_F8;
+    case 0xe03au: return KEY_CTRL_F9;
+    case 0xe0c9u: return KEY_CTRL_F10;
+    case 0xe0c0u: return KEY_EQW_TEMPLATE;
+    case 0xe02eu: return KEY_CTRL_F15;
+    case 0xe00cu: return KEY_CTRL_PASTE;
+    case 0xe00fu: return KEY_SHIFT_ANS;
+    case 0xe43cu: return KEY_CHAR_EXPN;
+    case 0xe43eu: return KEY_CHAR_EXPN10;
+    case 0xe439u: return KEY_CHAR_ROOT;
+    case 0xe42du: return KEY_CHAR_POWROOT;
+    case 0xe032u: return KEY_CHAR_EQUAL;
+    case 0xe40cu: return KEY_CHAR_E;
+    case 0xe440u: return KEY_CHAR_ASIN;
+    case 0xe442u: return KEY_CHAR_ACOS;
+    case 0xe444u: return KEY_CHAR_ATAN;
+    case 0xe40eu: return KEY_CHAR_IMGNRY;
+    case 0xe414u: return KEY_CHAR_LBRACE;
+    case 0xe415u: return KEY_CHAR_RBRACE;
+    case 0xe039u: return KEY_CHAR_LIST;
+    case 0xe81bu: return KEY_CHAR_ANS;
+    case 0xe010u: return KEY_CHAR_CR;
     case 0xe02cu: return KEY_CTRL_PRGM;
     case 0xe030u: return KEY_CTRL_STATS;
     case 0xe0c4u: return KEY_CTRL_SETUP;

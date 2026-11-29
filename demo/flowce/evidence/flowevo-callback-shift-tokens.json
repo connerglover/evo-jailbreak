@@ -1,0 +1,178 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "native_image_sha256": "8090a28c3fa39fc0c02e03f0235eff2375eaccf7672db2e671a67eb8503dd175",
+  "mapped_shift_chords": {
+    "r1c0": {
+      "token": "0xe0c9",
+      "flowce_code": 30918,
+      "unmapped": 0
+    },
+    "r1c1": {
+      "token": "0xe03a",
+      "flowce_code": 30917,
+      "unmapped": 0
+    },
+    "r1c2": {
+      "token": "0xe0d4",
+      "flowce_code": 30916,
+      "unmapped": 0
+    },
+    "r1c3": {
+      "token": "0xe0ca",
+      "flowce_code": 30915,
+      "unmapped": 0
+    },
+    "r1c7": {
+      "token": "0xe00c",
+      "flowce_code": 30036,
+      "unmapped": 0
+    },
+    "r2c1": {
+      "token": "0xe00f",
+      "flowce_code": 193,
+      "unmapped": 0
+    },
+    "r2c2": {
+      "token": "0xe43c",
+      "flowce_code": 165,
+      "unmapped": 0
+    },
+    "r2c3": {
+      "token": "0xe43e",
+      "flowce_code": 181,
+      "unmapped": 0
+    },
+    "r2c4": {
+      "token": "0xe439",
+      "flowce_code": 134,
+      "unmapped": 0
+    },
+    "r2c5": {
+      "token": "0xe42d",
+      "flowce_code": 184,
+      "unmapped": 0
+    },
+    "r2c6": {
+      "token": "0xe032",
+      "flowce_code": 61,
+      "unmapped": 0
+    },
+    "r3c1": {
+      "token": "0xe830",
+      "flowce_code": 31301,
+      "unmapped": 0
+    },
+    "r4c1": {
+      "token": "0xe831",
+      "flowce_code": 31302,
+      "unmapped": 0
+    },
+    "r5c1": {
+      "token": "0xe832",
+      "flowce_code": 31303,
+      "unmapped": 0
+    },
+    "r3c2": {
+      "token": "0xe833",
+      "flowce_code": 31304,
+      "unmapped": 0
+    },
+    "r4c2": {
+      "token": "0xe834",
+      "flowce_code": 31305,
+      "unmapped": 0
+    },
+    "r5c2": {
+      "token": "0xe835",
+      "flowce_code": 31306,
+      "unmapped": 0
+    },
+    "r3c3": {
+      "token": "0xe870",
+      "flowce_code": 31307,
+      "unmapped": 0
+    },
+    "r4c3": {
+      "token": "0xe871",
+      "flowce_code": 31308,
+      "unmapped": 0
+    },
+    "r5c3": {
+      "token": "0xe872",
+      "flowce_code": 31309,
+      "unmapped": 0
+    },
+    "r3c4": {
+      "token": "0xe40c",
+      "flowce_code": 69,
+      "unmapped": 0
+    },
+    "r3c5": {
+      "token": "0xe440",
+      "flowce_code": 145,
+      "unmapped": 0
+    },
+    "r3c7": {
+      "token": "0xe0c0",
+      "flowce_code": 31100,
+      "unmapped": 0
+    },
+    "r4c0": {
+      "token": "0xe40e",
+      "flowce_code": 32592,
+      "unmapped": 0
+    },
+    "r4c4": {
+      "token": "0xe414",
+      "flowce_code": 123,
+      "unmapped": 0
+    },
+    "r4c5": {
+      "token": "0xe442",
+      "flowce_code": 146,
+      "unmapped": 0
+    },
+    "r4c6": {
+      "token": "0xe02e",
+      "flowce_code": 30923,
+      "unmapped": 0
+    },
+    "r4c7": {
+      "token": "0xe039",
+      "flowce_code": 32593,
+      "unmapped": 0
+    },
+    "r5c0": {
+      "token": "0xe81b",
+      "flowce_code": 192,
+      "unmapped": 0
+    },
+    "r5c4": {
+      "token": "0xe415",
+      "flowce_code": 125,
+      "unmapped": 0
+    },
+    "r5c5": {
+      "token": "0xe444",
+      "flowce_code": 147,
+      "unmapped": 0
+    },
+    "r6c0": {
+      "token": "0xe010",
+      "flowce_code": 13,
+      "unmapped": 0
+    }
+  },
+  "mapped_count": 32,
+  "y1_plot_sha256": "aec9a993adcfe5be74caf12f67cac82214156f67188bf61dba9cc5cabaf73fbc",
+  "inverse_sine_history": [
+    "asin(0)",
+    "0"
+  ],
+  "inverse_sine_plot_sha256": "e43b1a9ff83b113f88bdc015444e2ba79ef05d7c94ec591e8bdaffac8f2cf714",
+  "normal_quit_released_allocation": true,
+  "guest_resets_each_step": 0,
+  "physical_hardware": "untested",
+  "evidence_dir": "C:\\Users\\conner\\Documents\\Projects\\evo-jailbreak\\.build\\FlowCE\\giac-guest-0uy7565k\\callback-shift-tokens"
+}

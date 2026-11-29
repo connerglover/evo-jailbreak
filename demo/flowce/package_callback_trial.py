@@ -37,6 +37,9 @@ from demo.flowce.validate_callback_other_plots import REFERENCE as OTHER_PLOTS
 from demo.flowce.validate_callback_field_conic import REFERENCE as FIELD_CONIC
 from demo.flowce.validate_callback_ode_solution import PLOT_SHA256 as ODE_PLOT_SHA256
 from demo.flowce.validate_callback_catalog import REFERENCE_SEARCH
+from demo.flowce.validate_callback_shift_tokens import (
+    CASES as SHIFT_CASES, Y1_PLOT_SHA256, ASIN_PLOT_SHA256,
+)
 from PIL import Image
 
 FLASH_HEADER_BYTES = 16
@@ -344,6 +347,20 @@ def main() -> None:
             not catalog.get("normal_quit_released_allocation") or
             catalog.get("guest_resets_each_step") != 0):
         raise RuntimeError("callback Catalog search replay did not pass")
+    shifted = json.loads((source / "callback-shift-tokens-summary.json").read_text())
+    if (shifted.get("native_image_sha256") != sha256(image) or
+            shifted.get("mapped_count") != len(SHIFT_CASES) or
+            set(shifted.get("mapped_shift_chords", {})) != set(SHIFT_CASES) or
+            shifted.get("y1_plot_sha256") != Y1_PLOT_SHA256 or
+            shifted.get("inverse_sine_history") != ["asin(0)", "0"] or
+            shifted.get("inverse_sine_plot_sha256") != ASIN_PLOT_SHA256 or
+            not shifted.get("normal_quit_released_allocation") or
+            shifted.get("guest_resets_each_step") != 0):
+        raise RuntimeError("callback shifted-key replay did not pass")
+    for key, (token, _) in SHIFT_CASES.items():
+        row = shifted["mapped_shift_chords"][key]
+        if row.get("token") != f"0x{token:04x}" or row.get("unmapped") != 0:
+            raise RuntimeError(f"callback shifted key {key} differs")
     archive_address = int(startup["archive_address"], 16)
     matches = []
     for carrier in source.glob("attempt-0-pad-*.8mp2"):
@@ -410,6 +427,7 @@ def main() -> None:
             "callback_slope_field_and_conic": True,
             "callback_ode_solution_native_traced": True,
             "callback_catalog_search_and_evaluate": True,
+            "callback_shifted_keys_mapped": len(SHIFT_CASES),
             "fresh_boot_session_restored": True,
             "guest_resets_each_step": 0,
         },

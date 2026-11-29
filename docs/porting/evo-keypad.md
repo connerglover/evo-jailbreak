@@ -82,6 +82,14 @@ Catalog replay](../flowce/callback-catalog.md) maps that token to FlowCE's
 Catalog command, searches `sin`, evaluates `sin(0) → 0`, and quits normally.
 The token still needs confirmation on OS 7.1.0.4421 hardware.
 
+An [emulator audit of 45 shifted positions](../flowce/callback-shift-tokens.md)
+found 38 tokens missing from the preceding callback adapter. The current
+adapter maps 32 of them to the same FlowCE codes as its direct-key branch.
+The audit verifies the returned native codes, visible `Y1` insertion, and
+`asin(0) → 0`; six observed completed tokens remain unmapped. Do not infer
+hardware key parity or a general-purpose token table from this emulator
+result.
+
 The pinned FlowCE keyboard source makes its first Alpha press lowercase,
 but the Evo callback delivers completed uppercase A–Z tokens. For example,
 Alpha+1 delivered `0xe818`, which the earlier adapter displayed as `Y`.
