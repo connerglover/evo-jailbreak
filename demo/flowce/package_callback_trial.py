@@ -33,6 +33,7 @@ from demo.flowce.validate_callback_stats import (
 from demo.flowce.validate_callback_probability import (
     REFERENCE_SCREENS as PROBABILITY_SCREENS,
 )
+from demo.flowce.validate_callback_other_plots import REFERENCE as OTHER_PLOTS
 
 FLASH_HEADER_BYTES = 16
 
@@ -268,6 +269,22 @@ def main() -> None:
             graph_table.get("placeholder_service_calls") != [1, 1, 1] or
             graph_table.get("guest_resets_each_step") != 0):
         raise RuntimeError("callback graph tables replay did not pass")
+    other_plots = json.loads(
+        (source / "callback-other-plots-summary.json").read_text())
+    if (other_plots.get("native_image_sha256") != sha256(image) or
+            other_plots.get("guest_resets_each_step") != 0 or
+            set(other_plots.get("plots", {})) != set(OTHER_PLOTS)):
+        raise RuntimeError("callback polar or parametric replay did not pass")
+    for name, expected in OTHER_PLOTS.items():
+        measured = other_plots["plots"][name]
+        if (any(measured.get(key) != expected[key] for key in
+                ("plot_sha256", "blue_pixels", "blue_box")) or
+                (measured.get("graph_kind"), measured.get("curve_groups"),
+                 measured.get("native_functions")) !=
+                (expected["kind"], expected["groups"], expected["functions"]) or
+                measured.get("placeholder_calls_before_after") != [1, 1] or
+                not measured.get("normal_quit_released_allocation")):
+            raise RuntimeError(f"callback {name} plot replay did not pass")
     archive_address = int(startup["archive_address"], 16)
     matches = []
     for carrier in source.glob("attempt-0-pad-*.8mp2"):
@@ -330,6 +347,7 @@ def main() -> None:
             "callback_graph_tangent_minimum_area_derivative": True,
             "callback_graph_roots_and_crossing": True,
             "callback_graph_one_and_two_curve_tables": True,
+            "callback_polar_and_parametric_plots": True,
             "fresh_boot_session_restored": True,
             "guest_resets_each_step": 0,
         },

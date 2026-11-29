@@ -1,0 +1,56 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "native_image_sha256": "26dabdfb6dd073f44d5abc119016f25af174194ab718126a46b4437a9f6f5f1c",
+  "plots": {
+    "polar": {
+      "graph_kind": 2,
+      "curve_groups": 1,
+      "native_functions": 1,
+      "parameter_range": [
+        0.0,
+        6.2831854820251465
+      ],
+      "plot_sha256": "726df886ebadc58337d5d385b95d1dc5512d8d7107abaee0d531e184c5825566",
+      "blue_pixels": 1146,
+      "blue_box": [
+        78,
+        35,
+        241,
+        197
+      ],
+      "screen_sha256": "d3cb860217806b8b90deacabb5e0cfc390eef6d4bf7d32ba82a509452466cc84",
+      "placeholder_calls_before_after": [
+        1,
+        1
+      ],
+      "normal_quit_released_allocation": true
+    },
+    "parametric": {
+      "graph_kind": 1,
+      "curve_groups": 1,
+      "native_functions": 2,
+      "parameter_range": [
+        0.0,
+        6.2831854820251465
+      ],
+      "plot_sha256": "7f141f894013132a8fadc8f1b4935f0f63d050ff3c144eeab7c55a9b7df9d994",
+      "blue_pixels": 388,
+      "blue_box": [
+        147,
+        36,
+        173,
+        197
+      ],
+      "screen_sha256": "72d4743f046832b0e1617dd56f582565080933a54fbc4c5b18a66f47b9cfa55f",
+      "placeholder_calls_before_after": [
+        1,
+        1
+      ],
+      "normal_quit_released_allocation": true
+    }
+  },
+  "guest_resets_each_step": 0,
+  "physical_hardware": "untested",
+  "evidence_dir": "C:\\Users\\conner\\Documents\\Projects\\evo-jailbreak\\.build\\FlowCE\\giac-guest-dpri9w3m\\callback-other-plots"
+}

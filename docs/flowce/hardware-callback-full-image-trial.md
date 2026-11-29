@@ -74,6 +74,7 @@ python demo/flowce/validate_callback_graph_controls.py <evidence_dir>
 python demo/flowce/validate_callback_graph_tools.py <evidence_dir>
 python demo/flowce/validate_callback_graph_roots.py <evidence_dir>
 python demo/flowce/validate_callback_graph_table.py <evidence_dir>
+python demo/flowce/validate_callback_other_plots.py <evidence_dir>
 python demo/flowce/package_callback_trial.py <evidence_dir>
 ```
 
@@ -140,3 +141,7 @@ confirmed on physical hardware.
 The [callback graph-table replay](callback-graph-table.md) also checked
 one- and two-curve rows, Down/Up scrolling, normal Quit, and SmartPad
 restoration. These table paths remain untested on the calculator.
+
+The [callback polar and parametric replay](callback-other-plots.md) checked
+one circle and one parabola against the earlier direct-mode graph pixels,
+then quit cleanly. These plot types remain untested on the calculator.

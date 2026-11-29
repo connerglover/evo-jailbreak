@@ -306,7 +306,10 @@ does not establish a complete or stable public Evo OS API.
   function. The [callback roots replay](callback-graph-roots.md) checks two
   zeros, a minimum, and a two-curve crossing. The [callback table replay](callback-graph-table.md)
   checks nine rows and Down/Up navigation for one and two curves. Physical
-  held-key timing and broader function behavior remain open.
+  held-key timing and broader function behavior remain open. The [callback
+  polar and parametric replay](callback-other-plots.md) also checks one
+  circle and one parabola through the full image, with plotted pixels equal
+  to the earlier direct-mode references outside the changing status icon.
 - [ ] **Calculus applications:** the `focus_menu*`, `focus_graph.cc`, and
   answer/steps paths for area, volumes, arc length, surface area, average
   value, auto-found bounds, form editing, and worked solutions. The
