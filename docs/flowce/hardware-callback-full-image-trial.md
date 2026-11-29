@@ -67,6 +67,7 @@ python demo/flowce/validate_callback_math_scripts.py <evidence_dir> --group adva
 python demo/flowce/validate_callback_math_scripts.py <evidence_dir> --group applications
 python demo/flowce/validate_callback_multiline_script.py <evidence_dir>
 python demo/flowce/validate_callback_theme_archive.py <evidence_dir>
+python demo/flowce/validate_callback_steps.py <evidence_dir>
 python demo/flowce/package_callback_trial.py <evidence_dir>
 ```
 
@@ -100,3 +101,8 @@ through the native menu, restored PAPER after a fresh emulator boot and
 explicit scanner reinstall, and fell back to NIGHT after the newer saved
 record was damaged. This does not reinstall the hook automatically after a
 physical loading-screen boot.
+
+The [callback steps trial](callback-steps-trial.md) traced the original
+step viewer for one derivative and one integral, returned to the answers,
+and saved both sessions on normal Quit in the emulator. These step screens
+and navigation remain untested on the calculator.

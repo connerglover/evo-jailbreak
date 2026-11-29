@@ -24,6 +24,9 @@ from demo.flowce.validate_xip_math_scripts import (
     ADVANCED_CASES, APPLICATION_CASES, INTEGER_CASES, STANDARD_CASES,
 )
 from demo.flowce.validate_callback_multiline_script import CASES as MULTILINE_CASES
+from demo.flowce.validate_callback_steps import (
+    CASES as STEPS_CASES, REFERENCE_SCREEN_SHA256,
+)
 
 FLASH_HEADER_BYTES = 16
 
@@ -138,6 +141,23 @@ def main() -> None:
                 state.get("background_rgb") != color or
                 (saves == 0 and state.get("load_calls") != 1)):
             raise RuntimeError(f"callback theme state {name} did not pass")
+    steps = json.loads((source / "callback-steps-summary.json").read_text())
+    if (steps.get("native_image_sha256") != sha256(image) or
+            not steps.get("all_cases_passed") or
+            set(steps.get("cases", {})) != {label for label, _, _ in STEPS_CASES}):
+        raise RuntimeError("callback derivative and integral steps did not pass")
+    for label, _, expected in STEPS_CASES:
+        case = steps["cases"][label]
+        if (case.get("answer") != expected or
+                case.get("saved_answer") != expected or
+                not case.get("native_focus_steps_traced") or
+                not case.get("normal_quit_released_allocation") or
+                case.get("guest_resets") != 0):
+            raise RuntimeError(f"callback {label} steps did not pass")
+        for (screen_case, stage), screen_hash in REFERENCE_SCREEN_SHA256.items():
+            if (screen_case == label and
+                    case.get("screens_sha256", {}).get(stage) != screen_hash):
+                raise RuntimeError(f"callback {label} {stage} screen differs")
     archive_address = int(startup["archive_address"], 16)
     matches = []
     for carrier in source.glob("attempt-0-pad-*.8mp2"):
@@ -192,6 +212,8 @@ def main() -> None:
             "callback_script_error_recovered": True,
             "callback_theme_fresh_boot_restored_after_reinstall": True,
             "callback_theme_crc_fallback": True,
+            "callback_steps_cases": len(STEPS_CASES),
+            "callback_native_focus_steps_traced": True,
             "fresh_boot_session_restored": True,
             "guest_resets_each_step": 0,
         },

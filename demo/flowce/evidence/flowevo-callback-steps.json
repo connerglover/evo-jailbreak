@@ -1,0 +1,36 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "native_image_sha256": "391a0e896c4670f6f66b6fa17881c183259ad216d37a532973ab694c7f0da77d",
+  "native_focus_steps_address": "0x00e4c328",
+  "cases": {
+    "derivative": {
+      "answer": "2*x",
+      "saved_answer": "2*x",
+      "native_focus_steps_traced": true,
+      "screens_sha256": {
+        "answer": "aa74f922ef0c267e26f4496a9818885d7e7ef5afe956621b74a5b99d9498d40e",
+        "rule": "385159ac3b2a79e278ce546af667968b2d990f1147a3ce7b47e2ae7f952921a9",
+        "final": "070d7451eb30d2d33069f1434c53f0486405aba60d4b957a156699767e1967a1",
+        "returned": "1d63ee34343a621f2e3760e31b11fbe2db83d3673327268efafa661008ae829a"
+      },
+      "normal_quit_released_allocation": true,
+      "guest_resets": 0
+    },
+    "integral": {
+      "answer": "x^3/3",
+      "saved_answer": "x^3/3",
+      "native_focus_steps_traced": true,
+      "screens_sha256": {
+        "answer": "eaf52b52420699025116ea6ef107ea2d4b7adc1edc464cdd442db60553490f37",
+        "rule": "19602fa6051fa523f5ca4690e1497c3ae9329694d187a98acdb1aeacc7534439",
+        "final": "93673e9913946fa7be693fc579538d80223f4cc3daf35f5619a548d8555669ea",
+        "returned": "e62df6413679a01da861aeb61cf3c31671ed6d46f4a50f2a7f0283a279cc5b2a"
+      },
+      "normal_quit_released_allocation": true,
+      "guest_resets": 0
+    }
+  },
+  "all_cases_passed": true,
+  "physical_hardware": "untested"
+}

@@ -50,6 +50,8 @@
     "callback_script_error_recovered": true,
     "callback_theme_fresh_boot_restored_after_reinstall": true,
     "callback_theme_crc_fallback": true,
+    "callback_steps_cases": 2,
+    "callback_native_focus_steps_traced": true,
     "fresh_boot_session_restored": true,
     "guest_resets_each_step": 0
   },

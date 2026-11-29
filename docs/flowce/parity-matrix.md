@@ -74,6 +74,12 @@ boot and **manual scanner reinstall**, and fell back to the older valid copy
 after CRC damage. The owner's loading-screen boot removed the in-RAM hook;
 automatic reattachment and physical full-image recovery remain unproven.
 
+For U04, the [full callback steps replay](callback-steps-trial.md) now enters
+`x²` through the Evo keypad, traces native `focus_steps()` for derivative
+and integral Power-rule examples, traverses the final answer panel, and
+saves the answer on normal Quit. Other step methods and physical execution
+remain open.
+
 The exact math inputs and host outputs are kept in the tab-separated
 [comparison corpus](../../demo/flowce/phase0_math.tsv). Later runs should add
 columns or linked evidence for CE UI and Evo results without silently
