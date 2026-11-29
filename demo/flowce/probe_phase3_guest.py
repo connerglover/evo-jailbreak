@@ -99,8 +99,8 @@ def main() -> None:
         raise RuntimeError("XIP relocation trial requires owned PIC work mode")
     if xip_scan_trial and not xip_reloc_trial:
         raise RuntimeError("XIP scanner trial requires XIP relocation mode")
-    if on_trial and not (xip_scan_trial and args.main_direct):
-        raise RuntimeError("ON trial requires XIP scanner and direct polling")
+    if on_trial and not (xip_scan_trial and (args.main_direct or args.main_fiber)):
+        raise RuntimeError("ON trial requires XIP scanner and a main-loop input mode")
     if irq13_mask_trial and not (xip_scan_trial and args.main_direct):
         raise RuntimeError("IRQ 13 mask trial requires XIP scanner and direct polling")
     if rtc_set_trial and not (xip_scan_trial and args.main_direct):

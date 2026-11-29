@@ -90,9 +90,12 @@ conditional `NATIVE 95` for one 32 KiB allocation across two callbacks.
 The category 0 handle may move under pressure, and the
 trial deliberately stops if its data base changes. Its cached handle and
 base occupy experimental RAM words at `0x2009c7b4` and `0x2009c7c0`; those
-are not firmware-defined extension slots. Long sessions, interrupts, ON
-cancellation, file writes, storage pressure, and physical cold boot remain
-unverified. From the console's key wait, `Y=` delivers FlowCE's Quit token,
+are not firmware-defined extension slots. A separate
+[ON cancellation trial](callback-on-cancellation.md) interrupts one native
+factorization and restores the firmware ON callback on Quit in the emulator.
+Long sessions, other interrupts, physical ON timing, file writes, storage
+pressure, and physical cold boot remain unverified. From the console's key
+wait, `Y=` delivers FlowCE's Quit token,
 runs its normal session save, and returns from `main1()` before the
 allocation is released. From the graph viewer or F1 menu, Quit first sends
 upstream Exit to close the nested screen, then sends Quit at the console.

@@ -263,6 +263,9 @@ int evo_app_main(uint8_t *event, void *context, uintptr_t flash_delta) {
         }
         *(volatile uint32_t *)0x2009c798u =
             evo_main_fiber_state() == 2 ? 0x71u : 0x72u;
+#ifdef EVO_MAIN_ON_TRIAL
+        evo_on_restore();
+#endif
         *(volatile uint32_t *)0x2009c7bcu = 0x52535452u;
         volatile uint32_t *slot = (volatile uint32_t *)0x200a75e0u;
         if (*slot == 0x2009c7a0u) *slot = 0x00674390u;

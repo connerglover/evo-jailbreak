@@ -1,0 +1,3 @@
+stop: watchpoint pc=0x00f97062 cycles=4181100069 addr=0x20109860 dir=Write value=0x00000001
+resets: 0 (system resets the guest requested through AIRCR.SYSRESETREQ)
+unmapped: 10 distinct accesses logged

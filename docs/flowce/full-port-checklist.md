@@ -191,6 +191,9 @@ The [matrix IRQ isolation](hardware-irq13-mask-trial.md) instead keeps the
 full image and ON callback while masking keypad IRQ 13 during direct input.
 It passes first-key, ON cancellation and Quit replays in the emulator, but
 has not run on the calculator.
+The [owned callback ON trial](callback-on-cancellation.md) now interrupts
+`factor(x^99-1)` during native Giac evaluation and restores the original ON
+callback before releasing the image. Its physical result is still unknown.
 
 ## 0. Feasibility gates — resolve before promising a full on-device port
 

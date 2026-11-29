@@ -84,8 +84,9 @@ def main() -> None:
         raise RuntimeError("owned PIC work trial cannot use RAM restore or OS stack trial")
     if xip_reloc_trial and not owned_work_trial:
         raise RuntimeError("XIP relocation trial requires owned PIC work mode")
-    if on_trial and not (owned_work_trial and xip_reloc_trial and args.direct_poll):
-        raise RuntimeError("ON trial requires relocated owned-work direct mode")
+    if on_trial and not (owned_work_trial and xip_reloc_trial and
+                         (args.direct_poll or args.callback_fiber)):
+        raise RuntimeError("ON trial requires relocated owned-work main-loop mode")
     if oom_trial and not (owned_work_trial and xip_reloc_trial and args.direct_poll):
         raise RuntimeError("OOM trial requires relocated owned-work direct mode")
     if args.callback_fiber and (args.direct_poll or not (
