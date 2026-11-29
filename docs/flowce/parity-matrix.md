@@ -80,6 +80,13 @@ and integral Power-rule examples, traverses the final answer panel, and
 saves the answer on normal Quit. Other step methods and physical execution
 remain open.
 
+For S01 and F01, the [callback statistics replay](callback-statistics-trial.md)
+entered L1/L2 through the original Data screen, matched the independent
+mean/quartile and linear-fit results, saved on normal Quit, and visibly
+restored both lists after a fresh emulator boot and manual scanner reinstall.
+Other fits, automatic reattachment, and physical full-image behavior remain
+open.
+
 The exact math inputs and host outputs are kept in the tab-separated
 [comparison corpus](../../demo/flowce/phase0_math.tsv). Later runs should add
 columns or linked evidence for CE UI and Evo results without silently

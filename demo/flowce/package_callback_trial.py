@@ -27,6 +27,9 @@ from demo.flowce.validate_callback_multiline_script import CASES as MULTILINE_CA
 from demo.flowce.validate_callback_steps import (
     CASES as STEPS_CASES, REFERENCE_SCREEN_SHA256,
 )
+from demo.flowce.validate_callback_stats import (
+    REFERENCE_SCREENS as STATS_SCREENS, X_VALUES, Y_VALUES,
+)
 
 FLASH_HEADER_BYTES = 16
 
@@ -158,6 +161,28 @@ def main() -> None:
             if (screen_case == label and
                     case.get("screens_sha256", {}).get(stage) != screen_hash):
                 raise RuntimeError(f"callback {label} {stage} screen differs")
+    stats = json.loads((source / "callback-stats-summary.json").read_text())
+    if (stats.get("native_image_sha256") != sha256(image) or
+            stats.get("input_lists") != {"L1": X_VALUES, "L2": Y_VALUES} or
+            stats.get("independent_host_reference") != {
+                "mean": 2.5, "median": 2.5, "q1": 1.5, "q3": 3.5,
+                "slope": 2.0, "intercept": 1.0, "r_squared": 1.0,
+            } or
+            stats.get("initial_screens_sha256", {}).get("summary") !=
+            STATS_SCREENS["summary"] or
+            stats.get("initial_screens_sha256", {}).get("linear") !=
+            STATS_SCREENS["linear"] or
+            stats.get("restored_screens_sha256", {}).get("restored") !=
+            STATS_SCREENS["restored"] or
+            stats.get("restored_screens_sha256", {}).get("restored-fit") !=
+            STATS_SCREENS["linear"] or
+            stats.get("saved_giac_state_bytes", 0) < 98 or
+            stats.get("placeholder_service_calls_before") !=
+            stats.get("placeholder_service_calls_after") or
+            not stats.get("fresh_boot_scanner_reinstalled") or
+            not stats.get("normal_quit_released_allocation") or
+            stats.get("guest_resets_each_step") != 0):
+        raise RuntimeError("callback statistics persistence replay did not pass")
     archive_address = int(startup["archive_address"], 16)
     matches = []
     for carrier in source.glob("attempt-0-pad-*.8mp2"):
@@ -214,6 +239,7 @@ def main() -> None:
             "callback_theme_crc_fallback": True,
             "callback_steps_cases": len(STEPS_CASES),
             "callback_native_focus_steps_traced": True,
+            "callback_statistics_fit_and_fresh_boot_restore": True,
             "fresh_boot_session_restored": True,
             "guest_resets_each_step": 0,
         },

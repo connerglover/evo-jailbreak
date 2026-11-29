@@ -68,6 +68,7 @@ python demo/flowce/validate_callback_math_scripts.py <evidence_dir> --group appl
 python demo/flowce/validate_callback_multiline_script.py <evidence_dir>
 python demo/flowce/validate_callback_theme_archive.py <evidence_dir>
 python demo/flowce/validate_callback_steps.py <evidence_dir>
+python demo/flowce/validate_callback_stats.py <evidence_dir>
 python demo/flowce/package_callback_trial.py <evidence_dir>
 ```
 
@@ -106,3 +107,8 @@ The [callback steps trial](callback-steps-trial.md) traced the original
 step viewer for one derivative and one integral, returned to the answers,
 and saved both sessions on normal Quit in the emulator. These step screens
 and navigation remain untested on the calculator.
+
+The [callback statistics trial](callback-statistics-trial.md) entered two
+four-value lists, displayed the expected x-summary and `y = 2x + 1` fit,
+saved the lists on Quit, and restored them after a fresh emulator boot and
+explicit scanner reinstall. This has not been repeated on hardware.

@@ -1,0 +1,46 @@
+{
+  "firmware_version": "7.1.0.4421",
+  "emulator_only": true,
+  "native_image_sha256": "391a0e896c4670f6f66b6fa17881c183259ad216d37a532973ab694c7f0da77d",
+  "input_lists": {
+    "L1": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "L2": [
+      3,
+      5,
+      7,
+      9
+    ]
+  },
+  "independent_host_reference": {
+    "mean": 2.5,
+    "median": 2.5,
+    "q1": 1.5,
+    "q3": 3.5,
+    "slope": 2.0,
+    "intercept": 1.0,
+    "r_squared": 1.0
+  },
+  "initial_screens_sha256": {
+    "filled": "8bdf2a089c1da6b404e66fd7bba6a7d50278294db74de668200f8924b043aad6",
+    "summary": "c78e5e3054b3299e3e55030ad1402710191c51a9d1754ee74e9b196f140fc7c6",
+    "paired": "f9c4236848e248bf8e236297dbfc8221e298c5a76b6f3211195e6929bedcda62",
+    "linear": "643a2a2e7ecfc3a67f3aa1ab67181306e0878c3357bd1477d188673c03c95452"
+  },
+  "saved_session_generation": 1,
+  "saved_giac_state_bytes": 98,
+  "fresh_boot_scanner_reinstalled": true,
+  "restored_screens_sha256": {
+    "restored": "550da9117873812433697d3b527254b723c9934cb46ab6631af05bf812ddd4ec",
+    "restored-fit": "643a2a2e7ecfc3a67f3aa1ab67181306e0878c3357bd1477d188673c03c95452"
+  },
+  "placeholder_service_calls_before": 1,
+  "placeholder_service_calls_after": 1,
+  "normal_quit_released_allocation": true,
+  "guest_resets_each_step": 0,
+  "physical_hardware": "untested"
+}
