@@ -237,8 +237,10 @@ not establish executable SRAM, cache behavior, or this exploit on silicon.
 
 ## Repeat the emulator validation
 
-Place the `ti84evo-emu` checkout next to this repository, and use its supplied
-OS bundle from `info/`. These commands use PowerShell:
+Place the `ti84evo-emu` checkout next to this repository. The TI OS bundle and
+the saved TI-Planet pages are third-party material and are not distributed with
+this repository: put your own copy of `TI84Evo_Bundle_7.1.0.4421.84b2` (SHA-256
+above) at `info/os-archives/`. These commands use PowerShell:
 
 ```powershell
 $emu = (Resolve-Path ../ti84evo-emu).Path
