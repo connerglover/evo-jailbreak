@@ -110,3 +110,6 @@ __pycache__/
 !/deliver/**/*.log
 !/demo/**/evidence/*.log
 !/evidence/*.log
+
+# Third-party material kept locally only (TI OS bundles, saved TI-Planet pages)
+/info/
