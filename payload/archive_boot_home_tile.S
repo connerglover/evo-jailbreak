@@ -8,6 +8,12 @@
 .global evo_entry
 .type evo_entry,%function
 .thumb_func
+#ifndef EVO_HOME_TITLE_VMA
+#define EVO_HOME_TITLE_VMA 0x00fffef4
+#endif
+#ifndef EVO_HOME_TICK_VMA
+#define EVO_HOME_TICK_VMA 0x00ffff35
+#endif
 evo_entry:
     ldr r0,=0x200a75c0
 #ifdef EVO_UNSIGNED_APP_RECORD
@@ -39,7 +45,7 @@ copy_locale:
     str r3,[r1],#4
     subs r2,#1
     bne copy_locale
-    ldr r3,=0x00fffef4
+    ldr r3,=EVO_HOME_TITLE_VMA
     str r3,[r1]
     ldr r0,=0x00100400
     ldr r1,=0x20140000
@@ -50,7 +56,7 @@ copy_next:
     subs r2,#1
     bne copy_next
     ldr r0,=0x2014003c
-    ldr r1,=0x00ffff35
+    ldr r1,=EVO_HOME_TICK_VMA
     str r1,[r0]
     ldr r0,=0xe000ed08
     ldr r1,=0x20140000

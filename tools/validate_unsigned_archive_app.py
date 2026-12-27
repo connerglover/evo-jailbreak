@@ -27,14 +27,14 @@ from validate_guest_home_tile import (LOCALE_TABLE, SELECTED_SCREEN_SHA256,
                                       STOCK_SMARTPAD_SELECTED_SHA256, inspect)
 
 
-HEADER = 0x00FFFFD4
+HEADER = 0x00FFFFD4  # Guest-created holder and parent boot-template header.
+HOLDER_LENGTH = 1536
+HOLDER_START = HEADER - HOLDER_LENGTH
+BOOT_HEADER = HOLDER_START - 44
 LENGTH = 512
-START = HEADER - LENGTH
+START = BOOT_HEADER - LENGTH
 TITLE = START + 288
 TICK = START + 352
-HOLDER_HEADER = START - 44
-HOLDER_LENGTH = 1536
-HOLDER_START = HOLDER_HEADER - HOLDER_LENGTH
 IMAGE_OFFSET = 128
 IMAGE_VMA = HOLDER_START + IMAGE_OFFSET
 RECORD = IMAGE_VMA + 0x40
@@ -88,7 +88,7 @@ def main() -> None:
 
     output = Path(tempfile.mkdtemp(prefix="unsigned-archive-app-", dir=ROOT / ".build"))
     baseline = (source / "baseline.flash").read_bytes()
-    if baseline[16 + HOLDER_START:16 + START] != b"\xff" * (START - HOLDER_START):
+    if baseline[16 + START:16 + HEADER + 44] != b"\xff" * (HEADER + 44 - START):
         raise RuntimeError("unsigned App holder target is not erased Archive flash")
     holder_source = output / "APPIMG.py"
     holder_source.write_bytes(b"#" + b"A" * 1502 + b"\n")
@@ -113,13 +113,15 @@ def main() -> None:
     (output / "unsigned-app-image.bin").write_bytes(image)
     hook, hook_disassembly = compile_payload(
         ROOT / "payload/archive_boot_home_tile.S", output / "hook-build",
-        (f"EVO_UNSIGNED_APP_RECORD=0x{RECORD:08x}",))
+        (f"EVO_UNSIGNED_APP_RECORD=0x{RECORD:08x}",
+         f"EVO_HOME_TITLE_VMA=0x{TITLE:08x}",
+         f"EVO_HOME_TICK_VMA=0x{TICK | 1:08x}"))
     tick, tick_disassembly = compile_payload(
         ROOT / "payload/systick_home_tile.S", output / "tick-build")
     (output / "hook-disassembly.txt").write_text(hook_disassembly, encoding="utf-8")
     (output / "tick-disassembly.txt").write_text(tick_disassembly, encoding="utf-8")
     if (len(hook) > 288 - 112 or len(tick) > LENGTH - 352 or
-            TITLE != 0x00FFFEF4 or TICK != 0x00FFFF34 or
+            TITLE != 0x00FFF8C8 or TICK != 0x00FFF908 or
             int(manifest["record_vma"], 16) != RECORD or
             int(manifest["callback_vma"], 16) != CALLBACK | 1):
         raise RuntimeError("unsigned App or boot payload layout mismatch")
@@ -160,8 +162,8 @@ def main() -> None:
                     "--keys", KEYS, "--max-cycles", "650000000")
     current = flash.read_bytes()
     if ("stop: cycle-limit" not in installed or "resets: 0" not in installed or
-            current[16 + HOLDER_START:16 + START] != holder_record or
-            current[16 + START:16 + HEADER + 44] != boot_record or
+            current[16 + HOLDER_START:16 + HEADER + 44] != holder_record or
+            current[16 + START:16 + HOLDER_START] != boot_record or
             current[16 + 0x380000:16 + 0x680000] != baseline[16 + 0x380000:16 + 0x680000]):
         raise RuntimeError("guest did not install the unsigned image and boot record")
 
@@ -178,7 +180,7 @@ def main() -> None:
                    "--save-state", str(home_state), "--screenshot", str(home_screen))
         if ("resets: 0" not in boot or "stop: cycle-limit" not in boot or
                 hashlib.sha256(home_screen.read_bytes()).hexdigest() != HOME_SHA256 or
-                boot_flash.read_bytes()[16 + HOLDER_START:16 + START] != holder_record or
+                boot_flash.read_bytes()[16 + HOLDER_START:16 + HEADER + 44] != holder_record or
                 launcher_pointer(cli, bundle, boot_flash, home_state) != RECORD):
             raise RuntimeError(f"unsigned App did not survive {label} fresh boot")
         (count, vtor, vector, source_count, grid_count, shape,
@@ -235,6 +237,8 @@ def main() -> None:
                     str(directory_flash), str(output / "directory.cbor"), "UNUSED",
                     str(output / "directory.state"), "--app-directory")
     holder_listed = "APPIMG type=15 archived=true" in directory
+    if not holder_listed:
+        raise RuntimeError("unsigned App holder is missing from the guest variable directory")
     pressure_source = output / "PRESSURE.py"
     pressure_source.write_bytes(b"#" + b"A" * 9000 + b"\n")
     pressure_flash = output / "archive-pressure.flash"
@@ -243,9 +247,29 @@ def main() -> None:
         str(pressure_flash), str(pressure_source), "PADTEST",
         str(output / "archive-pressure.state"), "--archive")
     pressure_bytes = pressure_flash.read_bytes()
-    if (pressure_bytes[16 + HOLDER_START:16 + START] != holder_record or
-            pressure_bytes[16 + START:16 + HEADER + 44] != boot_record):
+    if (pressure_bytes[16 + HOLDER_START:16 + HEADER + 44] != holder_record or
+            pressure_bytes[16 + START:16 + HOLDER_START] != boot_record):
         raise RuntimeError("normal Archive allocation changed the unsigned App holder")
+    pressure_directory_flash = output / "archive-pressure-directory.flash"
+    shutil.copyfile(pressure_flash, pressure_directory_flash)
+    pressure_directory = run(output / "archive-pressure-directory.txt", str(sender),
+                             str(bundle), str(pressure_directory_flash),
+                             str(output / "archive-pressure-directory.cbor"), "UNUSED",
+                             str(output / "archive-pressure-directory.state"),
+                             "--app-directory")
+    pressure_variable_listed = "PADTEST type=15 archived=true" in pressure_directory
+    control_flash = output / "archive-pressure-control.flash"
+    shutil.copyfile(source / "baseline.flash", control_flash)
+    run(output / "archive-pressure-control-send.txt", str(sender), str(bundle),
+        str(control_flash), str(pressure_source), "PADTEST",
+        str(output / "archive-pressure-control-send.state"), "--archive")
+    control_directory = run(output / "archive-pressure-control-directory.txt", str(sender),
+                            str(bundle), str(control_flash),
+                            str(output / "archive-pressure-control-directory.cbor"), "UNUSED",
+                            str(output / "archive-pressure-control-directory.state"),
+                            "--app-directory")
+    if "PADTEST type=15 archived=true" not in control_directory:
+        raise RuntimeError("baseline Archive control did not list PADTEST")
     pressure_boot_flash = output / "archive-pressure-boot.flash"
     shutil.copyfile(pressure_flash, pressure_boot_flash)
     pressure_state = output / "archive-pressure-boot.state"
@@ -256,8 +280,11 @@ def main() -> None:
             launcher_pointer(cli, bundle, pressure_boot_flash, pressure_state) != RECORD):
         raise RuntimeError("unsigned App registration failed after normal Archive allocation")
     result.update({"original_smartpad_preserved": True,
-                   "large_archive_transfer_preserved_image": True,
+                   "large_archive_transfer_preserved_image_bytes": True,
                    "image_holder_listed_in_directory": holder_listed,
+                   "post_transfer_variable_listed_in_directory": pressure_variable_listed,
+                   "baseline_transfer_variable_listed_in_directory": True,
+                   "archive_directory_usable_after_boot_hook": pressure_variable_listed,
                    "os_update_app_installed": False,
                    "secure_boot_signature_bypassed": False,
                    "hardware_verified": False,
