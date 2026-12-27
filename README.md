@@ -101,6 +101,8 @@ replaces and deletes ordinary archived programs, runs the calculator's
 SmartPad still launch with their expected opening screens after the tested
 compaction cycle in the emulator. Other Archive layouts and physical hardware
 remain unverified.
+The [repeat-compaction validator](tools/validate_repeat_compaction.py) confirms
+that relocated SmartPad also opens after a second guest `GarbageCollect` cycle.
 
 ## 🔨 Build the minimal program
 
@@ -158,6 +160,7 @@ python tools/validate_unsigned_archive_app.py <evidence_dir>
 python tools/validate_unsigned_archive_app.py <evidence_dir> --stock-smartpad
 python tools/validate_unsigned_archive_app.py <evidence_dir> --native-source payload/evo_color_app.c --native-name EvoColor --installer-output deliver/EvoColorCandidate.py
 python tools/validate_archive_mutations.py <unsigned_app_evidence_dir>
+python tools/validate_repeat_compaction.py <archive_mutations_evidence_dir>
 python tools/validate_archive_wrap.py
 python tools/validate_archive_forge.py
 python tools/validate_archived_relaunch.py
