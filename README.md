@@ -88,5 +88,5 @@ in disposable flash, so do not transfer that candidate to hardware.
 Add `--trace-secure` to stop at the signature verifier and app failure routine
 during two additional modified-package transfers.
 The Archive wrap validator builds three native payloads from source and tests
-allocation, an out-of-record Archive write, an active malformed record, and a
+allocation, an out-of-record Archive write, retirement of a malformed record, and a
 rejected write outside Archive. Run these payloads only in the emulator.

@@ -1,5 +1,5 @@
-/* Emulator-only probe: try to mark a wrapped, oversized Archive record live.
- * If accepted, its computed data base overlaps the one-byte status field.
+/* Emulator-only probe: clear the live status of a wrapped Archive record.
+ * Its computed data base overlaps that one-byte status field.
  */
 .syntax unified
 .thumb
@@ -25,7 +25,7 @@ evo_entry:
     ldr r4,=0x0044bcc7
     blx r4
     cmp r0,#0
-    bne activate_failed
+    bne retire_failed
 
     adr r4,status_byte
     str r4,[sp,#0]
@@ -38,12 +38,12 @@ evo_entry:
     ldr r4,=0x0044bcbd
     blx r4
     cmp r0,#0
-    bne activate_failed
+    bne retire_failed
     movs r0,#85
-    b activate_done
-activate_failed:
+    b retire_done
+retire_failed:
     movs r0,#87
-activate_done:
+retire_done:
     add sp,#28
     pop {r4-r7,pc}
 .align 2

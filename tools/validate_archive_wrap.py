@@ -67,7 +67,7 @@ def main() -> None:
 
     cases = (("allocation", ROOT / "payload/archive_alloc_probe.S", "ALCPROBE"),
              ("archive_write", ROOT / "payload/archive_wrap_write.S", "WRAPTEST"),
-             ("activate", ROOT / "payload/archive_activate_wrap.S", "ACTIVATE"),
+             ("retire", ROOT / "payload/archive_retire_wrap.S", "RETIRE"),
              ("outside_write", None, "WRAPTEST"))
     results = {}
     for name, source, calc_name in cases:
@@ -105,7 +105,7 @@ def main() -> None:
         if name == "allocation":
             if status != 0xff or length != 0xfffffff8:
                 raise RuntimeError("overflow allocation record changed")
-        elif name == "activate":
+        elif name == "retire":
             if status != 0 or length != 0xfffffffc or "movs r0, #85" not in trace:
                 raise RuntimeError("wrapped status write failed")
         elif status != 0xff or length != 0xfffffff8:
@@ -132,7 +132,7 @@ def main() -> None:
         results[name] = {"record_status": status, "record_length": f"0x{length:08x}",
                          "archive_target": marker.hex(), "outside_target": outside.hex(),
                          "cold_boot_home": True}
-        if name == "activate":
+        if name in ("allocation", "retire"):
             directory = run(case / "directory.txt", str(sender), str(bundle),
                             str(flash), str(case / "directory.cbor"), "UNUSED",
                             str(case / "directory.state"), "--app-directory")
