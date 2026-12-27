@@ -28,6 +28,12 @@ COPY_LENGTH = 108
 ENTRY_OFFSET = 112
 ENTRY = DATA_START + ENTRY_OFFSET
 SOURCE_MARKER = b"EVO_FORGED_ARCHIVE_MARKER"
+HOOK_DATA_LENGTH = 384
+HOOK_DATA_START = HEADER - HOOK_DATA_LENGTH
+HOOK_ENTRY = HOOK_DATA_START + ENTRY_OFFSET
+APP_CALLBACK = HOOK_DATA_START + 240
+APP_KEYS = "down down down right right enter wait=300"
+APP_SCREEN_SHA256 = "1187d1ab4aaa7a17fd4ee5ee37f43b82c84ba285119d50b111512c4c4adf0664"
 
 
 def main() -> None:
@@ -153,6 +159,87 @@ def main() -> None:
     if f"stop: breakpoint pc=0x{ENTRY + 4:08x}" not in repeated or "resets: 0" not in repeated:
         raise RuntimeError("Archive trampoline did not execute after another RAM reset")
 
+    # Use the same constructor overflow to restore an existing Home launcher
+    # slot after reset. The visible callback runs from Archive, without an App
+    # image or signature. It replaces SmartPad's slot rather than adding one.
+    hook_data = bytearray(b"\xff" * HOOK_DATA_LENGTH)
+    hook_data[:HEADER - original_start] = stock[16 + original_start:16 + HEADER]
+    for offset, value in (
+        (48, 0), (52, 0x0044BD6D), (56, HEADER), (60, 1),
+        (64, 0), (68, 0x0038251B), (72, 0x2009ABC8),
+        (76, 0x5A5A5A5A), (80, 0x0044BD6D), (84, 0x5A5A5A5A),
+        (88, 3), (92, 0x2009ADE0), (96, 0), (100, 0x0060D5A4),
+        (104, HOOK_ENTRY | 1),
+    ):
+        struct.pack_into("<I", hook_data, offset, value)
+    hook, hook_disassembly = compile_payload(
+        ROOT / "payload/archive_boot_hook.S", output / "hook-build")
+    app, app_disassembly = compile_payload(
+        ROOT / "payload/archive_app_probe.c", output / "app-build")
+    (output / "hook-disassembly.txt").write_text(hook_disassembly, encoding="utf-8")
+    (output / "app-disassembly.txt").write_text(app_disassembly, encoding="utf-8")
+    if (len(hook) > 240 - ENTRY_OFFSET or len(app) > HOOK_DATA_LENGTH - 240
+            or APP_CALLBACK != 0x00FFFF44 or HOOK_ENTRY != 0x00FFFEC4):
+        raise RuntimeError("unexpected Archive hook layout")
+    hook_data[ENTRY_OFFSET:ENTRY_OFFSET + len(hook)] = hook
+    hook_data[240:240 + len(app)] = app
+    hook_header = bytearray(stock[16 + HEADER:16 + HEADER + 44])
+    struct.pack_into("<I", hook_header, 16, HOOK_DATA_LENGTH)
+    struct.pack_into("<I", hook_header, 20, COPY_LENGTH)
+    hook_record = hook_data + hook_header
+    hook_encoded = "\n".join(
+        "    .byte " + ",".join(f"0x{byte:02x}" for byte in hook_record[i:i + 16])
+        for i in range(0, len(hook_record), 16))
+    hook_asm = (template.replace("@TARGET@", f"0x{HOOK_DATA_START:08x}")
+                .replace("@SIZE@", str(len(hook_record)))
+                .replace("@RECORD_BYTES@", hook_encoded))
+    hook_source = output / "hook-installer.S"
+    hook_source.write_text(hook_asm, encoding="utf-8")
+    hook_program = output / "HOOKBOOT.py"
+    run(output / "hook-build.txt", "python", str(ROOT / "tools/build.py"),
+        str(hook_source), "--output", str(hook_program))
+    hook_flash = output / "hook-guest.flash"
+    shutil.copyfile(baseline, hook_flash)
+    hook_sent = output / "hook-sent.state"
+    run(output / "hook-send.txt", str(sender), str(bundle), str(hook_flash),
+        str(hook_program), "HOOKBOOT", str(hook_sent))
+    hook_installed = run(output / "hook-install.txt", str(cli), "run", str(bundle),
+                         "--flash-file", str(hook_flash), "--load-state", str(hook_sent),
+                         "--keys", KEYS, "--max-cycles", "650000000")
+    if "stop: cycle-limit" not in hook_installed or "resets: 0" not in hook_installed:
+        raise RuntimeError("guest App-slot hook installer failed")
+    if hook_flash.read_bytes()[16 + HOOK_DATA_START:16 + HEADER + 44] != hook_record:
+        raise RuntimeError("guest did not write the exact App-slot hook record")
+
+    hook_home_flash = output / "hook-home.flash"
+    shutil.copyfile(hook_flash, hook_home_flash)
+    hook_home_state = output / "hook-home.state"
+    hook_screen = output / "hook-home.png"
+    hook_cold = run(output / "hook-cold.txt", str(cli), "run", str(bundle),
+                    "--flash-file", str(hook_home_flash), "--max-cycles", "700000000",
+                    "--save-state", str(hook_home_state), "--screenshot", str(hook_screen))
+    if ("stop: cycle-limit" not in hook_cold or "resets: 0" not in hook_cold
+            or hashlib.sha256(hook_screen.read_bytes()).hexdigest() != HOME_SHA256):
+        raise RuntimeError("App-slot hook did not cold-boot to Home")
+    app_break_state = output / "app-break.state"
+    app_stopped = run(output / "app-break.txt", str(cli), "run", str(bundle),
+                      "--flash-file", str(hook_home_flash), "--load-state", str(hook_home_state),
+                      "--keys", APP_KEYS, "--break", f"{APP_CALLBACK + 2:08x}",
+                      "--max-cycles", "300000000", "--save-state", str(app_break_state))
+    if f"stop: breakpoint pc=0x{APP_CALLBACK + 2:08x}" not in app_stopped or "resets: 0" not in app_stopped:
+        raise RuntimeError("Home did not call the unsigned Archive callback")
+    app_registers = read_registers(cli, bundle, hook_home_flash, app_break_state, (15,))
+    if app_registers[15] != APP_CALLBACK + 2:
+        raise RuntimeError(f"unexpected Archive callback registers: {app_registers}")
+    app_screen = output / "app-screen.png"
+    app_result = run(output / "app-screen.txt", str(cli), "run", str(bundle),
+                     "--flash-file", str(hook_home_flash), "--load-state", str(hook_home_state),
+                     "--keys", APP_KEYS, "--max-cycles", "300000000",
+                     "--screenshot", str(app_screen))
+    if ("stop: cycle-limit" not in app_result or "resets: 0" not in app_result
+            or hashlib.sha256(app_screen.read_bytes()).hexdigest() != APP_SCREEN_SHA256):
+        raise RuntimeError("unsigned Archive callback did not draw its expected UI")
+
     result = {
         "archive_record_start": f"0x{DATA_START:08x}",
         "archive_thumb_entry": f"0x{ENTRY:08x}",
@@ -161,6 +248,9 @@ def main() -> None:
         "fresh_boot_entry_register_r12": registers[12],
         "fresh_boot_returned_to_home": True,
         "second_fresh_boot_reached_entry": True,
+        "existing_home_app_slot_callback": f"0x{APP_CALLBACK:08x}",
+        "unsigned_archive_callback_executed": True,
+        "unsigned_archive_callback_visible": True,
         "hardware_verified": False,
         "unsigned_app_installed": False,
         "evidence_dir": str(output),

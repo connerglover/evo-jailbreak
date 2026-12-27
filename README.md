@@ -34,6 +34,10 @@ Boot copies its controlled bytes onto the variable constructor's stack, reaches
 Thumb code in Archive at `0x00ffffb4`, and resumes the stock Home screen. A
 second fresh boot reaches the same code. This is emulator evidence for automatic
 post-reset execution, not a physical-device or unsigned-App result.
+The same validator also installs a larger Archive record whose boot code restores
+a SmartPad Home-slot callback after reset. Opening SmartPad executes unsigned
+Archive code and visibly draws over its screen. This reuses an existing tile;
+installing a separate genuine unsigned App is still open.
 
 ## Build the minimal program
 
@@ -134,4 +138,6 @@ Thumb trace returning 42. This is manual recovery in the emulator, not boot auto
 The boot-persistence validator builds a guest installer, writes a forged Archive
 record, then boots from its flash without saved RAM. It checks the Archive
 instruction trace, a normal Home screen, and execution on another fresh boot.
+It then installs a second record through the guest and checks that Home opens
+an Archive-resident drawing callback through the existing SmartPad slot.
 The generated installer is for disposable emulator flash only.

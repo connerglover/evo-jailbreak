@@ -34,6 +34,7 @@ Target firmware: TI-84 Evo OS 7.1.0.4421, bundle SHA-256
 | Ordinary Archive variable construction does not launch the tested Python or App bodies. | Static inspection of OS 7.1.0.4421 shows the constructor at `0x00384a5c` selects a type descriptor through `0x00399a10` and calls its initialization callback at offset `0x20` if present. Internal Python type 15 selects descriptor `0x00551120`, whose callback at `0x004f696c` only returns 2. Internal App type 18 selects descriptor `0x0054fdc8`, whose callback is null. The prior cold-boot read watches did not observe either forged record's source marker. | These type callbacks do not directly launch record bodies. A separate length-controlled stack copy in this constructor does permit the boot execution described next. |
 | A guest-written Archive record executes Thumb code after a fresh emulator boot. | `tools/validate_boot_persistence.py` extends a guest-created record to 144 data bytes, sets its copy length to 108, and writes it through the native direct Archive writer. At `0x00384abc` the OS copies controlled bytes into a 52-byte stack frame. The record deliberately mismatches the stack guard and redirects the saved error handler pointer at stack offset 104 to Archive code at `0x00ffffb4`. On a boot without saved RAM, GDB reads `r12=85` at `0x00ffffb8`. A separate cold boot reaches the stock Home screenshot with zero resets, and a further fresh boot reaches the entry again. | Automatic native execution across repeated emulator RAM resets is demonstrated without assuming the guard remains stable. The saved stack layout and cleanup route are OS 7.1.0.4421 specific. Physical post-reset usability is unverified. This does not install or authorize an unsigned App. |
 | The boot stack guard is populated during OS startup. | An emulator write watch at `0x2009c950` reaches `0x004f5a0e`, which copies `0x966ed49d` from `0x200f1c3c`. A separate watch reaches the source write at `0x004f5a20`; its caller invokes service `0x4e66fa` with a four-byte buffer. | The earlier guarded-return trial depended on this value remaining stable after reset. The committed error-unwind record intentionally mismatches it, so its emulator execution does not depend on that stability. The physical guard source has not been measured. |
+| Boot execution can restore an unsigned native callback in an existing Home App slot. | The second case in `tools/validate_boot_persistence.py` guest-writes a 384-byte-data Archive record. Its boot entry at `0x00fffec4` rebuilds a RAM SmartPad record and points launcher slot `0x200a75e0` to it. After a fresh boot reaches Home, opening SmartPad stops in its Archive callback at `0x00ffff46`; an independent run displays the callback's blue panel with zero resets. No signed App image was transferred. | An unsigned Archive callback is usable through an existing Home tile after reset in the emulator. This replaces SmartPad's slot; it is not a separate installed App or a signature-verifier bypass. Hardware behavior remains unverified. |
 
 The current focused validators are `tools/validate_exploit.py`,
 `tools/validate_boot_boundary.py`, `tools/trace_boot_validation.py`,
@@ -47,7 +48,8 @@ and leave reports under ignored `.build/` directories.
 
 These are separate barriers. Automatic native execution after repeated fresh
 boots is now verified in the emulator through the forged Archive stack copy;
-its physical behavior still needs validation. **A genuine app like
+its physical behavior still needs validation. A native callback can also be
+reinstalled into SmartPad's Home slot after reset. **A genuine app like
 SmartPad or EasyData** requires an installable app image and working launcher
 registration; a Python module or SmartPad replacement does not satisfy that
 criterion. The string “This application is not properly signed to run on this
@@ -71,10 +73,12 @@ need to be traced.
    Archive record. The error-unwind route avoids relying on the boot's stack
    guard value, but its saved stack values and cleanup path still need physical
    confirmation on OS 7.1.0.4421.
-3. Use the Archive boot entry to restore a useful native service after reset,
-   then determine whether it can reach an App registration or verifier decision
-   that the ordinary transfer and updater paths do not expose. Verify any App
-   candidate as a real launcher tile and executable image, not a Python file.
+3. Move from the restored SmartPad callback to a distinct App installation or
+   launcher registration route. The current hook proves that unsigned Archive
+   code can run from a Home tile, but it replaces one of the eight stock slots.
+   Trace the App registration and verifier decisions that the ordinary transfer
+   and updater paths do not expose. Verify a candidate as its own launcher tile
+   and executable App image, not a Python file or SmartPad replacement.
 4. Keep emulator and physical evidence separate. Hardware boot execution and
    unsigned App installation remain unverified.
 
