@@ -78,7 +78,8 @@ The third stops the BSP immediately after its secure validation call and reads
 the returned status for stock, modified OS, and modified SmartPad header and
 payload flash. It also recomputes the SHA-256 TLV for a modified SmartPad image
 in disposable emulator flash and verifies that the unchanged signature still
-causes rejection.
+causes rejection. It also checks that changing SmartPad's signature TLV type
+to an unrecognized value still fails app validation.
 The fourth sends a marker Python program to Archive through guest USB, then
 cold-boots from its flash without saved RAM. It checks that the source survives
 but is not read or executed during the observed boot to Home. This tests one

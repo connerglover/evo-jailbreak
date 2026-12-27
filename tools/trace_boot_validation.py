@@ -20,6 +20,7 @@ BREAKPOINT = "00105e4a"  # BSP instruction immediately after the secure call.
 EVENTS = (0, 0x13, 0x12, 0x10, 0x11, 0x14, 0x14, 0x14)
 SMARTPAD_HEADER_VMA = APP_RECORDS[-1][0] - 0x40
 SMARTPAD_PAYLOAD_PROBE_VMA = 0x00674700
+SMARTPAD_SIGNATURE_TLV_TYPE_VMA = 0x006747D8
 
 
 def rehash_smartpad(raw: bytearray) -> str:
@@ -140,7 +141,8 @@ def main() -> None:
     for name, address in (("stock", None), ("os", 0x00500000),
                           ("smartpad_header", SMARTPAD_HEADER_VMA + 0x10),
                           ("smartpad", SMARTPAD_PAYLOAD_PROBE_VMA),
-                          ("smartpad_rehashed", SMARTPAD_PAYLOAD_PROBE_VMA)):
+                          ("smartpad_rehashed", SMARTPAD_PAYLOAD_PROBE_VMA),
+                          ("smartpad_signature_tag", SMARTPAD_PAYLOAD_PROBE_VMA)):
         flash = output / f"{name}.evoflash"
         if flash != stock:
             shutil.copyfile(stock, flash)
@@ -148,15 +150,21 @@ def main() -> None:
             raw = bytearray(flash.read_bytes())
             if raw[:8] != b"EVOFLASH" or len(raw) < 16 + 0x01000000:
                 raise ValueError("unexpected emulator flash format")
-            new_digest = rehash_smartpad(raw) if name == "smartpad_rehashed" else None
+            new_digest = rehash_smartpad(raw) if name in (
+                "smartpad_rehashed", "smartpad_signature_tag") else None
             if new_digest is None:
                 raw[16 + address] ^= 1
+            if name == "smartpad_signature_tag":
+                tag_at = 16 + SMARTPAD_SIGNATURE_TLV_TYPE_VMA
+                if struct.unpack_from("<H", raw, tag_at)[0] != 0x23:
+                    raise ValueError("unexpected stock SmartPad signature TLV type")
+                struct.pack_into("<H", raw, tag_at, 0x24)
             flash.write_bytes(raw)
         state = output / f"{name}.state"
         command = [str(cli), "run", str(bundle), "--flash-file", str(flash),
                    "--break", BREAKPOINT, "--max-cycles", "700000000",
                    "--save-state", str(state)]
-        if name == "smartpad_rehashed":
+        if name in ("smartpad_rehashed", "smartpad_signature_tag"):
             command += ["--trace-range", "100bdbb8..100bde58"]
         report = run(*command)
         (output / f"{name}.txt").write_text(report, encoding="utf-8")
@@ -178,6 +186,17 @@ def main() -> None:
                                   "digest_mismatches": digest_mismatches,
                                   "signature_verifier_calls": signature_calls,
                                   "original_signature_retained": True})
+        if name == "smartpad_signature_tag":
+            digest_matches = report.count("S 100bdcc4: beq 0x100bdc74")
+            signature_calls = report.count("S 100bdbc4: bl 0x100be010")
+            gate_visits = report.count("S 100bde14: cmp")
+            if (status, digest_matches, signature_calls, gate_visits) != (4, 9, 8, 9):
+                raise RuntimeError("missing SmartPad signature did not take the expected rejection path")
+            results[name].update({"recomputed_sha256": new_digest,
+                                  "signature_tlv_type": "0x24 instead of 0x23",
+                                  "digest_matches": digest_matches,
+                                  "signature_verifier_calls": signature_calls,
+                                  "post_digest_gate_visits": gate_visits})
         if name == "stock":
             tlv_trace = run(str(cli), "run", str(bundle), "--flash-file", str(flash),
                              "--break", "00114142", "--max-cycles", "700000000",
@@ -208,18 +227,18 @@ def main() -> None:
                 raise RuntimeError(f"wrong app failed validation for {name}: {registers}")
             results[name]["sha256_digest_mismatch_branch_seen"] = True
             results[name]["failing_app_index_zero_based"] = registers[7]
-        if name == "smartpad_rehashed":
-            failure_state = output / "smartpad-rehashed-signature-failure.state"
+        if name in ("smartpad_rehashed", "smartpad_signature_tag"):
+            failure_state = output / f"{name}-signature-failure.state"
             failure_report = run(str(cli), "run", str(bundle), "--flash-file", str(flash),
                                  "--break", "100d8348", "--max-cycles", "700000000",
                                  "--save-state", str(failure_state))
-            (output / "smartpad-rehashed-signature-failure.txt").write_text(
+            (output / f"{name}-signature-failure.txt").write_text(
                 failure_report, encoding="utf-8")
             if "stop: breakpoint pc=0x100d8348" not in failure_report:
-                raise RuntimeError("rehashed SmartPad did not reach app validation failure")
+                raise RuntimeError(f"{name} did not reach app validation failure")
             registers = read_registers(cli, bundle, flash, failure_state, (4, 7))
             if registers != {4: 0x2F4390, 7: 7}:
-                raise RuntimeError(f"wrong app failed after rehash: {registers}")
+                raise RuntimeError(f"wrong app failed for {name}: {registers}")
             results[name]["failing_app_index_zero_based"] = registers[7]
     if (results["stock"]["validation_status"] != 0 or
             results["os"]["validation_status"] == 0 or
