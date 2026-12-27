@@ -1,6 +1,6 @@
 /* Emulator-only boot entry: restore launcher index 0 and chain SysTick.
- * For a 512-byte Archive record ending at 0x00ffffd4, the entry is at data
- * offset 112, the App callback at 304, and SysTick at 352.
+ * The 512-byte boot record places this entry at data offset 112 and SysTick
+ * at 352. The builder supplies its Archive VMAs and prior record count.
  */
 .syntax unified
 .thumb
@@ -13,6 +13,9 @@
 #endif
 #ifndef EVO_HOME_TICK_VMA
 #define EVO_HOME_TICK_VMA 0x00ffff35
+#endif
+#ifndef EVO_ARCHIVE_RECORDS_ABOVE
+#define EVO_ARCHIVE_RECORDS_ABOVE 1
 #endif
 evo_entry:
     ldr r0,=0x200a75c0
@@ -77,8 +80,8 @@ resume:
     ldr r5,=EVO_ARCHIVE_BOOT_HEADER
     ldr r3,=0x00382715
     blx r3
-    /* APPIMG is the first header; this forged header is second. */
-    subs r6,r0,#1
+    /* Skip the forged record after accounting for earlier Archive headers. */
+    subs r6,r0,#EVO_ARCHIVE_RECORDS_ABOVE
     ldr r3,=0x00382537
     bx r3
 #else
