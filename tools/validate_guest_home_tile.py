@@ -1,7 +1,8 @@
 """Guest-install a seventeenth Home tile through an Archive SysTick hook.
 
-Requires validate_boot_persistence.py evidence. Emulator only. The tile's
-callback still borrows SmartPad's UI routine; it is not an installed App image.
+Requires validate_boot_persistence.py evidence. Emulator only. The tile copies
+SmartPad's Home descriptor but its Archive callback paints its own screen.
+It is not an installed App image.
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ LENGTH = 512
 START = HEADER - LENGTH
 APP = START + 304
 TICK = START + 384
+OPEN_SCREEN_SHA256 = "e6e9a23b9f8ab5ff87eb52340efba8c15b60b732dbca44f4cbf8968ff90aa2e2"
 
 
 def inspect(cli: Path, bundle: Path, flash: Path, state: Path) -> tuple[int, ...]:
@@ -80,7 +82,7 @@ def main() -> None:
     output = Path(tempfile.mkdtemp(prefix="guest-vector-", dir=source))
     hook, hook_disassembly = compile_payload(ROOT / "payload/archive_boot_home_tile.S", output / "hook-build")
     tick, tick_disassembly = compile_payload(ROOT / "payload/systick_home_tile.S", output / "tick-build")
-    app, app_disassembly = compile_payload(ROOT / "payload/archive_app_probe.c", output / "app-build")
+    app, app_disassembly = compile_payload(ROOT / "payload/archive_home_screen.c", output / "app-build")
     for name, disassembly in (("hook", hook_disassembly), ("tick", tick_disassembly),
                               ("app", app_disassembly)):
         (output / f"{name}-disassembly.txt").write_text(disassembly, encoding="utf-8")
@@ -174,12 +176,26 @@ def main() -> None:
                  "--max-cycles", "300000000")
     if f"stop: breakpoint pc=0x{APP + 2:08x}" not in launch or "resets: 0" not in launch:
         raise RuntimeError("fifth-row tile did not reach Archive callback")
+    for label, boot_flash, boot_state in (("cold", cold_flash, state),
+                                           ("repeat", repeat_flash, repeat_state)):
+        screen_flash = output / f"{label}-open.flash"
+        shutil.copyfile(boot_flash, screen_flash)
+        open_screen = output / f"{label}-open.png"
+        opened = run(output / f"{label}-open.txt", str(cli), "run", str(bundle),
+                     "--flash-file", str(screen_flash), "--load-state", str(boot_state),
+                     "--keys", "down down down down enter wait=300",
+                     "--max-cycles", "300000000", "--screenshot", str(open_screen))
+        if ("resets: 0" not in opened or
+                hashlib.sha256(open_screen.read_bytes()).hexdigest() != OPEN_SCREEN_SHA256):
+            raise RuntimeError(f"independent Archive screen failed after {label} boot")
     result = {"guest_installed_vector": True, "fresh_boot_systick_entries": count,
               "repeat_fresh_boot_systick_entries": repeat_count,
               "fresh_boot_home": True, "fresh_boot_resets": 0,
               "repeat_fresh_boot_home": True, "repeat_fresh_boot_resets": 0,
               "guest_installed_home_tile": True, "repeat_boot_home_tile": True,
               "fifth_row_selectable": True, "new_tile_reached_archive_callback": True,
+              "independent_archive_screen_visible": True,
+              "open_screen_sha256": OPEN_SCREEN_SHA256,
               "selected_screen_sha256": selected_hashes[0],
               "genuine_unsigned_app_installed": False, "hardware_verified": False,
               "evidence_dir": str(output)}
