@@ -21,6 +21,7 @@ import tempfile
 from audit_launcher_registry import ROOT, audit
 from build import compile_payload
 from build_unsigned_app_image import build_image
+from relocate_stock_smartpad import build_image as relocate_smartpad
 from trace_boot_validation import rsp_packet
 from validate_archive_wrap import HOME_SHA256, KEYS, run
 from validate_guest_home_tile import (LOCALE_TABLE, SELECTED_SCREEN_SHA256,
@@ -40,6 +41,7 @@ IMAGE_VMA = HOLDER_START + IMAGE_OFFSET
 RECORD = IMAGE_VMA + 0x40
 CALLBACK = IMAGE_VMA + 0x80
 APP_SCREEN_SHA256 = "7193f8ac4563bec8795383bf6815a323c42ad305413b503cc6e7d98feb7d8afb"
+SMARTPAD_OPEN_SHA256 = "4272f3c6005446a8e47a692233b34e49261124fd42edea340baafa64fcea016a"
 
 
 def encoded(raw: bytes) -> str:
@@ -75,6 +77,8 @@ def main() -> None:
     parser.add_argument("evidence_dir", type=Path)
     parser.add_argument("--bundle", type=Path, default=ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2")
     parser.add_argument("--target", type=Path, default=ROOT.parent / "ti84evo-emu/target/release")
+    parser.add_argument("--stock-smartpad", action="store_true",
+                        help="relocate supplied stock SmartPad code as an unsigned Archive App")
     args = parser.parse_args()
     source, bundle, target = args.evidence_dir.resolve(), args.bundle.resolve(), args.target.resolve()
     audit(bundle)
@@ -105,7 +109,14 @@ def main() -> None:
             struct.unpack_from("<I", holder_data, 12)[0] != HOLDER_LENGTH - 8 or
             holder_data[20:27] != b"APPIMG\0"):
         raise RuntimeError("guest did not create the expected Archive holder record")
-    image, manifest = build_image(ROOT / "payload/unsigned_app.c", output / "app-build", IMAGE_VMA)
+    if args.stock_smartpad:
+        image, manifest = relocate_smartpad(bundle, IMAGE_VMA)
+        callback = IMAGE_VMA + 0x8C
+        expected_app_screen = SMARTPAD_OPEN_SHA256
+    else:
+        image, manifest = build_image(ROOT / "payload/unsigned_app.c", output / "app-build", IMAGE_VMA)
+        callback = CALLBACK
+        expected_app_screen = APP_SCREEN_SHA256
     if IMAGE_OFFSET + len(image) > HOLDER_LENGTH:
         raise RuntimeError("unsigned App image exceeds its Archive holder")
     holder_data[IMAGE_OFFSET:IMAGE_OFFSET + len(image)] = image
@@ -125,7 +136,7 @@ def main() -> None:
     if (len(hook) > 288 - 112 or len(tick) > LENGTH - 352 or
             TITLE != 0x00FFF8C8 or TICK != 0x00FFF908 or
             int(manifest["record_vma"], 16) != RECORD or
-            int(manifest["callback_vma"], 16) != CALLBACK | 1):
+            int(manifest["callback_vma"], 16) != callback | 1):
         raise RuntimeError("unsigned App or boot payload layout mismatch")
 
     old = (source / "slot0-guest.flash").read_bytes()
@@ -170,6 +181,7 @@ def main() -> None:
         raise RuntimeError("guest did not install the unsigned image and boot record")
 
     result = {"guest_installed_unsigned_image": True,
+              "app_source": "relocated_stock_smartpad" if args.stock_smartpad else "native_demo",
               "image_sha256": hashlib.sha256(image).hexdigest(),
               "image_manifest": manifest, "fresh_boots": []}
     for label in ("cold", "repeat"):
@@ -206,9 +218,9 @@ def main() -> None:
         launched = run(output / f"{label}-launch.txt", str(cli), "run", str(bundle),
                        "--flash-file", str(launch_flash), "--load-state", str(home_state),
                        "--keys", "down down down down enter wait=300",
-                       "--break", f"{CALLBACK:08x}", "--max-cycles", "300000000")
+                       "--break", f"{callback:08x}", "--max-cycles", "300000000")
         if ("resets: 0" not in launched or
-                f"stop: breakpoint pc=0x{CALLBACK:08x}" not in launched):
+                f"stop: breakpoint pc=0x{callback:08x}" not in launched):
             raise RuntimeError(f"unsigned App callback was not reached on {label} boot")
         screen_flash = output / f"{label}-open.flash"
         shutil.copyfile(boot_flash, screen_flash)
@@ -218,7 +230,7 @@ def main() -> None:
                      "--keys", "down down down down enter wait=300",
                      "--max-cycles", "300000000", "--screenshot", str(open_screen))
         if ("resets: 0" not in opened or
-                hashlib.sha256(open_screen.read_bytes()).hexdigest() != APP_SCREEN_SHA256):
+                hashlib.sha256(open_screen.read_bytes()).hexdigest() != expected_app_screen):
             raise RuntimeError(f"unsigned App screen failed on {label} boot")
         result["fresh_boots"].append({"boot": label, "systick_entries": count,
                                       "callback_reached": True, "screen_visible": True})
@@ -233,6 +245,19 @@ def main() -> None:
     if ("resets: 0" not in stock_selected or
             hashlib.sha256(stock_screen.read_bytes()).hexdigest() != STOCK_SMARTPAD_SELECTED_SHA256):
         raise RuntimeError("stock SmartPad tile changed")
+    if args.stock_smartpad:
+        stock_open_flash = output / "stock-smartpad-open.flash"
+        shutil.copyfile(output / "cold.flash", stock_open_flash)
+        stock_open_screen = output / "stock-smartpad-open.png"
+        stock_open = run(output / "stock-smartpad-open.txt", str(cli), "run", str(bundle),
+                         "--flash-file", str(stock_open_flash),
+                         "--load-state", str(output / "cold.state"),
+                         "--keys", "down down down right right enter wait=300",
+                         "--max-cycles", "300000000", "--screenshot", str(stock_open_screen))
+        if ("resets: 0" not in stock_open or
+                stock_open_screen.read_bytes() != (output / "cold-open.png").read_bytes()):
+            raise RuntimeError("relocated SmartPad opening screen differs from stock SmartPad")
+        result["stock_smartpad_open_matches_archive"] = True
     directory_flash = output / "directory.flash"
     shutil.copyfile(output / "cold.flash", directory_flash)
     directory = run(output / "directory.txt", str(sender), str(bundle),
@@ -320,9 +345,9 @@ def main() -> None:
                         "--flash-file", str(second_launch_flash),
                         "--load-state", str(second_state),
                         "--keys", "down down down down enter wait=300",
-                        "--break", f"{CALLBACK:08x}", "--max-cycles", "300000000")
+                        "--break", f"{callback:08x}", "--max-cycles", "300000000")
     if ("resets: 0" not in second_launch or
-            f"stop: breakpoint pc=0x{CALLBACK:08x}" not in second_launch):
+            f"stop: breakpoint pc=0x{callback:08x}" not in second_launch):
         raise RuntimeError("unsigned App callback failed after repeated Archive allocation")
     result.update({"original_smartpad_preserved": True,
                    "large_archive_transfer_preserved_image_bytes": True,

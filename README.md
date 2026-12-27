@@ -72,6 +72,15 @@ and the image still launches after another fresh boot. A second archived program
 also remains listed after another fresh boot. The iterator restoration uses
 OS-specific RAM addresses; physical calculator behavior remains unverified.
 
+With `--stock-smartpad`, the validator instead copies SmartPad code from the
+locally supplied OS bundle into a 1,124-byte unsigned Archive image. The
+[relocator](tools/relocate_stock_smartpad.py) rebases its 39 OS calls, two tail
+jumps, and four internal pointers. Guest installation, two fresh boots, and an
+Archive callback breakpoint succeed; opening the extra tile matches the stock
+SmartPad opening screen byte for byte. This exercises actual SmartPad App code
+from Archive, while the original signed SmartPad remains in firmware. The
+image is registered after secure boot and is not installed by the OS updater.
+
 ## 🔨 Build the minimal program
 
 With Python 3 and Arm GNU Toolchain (`arm-none-eabi-gcc`, `readelf`, `nm`,
@@ -123,6 +132,7 @@ python tools/probe_systick_chain.py <evidence_dir>
 python tools/validate_guest_vector.py <evidence_dir>
 python tools/validate_guest_home_tile.py <evidence_dir>
 python tools/validate_unsigned_archive_app.py <evidence_dir>
+python tools/validate_unsigned_archive_app.py <evidence_dir> --stock-smartpad
 python tools/validate_archive_wrap.py
 python tools/validate_archive_forge.py
 python tools/validate_archived_relaunch.py
