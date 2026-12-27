@@ -1,0 +1,31 @@
+/* Emulator-only guest installation of an unsigned image and boot hook. */
+.syntax unified
+.thumb
+.section .text,"ax",%progbits
+.global evo_entry
+.type evo_entry,%function
+.thumb_func
+evo_entry:
+    push {r4,lr}
+    ldr r4,=0x001038a9
+    ldr r0,=@HOLDER_TARGET@
+    adr r1,holder_bytes
+    ldr r2,=@HOLDER_SIZE@
+    blx r4
+    cbz r0,failed
+    ldr r0,=@BOOT_TARGET@
+    adr r1,boot_bytes
+    ldr r2,=@BOOT_SIZE@
+    blx r4
+    cbz r0,failed
+    movs r0,#85
+    pop {r4,pc}
+failed:
+    movs r0,#87
+    pop {r4,pc}
+.align 2
+holder_bytes:
+@HOLDER_BYTES@
+.align 2
+boot_bytes:
+@BOOT_BYTES@

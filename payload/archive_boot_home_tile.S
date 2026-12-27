@@ -10,6 +10,10 @@
 .thumb_func
 evo_entry:
     ldr r0,=0x200a75c0
+#ifdef EVO_UNSIGNED_APP_RECORD
+    ldr r1,=EVO_UNSIGNED_APP_RECORD
+    str r1,[r0]
+#else
     ldr r1,[r0]
     cbnz r1,vector_copy
     ldr r1,=0x2009c7a0
@@ -24,6 +28,7 @@ evo_entry:
     ldr r2,=0x00674485
     str r2,[r1,#16]
     str r1,[r0]
+#endif
 vector_copy:
     /* Clone the stock locale pointer table and append our title entry. */
     ldr r0,=0x005165bc

@@ -57,7 +57,18 @@ seventeenth tile through an Archive-backed SysTick handler. It appears after
 each of two fresh emulator boots and launches unsigned Archive code from its
 own Home position. The callback draws its own screen without SmartPad code,
 and the tile has its own `EVOAPP` title. Its icon still comes from SmartPad.
-No independent App image or signature bypass is demonstrated.
+That tile validator alone does not install an independent App image.
+
+The [unsigned Archive App validator](tools/validate_unsigned_archive_app.py)
+builds an independent MCUboot-shaped native image with a launcher record and
+SHA-256 TLV, but no signature TLV. A guest native installer writes it to
+an Archive holder and the persistent boot hook registers its record as App index 0.
+Two fresh emulator boots reach the image's own callback and screen. The OS and
+stock App image bytes stay unchanged. This route runs after secure boot; it
+does not install the image through the OS updater or change the signature
+verifier. A 9 KB normal Archive transfer leaves the image intact in the tested
+layout, though the holder is absent from the guest variable directory. Physical
+calculator behavior is unverified.
 
 ## 🔨 Build the minimal program
 
@@ -109,6 +120,7 @@ python tools/probe_home_ui_registration.py <evidence_dir>
 python tools/probe_systick_chain.py <evidence_dir>
 python tools/validate_guest_vector.py <evidence_dir>
 python tools/validate_guest_home_tile.py <evidence_dir>
+python tools/validate_unsigned_archive_app.py <evidence_dir>
 python tools/validate_archive_wrap.py
 python tools/validate_archive_forge.py
 python tools/validate_archived_relaunch.py

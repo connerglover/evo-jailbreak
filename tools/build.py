@@ -18,7 +18,8 @@ def run(*args: str) -> str:
     return result.stdout
 
 
-def compile_payload(source: pathlib.Path, scratch: pathlib.Path) -> tuple[bytes, str]:
+def compile_payload(source: pathlib.Path, scratch: pathlib.Path,
+                    defines: tuple[str, ...] = ()) -> tuple[bytes, str]:
     """Return relocation-free Thumb .text and its disassembly."""
     if source.suffix.lower() not in (".c", ".s"):
         raise ValueError("source must be .c or .S")
@@ -29,6 +30,7 @@ def compile_payload(source: pathlib.Path, scratch: pathlib.Path) -> tuple[bytes,
         "arm-none-eabi-gcc", "-mcpu=cortex-m33", "-mthumb", "-Os",
         "-ffreestanding", "-fno-builtin", "-fno-stack-protector",
         "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
+        *(f"-D{define}" for define in defines),
         "-I", str(ROOT / "sdk"), "-c",
         str(source), "-o", str(obj),
     )
