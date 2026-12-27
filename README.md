@@ -145,6 +145,7 @@ python tools/validate_guest_home_tile.py <evidence_dir>
 python tools/validate_unsigned_archive_app.py <evidence_dir>
 python tools/validate_unsigned_archive_app.py <evidence_dir> --stock-smartpad
 python tools/validate_unsigned_archive_app.py <evidence_dir> --native-source payload/evo_color_app.c --native-name EvoColor
+python tools/validate_archive_mutations.py <unsigned_app_evidence_dir>
 python tools/validate_archive_wrap.py
 python tools/validate_archive_forge.py
 python tools/validate_archived_relaunch.py

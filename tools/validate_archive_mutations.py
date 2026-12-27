@@ -1,0 +1,123 @@
+"""Check unsigned Archive App after variable replacement and a larger transfer.
+
+Requires a completed validate_unsigned_archive_app.py evidence directory.
+All writes and boots use disposable emulator flash copies; emulator only.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import tempfile
+
+from audit_launcher_registry import ROOT, audit
+from validate_archive_wrap import run
+from validate_unsigned_archive_app import (HEADER, IMAGE_VMA, RECORD, START,
+                                           launcher_pointer)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("evidence_dir", type=Path)
+    parser.add_argument("--bundle", type=Path, default=ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2")
+    parser.add_argument("--target", type=Path, default=ROOT.parent / "ti84evo-emu/target/release")
+    args = parser.parse_args()
+    source, bundle, target = args.evidence_dir.resolve(), args.bundle.resolve(), args.target.resolve()
+    audit(bundle)
+    prior = json.loads((source / "summary.json").read_text(encoding="utf-8"))
+    if (not prior.get("guest_installed_unsigned_image") or
+            not prior.get("post_transfer_variable_listed_in_directory")):
+        parser.error("evidence directory lacks an installed App and archived PADTEST")
+    callback = int(prior["image_manifest"]["callback_vma"], 16) & ~1
+    cli, sender = target / "evo-cli.exe", target / "evo-jailbreak.exe"
+    for binary in (cli, sender):
+        if not binary.is_file():
+            parser.error(f"missing emulator tool: {binary}")
+
+    output_root = ROOT / ".build"
+    output_root.mkdir(exist_ok=True)
+    output = Path(tempfile.mkdtemp(prefix="archive-mutations-", dir=output_root))
+    original = (source / "archive-pressure.flash").read_bytes()
+    if original[:8] != b"EVOFLASH":
+        raise RuntimeError("unexpected source flash format")
+    signed_images = original[16 + 0x380000:16 + 0x680000]
+    protected = original[16 + START:16 + HEADER + 44]
+    if protected == b"\xff" * len(protected):
+        raise RuntimeError("source has no Archive boot hook or App holder")
+
+    cases = (("replace", "PADTEST", b"# REPLACED\n" + b"B" * 8990 + b"\n"),
+             ("large", "BIGPAD", b"# LARGE\n" + b"C" * 39990 + b"\n"))
+    flash = output / "working.flash"
+    flash.write_bytes(original)
+    results = []
+    for label, name, contents in cases:
+        program = output / f"{label}.py"
+        program.write_bytes(contents)
+        state = output / f"{label}.state"
+        run(output / f"{label}-send.txt", str(sender), str(bundle), str(flash),
+            str(program), name, str(state), "--archive")
+        current = flash.read_bytes()
+        if contents[:10].strip(b"# \n") not in current[16 + 0xE00000:]:
+            raise RuntimeError(f"{label} payload marker missing from Archive flash")
+        if (current[16 + START:16 + HEADER + 44] != protected or
+                current[16 + 0x380000:16 + 0x680000] !=
+                signed_images):
+            raise RuntimeError(f"{label} transfer changed the App hook, holder, or signed images")
+        listing_flash = output / f"{label}-directory.flash"
+        shutil.copyfile(flash, listing_flash)
+        listing = run(output / f"{label}-directory.txt", str(sender), str(bundle),
+                      str(listing_flash), str(output / f"{label}-directory.cbor"),
+                      "UNUSED", str(output / f"{label}-directory.state"),
+                      "--app-directory")
+        lines = listing.splitlines()
+        if (lines.count("APPIMG type=15 archived=true") != 1 or
+                lines.count("PADTEST type=15 archived=true") != 1 or
+                (label == "large" and lines.count("BIGPAD type=15 archived=true") != 1)):
+            raise RuntimeError(f"{label} transfer changed Archive directory: {listing[-500:]}")
+        results.append({"case": label, "program_bytes": len(contents),
+                        "directory_has_app_and_variables": True,
+                        "app_and_signed_image_bytes_preserved": True})
+
+    boot_flash = output / "cold.flash"
+    shutil.copyfile(flash, boot_flash)
+    boot_state = output / "cold.state"
+    boot = run(output / "cold.txt", str(cli), "run", str(bundle),
+               "--flash-file", str(boot_flash), "--max-cycles", "700000000",
+               "--save-state", str(boot_state))
+    if ("resets: 0" not in boot or "stop: cycle-limit" not in boot or
+            launcher_pointer(cli, bundle, boot_flash, boot_state) != RECORD):
+        raise RuntimeError("unsigned App did not register after replacement and large transfer")
+    launch_flash = output / "launch.flash"
+    shutil.copyfile(boot_flash, launch_flash)
+    launched = run(output / "launch.txt", str(cli), "run", str(bundle),
+                   "--flash-file", str(launch_flash), "--load-state", str(boot_state),
+                   "--keys", "down down down down enter wait=300",
+                   "--break", f"{callback:08x}", "--max-cycles", "300000000")
+    if "resets: 0" not in launched or f"stop: breakpoint pc=0x{callback:08x}" not in launched:
+        raise RuntimeError("unsigned App callback not reached after Archive mutations")
+    screen_flash = output / "open.flash"
+    shutil.copyfile(boot_flash, screen_flash)
+    screenshot = output / "open.png"
+    opened = run(output / "open.txt", str(cli), "run", str(bundle),
+                 "--flash-file", str(screen_flash), "--load-state", str(boot_state),
+                 "--keys", "down down down down enter wait=300",
+                 "--max-cycles", "300000000", "--screenshot", str(screenshot))
+    open_sha256 = hashlib.sha256(screenshot.read_bytes()).hexdigest()
+    expected_open = prior["fresh_boots"][0]["open_sha256"]
+    if "resets: 0" not in opened or open_sha256 != expected_open:
+        raise RuntimeError("unsigned App opening screen changed after Archive mutations")
+    summary = {"source_evidence_dir": str(source), "app_image_vma": f"0x{IMAGE_VMA:08x}",
+               "cases": results, "fresh_boot_registered_app": True,
+               "fresh_boot_reached_callback": True, "open_sha256": open_sha256,
+               "flash_sha256": hashlib.sha256(flash.read_bytes()).hexdigest(),
+               "evidence_dir": str(output),
+               "scope": "disposable emulator flash only; no cleanup or hardware test"}
+    (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(summary, indent=2))
+
+
+if __name__ == "__main__":
+    main()
