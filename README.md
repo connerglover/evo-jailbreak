@@ -1,11 +1,25 @@
-# TI-84 Evo exploit research
+<div align="center">
 
-This repository contains the native-code entry exploit for TI-84 Evo OS
-**7.1.0.4421**, its minimal `42` payload, and tools for studying persistence
-and unsigned OS apps. The previous app shells and FlowEVO port are preserved
-in Git history at tag `archive/pre-exploit-only-2026-12-26`.
+  # TI-84 Evo exploit research
 
-## Current capability
+  <b>Native-code entry exploit research for TI-84 Evo OS 7.1.0.4421, with a minimal payload and tools for studying persistence and unsigned OS apps.</b>
+
+  <p>
+    <img src="https://img.shields.io/badge/target-TI--84%20Evo%20OS%207.1.0.4421-b45309?style=flat-square" alt="TI-84 Evo OS 7.1.0.4421" />
+    <img src="https://img.shields.io/badge/kind-security%20research-b45309?style=flat-square" alt="Security research" />
+    <img src="https://img.shields.io/badge/mostly-emulator%20evidence-b45309?style=flat-square" alt="Mostly emulator evidence" />
+  </p>
+
+</div>
+
+> [!NOTE]
+> This is exploit research on the author's own calculator. Most results are **emulator-only**;
+> reliability on physical hardware is largely untested, and each claim below states exactly what has
+> and has not been verified. No TI firmware is distributed here — the OS bundle is kept locally under
+> ignored `info/`. The previous app shells and FlowEVO port are preserved in Git history at tag
+> `archive/pre-exploit-only-2026-12-26`.
+
+## 🎯 Current capability
 
 [`deliver/NATIVE.py`](deliver/NATIVE.py) enters native Thumb code from the
 calculator's Python app. The owner reported `NATIVE 42` on a physical calculator
@@ -39,7 +53,7 @@ a SmartPad Home-slot callback after reset. Opening SmartPad executes unsigned
 Archive code and visibly draws over its screen. This reuses an existing tile;
 installing a separate genuine unsigned App is still open.
 
-## Build the minimal program
+## 🔨 Build the minimal program
 
 With Python 3 and Arm GNU Toolchain (`arm-none-eabi-gcc`, `readelf`, `nm`,
 `objcopy`, and `objdump`) on `PATH`:
@@ -65,7 +79,7 @@ python tools/audit_launcher_registry.py
 That read-only audit requires the local OS bundle and checks the exact app
 records, launcher bounds, and unsigned-app error string in the tested firmware.
 
-## Recheck in the emulator
+## 🧪 Recheck in the emulator
 
 Build `evo-cli` in the sibling emulator, then this crate into the same target
 directory and run the focused validators:
