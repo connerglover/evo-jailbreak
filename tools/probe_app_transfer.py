@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import struct
@@ -48,8 +49,10 @@ def cbor(value: object) -> bytes:
     raise TypeError(type(value))
 
 
-def run(path: Path, *command: str) -> subprocess.CompletedProcess[str]:
-    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=120)
+def run(path: Path, *command: str,
+        env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True,
+                            timeout=120, env=env)
     path.write_text(result.stdout + result.stderr, encoding="utf-8")
     return result
 
@@ -92,7 +95,7 @@ def main() -> None:
         candidate = cbor({"metaData": {"type": 11, "version": 1,
                                             "name": tokens, "flags": 1},
                           "version": 1, "size": len(image), "data": image})
-        file = output / f"{name}.8xw2"
+        file = output / f"{name}.8ek2"
         file.write_bytes(candidate)
         state = output / f"{name}.state"
         response = run(output / f"{name}-send.txt", str(sender), str(bundle),
@@ -107,6 +110,27 @@ def main() -> None:
                          "stock_image_copies_after_rejection": 1,
                          "flash_sha256_after_rejection": hashlib.sha256(flash.read_bytes()).hexdigest()}
 
+    rejection_breakpoints = {
+        "secure_signature_verifier": 0x100BE010,
+        "archive_variable_constructor": 0x00384A5C,
+    }
+    rejection_trace = {}
+    for label, address in rejection_breakpoints.items():
+        flash = output / f"{label}.flash"
+        shutil.copyfile(stock, flash)
+        state = output / f"{label}.state"
+        response = run(output / f"{label}.txt", str(sender), str(bundle), str(flash),
+                       str(output / "APPTEST.8ek2"), "APPTEST", str(state),
+                       "--app-file", env={**os.environ, "EVO_APP_BREAK": f"{address:08x}"})
+        report = response.stdout + response.stderr
+        if (response.returncode == 0 or 'Remote("CN")' not in report
+                or "guest app transfer stop pc=" not in report
+                or f"guest app transfer stop pc=0x{address:08x}" in report
+                or not state.is_file() or flash.read_bytes().count(image) != 1):
+            raise RuntimeError(f"unexpected {label} trace: {report[-500:]}")
+        rejection_trace[label] = {"breakpoint": f"0x{address:08x}",
+                                  "reached_before_cn": False}
+
     screenshot = output / "APPTEST-cold.png"
     cold = run(output / "APPTEST-cold.txt", str(cli), "run", str(bundle),
                "--flash-file", str(output / "APPTEST.flash"),
@@ -119,6 +143,7 @@ def main() -> None:
     summary = {"stock_app": "SmartPad", "stock_image_vma": f"0x{SMARTPAD_HEADER:08x}",
                "stock_image_bytes": len(image), "candidate_format": "CBOR App type 11 with raw stock MCUboot image data",
                "results": results, "rejected_app_cold_boot_reached_stock_home": True,
+               "rejection_trace": rejection_trace,
                "evidence_dir": str(output),
                "scope": "candidate envelope on disposable emulator flash; no verified native app format or hardware test"}
     (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")

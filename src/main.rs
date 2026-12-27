@@ -127,6 +127,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     } else {
         encode_python(&args[4], &fs::read(&args[3])?, archived)?
     };
+    if app_file {
+        if let Ok(address) = env::var("EVO_APP_BREAK") {
+            let address = u32::from_str_radix(address.trim_start_matches("0x"), 16)? & !1;
+            machine.breakpoints.insert(address);
+        }
+    }
     let mut progress = |event: evo_core::connect::Progress| {
         if app_file && let Some(detail) = event.detail {
             eprintln!("{detail}");
@@ -140,6 +146,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "hh01/xfr/var?memtarget=0&policy=1"
     };
     let put_result = connect.put(destination, &file.bytes);
+    if app_file && put_result.is_err() && env::var_os("EVO_APP_BREAK").is_some() {
+        let (pc, r0, r1, r2, r4, r12) = connect.__test_regs();
+        eprintln!(
+            "guest app transfer stop pc={pc:#010x} r0={r0:#010x} r1={r1:#010x} r2={r2:#010x} r4={r4:#010x} r12={r12:#010x}"
+        );
+    }
     if app_file && put_result.is_err() {
         for step in connect.__test_recent_trace() {
             eprintln!("{step}");

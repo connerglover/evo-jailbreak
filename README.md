@@ -11,8 +11,10 @@ in Git history at tag `archive/pre-exploit-only-2026-12-26`.
 calculator's Python app. The owner reported `NATIVE 42` on a physical calculator
 running OS 7.1.0.4421. The [guest instruction trace](evidence/answer-trace.txt)
 records the same result in the emulator. This is volatile code execution in the
-nonsecure context. It does not currently survive a RAM reset or install a
-separate unsigned Home app.
+nonsecure context. An emulator test now confirms the loader can be kept in
+Archive, restored to RAM through Memory Management after a fresh boot, and
+rerun without another host transfer. It does not autoexecute after a reset or
+install a separate unsigned Home app.
 
 The [exploit description](docs/EXPLOIT.md) explains the entry path and its
 layout check. [Research status](docs/RESEARCH.md) records the verified boot and
@@ -68,6 +70,7 @@ python tools/probe_app_transfer.py
 python tools/probe_update_package.py
 python tools/validate_archive_wrap.py
 python tools/validate_archive_forge.py
+python tools/validate_archived_relaunch.py
 ```
 
 The first validator transfers `NATIVE.py` through guest USB, checks the Thumb
@@ -101,3 +104,6 @@ record through the wrapped write and directly through the lower flash writer.
 It checks the record bytes and directory entries after cold boot, then verifies
 that the direct writer refuses a tested out-of-Archive target. A type-byte-only
 App candidate survives cold boot but is rejected by the guest directory request.
+The archived relaunch validator sends `NATIVE.py` to Archive, starts from flash
+without saved RAM, restores the program in Memory Management, and checks a new
+Thumb trace returning 42. This is manual recovery in the emulator, not boot autorun.
