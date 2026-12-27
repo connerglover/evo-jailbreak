@@ -127,6 +127,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     } else {
         encode_python(&args[4], &fs::read(&args[3])?, archived)?
     };
+    // Emulator research only: step past the first App transfer gate to locate
+    // the next check. Restore the original signed flash bytes before writing
+    // the disposable flash file; this is not a guest-reachable exploit.
+    let debug_gate_original = if app_file && env::var_os("EVO_APP_DEBUG_GATE_PATCH").is_some() {
+        let original = machine.bus.peek(0x003b_0794, 4).ok_or("App gate is unmapped")?;
+        if original != 0x4924_b570 || !machine.bus.poke(0x003b_0794, 4, 0x4770_2001) {
+            return Err("unexpected App gate bytes or emulator patch refused".into());
+        }
+        eprintln!("emulator debug patch active at 0x003b0794; will restore before flash save");
+        Some(original)
+    } else {
+        None
+    };
     if app_file {
         if let Ok(address) = env::var("EVO_APP_BREAK") {
             for address in address.split(',') {
@@ -176,6 +189,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     let finish_result = connect.finish();
+    if let Some(original) = debug_gate_original {
+        if !machine.bus.poke(0x003b_0794, 4, original)
+            || machine.bus.peek(0x003b_0794, 4) != Some(original)
+        {
+            return Err("could not restore emulator App gate bytes".into());
+        }
+    }
     machine.nv_state().write_file(Path::new(&args[2]))?;
     fs::write(&args[5], machine.save_state())?;
     put_result?;

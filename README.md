@@ -91,7 +91,9 @@ Archive object and does not establish that other object types cannot auto-run.
 The fifth submits a candidate native App file containing the stock SmartPad
 image over guest USB. The guest rejects both stock and new-name envelopes. Its
 generic variable transfer maps external App type 11 to internal type 18, then
-rejects that type before App image installation or signature validation.
+rejects that type before App image installation or signature validation. An
+emulator-only debugger patch passes this first check and reaches a second,
+explicit App exclusion; the patch is restored before saving flash.
 The sixth sends stock and modified OS-and-app packages through the guest update
 resource. The modified package is rejected after it erases OS and app regions
 in disposable flash, so do not transfer that candidate to hardware.

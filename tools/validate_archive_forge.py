@@ -227,6 +227,74 @@ def main() -> None:
     if type_probe_listing.returncode == 0 or 'Remote("CN")' not in type_probe_report:
         raise RuntimeError("type-byte probe did not produce the expected directory rejection")
 
+    # External CBOR App type 11 maps to internal record type 18. Test a
+    # consistent header/data type change through the native Archive writer.
+    # The body is still Python data, so this tests discovery, not execution.
+    app_probe_record = bytearray(record)
+    header_offset = HEADER - original_start
+    if app_probe_record[header_offset + 12] != 0x11:
+        raise RuntimeError("unexpected Python Archive header type")
+    app_probe_record[5] = 0x12
+    app_probe_record[header_offset + 12] = 0x12
+    app_probe_encoded = "\n".join(
+        "    .byte " + ",".join(f"0x{byte:02x}" for byte in app_probe_record[i:i + 16])
+        for i in range(0, len(app_probe_record), 16))
+    app_probe_asm = direct_template.replace("@TARGET@", f"0x{original_start:08x}")
+    app_probe_asm = app_probe_asm.replace("@SIZE@", str(len(app_probe_record)))
+    app_probe_asm = app_probe_asm.replace("@RECORD_BYTES@", app_probe_encoded)
+    app_probe_source = output / "app-record-probe.S"
+    app_probe_source.write_text(app_probe_asm, encoding="utf-8")
+    app_probe_program = output / "APPRECORD.py"
+    run(output / "app-record-build.txt", "python", str(ROOT / "tools/build.py"),
+        str(app_probe_source), "--output", str(app_probe_program))
+    app_probe_flash = output / "app-record.flash"
+    shutil.copyfile(baseline, app_probe_flash)
+    app_probe_state = output / "app-record-sent.state"
+    run(output / "app-record-send.txt", str(sender), str(bundle), str(app_probe_flash),
+        str(app_probe_program), "APPREC", str(app_probe_state))
+    app_probe_trace = run(output / "app-record-trace.txt", str(cli), "run", str(bundle),
+        "--flash-file", str(app_probe_flash), "--load-state", str(app_probe_state),
+        "--keys", KEYS, "--max-cycles", "650000000")
+    if "resets: 0" not in app_probe_trace or "stop: cycle-limit" not in app_probe_trace:
+        raise RuntimeError("App record probe did not finish normally")
+    if app_probe_flash.read_bytes()[16 + original_start:16 + HEADER + 44] != app_probe_record:
+        raise RuntimeError("App record probe was not written exactly")
+    app_probe_cold = run(output / "app-record-cold.txt", str(cli), "run", str(bundle),
+        "--flash-file", str(app_probe_flash), "--max-cycles", "700000000",
+        "--screenshot", str(output / "app-record-cold.png"))
+    app_cold_home = ("resets: 0" in app_probe_cold and
+                     hashlib.sha256((output / "app-record-cold.png").read_bytes()).hexdigest()
+                     == HOME_SHA256)
+    if not app_cold_home:
+        raise RuntimeError("forged App-type record did not cold-boot to stock Home")
+    app_marker_at = original_start + marker_offset
+    app_watch_flash = output / "app-record-watch.flash"
+    shutil.copyfile(app_probe_flash, app_watch_flash)
+    app_source_watch = run(output / "app-record-source-watch.txt", str(cli), "run",
+                           str(bundle), "--flash-file", str(app_watch_flash),
+                           "--max-cycles", "700000000", "--watch-read",
+                           f"{app_marker_at:08x}..{app_marker_at + len(SOURCE_MARKER):08x}")
+    if "stop: cycle-limit" not in app_source_watch or "resets: 0" not in app_source_watch:
+        raise RuntimeError("forged App-type record read the Python source marker")
+    app_probe_listing = subprocess.run(
+        [str(sender), str(bundle), str(app_probe_flash), str(output / "app-record-directory.cbor"),
+         "UNUSED", str(output / "app-record-directory.state"), "--app-directory"],
+        cwd=ROOT, capture_output=True, text=True, timeout=120)
+    app_probe_report = app_probe_listing.stdout + app_probe_listing.stderr
+    (output / "app-record-directory.txt").write_text(app_probe_report, encoding="utf-8")
+    if app_probe_listing.returncode or "BOOTMARK" in app_probe_report:
+        raise RuntimeError("forged App-type record unexpectedly appeared in user directory")
+    app_export_flash = output / "app-record-export.flash"
+    shutil.copyfile(app_probe_flash, app_export_flash)
+    app_export = subprocess.run(
+        [str(sender), str(bundle), str(app_export_flash), str(output / "app-record-export.8ek2"),
+         "BOOTMARK", str(output / "app-record-export.state"), "--app-export"],
+        cwd=ROOT, capture_output=True, text=True, timeout=120)
+    app_export_report = app_export.stdout + app_export.stderr
+    (output / "app-record-export.txt").write_text(app_export_report, encoding="utf-8")
+    if app_export.returncode == 0 or 'Remote("CN")' not in app_export_report:
+        raise RuntimeError("forged App-type record export did not return CN")
+
     result = {"guest_forged_record": True, "fake_header_vma": f"0x{FAKE_HEADER:08x}",
               "fake_data_vma": f"0x{fake_start:08x}", "copied_record_bytes": len(record),
               "wrap_offset": f"0x{offset:08x}", "listed_after_cold_boot": True,
@@ -236,6 +304,15 @@ def main() -> None:
               "direct_listed_after_cold_boot": True,
               "direct_writer_outside_archive_refused": True,
               "type_byte_11_alone_rejected_by_directory": True,
+              "consistent_internal_app_type_18": {
+                  "cold_boot_home": app_cold_home,
+                  "directory_response": ("listed" if app_probe_listing.returncode == 0 else
+                                         "CN" if 'Remote("CN")' in app_probe_report else
+                                         "other error"),
+                  "directory_has_bootmark": False,
+                  "python_source_read_during_cold_boot": False,
+                  "app_export_response": "CN",
+              },
               "evidence_dir": str(output),
               "scope": "guest Archive write on disposable emulator flash; no hardware or boot code execution"}
     (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")

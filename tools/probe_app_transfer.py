@@ -162,6 +162,48 @@ def main() -> None:
         decision_trace[label] = {"pc": f"0x{address:08x}",
                                  register: f"0x{expected:08x}"}
 
+    # A temporary debugger patch, applied only after boot and restored before
+    # flash save, proves the first gate is not the only App restriction.
+    gate_address = 0x003B0794
+    gate_bytes = raw[16 + gate_address:16 + gate_address + 4]
+    if gate_bytes != bytes.fromhex("70b52449"):
+        raise RuntimeError("unexpected App Archive gate instruction bytes")
+    debug_flash = output / "debug-gate.flash"
+    shutil.copyfile(stock, debug_flash)
+    debug_state = output / "debug-gate.state"
+    debug_env = {**os.environ, "EVO_APP_DEBUG_GATE_PATCH": "1"}
+    debug_response = run(output / "debug-gate.txt", str(sender), str(bundle),
+                         str(debug_flash), str(output / "APPTEST.8ek2"), "APPTEST",
+                         str(debug_state), "--app-file", env=debug_env)
+    debug_report = debug_response.stdout + debug_response.stderr
+    if (debug_response.returncode == 0 or 'Remote("CN")' not in debug_report
+            or "emulator debug patch active" not in debug_report
+            or debug_flash.read_bytes() != (output / "APPTEST.flash").read_bytes()
+            or debug_flash.read_bytes()[16 + gate_address:16 + gate_address + 4] != gate_bytes):
+        raise RuntimeError(f"debug gate patch produced unexpected result: {debug_report[-500:]}")
+    debug_stops = {
+        "eligibility_after_debug_patch": (0x004A5B00, 1),
+        "explicit_app_exclusion": (0x004E0796, 18),
+    }
+    debug_trace = {}
+    for label, (address, expected_r0) in debug_stops.items():
+        flash = output / f"{label}.flash"
+        shutil.copyfile(stock, flash)
+        state = output / f"{label}.state"
+        response = run(output / f"{label}.txt", str(sender), str(bundle), str(flash),
+                       str(output / "APPTEST.8ek2"), "APPTEST", str(state),
+                       "--app-file", env={**debug_env, "EVO_APP_BREAK": f"{address:08x}"})
+        report = response.stdout + response.stderr
+        stop = re.search(r"guest app transfer stop pc=0x([0-9a-f]+) "
+                         r"r0=0x([0-9a-f]+)", report)
+        if (response.returncode == 0 or stop is None
+                or int(stop.group(1), 16) != address
+                or int(stop.group(2), 16) != expected_r0
+                or flash.read_bytes()[16 + gate_address:16 + gate_address + 4] != gate_bytes):
+            raise RuntimeError(f"unexpected {label} debug trace: {report[-500:]}")
+        debug_trace[label] = {"pc": f"0x{address:08x}",
+                              "r0": f"0x{expected_r0:08x}"}
+
     screenshot = output / "APPTEST-cold.png"
     cold = run(output / "APPTEST-cold.txt", str(cli), "run", str(bundle),
                "--flash-file", str(output / "APPTEST.flash"),
@@ -178,6 +220,9 @@ def main() -> None:
                "decision_trace": decision_trace,
                "external_app_type": 11, "internal_app_type": 18,
                "error_code_before_cn": "0x5b",
+               "debug_patch_scope": "emulator host only, after boot, restored before flash save",
+               "debug_gate_path": debug_trace,
+               "debug_gate_result": "CN at explicit internal App type 18 exclusion",
                "evidence_dir": str(output),
                "scope": "candidate envelope on disposable emulator flash; no verified native app format or hardware test"}
     (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
