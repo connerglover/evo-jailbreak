@@ -1,4 +1,4 @@
-"""Check unsigned Archive App after variable replacement and a larger transfer.
+"""Check unsigned Archive App after replacement, large transfer, and deletion.
 
 Requires a completed validate_unsigned_archive_app.py evidence directory.
 All writes and boots use disposable emulator flash copies; emulator only.
@@ -81,6 +81,38 @@ def main() -> None:
                         "directory_has_app_and_variables": True,
                         "app_and_signed_image_bytes_preserved": True})
 
+    deletions = []
+    for name in ("PADTEST", "BIGPAD"):
+        label = f"delete-{name.lower()}"
+        before = flash.read_bytes()
+        run(output / f"{label}.txt", str(sender), str(bundle), str(flash),
+            "UNUSED", name, str(output / f"{label}.state"), "--delete-python")
+        current = flash.read_bytes()
+        archive_changes = [address for address in range(0x680000, 0x1000000)
+                           if before[16 + address] != current[16 + address]]
+        if (len(archive_changes) != 1 or
+                before[16 + archive_changes[0]] != 0xff or
+                current[16 + archive_changes[0]] != 0):
+            raise RuntimeError(f"deleting {name} changed more than its Archive status byte")
+        if (current[16 + START:16 + HEADER + 44] != protected or
+                current[16 + 0x380000:16 + 0x680000] != signed_images):
+            raise RuntimeError(f"deleting {name} changed the App hook, holder, or signed images")
+        listing_flash = output / f"{label}-directory.flash"
+        shutil.copyfile(flash, listing_flash)
+        listing = run(output / f"{label}-directory.txt", str(sender), str(bundle),
+                      str(listing_flash), str(output / f"{label}-directory.cbor"),
+                      "UNUSED", str(output / f"{label}-directory.state"),
+                      "--app-directory")
+        lines = listing.splitlines()
+        if (lines.count("APPIMG type=15 archived=true") != 1 or
+                f"{name} type=15 archived=true" in lines or
+                (name == "PADTEST" and "BIGPAD type=15 archived=true" not in lines) or
+                (name == "BIGPAD" and "PADTEST type=15 archived=true" in lines)):
+            raise RuntimeError(f"deleting {name} left an unexpected Archive directory: {listing[-500:]}")
+        deletions.append({"name": name, "absent_from_directory": True,
+                          "app_and_signed_image_bytes_preserved": True,
+                          "archive_status_byte_vma": f"0x{archive_changes[0]:08x}"})
+
     boot_flash = output / "cold.flash"
     shutil.copyfile(flash, boot_flash)
     boot_state = output / "cold.state"
@@ -89,7 +121,7 @@ def main() -> None:
                "--save-state", str(boot_state))
     if ("resets: 0" not in boot or "stop: cycle-limit" not in boot or
             launcher_pointer(cli, bundle, boot_flash, boot_state) != RECORD):
-        raise RuntimeError("unsigned App did not register after replacement and large transfer")
+        raise RuntimeError("unsigned App did not register after Archive mutations")
     launch_flash = output / "launch.flash"
     shutil.copyfile(boot_flash, launch_flash)
     launched = run(output / "launch.txt", str(cli), "run", str(bundle),
@@ -110,11 +142,12 @@ def main() -> None:
     if "resets: 0" not in opened or open_sha256 != expected_open:
         raise RuntimeError("unsigned App opening screen changed after Archive mutations")
     summary = {"source_evidence_dir": str(source), "app_image_vma": f"0x{IMAGE_VMA:08x}",
-               "cases": results, "fresh_boot_registered_app": True,
+               "cases": results, "deletions": deletions,
+               "fresh_boot_registered_app": True,
                "fresh_boot_reached_callback": True, "open_sha256": open_sha256,
                "flash_sha256": hashlib.sha256(flash.read_bytes()).hexdigest(),
                "evidence_dir": str(output),
-               "scope": "disposable emulator flash only; no cleanup or hardware test"}
+               "scope": "disposable emulator flash only; deletion marks records inactive without compaction; no hardware test"}
     (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))
 

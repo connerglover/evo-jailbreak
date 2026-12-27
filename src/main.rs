@@ -13,14 +13,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         || (args.len() == 7
             && matches!(
                 args[6].as_str(),
-                "--archive" | "--app-file" | "--app-directory" | "--app-export" | "--package-file"
+                "--archive" | "--app-file" | "--app-directory" | "--app-export" | "--delete-python" | "--package-file"
             )))
     {
-        return Err("usage: evo-jailbreak BUNDLE FLASH SOURCE CALC_NAME STATE_OUT [--archive|--app-file|--app-directory|--app-export|--package-file]".into());
+        return Err("usage: evo-jailbreak BUNDLE FLASH SOURCE CALC_NAME STATE_OUT [--archive|--app-file|--app-directory|--app-export|--delete-python|--package-file]".into());
     }
     let app_file = args.get(6).is_some_and(|flag| flag == "--app-file");
     let app_directory = args.get(6).is_some_and(|flag| flag == "--app-directory");
     let app_export = args.get(6).is_some_and(|flag| flag == "--app-export");
+    let delete_python = args.get(6).is_some_and(|flag| flag == "--delete-python");
     let package_file = args.get(6).is_some_and(|flag| flag == "--package-file");
     let archived = args
         .get(6)
@@ -46,6 +47,37 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         fs::write(&args[3], listing)?;
         fs::write(&args[5], machine.save_state())?;
+        return Ok(());
+    }
+    if delete_python {
+        let name = args[4].to_ascii_uppercase();
+        if name.is_empty() || name.len() > 8 || !name.bytes().all(|byte| byte.is_ascii_uppercase())
+        {
+            return Err("--delete-python requires a 1-8 letter Python variable name".into());
+        }
+        let encoded_name: String = name
+            .bytes()
+            .flat_map(|byte| {
+                let token = char::from_u32(0xe800 + u32::from(byte - b'A')).unwrap();
+                token
+                    .to_string()
+                    .into_bytes()
+                    .into_iter()
+                    .map(|part| format!("%{part:02X}"))
+            })
+            .collect();
+        let mut progress = |_| ControlFlow::Continue(());
+        let mut connect = Connect::new(&mut machine, &mut progress)?;
+        let result = connect.put(
+            &format!("hh01/del/var?name={encoded_name}&type=15"),
+            &[0],
+        );
+        let finish_result = connect.finish();
+        machine.nv_state().write_file(Path::new(&args[2]))?;
+        fs::write(&args[5], machine.save_state())?;
+        result?;
+        finish_result?;
+        println!("deleted Python variable {name} through guest USB");
         return Ok(());
     }
     if app_export {
