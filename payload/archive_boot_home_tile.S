@@ -69,6 +69,20 @@ resume:
     mov r8,r1
     ldr r3,=0x003824e1
     str r3,[sp,#32]
+#ifdef EVO_ARCHIVE_CONTINUE
+    /* Error unwind replaced the archive loop's saved r4-r6. Rebuild the
+     * iterator over guest Archive headers, skip this forged record, and let
+     * the OS construct the records below it. OS 7.1.0.4421 only. */
+    ldr r4,=0x200f2320
+    ldr r5,=EVO_ARCHIVE_BOOT_HEADER
+    ldr r3,=0x00382715
+    blx r3
+    /* APPIMG is the first header; this forged header is second. */
+    subs r6,r0,#1
+    ldr r3,=0x00382537
+    bx r3
+#else
     mov lr,r3
     bx r3
+#endif
 

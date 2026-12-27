@@ -66,10 +66,11 @@ an Archive holder and the persistent boot hook registers its record as App index
 Two fresh emulator boots reach the image's own callback and screen. The OS and
 stock App image bytes stay unchanged. This route runs after secure boot; it
 does not install the image through the OS updater or change the signature
-verifier. The holder appears in the guest variable directory. A 9 KB Archive
-transfer leaves the image bytes intact, but the new program is missing from the
-directory afterward; the same transfer on baseline flash lists it. Normal
-Archive use and physical calculator behavior remain unverified.
+verifier. The holder appears in the guest variable directory. After the hook
+restores the Archive iterator, a 9 KB archived program appears in the directory
+and the image still launches after another fresh boot. A second archived program
+also remains listed after another fresh boot. The iterator restoration uses
+OS-specific RAM addresses; physical calculator behavior remains unverified.
 
 ## 🔨 Build the minimal program
 

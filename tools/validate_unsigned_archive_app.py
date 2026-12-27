@@ -115,7 +115,9 @@ def main() -> None:
         ROOT / "payload/archive_boot_home_tile.S", output / "hook-build",
         (f"EVO_UNSIGNED_APP_RECORD=0x{RECORD:08x}",
          f"EVO_HOME_TITLE_VMA=0x{TITLE:08x}",
-         f"EVO_HOME_TICK_VMA=0x{TICK | 1:08x}"))
+         f"EVO_HOME_TICK_VMA=0x{TICK | 1:08x}",
+         f"EVO_ARCHIVE_BOOT_HEADER=0x{BOOT_HEADER:08x}",
+         "EVO_ARCHIVE_CONTINUE=1"))
     tick, tick_disassembly = compile_payload(
         ROOT / "payload/systick_home_tile.S", output / "tick-build")
     (output / "hook-disassembly.txt").write_text(hook_disassembly, encoding="utf-8")
@@ -258,6 +260,8 @@ def main() -> None:
                              str(output / "archive-pressure-directory.state"),
                              "--app-directory")
     pressure_variable_listed = "PADTEST type=15 archived=true" in pressure_directory
+    if not pressure_variable_listed:
+        raise RuntimeError("Archive iterator did not list the program below the boot hook")
     control_flash = output / "archive-pressure-control.flash"
     shutil.copyfile(source / "baseline.flash", control_flash)
     run(output / "archive-pressure-control-send.txt", str(sender), str(bundle),
@@ -279,12 +283,55 @@ def main() -> None:
     if ("resets: 0" not in pressure_boot or
             launcher_pointer(cli, bundle, pressure_boot_flash, pressure_state) != RECORD):
         raise RuntimeError("unsigned App registration failed after normal Archive allocation")
+    second_source = output / "MOREPAD.py"
+    second_source.write_bytes(b"#" + b"B" * 1022 + b"\n")
+    second_flash = output / "archive-second.flash"
+    shutil.copyfile(pressure_flash, second_flash)
+    run(output / "archive-second-send.txt", str(sender), str(bundle),
+        str(second_flash), str(second_source), "MOREPAD",
+        str(output / "archive-second-send.state"), "--archive")
+    second_bytes = second_flash.read_bytes()
+    if (second_bytes[16 + HOLDER_START:16 + HEADER + 44] != holder_record or
+            second_bytes[16 + START:16 + HOLDER_START] != boot_record):
+        raise RuntimeError("repeated Archive allocation changed the unsigned App records")
+    second_directory_flash = output / "archive-second-directory.flash"
+    shutil.copyfile(second_flash, second_directory_flash)
+    second_directory = run(output / "archive-second-directory.txt", str(sender),
+                           str(bundle), str(second_directory_flash),
+                           str(output / "archive-second-directory.cbor"), "UNUSED",
+                           str(output / "archive-second-directory.state"),
+                           "--app-directory")
+    if ("APPIMG type=15 archived=true" not in second_directory or
+            "PADTEST type=15 archived=true" not in second_directory or
+            "MOREPAD type=15 archived=true" not in second_directory):
+        raise RuntimeError("repeated Archive allocations are not visible in the directory")
+    second_boot_flash = output / "archive-second-boot.flash"
+    shutil.copyfile(second_flash, second_boot_flash)
+    second_state = output / "archive-second-boot.state"
+    second_boot = run(output / "archive-second-boot.txt", str(cli), "run", str(bundle),
+                      "--flash-file", str(second_boot_flash), "--max-cycles", "700000000",
+                      "--save-state", str(second_state))
+    if ("resets: 0" not in second_boot or
+            launcher_pointer(cli, bundle, second_boot_flash, second_state) != RECORD):
+        raise RuntimeError("unsigned App registration failed after repeated Archive allocation")
+    second_launch_flash = output / "archive-second-launch.flash"
+    shutil.copyfile(second_boot_flash, second_launch_flash)
+    second_launch = run(output / "archive-second-launch.txt", str(cli), "run", str(bundle),
+                        "--flash-file", str(second_launch_flash),
+                        "--load-state", str(second_state),
+                        "--keys", "down down down down enter wait=300",
+                        "--break", f"{CALLBACK:08x}", "--max-cycles", "300000000")
+    if ("resets: 0" not in second_launch or
+            f"stop: breakpoint pc=0x{CALLBACK:08x}" not in second_launch):
+        raise RuntimeError("unsigned App callback failed after repeated Archive allocation")
     result.update({"original_smartpad_preserved": True,
                    "large_archive_transfer_preserved_image_bytes": True,
                    "image_holder_listed_in_directory": holder_listed,
                    "post_transfer_variable_listed_in_directory": pressure_variable_listed,
                    "baseline_transfer_variable_listed_in_directory": True,
-                   "archive_directory_usable_after_boot_hook": pressure_variable_listed,
+                   "repeated_archive_allocations_listed": True,
+                   "repeated_allocation_boot_registered_image": True,
+                   "repeated_allocation_callback_reached": True,
                    "os_update_app_installed": False,
                    "secure_boot_signature_bypassed": False,
                    "hardware_verified": False,
