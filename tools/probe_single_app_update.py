@@ -24,23 +24,8 @@ from probe_update_package import (HOME_SHA256, INSTALL_SHA256, PACKAGE_TO_VMA,
 VERSION = "7.1.0.4421"
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--bundle", type=Path, default=ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2")
-    parser.add_argument("--target", type=Path, default=ROOT.parent / "ti84evo-emu/target/release")
-    args = parser.parse_args()
-    bundle, target = args.bundle.resolve(), args.target.resolve()
-    audit(bundle)
-    cli, sender = target / "evo-cli.exe", target / "evo-jailbreak.exe"
-    for binary in (cli, sender):
-        if not binary.is_file():
-            parser.error(f"missing emulator tool: {binary}")
-
-    output_root = ROOT / ".build"
-    output_root.mkdir(exist_ok=True)
-    output = Path(tempfile.mkdtemp(prefix="single-app-update-", dir=output_root))
-    with zipfile.ZipFile(bundle) as archive:
-        package = archive.read("TI84Evo_Package.84pk2")
+def extract_signed_smartpad(package: bytes) -> bytes:
+    """Return the exact stock signed SmartPad image, checking its layout."""
     base = SMARTPAD_HEADER - PACKAGE_TO_VMA
     header_size, protected_size, image_size = struct.unpack_from("<HHI", package, base + 8)
     regular = base + header_size + image_size + protected_size
@@ -60,6 +45,27 @@ def main() -> None:
     image = package[base:regular + regular_size]
     if len(image) != 1548 or image[:4] != bytes.fromhex("3db8f396"):
         raise RuntimeError("unexpected stock SmartPad image length or magic")
+    return image
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--bundle", type=Path, default=ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2")
+    parser.add_argument("--target", type=Path, default=ROOT.parent / "ti84evo-emu/target/release")
+    args = parser.parse_args()
+    bundle, target = args.bundle.resolve(), args.target.resolve()
+    audit(bundle)
+    cli, sender = target / "evo-cli.exe", target / "evo-jailbreak.exe"
+    for binary in (cli, sender):
+        if not binary.is_file():
+            parser.error(f"missing emulator tool: {binary}")
+
+    output_root = ROOT / ".build"
+    output_root.mkdir(exist_ok=True)
+    output = Path(tempfile.mkdtemp(prefix="single-app-update-", dir=output_root))
+    with zipfile.ZipFile(bundle) as archive:
+        package = archive.read("TI84Evo_Package.84pk2")
+    image = extract_signed_smartpad(package)
     (output / "stock-smartpad.84pk2").write_bytes(image)
     (output / "stock-full.84pk2").write_bytes(package)
 

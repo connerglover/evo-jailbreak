@@ -30,8 +30,9 @@ Archive, restored to RAM through Memory Management after a fresh boot, and
 rerun without another host transfer. A separate guest-installed Archive record
 now executes a Thumb trampoline automatically after fresh emulator boots and
 returns to Home. Its error-unwind route does not require predicting the stack
-guard. Reliability on physical hardware has not been tested. A separate
-unsigned Home app has not been installed.
+guard. Reliability on physical hardware has not been tested. An independent
+unsigned App image now launches from Archive after the boot hook registers it
+in the emulator. OS-managed installation and hardware behavior remain open.
 
 The [exploit description](docs/EXPLOIT.md) explains the entry path and its
 layout check. [Research status](docs/RESEARCH.md) records the verified boot and
@@ -47,7 +48,7 @@ The boot-persistence validator uses that direct writer to forge a longer record.
 Boot copies its controlled bytes onto the variable constructor's stack, reaches
 Thumb code in Archive at `0x00ffffb4`, and resumes the stock Home screen. A
 second fresh boot reaches the same code. This is emulator evidence for automatic
-post-reset execution, not a physical-device or unsigned-App result.
+post-reset execution, not a physical-device result.
 The same validator also installs a larger Archive record whose boot code restores
 a SmartPad Home-slot callback after reset. Opening SmartPad executes unsigned
 Archive code and visibly draws over its screen. This reuses an existing tile;
@@ -132,6 +133,7 @@ python tools/validate_archive_boot.py
 python tools/probe_app_transfer.py
 python tools/probe_update_package.py
 python tools/probe_single_app_update.py
+python tools/trace_app_update_gate.py
 python tools/probe_update_policy.py
 python tools/probe_certificate_route.py
 python tools/validate_boot_persistence.py
