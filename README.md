@@ -101,6 +101,7 @@ python tools/validate_boot_persistence.py
 # Then pass its printed evidence_dir to:
 python tools/probe_home_ui_registration.py <evidence_dir>
 python tools/probe_systick_chain.py <evidence_dir>
+python tools/validate_guest_vector.py <evidence_dir>
 python tools/validate_archive_wrap.py
 python tools/validate_archive_forge.py
 python tools/validate_archived_relaunch.py
