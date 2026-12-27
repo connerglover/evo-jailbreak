@@ -31,21 +31,22 @@ Target firmware: TI-84 Evo OS 7.1.0.4421, bundle SHA-256
 | The native entry can write Archive bytes directly through the lower flash writer. | `tools/validate_archive_forge.py` calls `0x001038a8` with a complete, guest-created Archive record and no oversized allocation. The exact bytes appear in erased Archive flash and `BOOTMARK type=15 archived=true` appears after cold boot. A control call targeting erased `0x0067f000` outside Archive leaves the four bytes unchanged and returns failure. | This removes the length-wrap dependency for persistent Archive data, while retaining the tested out-of-Archive boundary. No boot-time code execution or app signature bypass follows from this result. Emulator only. |
 | A type-byte change does not turn the archived Python record into a valid App. | On the directly forged record, cold boot reads its eight-byte data prefix through `0x004005ea`, called from the variable constructor at `0x00384abc`; the Python source marker itself is not read. `tools/validate_archive_forge.py` changes prefix byte 5 from `0x11` to `0x0b` in a guest-delivered direct write. The exact record survives a cold boot to Home, but the directory request returns `CN`. | The variable constructor dispatches on a type byte, but changing that byte alone is insufficient to make a usable App record or an autorun trigger. The next candidate needs a valid type-specific body and a demonstrated launch route. Emulator only. |
 | A forged Archive record with consistent internal App type still does not install an App. | `tools/validate_archive_forge.py` changes both the record header type and data prefix to `0x12` (the OS's internal App type 18) and writes the exact bytes through the guest native Archive writer. Cold boot reaches the stock Home image. A read watch over its Python body marker does not fire; the user directory omits `BOOTMARK`, and type-11 App export for that name returns `CN`. | The type pair survives as data but does not yield an App tile, boot execution, or a usable App export. Its Python body is not a valid App body. Emulator only. |
-| Archive variable construction does not launch the tested Python or App bodies. | Static inspection of OS 7.1.0.4421 shows the constructor at `0x00384a5c` copies the eight-byte data prefix, selects a type descriptor through `0x00399a10`, and calls the descriptor's initialization callback at offset `0x20` if present. Internal Python type 15 selects descriptor `0x00551120`, whose callback at `0x004f696c` only returns 2. Internal App type 18 selects descriptor `0x0054fdc8`, whose callback is null. The prior cold-boot read watches likewise did not observe either forged record's source marker. | These two types provide no automatic execution through this constructor. Other startup consumers or persistent control structures remain to be investigated. This is static firmware analysis plus emulator observations, not a hardware result. |
+| Ordinary Archive variable construction does not launch the tested Python or App bodies. | Static inspection of OS 7.1.0.4421 shows the constructor at `0x00384a5c` selects a type descriptor through `0x00399a10` and calls its initialization callback at offset `0x20` if present. Internal Python type 15 selects descriptor `0x00551120`, whose callback at `0x004f696c` only returns 2. Internal App type 18 selects descriptor `0x0054fdc8`, whose callback is null. The prior cold-boot read watches did not observe either forged record's source marker. | These type callbacks do not directly launch record bodies. A separate length-controlled stack copy in this constructor does permit the boot execution described next. |
+| A guest-written Archive record executes Thumb code after a fresh emulator boot. | `tools/validate_boot_persistence.py` extends a guest-created record to 144 data bytes, sets its copy length to 108, and writes it through the native direct Archive writer. At `0x00384abc` the OS copies controlled bytes into a 52-byte stack frame. The record deliberately mismatches the stack guard and redirects the saved error handler pointer at stack offset 104 to Archive code at `0x00ffffb4`. On a boot without saved RAM, GDB reads `r12=85` at `0x00ffffb8`. A separate cold boot reaches the stock Home screenshot with zero resets, and a further fresh boot reaches the entry again. | Automatic native execution across repeated emulator RAM resets is demonstrated without assuming the guard remains stable. The saved stack layout and cleanup route are OS 7.1.0.4421 specific. Physical post-reset usability is unverified. This does not install or authorize an unsigned App. |
 
 The current focused validators are `tools/validate_exploit.py`,
 `tools/validate_boot_boundary.py`, `tools/trace_boot_validation.py`,
 `tools/validate_archive_boot.py`, `tools/probe_app_transfer.py`,
 `tools/probe_update_package.py`, `tools/probe_single_app_update.py`,
 `tools/probe_update_policy.py`,
-`tools/validate_archive_wrap.py`, `tools/validate_archive_forge.py`, and
-`tools/validate_archived_relaunch.py`.
+`tools/validate_archive_wrap.py`, `tools/validate_archive_forge.py`,
+`tools/validate_archived_relaunch.py`, and `tools/validate_boot_persistence.py`.
 They use the sibling `ti84evo-emu` checkout
 and leave reports under ignored `.build/` directories.
 
-These are separate barriers. Manual recovery after a RAM reset is verified in
-the emulator; **automatic native execution after reset** still needs a boot-time
-execution path or an accepted persistent image. **A genuine app like
+These are separate barriers. Automatic native execution after repeated fresh
+boots is now verified in the emulator through the forged Archive stack copy;
+its physical behavior still needs validation. **A genuine app like
 SmartPad or EasyData** requires an installable app image and working launcher
 registration; a Python module or SmartPad replacement does not satisfy that
 criterion. The string “This application is not properly signed to run on this
@@ -65,16 +66,16 @@ need to be traced.
    describes reinstalling the OS as transferring the OS and apps together.
    Test whether the native exploit can reach persistent state that affects the
    verifier's authentication decision.
-2. Continue tracing startup and Archive enumeration. The archived Python marker
-   was retained but its source was not read during a fresh boot. The wrapped
-   Archive writer can directly forge a directory-visible record. Look for a
-   boot-consumed structure that can safely carry a native entry point; the
-   Python and App initialization callbacks do not execute their forged bodies.
-3. If a candidate survives, repeat from a **new RAM state** and check its
-   execution trace and Home behavior. Distinguish retained data from execution.
-4. Only after emulator validation, test the smallest reversible candidate on
-   physical OS 7.1.0.4421. Record reset type and post-reset behavior. Hardware
-   execution and signature bypass remain unverified.
+2. Establish a recovery strategy before any physical test of the overflowing
+   Archive record. The error-unwind route avoids relying on the boot's stack
+   guard value, but its saved stack values and cleanup path still need physical
+   confirmation on OS 7.1.0.4421.
+3. Use the Archive boot entry to restore a useful native service after reset,
+   then determine whether it can reach an App registration or verifier decision
+   that the ordinary transfer and updater paths do not expose. Verify any App
+   candidate as a real launcher tile and executable image, not a Python file.
+4. Keep emulator and physical evidence separate. Hardware boot execution and
+   unsigned App installation remain unverified.
 
 The earlier FlowEVO and shell experiments remain available at
 `archive/pre-exploit-only-2026-12-26` without occupying the active exploit tree.

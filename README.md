@@ -13,8 +13,11 @@ running OS 7.1.0.4421. The [guest instruction trace](evidence/answer-trace.txt)
 records the same result in the emulator. This is volatile code execution in the
 nonsecure context. An emulator test now confirms the loader can be kept in
 Archive, restored to RAM through Memory Management after a fresh boot, and
-rerun without another host transfer. It does not autoexecute after a reset or
-install a separate unsigned Home app.
+rerun without another host transfer. A separate guest-installed Archive record
+now executes a Thumb trampoline automatically after fresh emulator boots and
+returns to Home. Its error-unwind route does not require predicting the stack
+guard. Reliability on physical hardware has not been tested. A separate
+unsigned Home app has not been installed.
 
 The [exploit description](docs/EXPLOIT.md) explains the entry path and its
 layout check. [Research status](docs/RESEARCH.md) records the verified boot and
@@ -26,6 +29,11 @@ Another emulator-only probe forged an archived Python record through both the
 wrapped service and a simpler direct Archive flash writer call. It appeared in
 the variable directory after cold boot; its presence does not establish
 automatic execution. The direct writer refused a tested address outside Archive.
+The boot-persistence validator uses that direct writer to forge a longer record.
+Boot copies its controlled bytes onto the variable constructor's stack, reaches
+Thumb code in Archive at `0x00ffffb4`, and resumes the stock Home screen. A
+second fresh boot reaches the same code. This is emulator evidence for automatic
+post-reset execution, not a physical-device or unsigned-App result.
 
 ## Build the minimal program
 
@@ -73,6 +81,7 @@ python tools/probe_update_policy.py
 python tools/validate_archive_wrap.py
 python tools/validate_archive_forge.py
 python tools/validate_archived_relaunch.py
+python tools/validate_boot_persistence.py
 ```
 
 The first validator transfers `NATIVE.py` through guest USB, checks the Thumb
@@ -122,3 +131,7 @@ App candidate survives cold boot but is rejected by the guest directory request.
 The archived relaunch validator sends `NATIVE.py` to Archive, starts from flash
 without saved RAM, restores the program in Memory Management, and checks a new
 Thumb trace returning 42. This is manual recovery in the emulator, not boot autorun.
+The boot-persistence validator builds a guest installer, writes a forged Archive
+record, then boots from its flash without saved RAM. It checks the Archive
+instruction trace, a normal Home screen, and execution on another fresh boot.
+The generated installer is for disposable emulator flash only.
