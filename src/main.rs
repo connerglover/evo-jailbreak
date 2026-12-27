@@ -79,8 +79,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     if package_file {
         if let Ok(address) = env::var("EVO_PACKAGE_BREAK") {
-            let address = u32::from_str_radix(address.trim_start_matches("0x"), 16)? & !1;
-            machine.breakpoints.insert(address);
+            for address in address.split(',') {
+                let address = u32::from_str_radix(address.trim_start_matches("0x"), 16)? & !1;
+                machine.breakpoints.insert(address);
+            }
         }
         if let Ok(spec) = env::var("EVO_PACKAGE_WATCH_READ") {
             let (address, length) = spec.split_once(':').unwrap_or((&spec, "1"));
