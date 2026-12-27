@@ -13,15 +13,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         || (args.len() == 7
             && matches!(
                 args[6].as_str(),
-                "--archive" | "--app-file" | "--app-directory" | "--app-export"
+                "--archive" | "--app-file" | "--app-directory" | "--app-export" | "--package-file"
             )))
     {
-        return Err("usage: evo-jailbreak BUNDLE FLASH SOURCE CALC_NAME STATE_OUT [--archive|--app-file|--app-directory|--app-export]".into());
+        return Err("usage: evo-jailbreak BUNDLE FLASH SOURCE CALC_NAME STATE_OUT [--archive|--app-file|--app-directory|--app-export|--package-file]".into());
     }
     let app_file = args.get(6).is_some_and(|flag| flag == "--app-file");
     let app_directory = args.get(6).is_some_and(|flag| flag == "--app-directory");
     let app_export = args.get(6).is_some_and(|flag| flag == "--app-export");
-    let archived = args.len() == 7;
+    let package_file = args.get(6).is_some_and(|flag| flag == "--package-file");
+    let archived = args
+        .get(6)
+        .is_some_and(|flag| matches!(flag.as_str(), "--archive" | "--app-file"));
     let bundle = Bundle::open(Path::new(&args[1]))?;
     let nv = NvState::read_file(Path::new(&args[2]))?;
     let mut machine = Machine::from_nv(nv, &Layout::EVO_7_1)?;
@@ -72,6 +75,47 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         finish_result?;
         fs::write(&args[3], &file)?;
         println!("exported {name} app: {} bytes", file.len());
+        return Ok(());
+    }
+    if package_file {
+        if let Ok(address) = env::var("EVO_PACKAGE_BREAK") {
+            let address = u32::from_str_radix(address.trim_start_matches("0x"), 16)? & !1;
+            machine.breakpoints.insert(address);
+        }
+        let mut transferred = 0;
+        let mut last_tx = String::new();
+        let mut last_event = String::new();
+        let mut progress = |event: evo_core::connect::Progress| {
+            transferred = event.transferred;
+            if let Some(detail) = event.detail {
+                if detail.starts_with("TX ") {
+                    last_tx = detail.clone();
+                }
+                last_event = detail;
+            }
+            ControlFlow::Continue(())
+        };
+        let mut connect = Connect::new(&mut machine, &mut progress)?;
+        let uri = format!(
+            "hh01/upd/pkg?bundle=1&prodnum=23&version={}",
+            bundle.metadata.build_version
+        );
+        let result = connect.put(&uri, &fs::read(&args[3])?);
+        if result.is_err() && env::var_os("EVO_PACKAGE_BREAK").is_some() {
+            let (pc, r0, r1, r2, r4, r12) = connect.__test_regs();
+            eprintln!(
+                "guest transfer stop pc={pc:#010x} r0={r0:#010x} r1={r1:#010x} r2={r2:#010x} r4={r4:#010x} r12={r12:#010x}"
+            );
+        }
+        let finish_result = connect.finish();
+        if result.is_err() {
+            eprintln!("package rejected after {transferred} bytes; {last_tx}; {last_event}");
+        }
+        machine.nv_state().write_file(Path::new(&args[2]))?;
+        fs::write(&args[5], machine.save_state())?;
+        result?;
+        finish_result?;
+        println!("sent package through guest USB update resource");
         return Ok(());
     }
     let file = if app_file {

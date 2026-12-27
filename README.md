@@ -58,6 +58,7 @@ python tools/validate_boot_boundary.py
 python tools/trace_boot_validation.py
 python tools/validate_archive_boot.py
 python tools/probe_app_transfer.py
+python tools/probe_update_package.py
 ```
 
 The first validator transfers `NATIVE.py` through guest USB, checks the Thumb
@@ -77,3 +78,8 @@ Archive object and does not establish that other object types cannot auto-run.
 The fifth submits a candidate native App file containing the stock SmartPad
 image over guest USB. The guest rejects both stock and new-name envelopes; this
 does not yet identify the accepted app package format or a signature bypass.
+The sixth sends stock and modified OS-and-app packages through the guest update
+resource. The modified package is rejected after it erases OS and app regions
+in disposable flash, so do not transfer that candidate to hardware.
+Add `--trace-secure` to stop at the signature verifier and app failure routine
+during two additional modified-package transfers.

@@ -19,10 +19,12 @@ Target firmware: TI-84 Evo OS 7.1.0.4421, bundle SHA-256
 | Rehashing a modified SmartPad image does not make it boot. | `tools/trace_boot_validation.py` changes one payload byte, recomputes the matching SHA-256 TLV over the header, payload and protected TLVs, and leaves the original signature bytes intact. All nine digest comparisons succeed and the signature verifier is called nine times; SmartPad still returns status `4` and is identified as failing app index `7`. | Updating the digest alone cannot authorize an unsigned app. This is an emulator flash-copy trial, not a guest USB install or physical test. |
 | One guest-delivered archived Python program persists but does not run during cold boot. | `tools/validate_archive_boot.py` sends `BOOTMARK` to Archive, finds its 56-byte source at flash VMA `0x00ffff99`, then boots without saved RAM for 700 million cycles. A read watch over the full source does not fire, the source remains in flash, and Home reaches the stock screenshot. A separate watch catches nearby Archive metadata read at PC `0x00103afc`. | This object is retained data, not a demonstrated boot-time execution path. The result applies to this object and observed boot, not every Archive record or hardware. |
 | A candidate native App variable containing the stock SmartPad image is rejected. | `tools/probe_app_transfer.py` wraps the complete 1,548-byte stock MCUboot image in a CBOR type-11 App envelope, then sends it through guest USB using both `SMARTPAD` and `APPTEST` names. Both transfers finish their data packets and receive `CN`; neither leaves a second image copy. The rejected `APPTEST` flash cold-boots to the stock Home screenshot. A separate directory query listed only user variables, and direct stock SmartPad type-11 export returned `NF`. | This candidate envelope is not a demonstrated install format. The `CN` response cannot distinguish package-format, identity, and authentication rejection. Stock firmware apps are not exposed through the normal variable directory in this test. |
+| The guest update path accepts the stock OS-and-app package and rejects a rehashed SmartPad mutation. | `tools/probe_update_package.py` sends the 4,147,548-byte stock package through `hh01/upd/pkg?bundle=1&prodnum=23&version=7.1.0.4421`; cold boot reaches Home. With one SmartPad payload byte changed and its SHA-256 TLV recomputed, the same path returns `IN` after all bytes and the end packet, leaves the OS and SmartPad headers erased in disposable flash, and cold boot reaches “Install OS & Apps.” Optional secure breakpoints reached verifier `0x100be010` and failure routine `0x100d8348` during the modified update; the latter held SmartPad record pointer `r4=0x002f4390`. | The update resource is a real package transport, but this modified package is not accepted. Rejection occurs after destructive flash changes in this emulator trial; do not send this candidate to hardware. The secure stops connect the failure to app validation, but do not establish a bypass. |
 
 The current focused validators are `tools/validate_exploit.py`,
 `tools/validate_boot_boundary.py`, `tools/trace_boot_validation.py`, and
-`tools/validate_archive_boot.py`, and `tools/probe_app_transfer.py`. They use the sibling `ti84evo-emu` checkout
+`tools/validate_archive_boot.py`, `tools/probe_app_transfer.py`, and
+`tools/probe_update_package.py`. They use the sibling `ti84evo-emu` checkout
 and leave reports under ignored `.build/` directories.
 
 These are separate barriers. **Surviving a RAM reset** requires a verified
@@ -35,12 +37,14 @@ need to be traced.
 
 ## Next experiments
 
-1. Identify the actual app install resource and package format, then trace the
-   guest app installer. The candidate type-11 variable envelope is rejected,
-   so it cannot yet separate a format error from signature enforcement. Test whether the
-   native exploit can reach any writable, persistent state that affects the
-   verifier's signature decision. The rehashed-image trial establishes that
-   the ordinary signature path still rejects modified app bytes.
+1. Trace the guest update rejection before the destructive flash changes, and
+   determine whether an independent app install path exists. The candidate
+   type-11 variable envelope was rejected; the OS-and-app package path was
+   identified but did not accept a modified SmartPad image. TI's
+   [Connect Evo guide](https://education.ti.com/en/product-resources/eguides/eguide-84-evo/evo-connect-user-guide.html)
+   describes reinstalling the OS as transferring the OS and apps together.
+   Test whether the native exploit can reach persistent state that affects the
+   verifier's authentication decision.
 2. Continue tracing startup and Archive enumeration. The archived Python marker
    was retained but its source was not read during a fresh boot; look for other
    user-controlled objects or persistent state involved in execution.
