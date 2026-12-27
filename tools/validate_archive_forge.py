@@ -21,6 +21,7 @@ from validate_archive_wrap import HOME_SHA256, KEYS, run
 HEADER = 0x00FFFFD4
 FAKE_HEADER = HEADER - 44
 TEMPLATE = ROOT / "payload/archive_forge_record.S.in"
+SOURCE_MARKER = b"EVO_FORGED_ARCHIVE_MARKER"
 
 
 def main() -> None:
@@ -45,7 +46,7 @@ def main() -> None:
     source_flash = output / "source.flash"
     shutil.copyfile(baseline, source_flash)
     source = output / "BOOTMARK.py"
-    source.write_bytes(b"# EVO_FORGED_ARCHIVE_MARKER\nx=42\n")
+    source.write_bytes(b"# " + SOURCE_MARKER + b"\nx=42\n")
     run(output / "source-send.txt", str(sender), str(bundle), str(source_flash),
         str(source), "BOOTMARK", str(output / "source.state"), "--archive")
     original = source_flash.read_bytes()
@@ -103,6 +104,17 @@ def main() -> None:
         "--screenshot", str(screenshot))
     if "resets: 0" not in cold or hashlib.sha256(screenshot.read_bytes()).hexdigest() != HOME_SHA256:
         raise RuntimeError("forged flash did not cold-boot to Home")
+    marker_offset = record.find(SOURCE_MARKER)
+    if marker_offset < 0:
+        raise RuntimeError("source marker missing from copied Archive record")
+    marker_at = fake_start + marker_offset
+    watched_flash = output / "source-watch.flash"
+    shutil.copyfile(flash, watched_flash)
+    watched = run(output / "source-watch.txt", str(cli), "run", str(bundle),
+                  "--flash-file", str(watched_flash), "--max-cycles", "700000000",
+                  "--watch-read", f"{marker_at:08x}..{marker_at + len(SOURCE_MARKER):08x}")
+    if "stop: cycle-limit" not in watched or "resets: 0" not in watched:
+        raise RuntimeError("forged Python source was read during cold boot")
     directory = run(output / "directory.txt", str(sender), str(bundle), str(flash),
         str(output / "directory.cbor"), "UNUSED", str(output / "directory.state"),
         "--app-directory")
@@ -111,7 +123,8 @@ def main() -> None:
     result = {"guest_forged_record": True, "fake_header_vma": f"0x{FAKE_HEADER:08x}",
               "fake_data_vma": f"0x{fake_start:08x}", "copied_record_bytes": len(record),
               "wrap_offset": f"0x{offset:08x}", "listed_after_cold_boot": True,
-              "cold_boot_home": True, "evidence_dir": str(output),
+              "cold_boot_home": True, "source_read_during_cold_boot": False,
+              "evidence_dir": str(output),
               "scope": "guest Archive write on disposable emulator flash; no hardware or boot code execution"}
     (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2))
