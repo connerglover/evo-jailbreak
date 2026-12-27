@@ -11,11 +11,12 @@ import socket
 import subprocess
 import tempfile
 
-from audit_launcher_registry import ROOT, audit
+from audit_launcher_registry import APP_RECORDS, ROOT, audit
 
 
 BREAKPOINT = "00105e4a"  # BSP instruction immediately after the secure call.
 EVENTS = (0, 0x13, 0x12, 0x10, 0x11, 0x14, 0x14, 0x14)
+SMARTPAD_HEADER_VMA = APP_RECORDS[-1][0] - 0x40
 
 
 def run(*command: str) -> str:
@@ -59,7 +60,8 @@ def rsp_packet(sock: socket.socket, body: str) -> str:
     return result.decode("ascii")
 
 
-def read_r0(cli: Path, bundle: Path, flash: Path, state: Path) -> int:
+def read_registers(cli: Path, bundle: Path, flash: Path, state: Path,
+                   registers: tuple[int, ...]) -> dict[int, int]:
     process = subprocess.Popen(
         [str(cli), "run", str(bundle), "--flash-file", str(flash),
          "--load-state", str(state), "--gdb", "0"],
@@ -73,11 +75,14 @@ def read_r0(cli: Path, bundle: Path, flash: Path, state: Path) -> int:
             raise RuntimeError(f"GDB stub did not announce a port: {announcement}")
         with socket.create_connection(("127.0.0.1", int(match[1])), timeout=10) as sock:
             sock.settimeout(10)
-            hex_bytes = rsp_packet(sock, "p0")
+            values = {}
+            for register in registers:
+                hex_bytes = rsp_packet(sock, f"p{register:x}")
+                if len(hex_bytes) != 8:
+                    raise ValueError(f"unexpected r{register} response: {hex_bytes!r}")
+                values[register] = int.from_bytes(bytes.fromhex(hex_bytes), "little")
             rsp_packet(sock, "D")
-        if len(hex_bytes) != 8:
-            raise ValueError(f"unexpected r0 response: {hex_bytes!r}")
-        return int.from_bytes(bytes.fromhex(hex_bytes), "little")
+        return values
     finally:
         try:
             process.wait(timeout=5)
@@ -104,7 +109,7 @@ def main() -> None:
 
     results = {}
     for name, address in (("stock", None), ("os", 0x00500000),
-                          ("smartpad_header", 0x00672BC4),
+                          ("smartpad_header", SMARTPAD_HEADER_VMA + 0x10),
                           ("smartpad", 0x00674700)):
         flash = output / f"{name}.evoflash"
         if flash != stock:
@@ -122,11 +127,26 @@ def main() -> None:
         (output / f"{name}.txt").write_text(report, encoding="utf-8")
         if f"stop: breakpoint pc=0x{BREAKPOINT}" not in report or "resets: 0" not in report:
             raise RuntimeError(f"validation breakpoint not reached for {name}: {report[-400:]}")
-        status = read_r0(cli, bundle, flash, state)
+        status = read_registers(cli, bundle, flash, state, (0,))[0]
         if status >= len(EVENTS):
             raise RuntimeError(f"unmapped secure validation status {status} for {name}")
         results[name] = {"validation_status": status, "bsp_event": hex(EVENTS[status]),
                          "changed_flash_address": hex(address) if address is not None else None}
+        if name in ("smartpad_header", "smartpad"):
+            failure_state = output / f"{name}-digest-failure.state"
+            failure_trace = run(str(cli), "run", str(bundle), "--flash-file", str(flash),
+                                "--break", "100d8348", "--max-cycles", "700000000",
+                                "--trace-range", "100bdc9c..100bdcc8",
+                                "--save-state", str(failure_state))
+            (output / f"{name}-digest-failure.txt").write_text(failure_trace, encoding="utf-8")
+            if ("stop: breakpoint pc=0x100d8348" not in failure_trace or
+                    "S 100bdcc6: b 0x100bdc68" not in failure_trace):
+                raise RuntimeError(f"digest mismatch path not reached for {name}")
+            registers = read_registers(cli, bundle, flash, failure_state, (4, 7))
+            if registers != {4: 0x2F4390, 7: 7}:
+                raise RuntimeError(f"wrong app failed validation for {name}: {registers}")
+            results[name]["sha256_digest_mismatch_branch_seen"] = True
+            results[name]["failing_app_index_zero_based"] = registers[7]
     if (results["stock"]["validation_status"] != 0 or
             results["os"]["validation_status"] == 0 or
             results["smartpad"]["validation_status"] == 0):

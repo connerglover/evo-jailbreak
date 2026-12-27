@@ -13,7 +13,8 @@ Target firmware: TI-84 Evo OS 7.1.0.4421, bundle SHA-256
 | Boot reconstructs the eight-entry launcher table from firmware. | Earlier emulator write watchpoint at `0x0047d112`; static audit in `tools/audit_launcher_registry.py`. | A RAM-only app record or ninth tile is lost or rejected on fresh boot. |
 | Changing one byte of the OS or SmartPad flash image caused the emulator to show “Install OS & Apps” at cold boot. | Earlier disposable-flash experiment, retained in the archive tag. | Directly modifying those images has not yielded a bootable unsigned app. |
 | The unsigned-app error belongs to a firmware message table. | Static audit: table slot `0x00518148` points to `VALIDATION\vThis application...` at `0x0056e4f2`. | The text is present, but this does not locate the verifier or its caller. |
-| The secure boot validation service returns distinct errors for OS and SmartPad damage. | `tools/trace_boot_validation.py` stopped at BSP `0x00105e4a` after secure service `0x40000107`: stock returned `0`, one-byte OS change `1`, one-byte SmartPad header and payload changes each `4`. | The BSP maps these to events `0`, `0x13`, and `0x11` respectively. Both SmartPad mutations take the same app-image failure path; the specific failed check is not yet isolated. |
+| The secure boot validation service returns distinct errors for OS and SmartPad damage. | `tools/trace_boot_validation.py` stopped at BSP `0x00105e4a` after secure service `0x40000107`: stock returned `0`, one-byte OS change `1`, one-byte SmartPad header and payload changes each `4`. | The BSP maps these to events `0`, `0x13`, and `0x11` respectively. |
+| Both SmartPad mutations fail the app-image digest comparison. | The verifier reaches `0x100bdcc6` after a 32-byte comparison in `0x100bd6b4`, then sets status `4` at `0x100d8348`. The captured app index is `7` (zero based), the SmartPad image. | The current modified images fail SHA-256 integrity before launch. This does not establish the later signature-check path or a bypass. |
 
 The current focused validators are `tools/validate_exploit.py` and
 `tools/validate_boot_boundary.py`, and `tools/trace_boot_validation.py`. They use the sibling `ti84evo-emu` checkout
@@ -29,10 +30,9 @@ need to be traced.
 
 ## Next experiments
 
-1. Trace the secure service's status `4` branch through the app-image verifier,
-   then trace the guest app installer. Record package format, verifier entry,
-   and whether a nonsecure caller can affect the decision. Do not infer a
-   bypass from the error string or the status alone.
+1. Trace the guest app installer and the verifier after a valid digest. Record
+   package format, signature decision, and whether a nonsecure caller can
+   affect that decision. The status `4` digest failure alone is no bypass.
 2. Trace startup and Archive enumeration to find whether any user-controlled
    object is executed before Home after a cold boot. Test a harmless marker
    through guest USB delivery and a fresh emulator boot.
