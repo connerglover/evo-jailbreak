@@ -1,7 +1,7 @@
 use std::{env, fs, ops::ControlFlow, path::Path};
 
 use evo_core::{
-    Machine, NvState, StopReason,
+    Machine, NvState, StopReason, WatchKinds, WatchRange,
     connect::Connect,
     connect_files::{encode_python, parse_directory, prepare_native},
 };
@@ -129,8 +129,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     if app_file {
         if let Ok(address) = env::var("EVO_APP_BREAK") {
-            let address = u32::from_str_radix(address.trim_start_matches("0x"), 16)? & !1;
-            machine.breakpoints.insert(address);
+            for address in address.split(',') {
+                let address = u32::from_str_radix(address.trim_start_matches("0x"), 16)? & !1;
+                machine.breakpoints.insert(address);
+            }
+        }
+        if let Ok(spec) = env::var("EVO_APP_WATCH_READ") {
+            let (address, length) = spec.split_once(':').unwrap_or((&spec, "1"));
+            let address = u32::from_str_radix(address.trim_start_matches("0x"), 16)?;
+            let length = u32::from_str_radix(length.trim_start_matches("0x"), 16)?;
+            machine.set_watchpoints(vec![WatchRange {
+                start: address,
+                len: length,
+                kinds: WatchKinds {
+                    read: true,
+                    ..WatchKinds::default()
+                },
+            }])?;
         }
     }
     let mut progress = |event: evo_core::connect::Progress| {
@@ -146,7 +161,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "hh01/xfr/var?memtarget=0&policy=1"
     };
     let put_result = connect.put(destination, &file.bytes);
-    if app_file && put_result.is_err() && env::var_os("EVO_APP_BREAK").is_some() {
+    if app_file && put_result.is_err()
+        && (env::var_os("EVO_APP_BREAK").is_some()
+            || env::var_os("EVO_APP_WATCH_READ").is_some())
+    {
         let (pc, r0, r1, r2, r4, r12) = connect.__test_regs();
         eprintln!(
             "guest app transfer stop pc={pc:#010x} r0={r0:#010x} r1={r1:#010x} r2={r2:#010x} r4={r4:#010x} r12={r12:#010x}"

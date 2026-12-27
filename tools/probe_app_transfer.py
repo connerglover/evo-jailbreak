@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import struct
 import subprocess
@@ -131,6 +132,36 @@ def main() -> None:
         rejection_trace[label] = {"breakpoint": f"0x{address:08x}",
                                   "reached_before_cn": False}
 
+    # These stops bracket the actual early failure on OS 7.1.0.4421. The
+    # transfer metadata says type 11, which the OS maps to internal type 18;
+    # its Archive eligibility check returns false before the image is opened.
+    decision_stops = {
+        "decoded_external_type": (0x003A26DC, "r0", 11),
+        "mapped_internal_type": (0x004A6190, "r4", 18),
+        "archive_eligibility": (0x004A5B00, "r0", 0),
+        "rejection_error": (0x004A6314, "r0", 0x5B),
+    }
+    if raw[16 + 0x44A938 + 11] != 18:
+        raise RuntimeError("unexpected external-to-internal App type mapping")
+    decision_trace = {}
+    for label, (address, register, expected) in decision_stops.items():
+        flash = output / f"{label}.flash"
+        shutil.copyfile(stock, flash)
+        state = output / f"{label}.state"
+        response = run(output / f"{label}.txt", str(sender), str(bundle), str(flash),
+                       str(output / "APPTEST.8ek2"), "APPTEST", str(state),
+                       "--app-file", env={**os.environ, "EVO_APP_BREAK": f"{address:08x}"})
+        report = response.stdout + response.stderr
+        stop = re.search(r"guest app transfer stop pc=0x([0-9a-f]+) "
+                         r"r0=0x([0-9a-f]+).* r4=0x([0-9a-f]+)", report)
+        if (response.returncode == 0 or stop is None
+                or int(stop.group(1), 16) != address
+                or int(stop.group({"r0": 2, "r4": 3}[register]), 16) != expected
+                or not state.is_file() or flash.read_bytes().count(image) != 1):
+            raise RuntimeError(f"unexpected {label} decision: {report[-500:]}")
+        decision_trace[label] = {"pc": f"0x{address:08x}",
+                                 register: f"0x{expected:08x}"}
+
     screenshot = output / "APPTEST-cold.png"
     cold = run(output / "APPTEST-cold.txt", str(cli), "run", str(bundle),
                "--flash-file", str(output / "APPTEST.flash"),
@@ -144,6 +175,9 @@ def main() -> None:
                "stock_image_bytes": len(image), "candidate_format": "CBOR App type 11 with raw stock MCUboot image data",
                "results": results, "rejected_app_cold_boot_reached_stock_home": True,
                "rejection_trace": rejection_trace,
+               "decision_trace": decision_trace,
+               "external_app_type": 11, "internal_app_type": 18,
+               "error_code_before_cn": "0x5b",
                "evidence_dir": str(output),
                "scope": "candidate envelope on disposable emulator flash; no verified native app format or hardware test"}
     (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")

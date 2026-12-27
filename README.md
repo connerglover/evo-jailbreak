@@ -89,8 +89,9 @@ cold-boots from its flash without saved RAM. It checks that the source survives
 but is not read or executed during the observed boot to Home. This tests one
 Archive object and does not establish that other object types cannot auto-run.
 The fifth submits a candidate native App file containing the stock SmartPad
-image over guest USB. The guest rejects both stock and new-name envelopes; this
-does not yet identify the accepted app package format or a signature bypass.
+image over guest USB. The guest rejects both stock and new-name envelopes. Its
+generic variable transfer maps external App type 11 to internal type 18, then
+rejects that type before App image installation or signature validation.
 The sixth sends stock and modified OS-and-app packages through the guest update
 resource. The modified package is rejected after it erases OS and app regions
 in disposable flash, so do not transfer that candidate to hardware.
