@@ -75,6 +75,19 @@ def main() -> None:
             "pc: 269256910" not in secure_report):
         raise RuntimeError(f"secure copy watchpoint was not reached: {secure_report[-800:]}")
 
+    finalize_flash = output / "finalize-break.flash"
+    shutil.copyfile(baseline, finalize_flash)
+    finalize = run(output / "finalize-break.txt", str(sender), str(bundle),
+                   str(finalize_flash), str(route_payload), "UNUSED",
+                   str(output / "finalize-break.state"), "--package-file",
+                   env={**os.environ, "EVO_PACKAGE_URI": URI,
+                        "EVO_PACKAGE_BREAK": "100d9436"})
+    finalize_report = finalize.stdout + finalize.stderr
+    if (finalize.returncode == 0 or
+            "guest transfer stop pc=0x100d9436" not in finalize_report or
+            "package rejected after 2048 bytes" not in finalize_report):
+        raise RuntimeError(f"certificate finalizer breakpoint was not reached: {finalize_report[-800:]}")
+
     results = {}
     for size in SIZES:
         name = f"stock-prefix-{size}"
@@ -103,6 +116,7 @@ def main() -> None:
     summary = {"bundle_sha256": hashlib.sha256(bundle.read_bytes()).hexdigest(),
                "uri": URI, "route_breakpoint_reached": "0x0014f800",
                "payload_read_in_secure_memcpy": True,
+               "secure_finalizer_breakpoint_reached": "0x100d9436",
                "results": results, "evidence_dir": str(output),
                "scope": "emulator only; invalid stock-package prefixes; no certificate accepted"}
     (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
