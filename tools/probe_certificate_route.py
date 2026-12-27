@@ -48,6 +48,20 @@ def main() -> None:
     if original[:8] != b"EVOFLASH":
         raise RuntimeError("unexpected emulator flash format")
 
+    route_flash = output / "route-break.flash"
+    shutil.copyfile(baseline, route_flash)
+    route_payload = output / "route-break.bin"
+    route_payload.write_bytes(stock[:2048])
+    route = run(output / "route-break.txt", str(sender), str(bundle),
+                str(route_flash), str(route_payload), "UNUSED",
+                str(output / "route-break.state"), "--package-file",
+                env={**os.environ, "EVO_PACKAGE_URI": URI,
+                     "EVO_PACKAGE_BREAK": "0014f800"})
+    route_report = route.stdout + route.stderr
+    if (route.returncode == 0 or "guest transfer stop pc=0x0014f800" not in route_report
+            or "package rejected after 0 bytes" not in route_report):
+        raise RuntimeError(f"devcert route breakpoint was not reached: {route_report[-800:]}")
+
     results = {}
     for size in SIZES:
         name = f"stock-prefix-{size}"
@@ -74,7 +88,8 @@ def main() -> None:
                          "headers_intact": True}
 
     summary = {"bundle_sha256": hashlib.sha256(bundle.read_bytes()).hexdigest(),
-               "uri": URI, "results": results, "evidence_dir": str(output),
+               "uri": URI, "route_breakpoint_reached": "0x0014f800",
+               "results": results, "evidence_dir": str(output),
                "scope": "emulator only; invalid stock-package prefixes; no certificate accepted"}
     (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))
