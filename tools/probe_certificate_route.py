@@ -19,7 +19,7 @@ from audit_launcher_registry import ROOT, audit
 from probe_update_package import SMARTPAD_HEADER, run
 
 
-SIZES = (2048, 2050, 2304)
+SIZES = (2047, 2048, 2049, 2050, 2304)
 URI = "hh01/upd/devcert?bundle=1&prodnum=23&version=7.1.0.4421"
 
 
