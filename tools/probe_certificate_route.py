@@ -17,7 +17,7 @@ import tempfile
 import zipfile
 
 from audit_launcher_registry import ROOT, audit
-from probe_update_package import PACKAGE_TO_VMA, SMARTPAD_HEADER, run
+from probe_update_package import HOME_SHA256, PACKAGE_TO_VMA, SMARTPAD_HEADER, run
 
 
 SIZES = (2047, 2048, 2049, 2050, 2304)
@@ -175,6 +175,19 @@ def main() -> None:
         start = 16 + address
         if rejected_bytes[start:start + 16] != original[start:start + 16]:
             raise RuntimeError("signed-shape trial changed an OS or App header")
+    cert_slot = 16 + 0x80800
+    if (original[cert_slot:cert_slot + 2048] != b"\xff" * 2048 or
+            rejected_bytes[cert_slot:cert_slot + 2048] != signed_shape):
+        raise RuntimeError("rejected candidate did not remain in the devcert flash slot")
+    cold_flash = output / "synthetic-signed-shape-cold.flash"
+    shutil.copyfile(rejected_flash, cold_flash)
+    cold_screen = output / "synthetic-signed-shape-cold.png"
+    cold = run(output / "synthetic-signed-shape-cold.txt", str(cli), "run", str(bundle),
+               "--flash-file", str(cold_flash), "--max-cycles", "700000000",
+               "--screenshot", str(cold_screen))
+    if (cold.returncode or "resets: 0" not in cold.stdout + cold.stderr or
+            hashlib.sha256(cold_screen.read_bytes()).hexdigest() != HOME_SHA256):
+        raise RuntimeError("rejected certificate slot did not cold-boot to stock Home")
 
     results = {}
     for size in SIZES:
@@ -209,6 +222,8 @@ def main() -> None:
                "synthetic_header_rejected_by_later_validation": True,
                "synthetic_signed_shape_reached_signature_verifier": True,
                "synthetic_signed_shape_rejected": True,
+               "rejected_certificate_bytes_persisted": True,
+               "cold_boot_after_rejection_home": True,
                "results": results, "evidence_dir": str(output),
                "scope": "emulator only; invalid stock-package prefixes and synthetic images; no certificate accepted"}
     (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
