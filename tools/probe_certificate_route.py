@@ -62,6 +62,19 @@ def main() -> None:
             or "package rejected after 0 bytes" not in route_report):
         raise RuntimeError(f"devcert route breakpoint was not reached: {route_report[-800:]}")
 
+    secure_flash = output / "secure-copy.flash"
+    shutil.copyfile(baseline, secure_flash)
+    secure_copy = run(output / "secure-copy.txt", str(sender), str(bundle),
+                      str(secure_flash), str(route_payload), "UNUSED",
+                      str(output / "secure-copy.state"), "--package-file",
+                      env={**os.environ, "EVO_PACKAGE_URI": URI,
+                           "EVO_PACKAGE_WATCH_READ": "20037e00:10"})
+    secure_report = secure_copy.stdout + secure_copy.stderr
+    if (secure_copy.returncode == 0 or
+            "GuestStopped(Watchpoint { addr: 537099776, dir: Read" not in secure_report or
+            "pc: 269256910" not in secure_report):
+        raise RuntimeError(f"secure copy watchpoint was not reached: {secure_report[-800:]}")
+
     results = {}
     for size in SIZES:
         name = f"stock-prefix-{size}"
@@ -89,6 +102,7 @@ def main() -> None:
 
     summary = {"bundle_sha256": hashlib.sha256(bundle.read_bytes()).hexdigest(),
                "uri": URI, "route_breakpoint_reached": "0x0014f800",
+               "payload_read_in_secure_memcpy": True,
                "results": results, "evidence_dir": str(output),
                "scope": "emulator only; invalid stock-package prefixes; no certificate accepted"}
     (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
