@@ -96,10 +96,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ControlFlow::Continue(())
         };
         let mut connect = Connect::new(&mut machine, &mut progress)?;
-        let uri = format!(
-            "hh01/upd/pkg?bundle=1&prodnum=23&version={}",
-            bundle.metadata.build_version
-        );
+        let uri = env::var("EVO_PACKAGE_URI").unwrap_or_else(|_| {
+            format!(
+                "hh01/upd/pkg?bundle=1&prodnum=23&version={}",
+                bundle.metadata.build_version
+            )
+        });
         let result = connect.put(&uri, &fs::read(&args[3])?);
         if result.is_err() && env::var_os("EVO_PACKAGE_BREAK").is_some() {
             let (pc, r0, r1, r2, r4, r12) = connect.__test_regs();
