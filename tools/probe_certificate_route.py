@@ -17,7 +17,7 @@ import tempfile
 import zipfile
 
 from audit_launcher_registry import ROOT, audit
-from probe_update_package import SMARTPAD_HEADER, run
+from probe_update_package import PACKAGE_TO_VMA, SMARTPAD_HEADER, run
 
 
 SIZES = (2047, 2048, 2049, 2050, 2304)
@@ -119,6 +119,63 @@ def main() -> None:
             "S 100bb172: movs r0, #4" not in trace):
         raise RuntimeError("synthetic header did not pass shape checks and fail later validation")
 
+    app_base = SMARTPAD_HEADER - PACKAGE_TO_VMA
+    header_size, protected_size, image_size = struct.unpack_from("<HHI", stock, app_base + 8)
+    regular = app_base + header_size + image_size + protected_size
+    if ((header_size, protected_size, image_size,
+         struct.unpack_from("<HH", stock, regular),
+         struct.unpack_from("<HH", stock, regular + 40),
+         struct.unpack_from("<HH", stock, regular + 76))
+            != (0x40, 0x0C, 0x3F0, (0x6907, 0x1D0), (1, 32), (0x23, 384))):
+        raise RuntimeError("unexpected stock SmartPad signature layout")
+    signed_shape = bytearray(synthetic)
+    struct.pack_into("<HH", signed_shape, 32, 0x6907, 464)
+    struct.pack_into("<HH", signed_shape, 36, 0x10, 32)
+    signed_shape[40:72] = hashlib.sha256(signed_shape[:32]).digest()
+    struct.pack_into("<HH", signed_shape, 72, 1, 32)
+    signed_shape[76:108] = stock[regular + 44:regular + 76]
+    struct.pack_into("<HH", signed_shape, 108, 0x23, 384)
+    signed_shape[112:496] = stock[regular + 80:regular + 464]
+    signed_shape_file = output / "synthetic-signed-shape.bin"
+    signed_shape_file.write_bytes(signed_shape)
+    signed_shape_flash = output / "synthetic-signed-shape.flash"
+    shutil.copyfile(baseline, signed_shape_flash)
+    signed_shape_break = run(output / "synthetic-signed-shape-break.txt", str(sender),
+                             str(bundle), str(signed_shape_flash), str(signed_shape_file),
+                             "UNUSED", str(output / "synthetic-signed-shape.state"),
+                             "--package-file", env={**os.environ, "EVO_PACKAGE_URI": URI,
+                                                   "EVO_PACKAGE_BREAK": "100d9436"})
+    if (signed_shape_break.returncode == 0 or
+            "guest transfer stop pc=0x100d9436" not in
+            signed_shape_break.stdout + signed_shape_break.stderr):
+        raise RuntimeError("signed-shape candidate did not reach secure finalizer")
+    signed_shape_trace = run(output / "synthetic-signed-shape-trace.txt", str(cli), "run",
+                             str(bundle), "--flash-file", str(signed_shape_flash),
+                             "--load-state", str(output / "synthetic-signed-shape.state"),
+                             "--break", "100d943a", "--max-cycles", "20000000",
+                             "--trace-range", "100bda30..100be040")
+    signed_trace = signed_shape_trace.stdout + signed_shape_trace.stderr
+    if (signed_shape_trace.returncode or
+            "stop: breakpoint pc=0x100d943a" not in signed_trace or
+            "S 100bdcc4: beq 0x100bdc74" not in signed_trace or
+            "S 100bdbc4: bl 0x100be010" not in signed_trace):
+        raise RuntimeError("signed-shape candidate did not reach digest and signature checks")
+    rejected_flash = output / "synthetic-signed-shape-rejected.flash"
+    shutil.copyfile(baseline, rejected_flash)
+    rejected = run(output / "synthetic-signed-shape-rejected.txt", str(sender),
+                   str(bundle), str(rejected_flash), str(signed_shape_file), "UNUSED",
+                   str(output / "synthetic-signed-shape-rejected.state"),
+                   "--package-file", env={**os.environ, "EVO_PACKAGE_URI": URI})
+    rejected_report = rejected.stdout + rejected.stderr
+    if (rejected.returncode == 0 or 'Remote("IN")' not in rejected_report or
+            "package rejected after 2048 bytes" not in rejected_report):
+        raise RuntimeError("signed-shape candidate was not rejected as expected")
+    rejected_bytes = rejected_flash.read_bytes()
+    for address in (0x380000, SMARTPAD_HEADER):
+        start = 16 + address
+        if rejected_bytes[start:start + 16] != original[start:start + 16]:
+            raise RuntimeError("signed-shape trial changed an OS or App header")
+
     results = {}
     for size in SIZES:
         name = f"stock-prefix-{size}"
@@ -150,8 +207,10 @@ def main() -> None:
                "secure_finalizer_breakpoint_reached": "0x100d9436",
                "synthetic_header_passed_shape_checks": True,
                "synthetic_header_rejected_by_later_validation": True,
+               "synthetic_signed_shape_reached_signature_verifier": True,
+               "synthetic_signed_shape_rejected": True,
                "results": results, "evidence_dir": str(output),
-               "scope": "emulator only; invalid stock-package prefixes; no certificate accepted"}
+               "scope": "emulator only; invalid stock-package prefixes and synthetic images; no certificate accepted"}
     (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))
 
