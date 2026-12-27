@@ -55,6 +55,7 @@ $env:CARGO_TARGET_DIR = (Resolve-Path ../ti84evo-emu/target).Path
 cargo build --release
 python tools/validate_exploit.py
 python tools/validate_boot_boundary.py
+python tools/trace_boot_validation.py
 ```
 
 The first validator transfers `NATIVE.py` through guest USB, checks the Thumb
@@ -62,3 +63,6 @@ instruction returning 42, then cold-boots from the same flash without saved
 RAM. The second changes only disposable emulator flash copies and compares
 stock and modified boot screens. Neither test changes the firmware bundle or
 tests a physical calculator.
+The third stops the BSP immediately after its secure validation call and reads
+the returned status for stock, modified OS, and modified SmartPad header and
+payload flash.

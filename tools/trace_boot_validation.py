@@ -1,0 +1,142 @@
+"""Read secure image-validation results for disposable Evo emulator flash copies."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import re
+import shutil
+import socket
+import subprocess
+import tempfile
+
+from audit_launcher_registry import ROOT, audit
+
+
+BREAKPOINT = "00105e4a"  # BSP instruction immediately after the secure call.
+EVENTS = (0, 0x13, 0x12, 0x10, 0x11, 0x14, 0x14, 0x14)
+
+
+def run(*command: str) -> str:
+    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=120)
+    report = result.stdout + result.stderr
+    if result.returncode:
+        raise RuntimeError(f"{command[0]} exited {result.returncode}: {report[-500:]}")
+    return report
+
+
+def rsp_packet(sock: socket.socket, body: str) -> str:
+    raw = body.encode("ascii")
+    sock.sendall(b"$" + raw + b"#" + f"{sum(raw) & 255:02x}".encode("ascii"))
+    while (start := sock.recv(1)) != b"$":
+        if not start:
+            raise ConnectionError("GDB stub closed before response")
+    encoded = bytearray()
+    while (next_byte := sock.recv(1)) != b"#":
+        if not next_byte:
+            raise ConnectionError("GDB stub closed during response")
+        encoded.extend(next_byte)
+    checksum = b""
+    while len(checksum) < 2:
+        part = sock.recv(2 - len(checksum))
+        if not part:
+            raise ConnectionError("GDB stub closed during checksum")
+        checksum += part
+    if int(checksum, 16) != sum(encoded) & 255:
+        raise ValueError("GDB stub response checksum mismatch")
+    sock.sendall(b"+")
+    result = bytearray()
+    index = 0
+    while index < len(encoded):
+        byte = encoded[index]
+        if byte == ord("*"):
+            index += 1
+            result.extend(result[-1:] * (encoded[index] - 29))
+        else:
+            result.append(byte)
+        index += 1
+    return result.decode("ascii")
+
+
+def read_r0(cli: Path, bundle: Path, flash: Path, state: Path) -> int:
+    process = subprocess.Popen(
+        [str(cli), "run", str(bundle), "--flash-file", str(flash),
+         "--load-state", str(state), "--gdb", "0"],
+        cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+    )
+    try:
+        assert process.stderr is not None
+        announcement = process.stderr.readline()
+        match = re.search(r"127\.0\.0\.1:(\d+)", announcement)
+        if not match:
+            raise RuntimeError(f"GDB stub did not announce a port: {announcement}")
+        with socket.create_connection(("127.0.0.1", int(match[1])), timeout=10) as sock:
+            sock.settimeout(10)
+            hex_bytes = rsp_packet(sock, "p0")
+            rsp_packet(sock, "D")
+        if len(hex_bytes) != 8:
+            raise ValueError(f"unexpected r0 response: {hex_bytes!r}")
+        return int.from_bytes(bytes.fromhex(hex_bytes), "little")
+    finally:
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--bundle", type=Path, default=ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2")
+    parser.add_argument("--cli", type=Path, default=ROOT.parent / "ti84evo-emu/target/release/evo-cli.exe")
+    args = parser.parse_args()
+    bundle, cli = args.bundle.resolve(), args.cli.resolve()
+    audit(bundle)
+    if not cli.is_file():
+        parser.error(f"build the sibling emulator first: {cli}")
+    output_root = ROOT / ".build"
+    output_root.mkdir(exist_ok=True)
+    output = Path(tempfile.mkdtemp(prefix="boot-validation-", dir=output_root))
+    stock = output / "stock.evoflash"
+    (output / "provision.txt").write_text(
+        run(str(cli), "provision", str(bundle), "--flash-file", str(stock)), encoding="utf-8")
+
+    results = {}
+    for name, address in (("stock", None), ("os", 0x00500000),
+                          ("smartpad_header", 0x00672BC4),
+                          ("smartpad", 0x00674700)):
+        flash = output / f"{name}.evoflash"
+        if flash != stock:
+            shutil.copyfile(stock, flash)
+        if address is not None:
+            raw = bytearray(flash.read_bytes())
+            if raw[:8] != b"EVOFLASH" or len(raw) < 16 + 0x01000000:
+                raise ValueError("unexpected emulator flash format")
+            raw[16 + address] ^= 1
+            flash.write_bytes(raw)
+        state = output / f"{name}.state"
+        report = run(str(cli), "run", str(bundle), "--flash-file", str(flash),
+                     "--break", BREAKPOINT, "--max-cycles", "700000000",
+                     "--save-state", str(state))
+        (output / f"{name}.txt").write_text(report, encoding="utf-8")
+        if f"stop: breakpoint pc=0x{BREAKPOINT}" not in report or "resets: 0" not in report:
+            raise RuntimeError(f"validation breakpoint not reached for {name}: {report[-400:]}")
+        status = read_r0(cli, bundle, flash, state)
+        if status >= len(EVENTS):
+            raise RuntimeError(f"unmapped secure validation status {status} for {name}")
+        results[name] = {"validation_status": status, "bsp_event": hex(EVENTS[status]),
+                         "changed_flash_address": hex(address) if address is not None else None}
+    if (results["stock"]["validation_status"] != 0 or
+            results["os"]["validation_status"] == 0 or
+            results["smartpad"]["validation_status"] == 0):
+        raise RuntimeError(f"unexpected image validation results: {results}")
+    summary = {"firmware_version": "7.1.0.4421", "results": results,
+               "evidence_dir": str(output),
+               "scope": "secure-service return observed in emulator; disposable flash only"}
+    (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(summary, indent=2))
+
+
+if __name__ == "__main__":
+    main()
