@@ -1,4 +1,4 @@
-"""Test update policy 1 and 2 on disposable emulator flash only.
+"""Test update policy 1, 2, and 3 on disposable emulator flash only.
 
 The modified package under policy 1 erases the OS and App slots before its
 signature rejection. Never send that package to hardware.
@@ -52,6 +52,7 @@ def main() -> None:
         "modified_policy_1": (modified, 1, "IN", True),
         "modified_policy_2": (modified, 2, "NR", False),
         "stock_policy_2": (stock, 2, "NR", False),
+        "modified_policy_3": (modified, 3, "PM", False),
     }
     results = {}
     for name, (payload, policy, expected, erased) in cases.items():

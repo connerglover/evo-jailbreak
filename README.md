@@ -109,7 +109,8 @@ the single-image `bundle=1` candidate to hardware.
 The update policy probe checks the `policy` query parameter. With policy `1`,
 the modified full package still fails after erasing OS and App headers. Policy
 `2` returns `NR` early for both stock and modified packages and leaves those
-headers intact. These trials do not bypass signature validation.
+headers intact. Policy `3` returns `PM` early for the modified package and
+also keeps the headers. These trials do not bypass signature validation.
 The Archive wrap validator builds three native payloads from source and tests
 allocation, an out-of-record Archive write, retirement of a malformed record, and a
 rejected write outside Archive. Run these payloads only in the emulator.
