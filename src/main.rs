@@ -82,6 +82,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let address = u32::from_str_radix(address.trim_start_matches("0x"), 16)? & !1;
             machine.breakpoints.insert(address);
         }
+        if let Ok(spec) = env::var("EVO_PACKAGE_WATCH_READ") {
+            let (address, length) = spec.split_once(':').unwrap_or((&spec, "1"));
+            let address = u32::from_str_radix(address.trim_start_matches("0x"), 16)?;
+            let length = u32::from_str_radix(length.trim_start_matches("0x"), 16)?;
+            machine.set_watchpoints(vec![WatchRange {
+                start: address,
+                len: length,
+                kinds: WatchKinds {
+                    read: true,
+                    ..WatchKinds::default()
+                },
+            }])?;
+        }
         let mut transferred = 0;
         let mut last_tx = String::new();
         let mut last_event = String::new();
@@ -103,11 +116,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             )
         });
         let result = connect.put(&uri, &fs::read(&args[3])?);
-        if result.is_err() && env::var_os("EVO_PACKAGE_BREAK").is_some() {
+        if result.is_err()
+            && (env::var_os("EVO_PACKAGE_BREAK").is_some()
+                || env::var_os("EVO_PACKAGE_WATCH_READ").is_some())
+        {
             let (pc, r0, r1, r2, r4, r12) = connect.__test_regs();
             eprintln!(
                 "guest transfer stop pc={pc:#010x} r0={r0:#010x} r1={r1:#010x} r2={r2:#010x} r4={r4:#010x} r12={r12:#010x}"
             );
+            if env::var_os("EVO_PACKAGE_WATCH_READ").is_some() {
+                for step in connect.__test_recent_trace() {
+                    eprintln!("{step}");
+                }
+            }
         }
         let finish_result = connect.finish();
         if result.is_err() {

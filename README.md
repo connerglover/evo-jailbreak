@@ -69,6 +69,7 @@ python tools/validate_archive_boot.py
 python tools/probe_app_transfer.py
 python tools/probe_update_package.py
 python tools/probe_single_app_update.py
+python tools/probe_update_policy.py
 python tools/validate_archive_wrap.py
 python tools/validate_archive_forge.py
 python tools/validate_archived_relaunch.py
@@ -105,6 +106,10 @@ SmartPad alone. The complete package succeeds; an App-only `bundle=0` request
 and the tested `/upd/app` URI return `PM`, while `bundle=1` with only SmartPad
 returns `IN` after erasing OS and App headers in disposable flash. Do not send
 the single-image `bundle=1` candidate to hardware.
+The update policy probe checks the `policy` query parameter. With policy `1`,
+the modified full package still fails after erasing OS and App headers. Policy
+`2` returns `NR` early for both stock and modified packages and leaves those
+headers intact. These trials do not bypass signature validation.
 The Archive wrap validator builds three native payloads from source and tests
 allocation, an out-of-record Archive write, retirement of a malformed record, and a
 rejected write outside Archive. Run these payloads only in the emulator.
