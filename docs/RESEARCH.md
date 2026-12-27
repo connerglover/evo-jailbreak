@@ -15,6 +15,8 @@ Target firmware: TI-84 Evo OS 7.1.0.4421, bundle SHA-256
 | The unsigned-app error belongs to a firmware message table. | Static audit: table slot `0x00518148` points to `VALIDATION\vThis application...` at `0x0056e4f2`. | The text is present, but this does not locate the verifier or its caller. |
 | The secure boot validation service returns distinct errors for OS and SmartPad damage. | `tools/trace_boot_validation.py` stopped at BSP `0x00105e4a` after secure service `0x40000107`: stock returned `0`, one-byte OS change `1`, one-byte SmartPad header and payload changes each `4`. | The BSP maps these to events `0`, `0x13`, and `0x11` respectively. |
 | Both SmartPad mutations fail the app-image digest comparison. | The verifier reaches `0x100bdcc6` after a 32-byte comparison in `0x100bd6b4`, then sets status `4` at `0x100d8348`. The captured app index is `7` (zero based), the SmartPad image. | The current modified images fail SHA-256 integrity before launch. This does not establish the later signature-check path or a bypass. |
+| Stock images continue through signature validation. | A stock-boot trace reaches the byte comparison at `0x100bddf4` 18 times, calls `0x100be010` nine times from `0x100bdbc4`, and reaches the post-signature gate at `0x100bde14` nine times. The caller provides a 32-byte digest and a 384-byte signature. | Each of the nine images takes this later authentication path. The modified SmartPad images fail their digest check before reaching it. |
+| Rehashing a modified SmartPad image does not make it boot. | `tools/trace_boot_validation.py` changes one payload byte, recomputes the matching SHA-256 TLV over the header, payload and protected TLVs, and leaves the original signature bytes intact. All nine digest comparisons succeed and the signature verifier is called nine times; SmartPad still returns status `4` and is identified as failing app index `7`. | Updating the digest alone cannot authorize an unsigned app. This is an emulator flash-copy trial, not a guest USB install or physical test. |
 
 The current focused validators are `tools/validate_exploit.py` and
 `tools/validate_boot_boundary.py`, and `tools/trace_boot_validation.py`. They use the sibling `ti84evo-emu` checkout
@@ -30,9 +32,10 @@ need to be traced.
 
 ## Next experiments
 
-1. Trace the guest app installer and the verifier after a valid digest. Record
-   package format, signature decision, and whether a nonsecure caller can
-   affect that decision. The status `4` digest failure alone is no bypass.
+1. Trace the guest app installer and its package format, then test whether the
+   native exploit can reach any writable, persistent state that affects the
+   verifier's signature decision. The rehashed-image trial establishes that
+   the ordinary signature path still rejects modified app bytes.
 2. Trace startup and Archive enumeration to find whether any user-controlled
    object is executed before Home after a cold boot. Test a harmless marker
    through guest USB delivery and a fresh emulator boot.

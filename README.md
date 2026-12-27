@@ -65,4 +65,6 @@ stock and modified boot screens. Neither test changes the firmware bundle or
 tests a physical calculator.
 The third stops the BSP immediately after its secure validation call and reads
 the returned status for stock, modified OS, and modified SmartPad header and
-payload flash.
+payload flash. It also recomputes the SHA-256 TLV for a modified SmartPad image
+in disposable emulator flash and verifies that the unchanged signature still
+causes rejection.
