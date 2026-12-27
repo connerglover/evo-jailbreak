@@ -79,7 +79,16 @@ jumps, and four internal pointers. Guest installation, two fresh boots, and an
 Archive callback breakpoint succeed; opening the extra tile matches the stock
 SmartPad opening screen byte for byte. This exercises actual SmartPad App code
 from Archive, while the original signed SmartPad remains in firmware. The
+`Y=` Quit action also returns to the same Home screen as stock SmartPad. The
 image is registered after secure boot and is not installed by the OS updater.
+
+The image builder also accepts original C or Thumb source, a name, and an App
+ID. [EvoColor](payload/evo_color_app.c) is a small original example: launch
+draws blue, Up redraws red, and `Y=` exits to Home. The validator's
+`--native-source` and `--native-name` options guest-install it through the same
+Archive hook in the emulator. Its generated `UNSIGNED.py` installer is saved
+in the printed evidence directory. This path currently registers one extra
+App after boot and uses the tested OS 7.1.0.4421 addresses.
 
 ## 🔨 Build the minimal program
 
@@ -133,6 +142,7 @@ python tools/validate_guest_vector.py <evidence_dir>
 python tools/validate_guest_home_tile.py <evidence_dir>
 python tools/validate_unsigned_archive_app.py <evidence_dir>
 python tools/validate_unsigned_archive_app.py <evidence_dir> --stock-smartpad
+python tools/validate_unsigned_archive_app.py <evidence_dir> --native-source payload/evo_color_app.c --native-name EvoColor
 python tools/validate_archive_wrap.py
 python tools/validate_archive_forge.py
 python tools/validate_archived_relaunch.py

@@ -79,7 +79,21 @@ def main() -> None:
     parser.add_argument("--target", type=Path, default=ROOT.parent / "ti84evo-emu/target/release")
     parser.add_argument("--stock-smartpad", action="store_true",
                         help="relocate supplied stock SmartPad code as an unsigned Archive App")
+    parser.add_argument("--native-source", type=Path,
+                        help="native C or Thumb source for an original unsigned App")
+    parser.add_argument("--native-name", default="EvoApp")
+    parser.add_argument("--native-app-id", type=lambda value: int(value, 0), default=0xB9)
+    parser.add_argument("--expected-open-sha256",
+                        help="optional screenshot hash for a custom native App")
+    parser.add_argument("--expected-selected-sha256",
+                        help="optional Home selection screenshot hash for a custom App title")
+    parser.add_argument("--expected-up-sha256",
+                        help="optional screenshot hash after pressing Up inside a native App")
+    parser.add_argument("--expect-yequ-quit", action="store_true",
+                        help="check that Y= exits the native App to Home")
     args = parser.parse_args()
+    if args.stock_smartpad and args.native_source:
+        parser.error("--stock-smartpad and --native-source are separate image sources")
     source, bundle, target = args.evidence_dir.resolve(), args.bundle.resolve(), args.target.resolve()
     audit(bundle)
     summary = json.loads((source / "summary.json").read_text(encoding="utf-8"))
@@ -113,10 +127,23 @@ def main() -> None:
         image, manifest = relocate_smartpad(bundle, IMAGE_VMA)
         callback = IMAGE_VMA + 0x8C
         expected_app_screen = SMARTPAD_OPEN_SHA256
+        title_text = "EVOAPP"
     else:
-        image, manifest = build_image(ROOT / "payload/unsigned_app.c", output / "app-build", IMAGE_VMA)
+        native_source = (args.native_source or ROOT / "payload/unsigned_app.c").resolve()
+        image, manifest = build_image(native_source, output / "app-build", IMAGE_VMA,
+                                      name=args.native_name, app_id=args.native_app_id)
         callback = CALLBACK
-        expected_app_screen = APP_SCREEN_SHA256
+        expected_app_screen = args.expected_open_sha256
+        if expected_app_screen is None and args.native_source is None and args.native_name == "EvoApp":
+            expected_app_screen = APP_SCREEN_SHA256
+        title_text = ("EVOAPP" if args.native_source is None and args.native_name == "EvoApp"
+                      else args.native_name)
+    try:
+        title_bytes = title_text.encode("ascii") + b"\0"
+    except UnicodeEncodeError as exc:
+        raise ValueError("Home tile title must be ASCII") from exc
+    if len(title_bytes) > 64:
+        raise ValueError("Home tile title exceeds the Archive boot record slot")
     if IMAGE_OFFSET + len(image) > HOLDER_LENGTH:
         raise RuntimeError("unsigned App image exceeds its Archive holder")
     holder_data[IMAGE_OFFSET:IMAGE_OFFSET + len(image)] = image
@@ -149,7 +176,7 @@ def main() -> None:
     data[:112] = old_data[:112]
     struct.pack_into("<I", data, 104, (START + 112) | 1)
     data[112:112 + len(hook)] = hook
-    data[288:295] = b"EVOAPP\0"
+    data[288:288 + len(title_bytes)] = title_bytes
     data[352:352 + len(tick)] = tick
     struct.pack_into("<I", old_header, 16, LENGTH)
     boot_record = bytes(data + old_header)
@@ -181,7 +208,9 @@ def main() -> None:
         raise RuntimeError("guest did not install the unsigned image and boot record")
 
     result = {"guest_installed_unsigned_image": True,
-              "app_source": "relocated_stock_smartpad" if args.stock_smartpad else "native_demo",
+              "app_source": "relocated_stock_smartpad" if args.stock_smartpad else
+                            (str(native_source) if args.native_source else "native_demo"),
+              "home_title": title_text,
               "image_sha256": hashlib.sha256(image).hexdigest(),
               "image_manifest": manifest, "fresh_boots": []}
     for label in ("cold", "repeat"):
@@ -210,8 +239,12 @@ def main() -> None:
                        "--flash-file", str(selected_flash), "--load-state", str(home_state),
                        "--keys", "down down down down wait=300", "--max-cycles", "300000000",
                        "--screenshot", str(selected_screen))
+        selected_sha256 = hashlib.sha256(selected_screen.read_bytes()).hexdigest()
+        expected_selected = (args.expected_selected_sha256 or
+                             (SELECTED_SCREEN_SHA256 if title_text == "EVOAPP" else None))
         if ("resets: 0" not in selected or
-                hashlib.sha256(selected_screen.read_bytes()).hexdigest() != SELECTED_SCREEN_SHA256):
+                (selected_sha256 != expected_selected if expected_selected
+                 else selected_sha256 == HOME_SHA256)):
             raise RuntimeError(f"unsigned App tile selection failed on {label} boot")
         launch_flash = output / f"{label}-launch.flash"
         shutil.copyfile(boot_flash, launch_flash)
@@ -229,11 +262,15 @@ def main() -> None:
                      "--flash-file", str(screen_flash), "--load-state", str(home_state),
                      "--keys", "down down down down enter wait=300",
                      "--max-cycles", "300000000", "--screenshot", str(open_screen))
+        open_sha256 = hashlib.sha256(open_screen.read_bytes()).hexdigest()
         if ("resets: 0" not in opened or
-                hashlib.sha256(open_screen.read_bytes()).hexdigest() != expected_app_screen):
+                (open_sha256 != expected_app_screen if expected_app_screen
+                 else open_sha256 == HOME_SHA256)):
             raise RuntimeError(f"unsigned App screen failed on {label} boot")
         result["fresh_boots"].append({"boot": label, "systick_entries": count,
-                                      "callback_reached": True, "screen_visible": True})
+                                      "callback_reached": True, "screen_visible": True,
+                                      "selected_sha256": selected_sha256,
+                                      "open_sha256": open_sha256})
 
     stock_flash = output / "stock-smartpad.flash"
     shutil.copyfile(output / "cold.flash", stock_flash)
@@ -258,6 +295,51 @@ def main() -> None:
                 stock_open_screen.read_bytes() != (output / "cold-open.png").read_bytes()):
             raise RuntimeError("relocated SmartPad opening screen differs from stock SmartPad")
         result["stock_smartpad_open_matches_archive"] = True
+        quit_screens = []
+        for label, keys in (
+                ("relocated", "down down down down enter wait=300 yequ wait=300"),
+                ("stock", "down down down right right enter wait=300 yequ wait=300")):
+            quit_flash = output / f"{label}-smartpad-quit.flash"
+            shutil.copyfile(output / "cold.flash", quit_flash)
+            quit_screen = output / f"{label}-smartpad-quit.png"
+            quit_report = run(output / f"{label}-smartpad-quit.txt", str(cli), "run",
+                              str(bundle), "--flash-file", str(quit_flash),
+                              "--load-state", str(output / "cold.state"),
+                              "--keys", keys, "--max-cycles", "420000000",
+                              "--screenshot", str(quit_screen))
+            if ("resets: 0" not in quit_report or
+                    hashlib.sha256(quit_screen.read_bytes()).hexdigest() != HOME_SHA256):
+                raise RuntimeError(f"{label} SmartPad did not quit to Home")
+            quit_screens.append(quit_screen.read_bytes())
+        if quit_screens[0] != quit_screens[1]:
+            raise RuntimeError("relocated SmartPad quit screen differs from stock")
+        result["stock_smartpad_quit_matches_archive"] = True
+    if args.expected_up_sha256:
+        up_flash = output / "native-up.flash"
+        shutil.copyfile(output / "cold.flash", up_flash)
+        up_screen = output / "native-up.png"
+        up_report = run(output / "native-up.txt", str(cli), "run", str(bundle),
+                        "--flash-file", str(up_flash),
+                        "--load-state", str(output / "cold.state"),
+                        "--keys", "down down down down enter wait=300 up wait=300",
+                        "--max-cycles", "420000000", "--screenshot", str(up_screen))
+        up_sha256 = hashlib.sha256(up_screen.read_bytes()).hexdigest()
+        if "resets: 0" not in up_report or up_sha256 != args.expected_up_sha256:
+            raise RuntimeError("native App Up interaction did not match its expected screen")
+        result["up_screen_sha256"] = up_sha256
+    if args.expect_yequ_quit:
+        quit_flash = output / "native-quit.flash"
+        shutil.copyfile(output / "cold.flash", quit_flash)
+        quit_screen = output / "native-quit.png"
+        quit_report = run(output / "native-quit.txt", str(cli), "run", str(bundle),
+                          "--flash-file", str(quit_flash),
+                          "--load-state", str(output / "cold.state"),
+                          "--keys", "down down down down enter wait=300 up wait=300 yequ wait=300",
+                          "--max-cycles", "550000000", "--screenshot", str(quit_screen))
+        if ("resets: 0" not in quit_report or
+                hashlib.sha256(quit_screen.read_bytes()).hexdigest() != HOME_SHA256):
+            raise RuntimeError("native App Y= action did not return to Home")
+        result["yequ_quit_returned_home"] = True
     directory_flash = output / "directory.flash"
     shutil.copyfile(output / "cold.flash", directory_flash)
     directory = run(output / "directory.txt", str(sender), str(bundle),
