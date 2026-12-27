@@ -1,7 +1,7 @@
 """Guest-install a seventeenth Home tile through an Archive SysTick hook.
 
 Requires validate_boot_persistence.py evidence. Emulator only. The tile copies
-SmartPad's Home descriptor but its Archive callback paints its own screen.
+SmartPad's icon but has its own title and Archive callback screen.
 It is not an installed App image.
 """
 
@@ -28,8 +28,13 @@ HEADER = 0x00FFFFD4
 LENGTH = 512
 START = HEADER - LENGTH
 APP = START + 304
-TICK = START + 384
+TITLE = START + 288
+TICK = START + 352
 OPEN_SCREEN_SHA256 = "e6e9a23b9f8ab5ff87eb52340efba8c15b60b732dbca44f4cbf8968ff90aa2e2"
+SELECTED_SCREEN_SHA256 = "b11829fccb646ad6a88f49fc3c8a29e74ebaaa75b1454c0d919f9e26f52f88a2"
+STOCK_SMARTPAD_SELECTED_SHA256 = "ac7b863edff07a9e6ee510a5f61e28e29538cf748fe43d2560d93f23b7f8ce2a"
+LOCALE_TABLE = 0x20142000
+CUSTOM_TITLE_ID = 0x1A79
 
 
 def inspect(cli: Path, bundle: Path, flash: Path, state: Path) -> tuple[int, ...]:
@@ -53,11 +58,15 @@ def inspect(cli: Path, bundle: Path, flash: Path, state: Path) -> tuple[int, ...
             grid_shape = int.from_bytes(bytes.fromhex(rsp_packet(sock, "m200e650c,4")), "little")
             descriptor = bytes.fromhex(rsp_packet(sock, "m200e6480,10"))
             source_descriptor = bytes.fromhex(rsp_packet(sock, "m200a74d0,10"))
+            locale_table = int.from_bytes(bytes.fromhex(rsp_packet(sock, "m200a7f98,4")), "little")
+            title_pointer = int.from_bytes(bytes.fromhex(
+                rsp_packet(sock, f"m{LOCALE_TABLE + CUSTOM_TITLE_ID * 4:08x},4")), "little")
             rsp_packet(sock, "D")
         process.wait(timeout=5)
-        if descriptor != source_descriptor or descriptor[8:12] != bytes.fromhex("01000100"):
+        if (descriptor != source_descriptor or descriptor[8:12] != bytes.fromhex("01000100")
+                or int.from_bytes(descriptor[4:6], "little") != CUSTOM_TITLE_ID):
             raise RuntimeError("seventeenth grid descriptor does not dispatch index 0")
-        return count, vtor, vector, source_count, grid_count, grid_shape
+        return count, vtor, vector, source_count, grid_count, grid_shape, locale_table, title_pointer
     finally:
         if process.poll() is None:
             process.kill()
@@ -86,8 +95,8 @@ def main() -> None:
     for name, disassembly in (("hook", hook_disassembly), ("tick", tick_disassembly),
                               ("app", app_disassembly)):
         (output / f"{name}-disassembly.txt").write_text(disassembly, encoding="utf-8")
-    if (len(hook) > 304 - 112 or len(app) > 384 - 304 or len(tick) > LENGTH - 384
-            or APP != 0x00FFFF04 or TICK != 0x00FFFF54):
+    if (len(hook) > 288 - 112 or len(app) > 48 or len(tick) > LENGTH - 352
+            or APP != 0x00FFFF04 or TITLE != 0x00FFFEF4 or TICK != 0x00FFFF34):
         raise RuntimeError("Archive payloads overlap")
     old = (source / "slot0-guest.flash").read_bytes()
     old_data = old[16 + HEADER - 384:16 + HEADER]
@@ -100,7 +109,8 @@ def main() -> None:
     struct.pack_into("<I", data, 104, (START + 112) | 1)
     data[112:112 + len(hook)] = hook
     data[304:304 + len(app)] = app
-    data[384:384 + len(tick)] = tick
+    data[288:288 + len(b"EVOAPP\0")] = b"EVOAPP\0"
+    data[352:352 + len(tick)] = tick
     struct.pack_into("<I", old_header, 16, LENGTH)
     record = data + old_header
     encoded = "\n".join("    .byte " + ",".join(f"0x{x:02x}" for x in record[i:i + 16])
@@ -133,9 +143,11 @@ def main() -> None:
     if ("resets: 0" not in cold or "stop: cycle-limit" not in cold
             or hashlib.sha256(screen.read_bytes()).hexdigest() != HOME_SHA256):
         raise RuntimeError("guest vector hook did not return to stock Home")
-    count, vtor, vector, source_count, grid_count, grid_shape = inspect(cli, bundle, cold_flash, state)
+    count, vtor, vector, source_count, grid_count, grid_shape, locale_table, title_pointer = inspect(
+        cli, bundle, cold_flash, state)
     if (count < 100 or vtor != 0x20140000 or vector != TICK | 1
-            or source_count != 17 or grid_count != 17 or grid_shape != 0x00050001):
+            or source_count != 17 or grid_count != 17 or grid_shape != 0x00050001
+            or locale_table != LOCALE_TABLE or title_pointer != TITLE):
         raise RuntimeError("guest Home tile setup failed on fresh boot")
     repeat_flash = output / "repeat.flash"
     shutil.copyfile(cold_flash, repeat_flash)
@@ -147,10 +159,11 @@ def main() -> None:
             or hashlib.sha256(repeat_screen.read_bytes()).hexdigest() != HOME_SHA256
             or repeat_flash.read_bytes()[16 + START:16 + HEADER + 44] != record):
         raise RuntimeError("guest vector hook did not survive another fresh boot")
-    repeat_count, repeat_vtor, repeat_vector, repeat_source, repeat_grid, repeat_shape = inspect(
+    repeat_count, repeat_vtor, repeat_vector, repeat_source, repeat_grid, repeat_shape, repeat_locale, repeat_title = inspect(
         cli, bundle, repeat_flash, repeat_state)
     if (repeat_count < 100 or repeat_vtor != 0x20140000 or repeat_vector != TICK | 1
-            or repeat_source != 17 or repeat_grid != 17 or repeat_shape != 0x00050001):
+            or repeat_source != 17 or repeat_grid != 17 or repeat_shape != 0x00050001
+            or repeat_locale != LOCALE_TABLE or repeat_title != TITLE):
         raise RuntimeError("repeated boot did not restore Home tile")
     selected_hashes = []
     for label, boot_flash, boot_state in (("cold", cold_flash, state),
@@ -163,11 +176,21 @@ def main() -> None:
                        "--keys", "down down down down wait=300", "--max-cycles", "300000000",
                        "--screenshot", str(selected_screen))
         selected_hash = hashlib.sha256(selected_screen.read_bytes()).hexdigest()
-        if "resets: 0" not in selected or selected_hash == HOME_SHA256:
+        if "resets: 0" not in selected or selected_hash != SELECTED_SCREEN_SHA256:
             raise RuntimeError(f"fifth-row tile not selectable after {label} boot")
         selected_hashes.append(selected_hash)
     if selected_hashes[0] != selected_hashes[1]:
         raise RuntimeError("fifth-row selection differs across fresh boots")
+    stock_flash = output / "stock-smartpad.flash"
+    shutil.copyfile(cold_flash, stock_flash)
+    stock_screen = output / "stock-smartpad.png"
+    stock_selected = run(output / "stock-smartpad.txt", str(cli), "run", str(bundle),
+                         "--flash-file", str(stock_flash), "--load-state", str(state),
+                         "--keys", "down down down right right wait=300",
+                         "--max-cycles", "300000000", "--screenshot", str(stock_screen))
+    if ("resets: 0" not in stock_selected or
+            hashlib.sha256(stock_screen.read_bytes()).hexdigest() != STOCK_SMARTPAD_SELECTED_SHA256):
+        raise RuntimeError("stock SmartPad tile changed after locale table relocation")
     launch_flash = output / "launch.flash"
     shutil.copyfile(cold_flash, launch_flash)
     launch = run(output / "launch.txt", str(cli), "run", str(bundle),
@@ -195,6 +218,8 @@ def main() -> None:
               "guest_installed_home_tile": True, "repeat_boot_home_tile": True,
               "fifth_row_selectable": True, "new_tile_reached_archive_callback": True,
               "independent_archive_screen_visible": True,
+              "independent_home_title_visible": True,
+              "stock_smartpad_title_preserved": True,
               "open_screen_sha256": OPEN_SCREEN_SHA256,
               "selected_screen_sha256": selected_hashes[0],
               "genuine_unsigned_app_installed": False, "hardware_verified": False,

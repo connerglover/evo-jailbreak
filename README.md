@@ -56,8 +56,8 @@ The [guest Home tile validator](tools/validate_guest_home_tile.py) now installs 
 seventeenth tile through an Archive-backed SysTick handler. It appears after
 each of two fresh emulator boots and launches unsigned Archive code from its
 own Home position. The callback draws its own screen without SmartPad code,
-but the Home descriptor still uses SmartPad's icon and name. No independent
-App image or signature bypass is demonstrated.
+and the tile has its own `EVOAPP` title. Its icon still comes from SmartPad.
+No independent App image or signature bypass is demonstrated.
 
 ## 🔨 Build the minimal program
 
