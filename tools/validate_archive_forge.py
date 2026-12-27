@@ -22,6 +22,8 @@ HEADER = 0x00FFFFD4
 FAKE_HEADER = HEADER - 44
 TEMPLATE = ROOT / "payload/archive_forge_record.S.in"
 SOURCE_MARKER = b"EVO_FORGED_ARCHIVE_MARKER"
+OUTSIDE_TARGET = 0x0067F000
+OUTSIDE_RESULT_SHA256 = "a3a21fd20eece7b5c5c1158aeda85560ff0a3edff5f04b066064a83a1ccfa8af"
 
 
 def main() -> None:
@@ -120,10 +122,74 @@ def main() -> None:
         "--app-directory")
     if "BOOTMARK type=15 archived=true" not in directory:
         raise RuntimeError("forged record was not listed after cold boot")
+
+    # The lower flash writer also accepts the same Archive bytes directly,
+    # without the oversized allocation or the scanner's wrapped step.
+    direct_template = (ROOT / "payload/archive_direct_forge.S.in").read_text(encoding="utf-8")
+    direct_asm = direct_template.replace("@TARGET@", f"0x{original_start:08x}")
+    direct_asm = direct_asm.replace("@SIZE@", str(len(record)))
+    direct_asm = direct_asm.replace("@RECORD_BYTES@", encoded)
+    if "@TARGET@" in direct_asm or "@SIZE@" in direct_asm or "@RECORD_BYTES@" in direct_asm:
+        raise RuntimeError("unfilled direct assembly placeholder")
+    direct_probe = output / "direct-probe.S"
+    direct_probe.write_text(direct_asm, encoding="utf-8")
+    direct_program = output / "DIRECT.py"
+    run(output / "direct-build.txt", "python", str(ROOT / "tools/build.py"),
+        str(direct_probe), "--output", str(direct_program))
+    direct_flash = output / "direct.flash"
+    shutil.copyfile(baseline, direct_flash)
+    direct_state = output / "direct-sent.state"
+    run(output / "direct-send.txt", str(sender), str(bundle), str(direct_flash),
+        str(direct_program), "DIRECT", str(direct_state))
+    direct_trace = run(output / "direct-trace.txt", str(cli), "run", str(bundle),
+        "--flash-file", str(direct_flash), "--load-state", str(direct_state),
+        "--keys", KEYS, "--max-cycles", "650000000",
+        "--screenshot", str(output / "direct-result.png"))
+    if "resets: 0" not in direct_trace or "stop: cycle-limit" not in direct_trace:
+        raise RuntimeError("direct Archive forge did not return normally")
+    direct_raw = direct_flash.read_bytes()
+    if direct_raw[16 + original_start:16 + HEADER + 44] != record:
+        raise RuntimeError("direct Archive writer did not forge the exact source record")
+    if direct_raw[16 + fake_start:16 + original_start] != b"\xff" * (original_start - fake_start):
+        raise RuntimeError("direct forge unexpectedly wrote before the record")
+    direct_cold = run(output / "direct-cold.txt", str(cli), "run", str(bundle),
+        "--flash-file", str(direct_flash), "--max-cycles", "700000000",
+        "--screenshot", str(output / "direct-cold.png"))
+    if ("resets: 0" not in direct_cold or
+            hashlib.sha256((output / "direct-cold.png").read_bytes()).hexdigest() != HOME_SHA256):
+        raise RuntimeError("directly forged record did not cold-boot to Home")
+    direct_directory = run(output / "direct-directory.txt", str(sender), str(bundle),
+        str(direct_flash), str(output / "direct-directory.cbor"), "UNUSED",
+        str(output / "direct-directory.state"), "--app-directory")
+    if "BOOTMARK type=15 archived=true" not in direct_directory:
+        raise RuntimeError("directly forged record was not listed after cold boot")
+
+    outside_program = output / "OUTSIDE.py"
+    run(output / "outside-build.txt", "python", str(ROOT / "tools/build.py"),
+        str(ROOT / "payload/flash_direct_probe.S"), "--output", str(outside_program))
+    outside_flash = output / "outside.flash"
+    shutil.copyfile(baseline, outside_flash)
+    outside_state = output / "outside-sent.state"
+    run(output / "outside-send.txt", str(sender), str(bundle), str(outside_flash),
+        str(outside_program), "DIRECT", str(outside_state))
+    outside_screenshot = output / "outside-result.png"
+    outside_trace = run(output / "outside-trace.txt", str(cli), "run", str(bundle),
+        "--flash-file", str(outside_flash), "--load-state", str(outside_state),
+        "--keys", KEYS, "--max-cycles", "650000000",
+        "--screenshot", str(outside_screenshot))
+    if ("resets: 0" not in outside_trace or "stop: cycle-limit" not in outside_trace
+            or outside_flash.read_bytes()[16 + OUTSIDE_TARGET:16 + OUTSIDE_TARGET + 4] != b"\xff" * 4
+            or hashlib.sha256(outside_screenshot.read_bytes()).hexdigest() != OUTSIDE_RESULT_SHA256):
+        raise RuntimeError("lower flash writer did not reject the out-of-Archive target")
+
     result = {"guest_forged_record": True, "fake_header_vma": f"0x{FAKE_HEADER:08x}",
               "fake_data_vma": f"0x{fake_start:08x}", "copied_record_bytes": len(record),
               "wrap_offset": f"0x{offset:08x}", "listed_after_cold_boot": True,
               "cold_boot_home": True, "source_read_during_cold_boot": False,
+              "direct_forge_without_oversized_record": True,
+              "direct_record_vma": f"0x{original_start:08x}",
+              "direct_listed_after_cold_boot": True,
+              "direct_writer_outside_archive_refused": True,
               "evidence_dir": str(output),
               "scope": "guest Archive write on disposable emulator flash; no hardware or boot code execution"}
     (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")

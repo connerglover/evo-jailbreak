@@ -20,9 +20,10 @@ app boundaries and the next experiments.
 An emulator-only native probe also wrote four marker bytes to a chosen Archive
 address through an oversized-record length wrap. The marker survived cold boot,
 but no code ran from it. The probe has not been tested on hardware.
-Another emulator-only probe forged an archived Python record through that same
-guest Archive service. It appeared in the variable directory after cold boot;
-its presence does not establish automatic execution.
+Another emulator-only probe forged an archived Python record through both the
+wrapped service and a simpler direct Archive flash writer call. It appeared in
+the variable directory after cold boot; its presence does not establish
+automatic execution. The direct writer refused a tested address outside Archive.
 
 ## Build the minimal program
 
@@ -95,6 +96,7 @@ during two additional modified-package transfers.
 The Archive wrap validator builds three native payloads from source and tests
 allocation, an out-of-record Archive write, retirement of a malformed record, and a
 rejected write outside Archive. Run these payloads only in the emulator.
-The Archive forge validator builds a native payload that copies a guest-created
-record through the wrapped write. It checks the forged record's bytes and its
-directory entry after a cold boot on disposable emulator flash.
+The Archive forge validator builds native payloads that copy a guest-created
+record through the wrapped write and directly through the lower flash writer.
+It checks the record bytes and directory entries after cold boot, then verifies
+that the direct writer refuses a tested out-of-Archive target.
