@@ -91,6 +91,13 @@ Archive hook in the emulator. Its generated `UNSIGNED.py` installer is saved
 in the printed evidence directory. This path currently registers one extra
 App after boot and uses the tested OS 7.1.0.4421 addresses.
 
+The [Archive mutation validator](tools/validate_archive_mutations.py) also
+replaces and deletes ordinary archived programs, runs the calculator's
+`GarbageCollect` command, and cold-boots again. Both EvoColor and the relocated
+SmartPad still launch with their expected opening screens after the tested
+compaction cycle in the emulator. Other Archive layouts and physical hardware
+remain unverified.
+
 ## 🔨 Build the minimal program
 
 With Python 3 and Arm GNU Toolchain (`arm-none-eabi-gcc`, `readelf`, `nm`,

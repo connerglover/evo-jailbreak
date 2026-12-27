@@ -1,4 +1,4 @@
-"""Check unsigned Archive App after replacement, large transfer, and deletion.
+"""Check unsigned Archive App after replacement, deletion, and OS compaction.
 
 Requires a completed validate_unsigned_archive_app.py evidence directory.
 All writes and boots use disposable emulator flash copies; emulator only.
@@ -14,9 +14,9 @@ import shutil
 import tempfile
 
 from audit_launcher_registry import ROOT, audit
-from validate_archive_wrap import run
+from validate_archive_wrap import HOME_SHA256, run
 from validate_unsigned_archive_app import (HEADER, IMAGE_VMA, RECORD, START,
-                                           launcher_pointer)
+                                           SMARTPAD_OPEN_SHA256, launcher_pointer)
 
 
 def main() -> None:
@@ -138,16 +138,95 @@ def main() -> None:
                  "--keys", "down down down down enter wait=300",
                  "--max-cycles", "300000000", "--screenshot", str(screenshot))
     open_sha256 = hashlib.sha256(screenshot.read_bytes()).hexdigest()
-    expected_open = prior["fresh_boots"][0]["open_sha256"]
+    expected_open = prior["fresh_boots"][0].get("open_sha256")
+    if expected_open is None and prior.get("app_source") == "relocated_stock_smartpad":
+        expected_open = SMARTPAD_OPEN_SHA256
+    if expected_open is None:
+        parser.error("source evidence lacks a pinned App opening screenshot hash")
     if "resets: 0" not in opened or open_sha256 != expected_open:
         raise RuntimeError("unsigned App opening screen changed after Archive mutations")
+
+    gc_flash = output / "gc-menu.flash"
+    shutil.copyfile(boot_flash, gc_flash)
+    gc_menu_state = output / "gc-menu.state"
+    gc_menu_screen = output / "gc-menu.png"
+    menu = run(output / "gc-menu.txt", str(cli), "run", str(bundle),
+               "--flash-file", str(gc_flash), "--load-state", str(boot_state),
+               "--keys", "2nd 0 " + "down " * 94 + "enter enter wait=300",
+               "--max-cycles", "2400000000", "--save-state", str(gc_menu_state),
+               "--screenshot", str(gc_menu_screen))
+    if ("resets: 0" not in menu or
+            hashlib.sha256(gc_menu_screen.read_bytes()).hexdigest() !=
+            "154139665ba87b21c24df848a2d204cba0f3706bdcd7668b403a697e807657a4"):
+        raise RuntimeError("GarbageCollect confirmation menu did not appear")
+    gc_done_flash = output / "gc-done.flash"
+    shutil.copyfile(gc_flash, gc_done_flash)
+    gc_done_screen = output / "gc-done.png"
+    done = run(output / "gc-done.txt", str(cli), "run", str(bundle),
+               "--flash-file", str(gc_done_flash), "--load-state", str(gc_menu_state),
+               "--keys", "down enter wait=1000", "--max-cycles", "1000000000",
+               "--screenshot", str(gc_done_screen))
+    if ("resets: 0" not in done or
+            hashlib.sha256(gc_done_screen.read_bytes()).hexdigest() !=
+            "bf34d3e0b04d7100f9da2c8a0cae8619d95accf0811bc54c3d3268bb023fd356"):
+        raise RuntimeError("GarbageCollect did not reach its Done screen")
+    before_gc, after_gc = boot_flash.read_bytes(), gc_done_flash.read_bytes()
+    changed = sum(a != b for a, b in zip(before_gc[16 + 0x680000:16 + START],
+                                         after_gc[16 + 0x680000:16 + START]))
+    if (changed < 1000 or after_gc[16 + START:16 + HEADER + 44] != protected or
+            after_gc[16 + 0x380000:16 + 0x680000] != signed_images):
+        raise RuntimeError("Archive compaction did not move lower records safely")
+    gc_cold_flash = output / "gc-cold.flash"
+    shutil.copyfile(gc_done_flash, gc_cold_flash)
+    gc_cold_state = output / "gc-cold.state"
+    gc_cold_screen = output / "gc-cold.png"
+    gc_boot = run(output / "gc-cold.txt", str(cli), "run", str(bundle),
+                  "--flash-file", str(gc_cold_flash), "--max-cycles", "700000000",
+                  "--save-state", str(gc_cold_state), "--screenshot", str(gc_cold_screen))
+    if ("resets: 0" not in gc_boot or "stop: cycle-limit" not in gc_boot or
+            hashlib.sha256(gc_cold_screen.read_bytes()).hexdigest() != HOME_SHA256 or
+            launcher_pointer(cli, bundle, gc_cold_flash, gc_cold_state) != RECORD):
+        raise RuntimeError("unsigned App did not register after a compacted cold boot")
+    gc_directory_flash = output / "gc-directory.flash"
+    shutil.copyfile(gc_cold_flash, gc_directory_flash)
+    gc_directory = run(output / "gc-directory.txt", str(sender), str(bundle),
+                       str(gc_directory_flash), str(output / "gc-directory.cbor"),
+                       "UNUSED", str(output / "gc-directory.state"), "--app-directory")
+    gc_lines = gc_directory.splitlines()
+    if (gc_lines.count("APPIMG type=15 archived=true") != 1 or
+            any(f"{name} type=15 archived=true" in gc_lines for name in ("PADTEST", "BIGPAD"))):
+        raise RuntimeError("compacted Archive directory lost the App or retained deleted variables")
+    gc_launch_flash = output / "gc-launch.flash"
+    shutil.copyfile(gc_cold_flash, gc_launch_flash)
+    gc_launch = run(output / "gc-launch.txt", str(cli), "run", str(bundle),
+                    "--flash-file", str(gc_launch_flash), "--load-state", str(gc_cold_state),
+                    "--keys", "down down down down enter wait=300",
+                    "--break", f"{callback:08x}", "--max-cycles", "300000000")
+    if ("resets: 0" not in gc_launch or
+            f"stop: breakpoint pc=0x{callback:08x}" not in gc_launch):
+        raise RuntimeError("unsigned App callback was not reached after compaction")
+    gc_open_flash = output / "gc-open.flash"
+    shutil.copyfile(gc_cold_flash, gc_open_flash)
+    gc_open_screen = output / "gc-open.png"
+    gc_open = run(output / "gc-open.txt", str(cli), "run", str(bundle),
+                  "--flash-file", str(gc_open_flash), "--load-state", str(gc_cold_state),
+                  "--keys", "down down down down enter wait=300",
+                  "--max-cycles", "300000000", "--screenshot", str(gc_open_screen))
+    if ("resets: 0" not in gc_open or
+            hashlib.sha256(gc_open_screen.read_bytes()).hexdigest() != expected_open):
+        raise RuntimeError("unsigned App opening screen changed after compaction")
     summary = {"source_evidence_dir": str(source), "app_image_vma": f"0x{IMAGE_VMA:08x}",
                "cases": results, "deletions": deletions,
                "fresh_boot_registered_app": True,
                "fresh_boot_reached_callback": True, "open_sha256": open_sha256,
+               "garbage_collect_changed_lower_archive_bytes": changed,
+               "compacted_fresh_boot_registered_app": True,
+               "compacted_fresh_boot_reached_callback": True,
+               "compacted_open_sha256": expected_open,
                "flash_sha256": hashlib.sha256(flash.read_bytes()).hexdigest(),
+               "compacted_flash_sha256": hashlib.sha256(after_gc).hexdigest(),
                "evidence_dir": str(output),
-               "scope": "disposable emulator flash only; deletion marks records inactive without compaction; no hardware test"}
+               "scope": "disposable emulator flash only; one explicit GarbageCollect after two deletions; no hardware test"}
     (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))
 
