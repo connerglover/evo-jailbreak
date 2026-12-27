@@ -1,0 +1,54 @@
+.syntax unified
+.thumb
+.section .text,"ax",%progbits
+.global evo_entry
+.type evo_entry,%function
+.thumb_func
+evo_entry:
+    push {r0-r4}
+    ldr r0,=0x20140500
+    ldr r1,[r0]
+    adds r1,#1
+    str r1,[r0]
+    ldr r0,=0x200a74f0
+    ldrh r1,[r0]
+    cmp r1,#16
+    bne chain
+    ldr r1,=0x200e6508
+    ldrh r2,[r1]
+    cmp r2,#16
+    bne chain
+    ldr r1,=0x200a74d0
+    ldr r2,[r1]
+    cbnz r2,chain
+    ldr r2,=0x200a74b0
+    movs r3,#4
+copy_next:
+    ldr r4,[r2],#4
+    str r4,[r1],#4
+    subs r3,#1
+    bne copy_next
+    ldr r4,=0x00010001
+    str r4,[r1,#-8]
+    movs r4,#17
+    strh r4,[r0]
+    ldr r1,=0x200a74d0
+    ldr r2,=0x200e6480
+    movs r3,#4
+copy_grid:
+    ldr r4,[r1],#4
+    str r4,[r2],#4
+    subs r3,#1
+    bne copy_grid
+    ldr r1,=0x200e6508
+    movs r4,#17
+    strh r4,[r1]
+    ldr r4,=0x00050001
+    str r4,[r1,#4]
+chain:
+    pop {r0-r4}
+    nop
+    ldr.w pc,[pc,#0]
+    .word 0x00100711
+
+

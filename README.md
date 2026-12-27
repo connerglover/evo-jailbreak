@@ -52,6 +52,11 @@ The same validator also installs a larger Archive record whose boot code restore
 a SmartPad Home-slot callback after reset. Opening SmartPad executes unsigned
 Archive code and visibly draws over its screen. This reuses an existing tile;
 installing a separate genuine unsigned App is still open.
+The [guest Home tile validator](tools/validate_guest_home_tile.py) now installs a
+seventeenth tile through an Archive-backed SysTick handler. It appears after
+each of two fresh emulator boots and launches unsigned Archive code from its
+own Home position. Its descriptor and callback still borrow SmartPad behavior;
+no independent App image or signature bypass is demonstrated.
 
 ## 🔨 Build the minimal program
 
@@ -102,6 +107,7 @@ python tools/validate_boot_persistence.py
 python tools/probe_home_ui_registration.py <evidence_dir>
 python tools/probe_systick_chain.py <evidence_dir>
 python tools/validate_guest_vector.py <evidence_dir>
+python tools/validate_guest_home_tile.py <evidence_dir>
 python tools/validate_archive_wrap.py
 python tools/validate_archive_forge.py
 python tools/validate_archived_relaunch.py
