@@ -107,8 +107,8 @@ The [RAM-reset menu validator](tools/validate_ram_reset_menu.py) selects the
 calculator's `Reset` → `All RAM` → `Yes` command in the emulator. The OS reports
 `RAM Cleared`, then the unsigned SmartPad App registers and opens again.
 The [prefilled Archive probe](tools/probe_prefilled_archive_app.py) builds a
-shifted hook below one existing archived program. That user program and one
-later archived program remain listed after boot and `Reset RAM` in the emulator.
+shifted hook below one to three existing archived programs. Those programs and
+one later archived program remain listed after boot and `Reset RAM` in the emulator.
 
 ## 🔨 Build the minimal program
 
@@ -169,6 +169,7 @@ python tools/validate_archive_mutations.py <unsigned_app_evidence_dir>
 python tools/validate_repeat_compaction.py <archive_mutations_evidence_dir>
 python tools/validate_ram_reset_menu.py <repeat_compaction_evidence_dir>
 python tools/probe_prefilled_archive_app.py <boot_persistence_evidence_dir>
+python tools/probe_prefilled_archive_app.py <boot_persistence_evidence_dir> --preexisting-count 3
 python tools/validate_archive_wrap.py
 python tools/validate_archive_forge.py
 python tools/validate_archived_relaunch.py

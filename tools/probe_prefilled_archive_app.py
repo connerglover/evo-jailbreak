@@ -1,4 +1,4 @@
-"""Try the unsigned SmartPad Archive App below one preexisting user program.
+"""Try the unsigned SmartPad Archive App below preexisting user programs.
 
 All writes occur in disposable emulator flash. This layout is experimental and
 does not generate a hardware installer or prove OS-managed App installation.
@@ -21,10 +21,18 @@ from validate_archive_wrap import HOME_SHA256, KEYS, run
 from validate_unsigned_archive_app import SMARTPAD_OPEN_SHA256, encoded, launcher_pointer
 
 
+USER_PROGRAMS = (
+    ("USERKEEP", b"# USERKEEP ORIGINAL DATA\nx=314159\n"),
+    ("USERNEXT", b"# USERNEXT ORIGINAL DATA\n" + b"N" * 253 + b"\n"),
+    ("USERTHRD", b"# USERTHRD ORIGINAL DATA\n" + b"T" * 1097 + b"\n"),
+)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("parent_evidence_dir", type=Path,
                         help="completed validate_boot_persistence.py evidence directory")
+    parser.add_argument("--preexisting-count", type=int, choices=(1, 2, 3), default=1)
     parser.add_argument("--bundle", type=Path,
                         default=ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2")
     parser.add_argument("--target", type=Path,
@@ -42,20 +50,30 @@ def main() -> None:
     baseline = output / "baseline.flash"
     run(output / "provision.txt", str(cli), "provision", str(bundle),
         "--flash-file", str(baseline))
-    first = output / "USERKEEP.py"
-    first.write_bytes(b"# USERKEEP ORIGINAL DATA\nx=314159\n")
-    flash = output / "userkeep.flash"
+    flash = output / "user-programs.flash"
     shutil.copyfile(baseline, flash)
-    run(output / "userkeep-send.txt", str(sender), str(bundle), str(flash),
-        str(first), "USERKEEP", str(output / "userkeep.state"), "--archive")
-    user_flash = flash.read_bytes()
     first_header = 0x00FFFFD4
-    if (user_flash[16 + first_header:16 + first_header + 4] != b"2TE#" or
-            user_flash.count(first.read_bytes()) != 1):
-        raise RuntimeError("guest did not create the first archived user program")
-    first_length = struct.unpack_from("<I", user_flash, 16 + first_header + 16)[0]
-    if first_length != 68:
-        raise RuntimeError(f"unexpected first archived record length: {first_length}")
+    next_header = first_header
+    user_headers = []
+    for name, contents in USER_PROGRAMS[:args.preexisting_count]:
+        program = output / f"{name}.py"
+        program.write_bytes(contents)
+        before = flash.read_bytes()
+        run(output / f"{name}-send.txt", str(sender), str(bundle), str(flash),
+            str(program), name, str(output / f"{name}.state"), "--archive")
+        current = flash.read_bytes()
+        if (current[16 + next_header:16 + next_header + 4] != b"2TE#" or
+                current.count(contents) != 1 or
+                current[16 + next_header + 44:16 + 0x1000000] !=
+                before[16 + next_header + 44:16 + 0x1000000]):
+            raise RuntimeError(f"guest did not append {name} without changing prior Archive")
+        length = struct.unpack_from("<I", current, 16 + next_header + 16)[0]
+        if not 48 <= length <= 2048:
+            raise RuntimeError(f"unexpected {name} Archive record length: {length}")
+        user_headers.append(next_header)
+        next_header -= ((length + 3) & ~3) + 44
+    user_flash = flash.read_bytes()
+    user_region_start = next_header + 44
 
     holder_source = output / "APPIMG.py"
     holder_source.write_bytes(b"#" + b"A" * 1502 + b"\n")
@@ -64,15 +82,15 @@ def main() -> None:
     run(output / "holder-send.txt", str(sender), str(bundle), str(holder_flash),
         str(holder_source), "APPIMG", str(output / "holder-source.state"), "--archive")
     holder_original = holder_flash.read_bytes()
-    holder_header = first_header - first_length - 44
+    holder_header = next_header
     holder_length = struct.unpack_from("<I", holder_original, 16 + holder_header + 16)[0]
     holder_start = holder_header - holder_length
     holder_data = bytearray(holder_original[16 + holder_start:16 + holder_header])
     holder_meta = holder_original[16 + holder_header:16 + holder_header + 44]
-    if (holder_header != 0x00FFFF64 or holder_length != 1536 or
-            holder_meta[:4] != b"2TE#" or holder_data[20:27] != b"APPIMG\0" or
-            holder_original[16 + first_header:16 + first_header + 44] !=
-            user_flash[16 + first_header:16 + first_header + 44]):
+    if (holder_length != 1536 or holder_meta[:4] != b"2TE#" or
+            holder_data[20:27] != b"APPIMG\0" or
+            holder_original[16 + user_region_start:16 + first_header + 44] !=
+            user_flash[16 + user_region_start:16 + first_header + 44]):
         raise RuntimeError("guest holder placement or user program changed")
 
     boot_header = holder_start - 44
@@ -93,7 +111,7 @@ def main() -> None:
          f"EVO_HOME_TITLE_VMA=0x{title:08x}",
          f"EVO_HOME_TICK_VMA=0x{tick | 1:08x}",
          f"EVO_ARCHIVE_BOOT_HEADER=0x{boot_header:08x}",
-         "EVO_ARCHIVE_RECORDS_ABOVE=2",
+         f"EVO_ARCHIVE_RECORDS_ABOVE={args.preexisting_count + 1}",
          "EVO_ARCHIVE_CONTINUE=1"))
     tick_code, tick_disassembly = compile_payload(
         ROOT / "payload/systick_home_tile.S", output / "tick-build")
@@ -140,8 +158,8 @@ def main() -> None:
     if ("resets: 0" not in installed or
             current[16 + holder_start:16 + holder_header + 44] != holder_record or
             current[16 + start:16 + holder_start] != boot_record or
-            current[16 + first_header - first_length:16 + first_header + 44] !=
-            user_flash[16 + first_header - first_length:16 + first_header + 44] or
+            current[16 + user_region_start:16 + first_header + 44] !=
+            user_flash[16 + user_region_start:16 + first_header + 44] or
             current[16 + 0x380000:16 + 0x680000] !=
             user_flash[16 + 0x380000:16 + 0x680000]):
         raise RuntimeError("guest installation failed or damaged a protected region")
@@ -165,9 +183,9 @@ def main() -> None:
     directory = run(output / "directory.txt", str(sender), str(bundle),
                     str(listing_flash), str(output / "directory.cbor"),
                     "UNUSED", str(output / "directory.state"), "--app-directory")
-    if (directory.splitlines().count("USERKEEP type=15 archived=true") != 1 or
-            directory.splitlines().count("APPIMG type=15 archived=true") != 1):
-        raise RuntimeError("prefilled user program or App holder missing from directory")
+    for name in [program[0] for program in USER_PROGRAMS[:args.preexisting_count]] + ["APPIMG"]:
+        if directory.splitlines().count(f"{name} type=15 archived=true") != 1:
+            raise RuntimeError(f"{name} missing from directory after installation")
 
     open_flash = output / "open.flash"
     shutil.copyfile(cold_flash, open_flash)
@@ -209,7 +227,8 @@ def main() -> None:
                              str(pressure_directory_flash),
                              str(output / "pressure-directory.cbor"), "UNUSED",
                              str(output / "pressure-directory.state"), "--app-directory")
-    for name in ("USERKEEP", "APPIMG", "AFTERAPP"):
+    for name in [program[0] for program in USER_PROGRAMS[:args.preexisting_count]] + [
+            "APPIMG", "AFTERAPP"]:
         if pressure_directory.splitlines().count(f"{name} type=15 archived=true") != 1:
             raise RuntimeError(f"{name} missing after a lower Archive allocation")
 
@@ -241,6 +260,16 @@ def main() -> None:
             hashlib.sha256(reset_home_screen.read_bytes()).hexdigest() != HOME_SHA256 or
             launcher_pointer(cli, bundle, reset_flash, reset_home_state) != record_vma):
         raise RuntimeError("shifted App did not register after dismissing RAM Cleared")
+    reset_directory_flash = output / "reset-directory.flash"
+    shutil.copyfile(reset_flash, reset_directory_flash)
+    reset_directory = run(output / "reset-directory.txt", str(sender), str(bundle),
+                          str(reset_directory_flash),
+                          str(output / "reset-directory.cbor"), "UNUSED",
+                          str(output / "reset-directory.state"), "--app-directory")
+    for name in [program[0] for program in USER_PROGRAMS[:args.preexisting_count]] + [
+            "APPIMG", "AFTERAPP"]:
+        if reset_directory.splitlines().count(f"{name} type=15 archived=true") != 1:
+            raise RuntimeError(f"{name} missing from directory after guest Reset RAM")
     reset_open_flash = output / "reset-open.flash"
     shutil.copyfile(reset_flash, reset_open_flash)
     reset_open_screen = output / "reset-open.png"
@@ -252,8 +281,9 @@ def main() -> None:
             hashlib.sha256(reset_open_screen.read_bytes()).hexdigest() != SMARTPAD_OPEN_SHA256):
         raise RuntimeError("shifted SmartPad failed to open after guest Reset RAM")
 
-    result = {"preexisting_archive_program": "USERKEEP",
-              "preexisting_header_vma": f"0x{first_header:08x}",
+    result = {"preexisting_archive_programs":
+              [program[0] for program in USER_PROGRAMS[:args.preexisting_count]],
+              "preexisting_header_vmas": [f"0x{header:08x}" for header in user_headers],
               "shifted_holder_header_vma": f"0x{holder_header:08x}",
               "shifted_boot_header_vma": f"0x{boot_header:08x}",
               "smartpad_callback_vma": f"0x{callback:08x}",
@@ -263,7 +293,7 @@ def main() -> None:
               "guest_reset_ram_preserved_archive_and_app": True,
               "smartpad_open_sha256": SMARTPAD_OPEN_SHA256,
               "evidence_dir": str(output),
-              "scope": "one preexisting and one later Archive program on disposable emulator flash only"}
+              "scope": f"{args.preexisting_count} preexisting and one later Archive program on disposable emulator flash only"}
     (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2))
 
