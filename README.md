@@ -17,6 +17,9 @@ separate unsigned Home app.
 The [exploit description](docs/EXPLOIT.md) explains the entry path and its
 layout check. [Research status](docs/RESEARCH.md) records the verified boot and
 app boundaries and the next experiments.
+An emulator-only native probe also wrote four marker bytes to a chosen Archive
+address through an oversized-record length wrap. The marker survived cold boot,
+but no code ran from it. The probe has not been tested on hardware.
 
 ## Build the minimal program
 
@@ -59,6 +62,7 @@ python tools/trace_boot_validation.py
 python tools/validate_archive_boot.py
 python tools/probe_app_transfer.py
 python tools/probe_update_package.py
+python tools/validate_archive_wrap.py
 ```
 
 The first validator transfers `NATIVE.py` through guest USB, checks the Thumb
@@ -83,3 +87,6 @@ resource. The modified package is rejected after it erases OS and app regions
 in disposable flash, so do not transfer that candidate to hardware.
 Add `--trace-secure` to stop at the signature verifier and app failure routine
 during two additional modified-package transfers.
+The Archive wrap validator builds three native payloads from source and tests
+allocation, an out-of-record Archive write, an active malformed record, and a
+rejected write outside Archive. Run these payloads only in the emulator.
