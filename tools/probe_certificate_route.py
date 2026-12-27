@@ -1,0 +1,84 @@
+"""Probe the development-certificate update route on disposable emulator flash.
+
+The payloads are prefixes of the stock OS package, not valid certificates.
+This only measures rejection behavior and must never be used on hardware.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import tempfile
+import zipfile
+
+from audit_launcher_registry import ROOT, audit
+from probe_update_package import SMARTPAD_HEADER, run
+
+
+SIZES = (2048, 2050, 2304)
+URI = "hh01/upd/devcert?bundle=1&prodnum=23&version=7.1.0.4421"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--bundle", type=Path, default=ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2")
+    parser.add_argument("--target", type=Path, default=ROOT.parent / "ti84evo-emu/target/release")
+    args = parser.parse_args()
+    bundle, target = args.bundle.resolve(), args.target.resolve()
+    audit(bundle)
+    cli, sender = target / "evo-cli.exe", target / "evo-jailbreak.exe"
+    for binary in (cli, sender):
+        if not binary.is_file():
+            parser.error(f"missing emulator tool: {binary}")
+
+    output_root = ROOT / ".build"
+    output_root.mkdir(exist_ok=True)
+    output = Path(tempfile.mkdtemp(prefix="certificate-route-", dir=output_root))
+    with zipfile.ZipFile(bundle) as archive:
+        stock = archive.read("TI84Evo_Package.84pk2")
+    baseline = output / "baseline.flash"
+    if run(output / "provision.txt", str(cli), "provision", str(bundle),
+           "--flash-file", str(baseline)).returncode:
+        raise RuntimeError("emulator provisioning failed")
+    original = baseline.read_bytes()
+    if original[:8] != b"EVOFLASH":
+        raise RuntimeError("unexpected emulator flash format")
+
+    results = {}
+    for size in SIZES:
+        name = f"stock-prefix-{size}"
+        flash = output / f"{name}.flash"
+        shutil.copyfile(baseline, flash)
+        payload = output / f"{name}.bin"
+        payload.write_bytes(stock[:size])
+        response = run(output / f"{name}-send.txt", str(sender), str(bundle),
+                       str(flash), str(payload), "UNUSED", str(output / f"{name}.state"),
+                       "--package-file", env={**os.environ, "EVO_PACKAGE_URI": URI})
+        report = response.stdout + response.stderr
+        expected = "IN" if size <= 2048 else "FL"
+        if (response.returncode == 0 or f'Remote("{expected}")' not in report
+                or f"package rejected after {size} bytes" not in report):
+            raise RuntimeError(f"unexpected {name} response: {report[-800:]}")
+        current = flash.read_bytes()
+        if len(current) != len(original):
+            raise RuntimeError(f"{name} flash size changed")
+        for label, address in (("OS", 0x380000), ("SmartPad", SMARTPAD_HEADER)):
+            start = 16 + address
+            if current[start:start + 16] != original[start:start + 16]:
+                raise RuntimeError(f"{name} changed {label} header")
+        results[name] = {"response": expected, "rejected_after_bytes": size,
+                         "headers_intact": True}
+
+    summary = {"bundle_sha256": hashlib.sha256(bundle.read_bytes()).hexdigest(),
+               "uri": URI, "results": results, "evidence_dir": str(output),
+               "scope": "emulator only; invalid stock-package prefixes; no certificate accepted"}
+    (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(summary, indent=2))
+
+
+if __name__ == "__main__":
+    main()
