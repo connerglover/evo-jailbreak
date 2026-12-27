@@ -1,0 +1,129 @@
+"""Send a candidate stock App variable through guest USB on disposable flash.
+
+The CBOR envelope is a hypothesis, not a confirmed TI app-file format. A CN
+response does not by itself identify whether the guest rejected its format,
+identity, or signature.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import struct
+import subprocess
+import tempfile
+
+from audit_launcher_registry import ROOT, audit
+
+
+SMARTPAD_HEADER = 0x00674350
+HOME_SHA256 = "a9e46fe62a7024878c4efe26ccd08f247e0ab0c06e2983e6d41504fce91b8e44"
+
+
+def cbor_head(major: int, size: int) -> bytes:
+    if size < 24:
+        return bytes([(major << 5) | size])
+    if size < 256:
+        return bytes([(major << 5) | 24, size])
+    if size < 65536:
+        return bytes([(major << 5) | 25]) + struct.pack(">H", size)
+    return bytes([(major << 5) | 26]) + struct.pack(">I", size)
+
+
+def cbor(value: object) -> bytes:
+    if isinstance(value, int):
+        return cbor_head(0, value)
+    if isinstance(value, str):
+        raw = value.encode("utf-8")
+        return cbor_head(3, len(raw)) + raw
+    if isinstance(value, bytes):
+        return cbor_head(2, len(value)) + value
+    if isinstance(value, dict):
+        return cbor_head(5, len(value)) + b"".join(
+            cbor(key) + cbor(item) for key, item in value.items()
+        )
+    raise TypeError(type(value))
+
+
+def run(path: Path, *command: str) -> subprocess.CompletedProcess[str]:
+    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=120)
+    path.write_text(result.stdout + result.stderr, encoding="utf-8")
+    return result
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--bundle", type=Path, default=ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2")
+    parser.add_argument("--target", type=Path, default=ROOT.parent / "ti84evo-emu/target/release")
+    args = parser.parse_args()
+    bundle, target = args.bundle.resolve(), args.target.resolve()
+    audit(bundle)
+    cli, sender = target / "evo-cli.exe", target / "evo-jailbreak.exe"
+    for binary in (cli, sender):
+        if not binary.is_file():
+            parser.error(f"build the emulator CLI and this crate first: {binary}")
+
+    output_root = ROOT / ".build"
+    output_root.mkdir(exist_ok=True)
+    output = Path(tempfile.mkdtemp(prefix="app-transfer-", dir=output_root))
+    stock = output / "stock.flash"
+    if run(output / "provision.txt", str(cli), "provision", str(bundle),
+           "--flash-file", str(stock)).returncode:
+        raise RuntimeError("emulator provisioning failed")
+    raw = stock.read_bytes()
+    if raw[:8] != b"EVOFLASH":
+        raise RuntimeError("unexpected emulator flash format")
+    base = 16 + SMARTPAD_HEADER
+    header_size, protected_size, image_size = struct.unpack_from("<HHI", raw, base + 8)
+    regular = base + header_size + image_size + protected_size
+    regular_magic, regular_size = struct.unpack_from("<HH", raw, regular)
+    if header_size != 0x40 or regular_magic != 0x6907 or regular_size != 0x1d0:
+        raise RuntimeError("unexpected SmartPad image layout")
+    image = raw[base:regular + regular_size]
+
+    results = {}
+    for name in ("SMARTPAD", "APPTEST"):
+        flash = output / f"{name}.flash"
+        shutil.copyfile(stock, flash)
+        tokens = b"".join(struct.pack("<H", 0xe800 + ord(char) - ord("A")) for char in name)
+        candidate = cbor({"metaData": {"type": 11, "version": 1,
+                                            "name": tokens, "flags": 1},
+                          "version": 1, "size": len(image), "data": image})
+        file = output / f"{name}.8xw2"
+        file.write_bytes(candidate)
+        state = output / f"{name}.state"
+        response = run(output / f"{name}-send.txt", str(sender), str(bundle),
+                       str(flash), str(file), name, str(state), "--app-file")
+        report = response.stdout + response.stderr
+        if (response.returncode == 0 or 'Remote("CN")' not in report
+                or "TX B sequence" not in report or "RX E sequence" not in report):
+            raise RuntimeError(f"unexpected {name} transfer result: {report[-500:]}")
+        if not state.is_file() or flash.read_bytes().count(image) != 1:
+            raise RuntimeError(f"{name} rejected-state capture or stock image changed")
+        results[name] = {"response": "CN after transfer data and end packets",
+                         "stock_image_copies_after_rejection": 1,
+                         "flash_sha256_after_rejection": hashlib.sha256(flash.read_bytes()).hexdigest()}
+
+    screenshot = output / "APPTEST-cold.png"
+    cold = run(output / "APPTEST-cold.txt", str(cli), "run", str(bundle),
+               "--flash-file", str(output / "APPTEST.flash"),
+               "--max-cycles", "700000000", "--screenshot", str(screenshot))
+    if (cold.returncode or "stop: cycle-limit" not in cold.stdout
+            or "resets: 0" not in cold.stdout
+            or hashlib.sha256(screenshot.read_bytes()).hexdigest() != HOME_SHA256):
+        raise RuntimeError("rejected APPTEST flash did not cold-boot to stock Home")
+
+    summary = {"stock_app": "SmartPad", "stock_image_vma": f"0x{SMARTPAD_HEADER:08x}",
+               "stock_image_bytes": len(image), "candidate_format": "CBOR App type 11 with raw stock MCUboot image data",
+               "results": results, "rejected_app_cold_boot_reached_stock_home": True,
+               "evidence_dir": str(output),
+               "scope": "candidate envelope on disposable emulator flash; no verified native app format or hardware test"}
+    (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(summary, indent=2))
+
+
+if __name__ == "__main__":
+    main()

@@ -57,6 +57,7 @@ python tools/validate_exploit.py
 python tools/validate_boot_boundary.py
 python tools/trace_boot_validation.py
 python tools/validate_archive_boot.py
+python tools/probe_app_transfer.py
 ```
 
 The first validator transfers `NATIVE.py` through guest USB, checks the Thumb
@@ -73,3 +74,6 @@ The fourth sends a marker Python program to Archive through guest USB, then
 cold-boots from its flash without saved RAM. It checks that the source survives
 but is not read or executed during the observed boot to Home. This tests one
 Archive object and does not establish that other object types cannot auto-run.
+The fifth submits a candidate native App file containing the stock SmartPad
+image over guest USB. The guest rejects both stock and new-name envelopes; this
+does not yet identify the accepted app package format or a signature bypass.
