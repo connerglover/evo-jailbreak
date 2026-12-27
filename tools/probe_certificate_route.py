@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import struct
 import tempfile
 import zipfile
 
@@ -88,6 +89,36 @@ def main() -> None:
             "package rejected after 2048 bytes" not in finalize_report):
         raise RuntimeError(f"certificate finalizer breakpoint was not reached: {finalize_report[-800:]}")
 
+    synthetic = bytearray(b"\xff" * 2048)
+    struct.pack_into("<I", synthetic, 0, 0x96F3B83D)
+    struct.pack_into("<H", synthetic, 8, 0x20)
+    struct.pack_into("<HII", synthetic, 10, 0, 0, 0)
+    synthetic_file = output / "synthetic-header.bin"
+    synthetic_file.write_bytes(synthetic)
+    synthetic_flash = output / "synthetic-header.flash"
+    shutil.copyfile(baseline, synthetic_flash)
+    synthetic_break = run(output / "synthetic-break.txt", str(sender), str(bundle),
+                          str(synthetic_flash), str(synthetic_file), "UNUSED",
+                          str(output / "synthetic-break.state"), "--package-file",
+                          env={**os.environ, "EVO_PACKAGE_URI": URI,
+                               "EVO_PACKAGE_BREAK": "100d9436"})
+    if (synthetic_break.returncode == 0 or
+            "guest transfer stop pc=0x100d9436" not in
+            synthetic_break.stdout + synthetic_break.stderr):
+        raise RuntimeError("synthetic header did not reach secure finalizer")
+    synthetic_trace = run(output / "synthetic-trace.txt", str(cli), "run", str(bundle),
+                          "--flash-file", str(synthetic_flash), "--load-state",
+                          str(output / "synthetic-break.state"), "--break", "100d943a",
+                          "--max-cycles", "20000000", "--trace-range",
+                          "100bb0b0..100cc800")
+    trace = synthetic_trace.stdout + synthetic_trace.stderr
+    if (synthetic_trace.returncode or
+            "stop: breakpoint pc=0x100d943a" not in trace or
+            "S 100cc70e: ldr r0, [r0, #12]" not in trace or
+            "S 100bb122: bl 0x100bd290" not in trace or
+            "S 100bb172: movs r0, #4" not in trace):
+        raise RuntimeError("synthetic header did not pass shape checks and fail later validation")
+
     results = {}
     for size in SIZES:
         name = f"stock-prefix-{size}"
@@ -117,6 +148,8 @@ def main() -> None:
                "uri": URI, "route_breakpoint_reached": "0x0014f800",
                "payload_read_in_secure_memcpy": True,
                "secure_finalizer_breakpoint_reached": "0x100d9436",
+               "synthetic_header_passed_shape_checks": True,
+               "synthetic_header_rejected_by_later_validation": True,
                "results": results, "evidence_dir": str(output),
                "scope": "emulator only; invalid stock-package prefixes; no certificate accepted"}
     (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
