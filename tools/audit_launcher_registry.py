@@ -21,6 +21,8 @@ OS_PACKAGE_START = 0x100000
 OS_VMA_START = 0x380000
 APP_RECORD_LIST_VMA = 0x613306
 UNSIGNED_APP_MESSAGE_VMA = 0x56E4FD
+UNSIGNED_APP_ENTRY_VMA = 0x56E4F2
+UNSIGNED_APP_TABLE_SLOT_VMA = 0x518148
 APP_RECORDS = (
     (0x00672BF4, 0xB1, "Conics"),
     (0x006278E0, 0xB2, "EasyData"),
@@ -81,6 +83,11 @@ def audit(bundle: Path) -> dict:
     if package[UNSIGNED_APP_MESSAGE_VMA - PACKAGE_TO_VMA:
                UNSIGNED_APP_MESSAGE_VMA - PACKAGE_TO_VMA + len(message)] != message:
         raise ValueError("unsigned-application firmware message changed")
+    if word(package, UNSIGNED_APP_TABLE_SLOT_VMA) != UNSIGNED_APP_ENTRY_VMA:
+        raise ValueError("unsigned-application message table entry changed")
+    if package[UNSIGNED_APP_ENTRY_VMA - PACKAGE_TO_VMA:
+               UNSIGNED_APP_MESSAGE_VMA - PACKAGE_TO_VMA] != b"VALIDATION\x0b":
+        raise ValueError("unsigned-application message title changed")
 
     return {
         "bundle_sha256": digest,
@@ -88,6 +95,7 @@ def audit(bundle: Path) -> dict:
         "firmware_record_list": f"0x{APP_RECORD_LIST_VMA:08x}",
         "ram_launcher_table": "0x200a75c0",
         "unsigned_app_message_vma": f"0x{UNSIGNED_APP_MESSAGE_VMA:08x}",
+        "unsigned_app_table_slot_vma": f"0x{UNSIGNED_APP_TABLE_SLOT_VMA:08x}",
         "bounded_lookup_addresses": [f"0x{a:08x}" for a in BOUNDED_LOOKUPS],
         "records": records,
         "scope": "static firmware audit; does not prove a flash installation route",
