@@ -18,6 +18,7 @@ import zipfile
 
 from audit_launcher_registry import ROOT, audit
 from probe_update_package import HOME_SHA256, PACKAGE_TO_VMA, SMARTPAD_HEADER, run
+from trace_boot_validation import read_registers, rehash_smartpad
 
 
 SIZES = (2047, 2048, 2049, 2050, 2304)
@@ -188,6 +189,20 @@ def main() -> None:
     if (cold.returncode or "resets: 0" not in cold.stdout + cold.stderr or
             hashlib.sha256(cold_screen.read_bytes()).hexdigest() != HOME_SHA256):
         raise RuntimeError("rejected certificate slot did not cold-boot to stock Home")
+    modified_app_flash = output / "rejected-cert-modified-app.flash"
+    modified_app = bytearray(rejected_bytes)
+    rehash_smartpad(modified_app)
+    modified_app_flash.write_bytes(modified_app)
+    validation_state = output / "rejected-cert-modified-app.state"
+    validation = run(output / "rejected-cert-modified-app.txt", str(cli), "run",
+                     str(bundle), "--flash-file", str(modified_app_flash),
+                     "--break", "00105e4a", "--max-cycles", "700000000",
+                     "--save-state", str(validation_state))
+    if (validation.returncode or
+            "stop: breakpoint pc=0x00105e4a" not in validation.stdout + validation.stderr or
+            read_registers(cli, bundle, modified_app_flash, validation_state, (0,))[0] != 4 or
+            modified_app_flash.read_bytes()[cert_slot:cert_slot + 2048] != signed_shape):
+        raise RuntimeError("rejected certificate unexpectedly changed App validation")
 
     results = {}
     for size in SIZES:
@@ -224,6 +239,7 @@ def main() -> None:
                "synthetic_signed_shape_rejected": True,
                "rejected_certificate_bytes_persisted": True,
                "cold_boot_after_rejection_home": True,
+               "rejected_certificate_does_not_authorize_modified_app": True,
                "results": results, "evidence_dir": str(output),
                "scope": "emulator only; invalid stock-package prefixes and synthetic images; no certificate accepted"}
     (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
