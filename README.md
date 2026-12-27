@@ -99,4 +99,5 @@ rejected write outside Archive. Run these payloads only in the emulator.
 The Archive forge validator builds native payloads that copy a guest-created
 record through the wrapped write and directly through the lower flash writer.
 It checks the record bytes and directory entries after cold boot, then verifies
-that the direct writer refuses a tested out-of-Archive target.
+that the direct writer refuses a tested out-of-Archive target. A type-byte-only
+App candidate survives cold boot but is rejected by the guest directory request.

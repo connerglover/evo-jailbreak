@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 import shutil
 import struct
+import subprocess
 import tempfile
 
 from audit_launcher_registry import ROOT, audit
@@ -182,6 +183,50 @@ def main() -> None:
             or hashlib.sha256(outside_screenshot.read_bytes()).hexdigest() != OUTSIDE_RESULT_SHA256):
         raise RuntimeError("lower flash writer did not reject the out-of-Archive target")
 
+    # Changing the Python record's internal type byte alone is insufficient to
+    # create an App record. Reproduce this through the guest writer as well.
+    if record[:6] != b"\x01\x00\x00\x00\x01\x11":
+        raise RuntimeError("unexpected Python Archive data prefix")
+    type_probe_record = bytearray(record)
+    type_probe_record[5] = 0x0B
+    type_probe_encoded = "\n".join(
+        "    .byte " + ",".join(f"0x{byte:02x}" for byte in type_probe_record[i:i + 16])
+        for i in range(0, len(type_probe_record), 16))
+    type_probe_asm = direct_template.replace("@TARGET@", f"0x{original_start:08x}")
+    type_probe_asm = type_probe_asm.replace("@SIZE@", str(len(type_probe_record)))
+    type_probe_asm = type_probe_asm.replace("@RECORD_BYTES@", type_probe_encoded)
+    type_probe_source = output / "type11-probe.S"
+    type_probe_source.write_text(type_probe_asm, encoding="utf-8")
+    type_probe_program = output / "TYPE11.py"
+    run(output / "type11-build.txt", "python", str(ROOT / "tools/build.py"),
+        str(type_probe_source), "--output", str(type_probe_program))
+    type_probe_flash = output / "type11.flash"
+    shutil.copyfile(baseline, type_probe_flash)
+    type_probe_state = output / "type11-sent.state"
+    run(output / "type11-send.txt", str(sender), str(bundle), str(type_probe_flash),
+        str(type_probe_program), "TYPE11", str(type_probe_state))
+    type_probe_trace = run(output / "type11-trace.txt", str(cli), "run", str(bundle),
+        "--flash-file", str(type_probe_flash), "--load-state", str(type_probe_state),
+        "--keys", KEYS, "--max-cycles", "650000000")
+    if "resets: 0" not in type_probe_trace or "stop: cycle-limit" not in type_probe_trace:
+        raise RuntimeError("type-byte probe did not finish normally")
+    if type_probe_flash.read_bytes()[16 + original_start:16 + HEADER + 44] != type_probe_record:
+        raise RuntimeError("type-byte probe record was not written exactly")
+    type_probe_cold = run(output / "type11-cold.txt", str(cli), "run", str(bundle),
+        "--flash-file", str(type_probe_flash), "--max-cycles", "700000000",
+        "--screenshot", str(output / "type11-cold.png"))
+    if ("resets: 0" not in type_probe_cold or
+            hashlib.sha256((output / "type11-cold.png").read_bytes()).hexdigest() != HOME_SHA256):
+        raise RuntimeError("type-byte probe did not cold-boot to Home")
+    type_probe_listing = subprocess.run(
+        [str(sender), str(bundle), str(type_probe_flash), str(output / "type11-directory.cbor"),
+         "UNUSED", str(output / "type11-directory.state"), "--app-directory"],
+        cwd=ROOT, capture_output=True, text=True, timeout=120)
+    type_probe_report = type_probe_listing.stdout + type_probe_listing.stderr
+    (output / "type11-directory.txt").write_text(type_probe_report, encoding="utf-8")
+    if type_probe_listing.returncode == 0 or 'Remote("CN")' not in type_probe_report:
+        raise RuntimeError("type-byte probe did not produce the expected directory rejection")
+
     result = {"guest_forged_record": True, "fake_header_vma": f"0x{FAKE_HEADER:08x}",
               "fake_data_vma": f"0x{fake_start:08x}", "copied_record_bytes": len(record),
               "wrap_offset": f"0x{offset:08x}", "listed_after_cold_boot": True,
@@ -190,6 +235,7 @@ def main() -> None:
               "direct_record_vma": f"0x{original_start:08x}",
               "direct_listed_after_cold_boot": True,
               "direct_writer_outside_archive_refused": True,
+              "type_byte_11_alone_rejected_by_directory": True,
               "evidence_dir": str(output),
               "scope": "guest Archive write on disposable emulator flash; no hardware or boot code execution"}
     (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
