@@ -56,6 +56,7 @@ cargo build --release
 python tools/validate_exploit.py
 python tools/validate_boot_boundary.py
 python tools/trace_boot_validation.py
+python tools/validate_archive_boot.py
 ```
 
 The first validator transfers `NATIVE.py` through guest USB, checks the Thumb
@@ -68,3 +69,7 @@ the returned status for stock, modified OS, and modified SmartPad header and
 payload flash. It also recomputes the SHA-256 TLV for a modified SmartPad image
 in disposable emulator flash and verifies that the unchanged signature still
 causes rejection.
+The fourth sends a marker Python program to Archive through guest USB, then
+cold-boots from its flash without saved RAM. It checks that the source survives
+but is not read or executed during the observed boot to Home. This tests one
+Archive object and does not establish that other object types cannot auto-run.

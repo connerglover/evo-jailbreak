@@ -17,9 +17,11 @@ Target firmware: TI-84 Evo OS 7.1.0.4421, bundle SHA-256
 | Both SmartPad mutations fail the app-image digest comparison. | The verifier reaches `0x100bdcc6` after a 32-byte comparison in `0x100bd6b4`, then sets status `4` at `0x100d8348`. The captured app index is `7` (zero based), the SmartPad image. | The current modified images fail SHA-256 integrity before launch. This does not establish the later signature-check path or a bypass. |
 | Stock images continue through signature validation. | A stock-boot trace reaches the byte comparison at `0x100bddf4` 18 times, calls `0x100be010` nine times from `0x100bdbc4`, and reaches the post-signature gate at `0x100bde14` nine times. The caller provides a 32-byte digest and a 384-byte signature. | Each of the nine images takes this later authentication path. The modified SmartPad images fail their digest check before reaching it. |
 | Rehashing a modified SmartPad image does not make it boot. | `tools/trace_boot_validation.py` changes one payload byte, recomputes the matching SHA-256 TLV over the header, payload and protected TLVs, and leaves the original signature bytes intact. All nine digest comparisons succeed and the signature verifier is called nine times; SmartPad still returns status `4` and is identified as failing app index `7`. | Updating the digest alone cannot authorize an unsigned app. This is an emulator flash-copy trial, not a guest USB install or physical test. |
+| One guest-delivered archived Python program persists but does not run during cold boot. | `tools/validate_archive_boot.py` sends `BOOTMARK` to Archive, finds its 56-byte source at flash VMA `0x00ffff99`, then boots without saved RAM for 700 million cycles. A read watch over the full source does not fire, the source remains in flash, and Home reaches the stock screenshot. A separate watch catches nearby Archive metadata read at PC `0x00103afc`. | This object is retained data, not a demonstrated boot-time execution path. The result applies to this object and observed boot, not every Archive record or hardware. |
 
-The current focused validators are `tools/validate_exploit.py` and
-`tools/validate_boot_boundary.py`, and `tools/trace_boot_validation.py`. They use the sibling `ti84evo-emu` checkout
+The current focused validators are `tools/validate_exploit.py`,
+`tools/validate_boot_boundary.py`, `tools/trace_boot_validation.py`, and
+`tools/validate_archive_boot.py`. They use the sibling `ti84evo-emu` checkout
 and leave reports under ignored `.build/` directories.
 
 These are separate barriers. **Surviving a RAM reset** requires a verified
@@ -36,9 +38,9 @@ need to be traced.
    native exploit can reach any writable, persistent state that affects the
    verifier's signature decision. The rehashed-image trial establishes that
    the ordinary signature path still rejects modified app bytes.
-2. Trace startup and Archive enumeration to find whether any user-controlled
-   object is executed before Home after a cold boot. Test a harmless marker
-   through guest USB delivery and a fresh emulator boot.
+2. Continue tracing startup and Archive enumeration. The archived Python marker
+   was retained but its source was not read during a fresh boot; look for other
+   user-controlled objects or persistent state involved in execution.
 3. If a candidate survives, repeat from a **new RAM state** and check its
    execution trace and Home behavior. Distinguish retained data from execution.
 4. Only after emulator validation, test the smallest reversible candidate on
