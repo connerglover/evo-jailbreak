@@ -96,6 +96,7 @@ python tools/probe_app_transfer.py
 python tools/probe_update_package.py
 python tools/probe_single_app_update.py
 python tools/probe_update_policy.py
+python tools/probe_certificate_route.py
 python tools/validate_archive_wrap.py
 python tools/validate_archive_forge.py
 python tools/validate_archived_relaunch.py

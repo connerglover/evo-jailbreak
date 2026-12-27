@@ -240,6 +240,109 @@ def main() -> None:
             or hashlib.sha256(app_screen.read_bytes()).hexdigest() != APP_SCREEN_SHA256):
         raise RuntimeError("unsigned Archive callback did not draw its expected UI")
 
+    # Index 0 passes the launcher's validity and UI-item creation checks, but
+    # it has not produced another Home tile. Install this variant through the
+    # same guest path so the trace does not depend on a host flash patch.
+    slot0_text = (ROOT / "payload/archive_boot_hook.S").read_text(encoding="utf-8")
+    slot0_text = slot0_text.replace(
+        "Boot entry for the emulator-only SmartPad slot probe",
+        "Boot entry for the emulator-only launcher index-0 probe")
+    slot0_text = slot0_text.replace(
+        "This replaces an existing launcher record; it does not add a ninth App.",
+        "This fills the empty index-0 record to test Home visibility.")
+    for old, new in (("0x200a75e0", "0x200a75c0"),
+                     ("0x00674390", "0x00000000"), ("#0xb8", "#0xb9")):
+        if slot0_text.count(old) != 1:
+            raise RuntimeError(f"unexpected slot-0 hook source: {old}")
+        slot0_text = slot0_text.replace(old, new)
+    slot0_asm_source = output / "slot0-hook.S"
+    slot0_asm_source.write_text(slot0_text, encoding="utf-8")
+    slot0_hook, slot0_disassembly = compile_payload(
+        slot0_asm_source, output / "slot0-build")
+    (output / "slot0-disassembly.txt").write_text(slot0_disassembly, encoding="utf-8")
+    if len(slot0_hook) > 240 - ENTRY_OFFSET:
+        raise RuntimeError("slot-0 hook exceeds Archive code space")
+    slot0_data = bytearray(hook_data)
+    slot0_data[ENTRY_OFFSET:240] = b"\xff" * (240 - ENTRY_OFFSET)
+    slot0_data[ENTRY_OFFSET:ENTRY_OFFSET + len(slot0_hook)] = slot0_hook
+    slot0_record = slot0_data + hook_header
+    slot0_encoded = "\n".join(
+        "    .byte " + ",".join(f"0x{byte:02x}" for byte in slot0_record[i:i + 16])
+        for i in range(0, len(slot0_record), 16))
+    slot0_installer = output / "slot0-installer.S"
+    slot0_installer.write_text(
+        template.replace("@TARGET@", f"0x{HOOK_DATA_START:08x}")
+                .replace("@SIZE@", str(len(slot0_record)))
+                .replace("@RECORD_BYTES@", slot0_encoded), encoding="utf-8")
+    slot0_program = output / "SLOTZERO.py"
+    run(output / "slot0-build.txt", "python", str(ROOT / "tools/build.py"),
+        str(slot0_installer), "--output", str(slot0_program))
+    slot0_flash = output / "slot0-guest.flash"
+    shutil.copyfile(baseline, slot0_flash)
+    slot0_sent = output / "slot0-sent.state"
+    run(output / "slot0-send.txt", str(sender), str(bundle), str(slot0_flash),
+        str(slot0_program), "SLOTZERO", str(slot0_sent))
+    slot0_installed = run(output / "slot0-install.txt", str(cli), "run", str(bundle),
+                          "--flash-file", str(slot0_flash), "--load-state", str(slot0_sent),
+                          "--keys", KEYS, "--max-cycles", "650000000")
+    if ("stop: cycle-limit" not in slot0_installed or "resets: 0" not in slot0_installed
+            or slot0_flash.read_bytes()[16 + HOOK_DATA_START:16 + HEADER + 44] != slot0_record):
+        raise RuntimeError("guest slot-0 record installation failed")
+    slot0_check_flash = output / "slot0-check.flash"
+    shutil.copyfile(slot0_flash, slot0_check_flash)
+    slot0_valid_state = output / "slot0-valid.state"
+    slot0_valid = run(output / "slot0-valid.txt", str(cli), "run", str(bundle),
+                      "--flash-file", str(slot0_check_flash), "--break", "003827b4",
+                      "--max-cycles", "700000000", "--save-state", str(slot0_valid_state))
+    slot0_regs = read_registers(cli, bundle, slot0_check_flash,
+                                slot0_valid_state, (0, 9, 15))
+    if ("stop: breakpoint pc=0x003827b4" not in slot0_valid or "resets: 0" not in slot0_valid
+            or slot0_regs != {0: 1, 9: 0, 15: 0x003827B4}):
+        raise RuntimeError(f"slot 0 was not accepted by the App enumeration: {slot0_regs}")
+    slot0_item_flash = output / "slot0-item.flash"
+    shutil.copyfile(slot0_flash, slot0_item_flash)
+    slot0_item_state = output / "slot0-item.state"
+    slot0_item = run(output / "slot0-item.txt", str(cli), "run", str(bundle),
+                     "--flash-file", str(slot0_item_flash), "--break", "003827d2",
+                     "--max-cycles", "700000000", "--save-state", str(slot0_item_state))
+    slot0_item_regs = read_registers(cli, bundle, slot0_item_flash,
+                                     slot0_item_state, (0, 9, 15))
+    if ("stop: breakpoint pc=0x003827d2" not in slot0_item or "resets: 0" not in slot0_item
+            or slot0_item_regs[0] == 0 or slot0_item_regs[9] != 0
+            or slot0_item_regs[15] != 0x003827D2):
+        raise RuntimeError(f"slot-0 UI item was not allocated: {slot0_item_regs}")
+    slot0_home_flash = output / "slot0-home.flash"
+    shutil.copyfile(slot0_flash, slot0_home_flash)
+    slot0_screen = output / "slot0-home.png"
+    slot0_home_state = output / "slot0-home.state"
+    slot0_home = run(output / "slot0-home.txt", str(cli), "run", str(bundle),
+                     "--flash-file", str(slot0_home_flash), "--max-cycles", "700000000",
+                     "--save-state", str(slot0_home_state), "--screenshot", str(slot0_screen))
+    if ("stop: cycle-limit" not in slot0_home or "resets: 0" not in slot0_home
+            or hashlib.sha256(slot0_screen.read_bytes()).hexdigest() != HOME_SHA256):
+        raise RuntimeError("slot-0 record changed the expected Home screen")
+    for steps in range(1, 5):
+        screens = {}
+        for label, source_flash, source_state in (
+                ("stock_slots", hook_home_flash, hook_home_state),
+                ("index0_filled", slot0_home_flash, slot0_home_state)):
+            navigation_flash = output / f"{label}-{steps}down.flash"
+            shutil.copyfile(source_flash, navigation_flash)
+            navigation_screen = output / f"{label}-{steps}down.png"
+            navigation = run(output / f"{label}-{steps}down.txt", str(cli), "run",
+                             str(bundle), "--flash-file", str(navigation_flash),
+                             "--load-state", str(source_state), "--keys",
+                             " ".join(["down"] * steps + ["wait=300"]),
+                             "--max-cycles", "300000000", "--screenshot",
+                             str(navigation_screen))
+            if "resets: 0" not in navigation:
+                raise RuntimeError(f"{label} navigation reset at step {steps}")
+            screens[label] = hashlib.sha256(navigation_screen.read_bytes()).hexdigest()
+        if screens["stock_slots"] != screens["index0_filled"]:
+            raise RuntimeError(f"slot 0 changed Home navigation at step {steps}")
+        if steps == 4 and screens["index0_filled"] != HOME_SHA256:
+            raise RuntimeError("slot 0 changed the four-row Home wrap")
+
     result = {
         "archive_record_start": f"0x{DATA_START:08x}",
         "archive_thumb_entry": f"0x{ENTRY:08x}",
@@ -251,6 +354,10 @@ def main() -> None:
         "existing_home_app_slot_callback": f"0x{APP_CALLBACK:08x}",
         "unsigned_archive_callback_executed": True,
         "unsigned_archive_callback_visible": True,
+        "index0_valid_in_app_enumerator": True,
+        "index0_ui_item_allocated": True,
+        "index0_home_screen_unchanged": True,
+        "index0_home_navigation_matches_stock": True,
         "hardware_verified": False,
         "unsigned_app_installed": False,
         "evidence_dir": str(output),
