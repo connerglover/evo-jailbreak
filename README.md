@@ -90,6 +90,10 @@ draws blue, Up redraws red, and `Y=` exits to Home. The validator's
 Archive hook in the emulator. Its generated `UNSIGNED.py` installer is saved
 in the printed evidence directory. This path currently registers one extra
 App after boot and uses the tested OS 7.1.0.4421 addresses.
+The validator can export the original-code
+[`EvoColorCandidate.py`](deliver/EvoColorCandidate.py) after all emulator
+checks pass. Its guest installer refuses occupied Archive targets and a
+mismatched OS fingerprint before writing. Physical installation is unverified.
 
 The [Archive mutation validator](tools/validate_archive_mutations.py) also
 replaces and deletes ordinary archived programs, runs the calculator's
@@ -152,7 +156,7 @@ python tools/validate_guest_vector.py <evidence_dir>
 python tools/validate_guest_home_tile.py <evidence_dir>
 python tools/validate_unsigned_archive_app.py <evidence_dir>
 python tools/validate_unsigned_archive_app.py <evidence_dir> --stock-smartpad
-python tools/validate_unsigned_archive_app.py <evidence_dir> --native-source payload/evo_color_app.c --native-name EvoColor
+python tools/validate_unsigned_archive_app.py <evidence_dir> --native-source payload/evo_color_app.c --native-name EvoColor --installer-output deliver/EvoColorCandidate.py
 python tools/validate_archive_mutations.py <unsigned_app_evidence_dir>
 python tools/validate_archive_wrap.py
 python tools/validate_archive_forge.py

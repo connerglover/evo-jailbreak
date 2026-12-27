@@ -1,4 +1,7 @@
-/* Emulator-only guest installation of an unsigned image and boot hook. */
+/* Guest installation of an unsigned image and boot hook. OS 7.1.0.4421 only.
+ * The fixed Archive targets must be erased before any bytes are written.
+ * Physical calculator behavior is not yet verified.
+ */
 .syntax unified
 .thumb
 .section .text,"ax",%progbits
@@ -7,6 +10,38 @@
 .thumb_func
 evo_entry:
     push {r4,lr}
+    /* Check instructions used by the boot and Home hooks on this OS build. */
+    ldr r0,=0x00382504
+    ldr r1,[r0]
+    ldr r2,=0xf0002500
+    cmp r1,r2
+    bne wrong_os
+    ldr r0,=0x00384a5c
+    ldr r1,[r0]
+    ldr r2,=0xb08db5f0
+    cmp r1,r2
+    bne wrong_os
+    ldr r0,=0x003af12c
+    ldr r1,[r0]
+    ldr r2,=0x8010f8d0
+    cmp r1,r2
+    bne wrong_os
+    /* The copied Home icon still depends on stock SmartPad. */
+    ldr r0,=0x00674350
+    ldr r1,[r0]
+    ldr r2,=0x96f3b83d
+    cmp r1,r2
+    bne wrong_os
+
+    ldr r0,=@HOLDER_TARGET@
+    ldr r1,=@HOLDER_SIZE@
+    bl check_erased
+    cbz r0,not_erased
+    ldr r0,=@BOOT_TARGET@
+    ldr r1,=@BOOT_SIZE@
+    bl check_erased
+    cbz r0,not_erased
+
     ldr r4,=0x001038a9
     ldr r0,=@HOLDER_TARGET@
     adr r1,holder_bytes
@@ -23,6 +58,27 @@ evo_entry:
 failed:
     movs r0,#87
     pop {r4,pc}
+wrong_os:
+    movs r0,#89  /* MicroPython tagged integer 44. */
+    pop {r4,pc}
+not_erased:
+    movs r0,#91  /* MicroPython tagged integer 45. */
+    pop {r4,pc}
+
+check_erased:
+    cbz r1,erased
+check_next:
+    ldrb r2,[r0],#1
+    cmp r2,#0xff
+    bne occupied
+    subs r1,#1
+    bne check_next
+erased:
+    movs r0,#1
+    bx lr
+occupied:
+    movs r0,#0
+    bx lr
 .align 2
 holder_bytes:
 @HOLDER_BYTES@

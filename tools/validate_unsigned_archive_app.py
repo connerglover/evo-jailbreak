@@ -42,6 +42,8 @@ RECORD = IMAGE_VMA + 0x40
 CALLBACK = IMAGE_VMA + 0x80
 APP_SCREEN_SHA256 = "7193f8ac4563bec8795383bf6815a323c42ad305413b503cc6e7d98feb7d8afb"
 SMARTPAD_OPEN_SHA256 = "4272f3c6005446a8e47a692233b34e49261124fd42edea340baafa64fcea016a"
+PREFLIGHT_OCCUPIED_SHA256 = "6fa6f4f6d25b491d0572bff3ced0f5a400c00217de0386f56b6491ca8d9dda6a"
+PREFLIGHT_WRONG_OS_SHA256 = "66892a5f4421670a51c9f9e36739d5bb51650d6c5c1ef39b38523236c5a8b929"
 
 
 def encoded(raw: bytes) -> str:
@@ -91,6 +93,8 @@ def main() -> None:
                         help="optional screenshot hash after pressing Up inside a native App")
     parser.add_argument("--expect-yequ-quit", action="store_true",
                         help="check that Y= exits the native App to Home")
+    parser.add_argument("--installer-output", type=Path,
+                        help="copy the emulator-validated Python installer here for review; hardware unverified")
     args = parser.parse_args()
     if args.stock_smartpad and args.native_source:
         parser.error("--stock-smartpad and --native-source are separate image sources")
@@ -443,6 +447,64 @@ def main() -> None:
                    "secure_boot_signature_bypassed": False,
                    "hardware_verified": False,
                    "evidence_dir": str(output)})
+
+    # A valid guest-created holder occupies the first target. The installer
+    # must refuse it before writing either Archive record.
+    occupied_flash = output / "preflight-occupied.flash"
+    shutil.copyfile(holder_flash, occupied_flash)
+    occupied_state = output / "preflight-occupied.state"
+    occupied_screen = output / "preflight-occupied.png"
+    run(output / "preflight-occupied-send.txt", str(sender), str(bundle),
+        str(occupied_flash), str(program), "UNSIGNED", str(occupied_state))
+    occupied_run = run(output / "preflight-occupied-run.txt", str(cli), "run",
+                       str(bundle), "--flash-file", str(occupied_flash),
+                       "--load-state", str(occupied_state), "--keys", KEYS,
+                       "--max-cycles", "650000000", "--screenshot", str(occupied_screen))
+    if ("resets: 0" not in occupied_run or
+            hashlib.sha256(occupied_screen.read_bytes()).hexdigest() != PREFLIGHT_OCCUPIED_SHA256 or
+            occupied_flash.read_bytes()[16 + 0x680000:16 + 0x1000000] !=
+            holder_original[16 + 0x680000:16 + 0x1000000]):
+        raise RuntimeError("installer did not refuse an occupied Archive target")
+
+    # Change the expected OS instruction, not the signed guest flash, to test
+    # the version guard without corrupting a firmware image.
+    installer_text = installer.read_text(encoding="utf-8")
+    if installer_text.count("0xf0002500") != 1:
+        raise RuntimeError("installer OS fingerprint layout changed")
+    wrong_source = output / "wrong-os.S"
+    wrong_source.write_text(installer_text.replace("0xf0002500", "0xf0002501"),
+                            encoding="utf-8")
+    wrong_program = output / "wrong-os-build/WRONGOS.py"
+    run(output / "preflight-wrong-os-build.txt", "python", str(ROOT / "tools/build.py"),
+        str(wrong_source), "--output", str(wrong_program))
+    wrong_flash = output / "preflight-wrong-os.flash"
+    shutil.copyfile(source / "baseline.flash", wrong_flash)
+    wrong_state = output / "preflight-wrong-os.state"
+    wrong_screen = output / "preflight-wrong-os.png"
+    run(output / "preflight-wrong-os-send.txt", str(sender), str(bundle),
+        str(wrong_flash), str(wrong_program), "WRONGOS", str(wrong_state))
+    wrong_run = run(output / "preflight-wrong-os-run.txt", str(cli), "run",
+                    str(bundle), "--flash-file", str(wrong_flash),
+                    "--load-state", str(wrong_state), "--keys", KEYS,
+                    "--max-cycles", "650000000", "--screenshot", str(wrong_screen))
+    if ("resets: 0" not in wrong_run or
+            hashlib.sha256(wrong_screen.read_bytes()).hexdigest() != PREFLIGHT_WRONG_OS_SHA256 or
+            wrong_flash.read_bytes()[16 + 0x680000:16 + 0x1000000] !=
+            baseline[16 + 0x680000:16 + 0x1000000]):
+        raise RuntimeError("installer did not refuse a mismatched OS fingerprint")
+    result["preflight_occupied_archive_refused"] = True
+    result["preflight_wrong_os_refused"] = True
+
+    if args.installer_output:
+        destination = args.installer_output.resolve()
+        built = program.read_bytes()
+        if destination.exists() and destination.read_bytes() != built:
+            raise RuntimeError(f"refusing to overwrite a different installer: {destination}")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        if not destination.exists():
+            destination.write_bytes(built)
+        result["installer_output"] = str(destination)
+        result["installer_sha256"] = hashlib.sha256(built).hexdigest()
     (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2))
 
