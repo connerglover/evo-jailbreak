@@ -194,7 +194,24 @@ installed SmartPad header on disposable emulator flash. The delivered first
 stage printed `NATIVE 46` and changed neither Archive nor signed images;
 the test evidence is in ignored `.build/stacked-header-guard-m6hea5yg/`.
 
-`payload/archive_stack_relocator.S` is an experimental 64-byte Thumb stub that
+The owner ran `EVCOL0.py` on the physical calculator. It did **not** print a
+`NATIVE` result: the screen went black, showed a black loading screen, and
+showed a RAM-reset message. The owner then saw Home with the existing `EVOAPP`
+tile still visible. Its ability to reopen after this incident has not yet been
+checked. Do not run `EVCOL1.py`, `EVCOL2.py`, the first stage again, or
+GarbageCollect until the Archive span is read back. No physical EvoColor
+installation is established by this attempt. The emulator's 4,096-byte write
+success did not predict this hardware behavior.
+
+`deliver/EVCSTAT.py` is a 320-byte native read-only diagnostic prepared for
+that readback. It hashes sixteen successive 256-byte blocks in EVCOL0's target
+and prints `STAGE0 42 <matching> <erased> <other>` hexadecimal bit masks.
+Matching and erased can overlap where the expected bytes are all `ff`.
+Emulator trials distinguished erased, complete, and a 1,024-byte prefix
+without changing Archive or signed images. Evidence is in ignored
+`.build/stage0-status-83h2vyh0/`. The physical result is pending.
+
+`payload/archive_stack_relocator.S` is an experimental 68-byte Thumb stub that
 runs from the boot-time RAM copy and locates the current BOOTMARK record. In a
 host-edited synthetic flash trial, both the original and an appended moved
 entry reached their breakpoints without reset, and the moved case continued to
@@ -203,6 +220,13 @@ evidence is in ignored `.build/archive-stack-relocator-a7ci2r1y/`. The trial
 did not invoke guest GarbageCollect, relocate the complete App hook, or test
 hardware. The installed physical SmartPad remains vulnerable to Archive
 compaction; continue to avoid GarbageCollect and Archive deletions.
+`tools/probe_movable_boot_gc.py` then tested an isolated movable boot
+continuation on host-patched synthetic flash. It retired one earlier record,
+ran guest GarbageCollect, and found BOOTMARK moved from `0x00fc396c` to
+`0x00fc9970` with its data byte-identical. Fresh boots before and after reached
+stock Home with zero resets, and signed images were unchanged. Evidence is in
+ignored `.build/movable-boot-gc-f0_pwg09/`. This continuation does not register
+an App, rebase its image, or protect the installed hardware hook.
 
 ## Original unsigned App candidate awaiting hardware validation
 

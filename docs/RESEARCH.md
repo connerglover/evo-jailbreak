@@ -160,6 +160,19 @@ ignored `.build/gc-raw-storage-tmixqclg/summary.json`. These tested raw
 locations do not supply persistent code storage across OS compaction; the
 result does not characterize every flash address or the physical device.
 
+A movable boot entry now has a narrower positive emulator result. A 68-byte
+stack-copied stub finds the current active BOOTMARK header and passes its
+address to a small continuation that recomputes the Archive iterator count.
+In `tools/probe_movable_boot_gc.py`, an older synthetic record was retired by
+host edit, the guest OS completed GarbageCollect, and BOOTMARK moved from
+`0x00fc396c` to `0x00fc9970` without changing its 512 data bytes. A fresh cold
+boot reached stock Home with zero resets before and after compaction; signed
+images stayed byte-identical. Evidence is in ignored
+`.build/movable-boot-gc-f0_pwg09/summary.json`. This isolates code-entry and
+iterator relocation. It does not include App registration, relocated image
+pointers, a guest-written installer, or physical hardware. The currently
+installed SmartPad hook remains fixed-address and must not be compacted.
+
 The current focused validators are `tools/validate_exploit.py`,
 `tools/validate_boot_boundary.py`, `tools/trace_boot_validation.py`,
 `tools/validate_archive_boot.py`, `tools/probe_app_transfer.py`,

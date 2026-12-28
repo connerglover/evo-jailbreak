@@ -32,6 +32,7 @@ advance:
     b scan
 found:
     ldr r1,[r0,#16]
+    mov r5,r0
     subs r0,r0,r1
     adds r0,#112
     orr r0,#1
