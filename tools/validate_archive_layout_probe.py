@@ -26,6 +26,7 @@ SCREEN_HASHES = (
     "063cd20fd5d966580ed4a67119e44a368f7de3adcce7fe70c63ff5f3b94393b1",
 )
 OCCUPIED_SCREEN_SHA256 = "4f3c1af96242be0af510532a6a100b5af67a9ba32e87e40b1619c0984f9c254e"
+RETIRED_SCREEN_SHA256 = "860152fe8c212391c0fa0c758b9aea02f1095b5ff7863337140b63ca9cbd89cf"
 
 
 def main() -> None:
@@ -113,10 +114,37 @@ def main() -> None:
             occupied[16 + 0x380000:16 + 0x680000] or
             occupied_digest != OCCUPIED_SCREEN_SHA256):
         raise RuntimeError("occupied-range diagnostic changed Archive or output")
+    retired_flash = output / "retired-record.flash"
+    shutil.copyfile(working, retired_flash)
+    before_delete = retired_flash.read_bytes()
+    run(output / "retired-delete.txt", str(sender), str(bundle), str(retired_flash),
+        "UNUSED", "USERNEXT", str(output / "retired-delete.state"), "--delete-python")
+    after_delete = retired_flash.read_bytes()
+    changed = [address for address in range(0x680000, 0x1000000)
+               if before_delete[16 + address] != after_delete[16 + address]]
+    if (len(changed) != 1 or before_delete[16 + changed[0]] != 0xff or
+            after_delete[16 + changed[0]] != 0):
+        raise RuntimeError("guest deletion did not retire exactly one Archive header")
+    retired_state = output / "retired-record.state"
+    run(output / "retired-send.txt", str(sender), str(bundle), str(retired_flash),
+        str(program), "ARCHLAY", str(retired_state))
+    retired_screen = output / "retired-record.png"
+    retired_report = run(output / "retired-run.txt", str(cli), "run", str(bundle),
+                         "--flash-file", str(retired_flash), "--load-state", str(retired_state),
+                         "--keys", KEYS, "--max-cycles", "650000000",
+                         "--screenshot", str(retired_screen))
+    retired_digest = hashlib.sha256(retired_screen.read_bytes()).hexdigest()
+    if ("resets: 0" not in retired_report or
+            retired_flash.read_bytes()[16 + 0x680000:16 + 0x1000000] !=
+            after_delete[16 + 0x680000:16 + 0x1000000] or
+            retired_digest != RETIRED_SCREEN_SHA256):
+        raise RuntimeError("retired-record diagnostic changed Archive or output")
     summary = {"payload_bytes": payload_length, "payload_sha256": payload_digest,
                "cases": results, "occupied_range_screenshot_sha256": occupied_digest,
+               "retired_record_status_vma": f"0x{changed[0]:08x}",
+               "retired_record_screenshot_sha256": retired_digest,
                "evidence_dir": str(output),
-               "scope": "read-only native guest diagnostic on four guest layouts and one host-mutated negative emulator layout; no hardware"}
+               "scope": "read-only native guest diagnostic on four guest layouts, a host-mutated occupied range, and one guest-deleted record; no hardware"}
     (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))
 

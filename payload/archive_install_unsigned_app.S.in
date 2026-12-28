@@ -33,6 +33,11 @@ evo_entry:
     cmp r1,r2
     bne wrong_os
 
+#ifdef EVO_EXPECTED_ARCHIVE_COUNT
+    bl check_layout
+    cbz r0,wrong_layout
+#endif
+
     ldr r0,=@HOLDER_TARGET@
     ldr r1,=@HOLDER_SIZE@
     bl check_erased
@@ -64,6 +69,59 @@ wrong_os:
 not_erased:
     movs r0,#91  /* MicroPython tagged integer 45. */
     pop {r4,pc}
+#ifdef EVO_EXPECTED_ARCHIVE_COUNT
+wrong_layout:
+    movs r0,#93  /* MicroPython tagged integer 46. */
+    pop {r4,pc}
+
+check_layout:
+    /* Refuse a stale diagnostic before writing either Archive record. */
+    ldr r0,=0x00ffffd4
+    movs r1,#0
+    ldr r2,=EVO_EXPECTED_ARCHIVE_HEADER
+layout_next:
+    cmp r0,r2
+    beq layout_count
+    ldr r3,[r0]
+    ldr r12,=0x23455432
+    cmp r3,r12
+    bne layout_bad
+    ldrb r3,[r0,#4]
+    cmp r3,#0xff
+    bne layout_bad
+    ldr r3,[r0,#16]
+    cmp r3,#32
+    blo layout_bad
+    ldr r12,=0x00980000
+    cmp r3,r12
+    bhi layout_bad
+    adds r3,#3
+    bcs layout_bad
+    bic r3,r3,#3
+    adds r3,#44
+    bcs layout_bad
+    subs r0,r0,r3
+    bcc layout_bad
+    cmp r0,r2
+    blo layout_bad
+    adds r1,#1
+    cmp r1,#64
+    bhi layout_bad
+    b layout_next
+layout_count:
+    ldr r3,=EVO_EXPECTED_ARCHIVE_COUNT
+    cmp r1,r3
+    bne layout_bad
+    ldr r3,[r0]
+    ldr r12,=0xffffffff
+    cmp r3,r12
+    bne layout_bad
+    movs r0,#1
+    bx lr
+layout_bad:
+    movs r0,#0
+    bx lr
+#endif
 
 check_erased:
     cbz r1,erased

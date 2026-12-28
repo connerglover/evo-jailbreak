@@ -113,6 +113,14 @@ one later archived program remain listed after boot and `Reset RAM` in the emula
 that prints the physical Archive header count, the next header address, and
 whether the full 2,136-byte candidate installation range is erased. It has
 emulator evidence for zero to three preexisting programs; no physical run yet.
+The [layout-specific installer builder](tools/build_layout_app_installer.py)
+accepts that `ARCHIVE 42 0 count address` line and builds an unsigned EvoColor
+App installer, or a relocated SmartPad installer using the locally supplied
+OS bundle. The installer rechecks the Archive chain before writing. Emulator
+trials with one to three existing programs launch EvoColor after `Reset RAM`;
+the three-program SmartPad trial also launches. A changed layout returns
+`NATIVE 46` without writing Archive. Hardware and OS updater installation
+remain unverified.
 
 ## 🔨 Build the minimal program
 
@@ -176,6 +184,9 @@ python tools/probe_prefilled_archive_app.py <boot_persistence_evidence_dir>
 python tools/probe_prefilled_archive_app.py <boot_persistence_evidence_dir> --preexisting-count 3
 python tools/build_archive_layout_probe.py
 python tools/validate_archive_layout_probe.py
+python tools/build_layout_app_installer.py --layout "ARCHIVE 42 0 3 16775496" --output .build/EvoColorForLayout.py
+python tools/validate_layout_app_installer.py <prefilled_archive_evidence_dir>
+python tools/validate_layout_app_installer.py <prefilled_archive_evidence_dir> --stock-smartpad
 python tools/validate_archive_wrap.py
 python tools/validate_archive_forge.py
 python tools/validate_archived_relaunch.py

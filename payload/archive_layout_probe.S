@@ -11,7 +11,7 @@ evo_entry:
     push {r4-r7,lr}
     ldr r4,=0x00ffffd4
     movs r5,#0              /* physical headers above the next free slot */
-    movs r6,#0              /* status: 0 good, 1 OS, 2 bounds, 3 header, 4 range */
+    movs r6,#0              /* status: 0 good, 1 OS, 2 bounds, 3 header, 4 range, 5 retired */
     ldr r0,=0x00382504
     ldr r1,[r0]
     ldr r2,=0xf0002500
@@ -27,6 +27,9 @@ next_header:
     ldr r1,=0x23455432     /* bytes "2TE#" */
     cmp r0,r1
     bne end_chain
+    ldrb r2,[r4,#4]
+    cmp r2,#0xff
+    bne inactive_record
     adds r5,#1
     cmp r5,#64
     bhi bad_bounds
@@ -72,6 +75,9 @@ check_byte:
     b finish
 target_occupied:
     movs r6,#4
+    b finish
+inactive_record:
+    movs r6,#5
     b finish
 wrong_os:
     movs r6,#1

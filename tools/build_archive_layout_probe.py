@@ -43,7 +43,7 @@ def main() -> None:
     length, digest = build(args.output.resolve())
     print(f"{args.output}: {length} native bytes, SHA-256 {digest}")
     print("Output: ARCHIVE <42> <status> <physical-header-count> <next-header-address>")
-    print("status 0 means the 2136-byte target is erased; 1 wrong OS; 2 bounds; 3 header; 4 range occupied")
+    print("status 0 means the 2136-byte target is erased; 1 wrong OS; 2 bounds; 3 header; 4 range occupied; 5 retired record")
 
 
 if __name__ == "__main__":
