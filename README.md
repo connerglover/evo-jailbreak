@@ -121,6 +121,13 @@ trials with one to three existing programs launch EvoColor after `Reset RAM`;
 the three-program SmartPad trial also launches. A changed layout returns
 `NATIVE 46` without writing Archive. Hardware and OS updater installation
 remain unverified.
+If the diagnostic reports status 5 after a deleted archived program, the
+[GarbageCollect recovery validator](tools/validate_layout_gc_recovery.py)
+demonstrates the guest's Catalog `GarbageCollect` command before installation.
+In the tested emulator layout it removes the retired header, retains two live
+programs, and yields a status-0 layout for an EvoColor installer. EvoColor
+opens after a cold boot and `Reset RAM`. This is one tested recovery case;
+physical calculator behavior remains unverified.
 
 ## 🔨 Build the minimal program
 
