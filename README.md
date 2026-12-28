@@ -153,7 +153,8 @@ execution of EasyData remain unverified. The EasyData relocator uses Capstone 5
 The staged installer accepts an exact rerun of a completed data stage without
 writing flash. In the emulator, it also resumes from an exact four-byte-aligned
 prefix when the rest is erased. A partly programmed word returns `NATIVE 45`
-without changing flash; recovering that case remains open.
+without changing flash; recovering that case remains open. After a write, the
+loader reads the full payload back before reporting `NATIVE 42`.
 If the diagnostic reports status 5 after a deleted archived program, the
 [GarbageCollect recovery validator](tools/validate_layout_gc_recovery.py)
 demonstrates the guest's Catalog `GarbageCollect` command before installation.

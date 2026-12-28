@@ -85,6 +85,17 @@ check_next:
     ldr r4,=0x001038a9
     blx r4
     cbz r0,failed
+    /* Report success only after the exact payload is visible in flash. */
+    ldr r0,=@TARGET@
+    adr r1,payload
+    ldr r2,=@SIZE@
+verify_next:
+    ldr r3,[r0],#4
+    ldr r12,[r1],#4
+    cmp r3,r12
+    bne failed
+    subs r2,#4
+    bne verify_next
     movs r0,#85
     pop {r4,pc}
 wrong_os:
