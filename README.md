@@ -246,6 +246,7 @@ python tools/build_archive_layout_probe.py
 python tools/validate_archive_layout_probe.py
 python tools/build_layout_app_installer.py --layout "ARCHIVE 42 0 3 16775496" --output .build/EvoColorForLayout.py
 python tools/validate_hardware_layout_candidate.py --dynamic-archive-count
+python tools/probe_gc_raw_storage.py <three_program_prefilled_evidence_dir>
 python tools/validate_layout_app_installer.py <prefilled_archive_evidence_dir>
 python tools/validate_layout_app_installer.py <prefilled_archive_evidence_dir> --large-probe
 python tools/build_segmented_app_installer.py --layout "ARCHIVE 42 0 3 16775496" --holder-size 98304 --min-body-size 97548 --pad-byte 0xa5 --output-dir .build/segmented-easydata-size-dense

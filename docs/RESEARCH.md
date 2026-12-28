@@ -111,6 +111,19 @@ This was a one-byte synthetic retirement, not a guest USB deletion or a physical
 calculator test. The owner's installed `SmartPadCandidate10Fixed.py` is still
 the fixed-count version; none of these trials changed that device.
 
+[`probe_gc_raw_storage.py`](../tools/probe_gc_raw_storage.py) tested whether
+raw bytes outside Archive records could hold a fixed-address trampoline.
+After guest deletion of `USERNEXT` on a disposable three-program flash, host
+markers at `0xD00000`, `0xE00000`, `0xF00000`, `0xFF0000`, and `0xFFF000` all
+survived a cold boot to Home. Guest Catalog `GarbageCollect` reached Done with
+zero resets and erased every marker; none remained elsewhere in Archive.
+In isolated controls, a marker at each of `0x700000`, `0x900000`, and
+`0xB00000` instead cold-booted to the “Install OS & Apps” screen. The signed
+image region stayed byte-identical in the clean compaction trial. Evidence:
+ignored `.build/gc-raw-storage-tmixqclg/summary.json`. These tested raw
+locations do not supply persistent code storage across OS compaction; the
+result does not characterize every flash address or the physical device.
+
 The current focused validators are `tools/validate_exploit.py`,
 `tools/validate_boot_boundary.py`, `tools/trace_boot_validation.py`,
 `tools/validate_archive_boot.py`, `tools/probe_app_transfer.py`,
@@ -118,6 +131,7 @@ The current focused validators are `tools/validate_exploit.py`,
 `tools/probe_update_policy.py`,
 `tools/probe_certificate_route.py`,
 `tools/probe_certificate_variants.py`,
+`tools/probe_gc_raw_storage.py`,
 `tools/probe_home_ui_registration.py`,
 `tools/validate_guest_vector.py`, `tools/validate_guest_home_tile.py`,
 `tools/build_unsigned_app_image.py`, `tools/validate_unsigned_archive_app.py`,
