@@ -221,6 +221,8 @@ python tools/validate_boot_boundary.py
 python tools/trace_boot_validation.py
 python tools/validate_archive_boot.py
 python tools/probe_app_transfer.py
+cargo build --release
+python tools/probe_second_app_gate.py
 python tools/probe_update_package.py
 python tools/probe_single_app_update.py
 python tools/trace_app_update_gate.py

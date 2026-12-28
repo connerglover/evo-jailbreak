@@ -13,7 +13,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         || (args.len() == 7
             && matches!(
                 args[6].as_str(),
-                "--archive" | "--app-file" | "--app-directory" | "--app-export" | "--delete-python" | "--package-file"
+                "--archive"
+                    | "--app-file"
+                    | "--app-directory"
+                    | "--app-export"
+                    | "--delete-python"
+                    | "--package-file"
             )))
     {
         return Err("usage: evo-jailbreak BUNDLE FLASH SOURCE CALC_NAME STATE_OUT [--archive|--app-file|--app-directory|--app-export|--delete-python|--package-file]".into());
@@ -68,10 +73,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .collect();
         let mut progress = |_| ControlFlow::Continue(());
         let mut connect = Connect::new(&mut machine, &mut progress)?;
-        let result = connect.put(
-            &format!("hh01/del/var?name={encoded_name}&type=15"),
-            &[0],
-        );
+        let result = connect.put(&format!("hh01/del/var?name={encoded_name}&type=15"), &[0]);
         let finish_result = connect.finish();
         machine.nv_state().write_file(Path::new(&args[2]))?;
         fs::write(&args[5], machine.save_state())?;
@@ -188,7 +190,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // the next check. Restore the original signed flash bytes before writing
     // the disposable flash file; this is not a guest-reachable exploit.
     let debug_gate_original = if app_file && env::var_os("EVO_APP_DEBUG_GATE_PATCH").is_some() {
-        let original = machine.bus.peek(0x003b_0794, 4).ok_or("App gate is unmapped")?;
+        let original = machine
+            .bus
+            .peek(0x003b_0794, 4)
+            .ok_or("App gate is unmapped")?;
         if original != 0x4924_b570 || !machine.bus.poke(0x003b_0794, 4, 0x4770_2001) {
             return Err("unexpected App gate bytes or emulator patch refused".into());
         }
@@ -197,6 +202,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     } else {
         None
     };
+    // Emulator research only: suppress the branch that explicitly rejects
+    // internal type 18 after the general Archive check. Restore it before
+    // persisting flash, just like the first debug gate above.
+    let debug_second_gate_original =
+        if app_file && env::var_os("EVO_APP_DEBUG_SECOND_GATE_PATCH").is_some() {
+            let original = machine
+                .bus
+                .peek(0x004e_06e6, 2)
+                .ok_or("second App gate is unmapped")?;
+            if original != 0xd056 || !machine.bus.poke(0x004e_06e6, 2, 0xbf00) {
+                return Err("unexpected second App gate bytes or emulator patch refused".into());
+            }
+            eprintln!("emulator debug patch active at 0x004e06e6; will restore before flash save");
+            Some(original)
+        } else {
+            None
+        };
     if app_file {
         if let Ok(address) = env::var("EVO_APP_BREAK") {
             for address in address.split(',') {
@@ -231,9 +253,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "hh01/xfr/var?memtarget=0&policy=1"
     };
     let put_result = connect.put(destination, &file.bytes);
-    if app_file && put_result.is_err()
-        && (env::var_os("EVO_APP_BREAK").is_some()
-            || env::var_os("EVO_APP_WATCH_READ").is_some())
+    if app_file
+        && put_result.is_err()
+        && (env::var_os("EVO_APP_BREAK").is_some() || env::var_os("EVO_APP_WATCH_READ").is_some())
     {
         let (pc, r0, r1, r2, r4, r12) = connect.__test_regs();
         eprintln!(
@@ -251,6 +273,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             || machine.bus.peek(0x003b_0794, 4) != Some(original)
         {
             return Err("could not restore emulator App gate bytes".into());
+        }
+    }
+    if let Some(original) = debug_second_gate_original {
+        if !machine.bus.poke(0x004e_06e6, 2, original)
+            || machine.bus.peek(0x004e_06e6, 2) != Some(original)
+        {
+            return Err("could not restore second emulator App gate bytes".into());
         }
     }
     machine.nv_state().write_file(Path::new(&args[2]))?;

@@ -89,6 +89,28 @@ Target firmware: TI-84 Evo OS 7.1.0.4421, bundle SHA-256
 | The four certificate update resources store rejected images in distinct secure slots without granting the tested App authorization. | `tools/probe_certificate_variants.py` sent the same 2,048-byte invalid signed-shape image (SHA-256 `b7d509e7...54e8bd`) through guest `devcert`, `dbgcert`, `revcert`, and `testcert` on separate disposable emulator flash copies. Each returned `IN` and retained the exact submitted bytes at flash offsets `0x80800`, `0x80000`, `0x81000`, and `0x82000`, respectively. Each copy cold-booted to stock Home with zero resets and intact OS/SmartPad headers. After changing one SmartPad payload byte and recomputing its digest, the secure boot result was App status 4 on all four copies; the submitted certificate bytes remained in their slots. Evidence: ignored `.build/certificate-variants-_i43_k03/summary.json`. | The route name selects a secure flash slot, but writing this rejected image does not authorize the modified App in the tested case. This is one invalid image and one modified App, not a test of a valid certificate or a general proof about the certificate mechanism. Do not send these inputs to hardware. |
 | A dynamically counted hub survives deletion of an older Archive program, but not subsequent compaction. | On the three-program disposable emulator fixture, a guest USB deletion of `USERNEXT` changed only status byte `0x00ffff68`. The old fixed-count EvoHub booted into repeated guest resets. The new optional `EVO_DYNAMIC_ARCHIVE_COUNT` hook counts active headers above itself on each boot; `tools/validate_multi_app_installer.py --stock-smartpad-child` cold-booted with zero resets after the deletion, registered the hub, and reproduced EvoColor and relocated SmartPad child screens. Evidence: ignored `.build/multi-app-validator-5ar_z_6f/summary.json`. A separate guest Catalog `GarbageCollect` trial after deletion moved the hook upward by 360 bytes and erased its old address; the emulator requested four resets and did not reach Done. Evidence: ignored `.build/hub-gc-probe/`. | The dynamic count fixes one stale-iterator count in the emulator. It does not make absolute hook, launcher, or callback addresses relocation safe. Do not use this hub on hardware or compact Archive while it is installed. The physical single-App SmartPad has not been tested with deletion above its records. |
 
+### App variables after both temporary type-gate patches
+
+[`probe_second_app_gate.py`](../tools/probe_second_app_gate.py) used the local
+`evo-jailbreak` sender to patch two OS instructions only in disposable emulator
+memory after boot. The first patch makes the general Archive eligibility check
+pass. The second replaces the type-18 rejection branch at `0x004e06e6` with a
+NOP; the sender verifies and restores both original instruction bytes before
+saving flash. Without patches, and with only the first patch, a signed stock
+SmartPad App candidate returned `CN` and left Archive unchanged. With both,
+guest `hh01/xfr/var` accepted that candidate and an original EvoColor image
+with a matching digest but **no signature TLV**. Each became an exact archived
+type-18 record containing the complete App image. A breakpoint on secure
+verifier `0x100be010` was not reached during the unsigned transfer.
+
+Both copies cold-booted to stock Home with zero resets. Launcher slot 0 stayed
+empty, signed slots 1–8 stayed intact, and neither new variable appeared in
+the ordinary variable directory. Evidence: ignored
+`.build/two-app-gates-vfu3v94b/summary.json`. This demonstrates an App-shaped
+Archive storage route behind two deliberately bypassed type checks; it does
+not install or register an OS App. The patches are debugger-only research
+controls, not a guest-reachable exploit or hardware result.
+
 ### Single-App Archive durability boundary
 
 On a disposable synthetic ten-record layout matching the calculator's reported
@@ -132,6 +154,7 @@ The current focused validators are `tools/validate_exploit.py`,
 `tools/probe_certificate_route.py`,
 `tools/probe_certificate_variants.py`,
 `tools/probe_gc_raw_storage.py`,
+`tools/probe_second_app_gate.py`,
 `tools/probe_home_ui_registration.py`,
 `tools/validate_guest_vector.py`, `tools/validate_guest_home_tile.py`,
 `tools/build_unsigned_app_image.py`, `tools/validate_unsigned_archive_app.py`,
