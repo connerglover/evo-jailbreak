@@ -250,7 +250,27 @@ suspected accumulated RAM programs during transfer; that cause is unverified.
 On one retry after the RAM reset, the owner transferred and ran `EVCOL2.py`;
 it printed `NATIVE 42`. The subsequent read-only `ArchiveLayout.py` printed
 `ARCHIVE 42 0 14 16524520`, the expected 14-record post-install layout.
-The first physical Reset RAM and App launch have not yet been observed.
+The boot record was therefore present before the first physical Reset RAM.
+
+The owner then used the OS `Reset RAM` command with USB unplugged and reported
+seeing EvoColor's wide cerulean plus on a dark-blue background. This matches
+the original App's expected launch appearance. `Up` changed it to red with a
+yellow plus, and the owner returned to Home and opened the regular SmartPad
+tile, exited with `Y=`, and reopened it. The owner could not find an `EVOAPP`
+tile. That is consistent with this combined hook: the new EvoColor image takes
+the one extra Home tile, while the old relocated SmartPad image is assigned to
+the existing SmartPad launcher slot 8. The synthetic emulator Home table has
+17 items, launcher slot 0 at `0x00fc2800`, and slot 8 at `0x00fc3a58`.
+`deliver/APPSTATE.py` is a small read-only probe of those RAM pointers. The
+owner ran it and reported `HEADERS 42 591746098 591746098`,
+`APPS 42 16525312 16530008 17 0`, and
+`VECTOR 42 538181632 442797`. Thus the new EvoColor record is in launcher
+slot 0, the unsigned archived SmartPad record is in slot 8, and the RAM
+vector table is active. The grid count was zero while the Python shell was
+open; the Home source count remained 17. This establishes the physical
+launcher pointers in addition to the visual App launches. Repeat Reset RAM
+and ordinary off/on have not yet been checked for EvoColor. Neither this probe
+nor the launch proves OS signature-verifier acceptance.
 
 `payload/archive_stack_relocator.S` is an experimental 68-byte Thumb stub that
 runs from the boot-time RAM copy and locates the current BOOTMARK record. In a

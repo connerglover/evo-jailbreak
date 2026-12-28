@@ -40,10 +40,16 @@ two `Reset RAM` operations, remained available after `Y=` quit, and opened a
 second time.
 An ordinary power off/on with USB unplugged also retained the tile and launch.
 These are owner-reported visual results; OS-managed installation remains open.
-An original unsigned [EvoColor ten-record candidate](deliver/EvoColorCandidate10.py)
-has separately passed a matching synthetic emulator layout, including `Reset RAM`
-and a second-install refusal. It has not been run on the calculator; the
-currently installed SmartPad hook occupies its target.
+An original unsigned [EvoColor](payload/evo_color_app.c) was subsequently staged
+in Archive below the SmartPad records on the physical calculator. After one OS
+`Reset RAM`, the owner saw its blue screen with a cerulean plus; `Up` changed
+it to red with a yellow plus, and `Y=` returned Home. The regular SmartPad tile
+also opened, exited, and reopened. The new hook uses the one extra Home tile
+for EvoColor and redirects the existing SmartPad launcher to the unsigned
+Archive copy. A read-only hardware probe confirmed both Archive pointers and
+the active RAM vector table. A repeated reset check is still pending. The OS
+updater and secure signature verifier did not
+install or approve either unsigned image.
 
 The [exploit description](docs/EXPLOIT.md) explains the entry path and its
 layout check. [Research status](docs/RESEARCH.md) records the verified boot and
