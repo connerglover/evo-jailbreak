@@ -292,6 +292,9 @@ python tools/probe_stacked_dual_tiles.py .build/stacked-dual-tiles-candidate/man
 # Source-built EvoColor beside the previously installed SmartPad, emulator only.
 python tools/build_segmented_app_installer.py --layout "ARCHIVE 42 0 12 16529216" --stacked-original-with-smartpad --holder-size 4096 --chunk-size 4096 --output-dir .build/stacked-original-candidate
 python tools/probe_stacked_original_app.py .build/stacked-original-candidate/manifest.json <smartpad_reinstall_evidence_dir>
+python tools/validate_archive_inventory.py
+# Decode a WebTILP EVIAB export using the count and fingerprint printed by ArchiveInventory.py:
+python tools/decode_archive_inventory.py <EVIAB.8xl2> --count 12 --expected-fnv <0x...> --output .build/hardware-archive-inventory.json
 python tools/validate_layout_app_installer.py <prefilled_archive_evidence_dir> --stock-smartpad
 python tools/validate_archive_wrap.py
 python tools/validate_archive_forge.py

@@ -93,6 +93,16 @@ Target firmware: TI-84 Evo OS 7.1.0.4421, bundle SHA-256
 | A second two-tile hook can be staged below the existing SmartPad hook in the synthetic post-install layout. | `build_segmented_app_installer.py --stacked-existing-smartpad --chunk-size 4096` produced 27 stages for `ARCHIVE 42 0 12 16529216`. `probe_stacked_dual_tiles.py` guest-installed every stage on the corrected-SmartPad fixture, checked exact write ranges and unchanged older Archive and signed bytes, and opened the older SmartPad after stage 0 and the new holder header. The final cold boot registered EasyData in slot 0 and relocated SmartPad in slot 8; both opened before and after guest `Reset RAM`. Evidence: ignored `.build/stacked-dual-tiles-unique/manifest.json` and `.build/stacked-dual-tiles-t8xgs7ul/summary.json`. | The fixture has synthetic older records, not a full physical Archive copy. The new records need distinct data and tokenized header names (`DUOIMG`, `BOOTDUOA`); duplicate names stopped iteration before the new hook. An 8,192-byte first guest stage faulted, while 4,096-byte stages passed. No physical migration, sensor check, or compaction recovery has been validated. |
 | An original source-built unsigned App can coexist with the existing unsigned SmartPad in the synthetic post-install layout. | `build_segmented_app_installer.py --stacked-original-with-smartpad` generated a 4,096-byte EvoColor holder and unique Archive names. `probe_stacked_original_app.py` completed three guest Python writes, opened the older SmartPad after the new holder header but before the final hook, and checked unchanged older Archive and signed bytes. The final cold boot assigned EvoColor to slot 0 and the older unsigned SmartPad record to slot 8. EvoColor opened, responded to Up, quit with `Y=`, and reopened; both Apps opened after two guest `Reset RAM` cycles. Evidence: ignored `.build/stacked-original-candidate/manifest.json` and `.build/stacked-original-app-x5fj4knn/summary.json`. | This is original App creation through a post-boot launcher hook on synthetic emulator flash. The physical Archive has no complete backup or fresh free-span check, and the candidate has not been installed on hardware. It does not make the secure verifier or OS updater accept unsigned images and does not survive Archive compaction. |
 
+The read-only `ArchiveInventory.py` diagnostic now reports each Archive
+header's address, data length, type, status, name tokens, and fingerprint. It
+stores numeric header metadata in one temporary RAM list, `EVIAB`, for WebTILP
+export. `validate_archive_inventory.py` checked the exported list against all
+twelve records in the synthetic post-SmartPad emulator fixture and confirmed
+that signed images and Archive flash were unchanged. The fixture's first ten
+records are synthetic 24 KB programs, so their sizes do not describe the
+physical calculator. The physical inventory and record-data backup remain
+outstanding. Evidence: ignored `.build/archive-inventory-qe08zjaq/summary.json`.
+
 ### App variables after both temporary type-gate patches
 
 [`probe_second_app_gate.py`](../tools/probe_second_app_gate.py) used the local

@@ -17,15 +17,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     | "--app-file"
                     | "--app-directory"
                     | "--app-export"
+                    | "--list-export-from-state"
                     | "--delete-python"
                     | "--package-file"
             )))
     {
-        return Err("usage: evo-jailbreak BUNDLE FLASH SOURCE CALC_NAME STATE_OUT [--archive|--app-file|--app-directory|--app-export|--delete-python|--package-file]".into());
+        return Err("usage: evo-jailbreak BUNDLE FLASH SOURCE CALC_NAME STATE_OUT [--archive|--app-file|--app-directory|--app-export|--list-export-from-state|--delete-python|--package-file]".into());
     }
     let app_file = args.get(6).is_some_and(|flag| flag == "--app-file");
     let app_directory = args.get(6).is_some_and(|flag| flag == "--app-directory");
     let app_export = args.get(6).is_some_and(|flag| flag == "--app-export");
+    let list_export = args.get(6).is_some_and(|flag| flag == "--list-export-from-state");
     let delete_python = args.get(6).is_some_and(|flag| flag == "--delete-python");
     let package_file = args.get(6).is_some_and(|flag| flag == "--package-file");
     let archived = args
@@ -34,6 +36,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let bundle = Bundle::open(Path::new(&args[1]))?;
     let nv = NvState::read_file(Path::new(&args[2]))?;
     let mut machine = Machine::from_nv(nv, &Layout::EVO_7_1)?;
+    if list_export {
+        machine.load_state(&fs::read(&args[5])?)?;
+    }
     let stop = machine.run(500_000_000);
     if !matches!(stop, StopReason::CycleLimit | StopReason::Idle) {
         return Err(format!("boot stopped: {stop:?}").into());
@@ -82,11 +87,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!("deleted Python variable {name} through guest USB");
         return Ok(());
     }
-    if app_export {
+    if app_export || list_export {
         let name = args[4].to_ascii_uppercase();
         if name.is_empty() || name.len() > 8 || !name.bytes().all(|byte| byte.is_ascii_uppercase())
         {
-            return Err("--app-export requires a 1-8 letter app name".into());
+            return Err("export requires a 1-8 letter variable name".into());
         }
         let encoded_name: String = name
             .bytes()
@@ -101,14 +106,31 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .collect();
         let mut progress = |_| ControlFlow::Continue(());
         let mut connect = Connect::new(&mut machine, &mut progress)?;
-        let result = connect.get(&format!("hh01/xfr/var?name={encoded_name}&type=11"));
+        let kind = if list_export { 1 } else { 11 };
+        let result = connect.get(&format!("hh01/xfr/var?name={encoded_name}&type={kind}"));
         let finish_result = connect.finish();
-        machine.nv_state().write_file(Path::new(&args[2]))?;
-        fs::write(&args[5], machine.save_state())?;
-        let file = result?;
+        if !list_export {
+            machine.nv_state().write_file(Path::new(&args[2]))?;
+            fs::write(&args[5], machine.save_state())?;
+        }
+        let mut file = result?;
         finish_result?;
+        if list_export {
+            // WebTILP appends this XOR checksum to the native CBOR response.
+            // Keep the emulator artifact in the same .8xl2 shape as hardware.
+            let adjusted = file.len().saturating_sub(3);
+            let mut words = adjusted >> 1;
+            if adjusted & 1 != 0 && words != 0 {
+                words -= 1;
+            }
+            let mut checksum = 0u16;
+            for pair in file[..words * 2].chunks_exact(2) {
+                checksum ^= u16::from_le_bytes([pair[0], pair[1]]);
+            }
+            file.extend_from_slice(&checksum.to_be_bytes());
+        }
         fs::write(&args[3], &file)?;
-        println!("exported {name} app: {} bytes", file.len());
+        println!("exported {name} {}: {} bytes", if list_export { "list" } else { "app" }, file.len());
         return Ok(());
     }
     if package_file {

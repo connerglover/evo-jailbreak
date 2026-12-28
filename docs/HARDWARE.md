@@ -133,6 +133,20 @@ EvoColor responded to Up and `Y=`. Evidence: ignored
 been transferred to hardware; the device's complete Archive still lacks a
 backup and its actual free span has not been rechecked after the second reset.
 
+`deliver/ArchiveInventory.py` is a read-only header inventory prepared for
+the next physical check. It copies at most 32 Archive headers into its RAM
+payload and, for a valid chain of at most 20 records, saves addresses, sizes,
+types, status bytes, and header fingerprints in the temporary RAM list
+`EVIAB`. It prints `INVENTORY ...` and `EVIAB <count> <fingerprint>` so an
+exported WebTILP list can be checked by `tools/decode_archive_inventory.py`.
+`tools/validate_archive_inventory.py` ran the delivered program on synthetic
+post-SmartPad emulator flash, exported the list through guest USB, decoded it,
+and confirmed all twelve header addresses and lengths against the flash copy.
+Signed images and Archive bytes were unchanged. Evidence: ignored
+`.build/archive-inventory-qe08zjaq/summary.json`. The diagnostic has not yet
+run on the calculator and is not a full Archive backup; record data bytes are
+not included in `EVIAB`.
+
 ## Original unsigned App candidate awaiting hardware validation
 
 The original-code `deliver/EvoColorCandidate10.py` is prepared for the earlier
