@@ -106,6 +106,14 @@ The validator can export the original-code
 checks pass. Its guest installer refuses occupied Archive targets and a
 mismatched OS fingerprint before writing. Physical installation is unverified.
 
+An experimental [Archive App hub](tools/build_multi_app_installer.py) embeds
+two complete unsigned images, EvoColor and EvoTwo, behind the one free launcher
+slot. In the emulator, Up and Down from its single `EvoHub` tile reach the
+respective child callbacks, both children quit with `Y=`, and both reopen after
+guest `Reset RAM`. Stock App slots and the EasyData menu remain intact. The
+children are called by the hub; they do not have separate OS launcher slots or
+Home tiles. This hub has not been tested on hardware.
+
 The [Archive mutation validator](tools/validate_archive_mutations.py) also
 replaces and deletes ordinary archived programs, runs the calculator's
 `GarbageCollect` command, and cold-boots again. Both EvoColor and the relocated

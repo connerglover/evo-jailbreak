@@ -49,7 +49,8 @@ def checked_seed(path: Path, expected_sha256: str) -> bytes:
 
 def build_installer(line: str, bundle: Path, output: Path, *, source: Path | None = None,
                     name: str = "EvoColor", stock_smartpad: bool = False,
-                    holder_size: int = 1536) -> dict:
+                    holder_size: int = 1536,
+                    embedded_images: tuple[tuple[int, bytes], ...] = ()) -> dict:
     count, header = parse_layout(line)
     audit(bundle)
     if stock_smartpad and source is not None:
@@ -92,6 +93,15 @@ def build_installer(line: str, bundle: Path, output: Path, *, source: Path | Non
     holder_data = bytearray(holder_seed[:1536] + b"\xff" * (holder_size - 1536))
     struct.pack_into("<I", holder_data, 12, holder_size - 8)
     holder_data[128:128 + len(image)] = image
+    occupied = [(128, 128 + len(image))]
+    for offset, extra_image in embedded_images:
+        end = offset + len(extra_image)
+        if (offset % 4 or not extra_image or offset < 1536 or end > holder_size or
+                any(offset < prior_end and end > prior_start
+                    for prior_start, prior_end in occupied)):
+            raise ValueError("embedded image is unaligned, overlapping, or outside holder")
+        holder_data[offset:end] = extra_image
+        occupied.append((offset, end))
     holder_header = bytearray(holder_seed[1536:])
     struct.pack_into("<I", holder_header, 16, holder_size)
     holder_record = bytes(holder_data + holder_header)
@@ -146,6 +156,9 @@ def build_installer(line: str, bundle: Path, output: Path, *, source: Path | Non
                 "boot_start_vma": f"0x{start:08x}",
                 "app_record_vma": f"0x{record_vma:08x}",
                 "app_source": image_source, "image_manifest": app_manifest,
+                "embedded_images": [{"offset": offset, "bytes": len(contents),
+                                     "sha256": hashlib.sha256(contents).hexdigest()}
+                                    for offset, contents in embedded_images],
                 "image_sha256": hashlib.sha256(image).hexdigest(),
                 "installer_sha256": hashlib.sha256(output.read_bytes()).hexdigest(),
                 "scratch_dir": str(scratch),

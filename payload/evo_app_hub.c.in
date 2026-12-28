@@ -1,0 +1,45 @@
+/* Experimental Archive App hub. Up opens child one; Down opens child two.
+ * The builder replaces the two absolute callback addresses for one layout.
+ * No hardware validation has been performed.
+ */
+#include <stdint.h>
+
+int evo_entry(const uint8_t *event, void *out) {
+    if (!event)
+        return 0;
+    volatile uint32_t *mode = (volatile uint32_t *)0x20140600u;
+    if (event[0]) {
+        *mode = 0;
+        volatile uint16_t *screen = (volatile uint16_t *)0x2006d800u;
+        for (int y = 0; y < 240; ++y) {
+            for (int x = 0; x < 320; ++x) {
+                uint16_t color = y < 120 ? 0x0014u : 0x07e0u;
+                if (x < 8 || x >= 312 || y < 8 || y >= 232 ||
+                    (y >= 116 && y < 124))
+                    color = 0xffffu;
+                screen[y * 320 + x] = color;
+            }
+        }
+        return 0;
+    }
+    uint16_t token = (uint16_t)event[2] | ((uint16_t)event[3] << 8);
+    if (*mode == 0) {
+        if (token == 0xe004u || token == 0xe005u) {
+            *mode = token == 0xe004u ? 1u : 2u;
+            uint8_t launch[16] = {2, 0, 0x0a, 0x20};
+            int (*child)(const uint8_t *, void *) =
+                (int (*)(const uint8_t *, void *))
+                (uintptr_t)(*mode == 1 ? @CHILD1_CALLBACK@ : @CHILD2_CALLBACK@);
+            return child(launch, out);
+        }
+        if (token == 0xe0c8u && out) {
+            *(volatile uint16_t *)out = 0xec07u;
+            return 1;
+        }
+        return 0;
+    }
+    int (*child)(const uint8_t *, void *) =
+        (int (*)(const uint8_t *, void *))
+        (uintptr_t)(*mode == 1 ? @CHILD1_CALLBACK@ : @CHILD2_CALLBACK@);
+    return child(event, out);
+}
