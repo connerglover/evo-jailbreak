@@ -50,7 +50,8 @@ def checked_seed(path: Path, expected_sha256: str) -> bytes:
 def build_installer(line: str, bundle: Path, output: Path, *, source: Path | None = None,
                     name: str = "EvoColor", stock_smartpad: bool = False,
                     holder_size: int = 1536,
-                    embedded_images: tuple[tuple[int, bytes], ...] = ()) -> dict:
+                    embedded_images: tuple[tuple[int, bytes], ...] = (),
+                    dynamic_archive_count: bool = False) -> dict:
     count, header = parse_layout(line)
     audit(bundle)
     if stock_smartpad and source is not None:
@@ -106,7 +107,10 @@ def build_installer(line: str, bundle: Path, output: Path, *, source: Path | Non
     struct.pack_into("<I", holder_header, 16, holder_size)
     holder_record = bytes(holder_data + holder_header)
 
-    title_vma, tick_vma = start + 288, start + 352
+    title_offset = 304 if dynamic_archive_count else 288
+    if dynamic_archive_count and len(title_bytes) > 352 - title_offset:
+        raise ValueError("dynamic hook title overlaps the SysTick code")
+    title_vma, tick_vma = start + title_offset, start + 352
     hook, hook_disassembly = compile_payload(
         ROOT / "payload/archive_boot_home_tile.S", scratch / "hook-build",
         (f"EVO_UNSIGNED_APP_RECORD=0x{record_vma:08x}",
@@ -114,18 +118,19 @@ def build_installer(line: str, bundle: Path, output: Path, *, source: Path | Non
          f"EVO_HOME_TICK_VMA=0x{tick_vma | 1:08x}",
          f"EVO_ARCHIVE_BOOT_HEADER=0x{boot_header:08x}",
          f"EVO_ARCHIVE_RECORDS_ABOVE={count + 1}",
-         "EVO_ARCHIVE_CONTINUE=1"))
+         "EVO_ARCHIVE_CONTINUE=1") +
+        (("EVO_DYNAMIC_ARCHIVE_COUNT=1",) if dynamic_archive_count else ()))
     tick, tick_disassembly = compile_payload(
         ROOT / "payload/systick_home_tile.S", scratch / "tick-build")
-    if len(hook) > 176 or len(tick) > 160:
-        raise RuntimeError("boot hook or tick code exceeds the Archive record")
+    if len(hook) > title_offset - 112 or len(tick) > 160:
+        raise RuntimeError(f"boot hook ({len(hook)}) or tick ({len(tick)}) code exceeds the Archive record")
     (scratch / "hook-disassembly.txt").write_text(hook_disassembly, encoding="utf-8")
     (scratch / "tick-disassembly.txt").write_text(tick_disassembly, encoding="utf-8")
     boot_data = bytearray(b"\xff" * 512)
     boot_data[:112] = boot_seed[:112]
     struct.pack_into("<I", boot_data, 104, (start + 112) | 1)
     boot_data[112:112 + len(hook)] = hook
-    boot_data[288:288 + len(title_bytes)] = title_bytes
+    boot_data[title_offset:title_offset + len(title_bytes)] = title_bytes
     boot_data[352:352 + len(tick)] = tick
     boot_meta = bytearray(boot_seed[112:])
     struct.pack_into("<I", boot_meta, 16, 512)
@@ -159,6 +164,7 @@ def build_installer(line: str, bundle: Path, output: Path, *, source: Path | Non
                 "embedded_images": [{"offset": offset, "bytes": len(contents),
                                      "sha256": hashlib.sha256(contents).hexdigest()}
                                     for offset, contents in embedded_images],
+                "dynamic_archive_count": dynamic_archive_count,
                 "image_sha256": hashlib.sha256(image).hexdigest(),
                 "installer_sha256": hashlib.sha256(output.read_bytes()).hexdigest(),
                 "scratch_dir": str(scratch),

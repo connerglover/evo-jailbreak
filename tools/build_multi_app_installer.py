@@ -56,7 +56,8 @@ def build_hub(line: str, bundle: Path, output: Path, *,
         encoding="utf-8")
     manifest = build_installer(line, bundle, output, source=hub_source,
                                name="EvoHub", holder_size=HOLDER_SIZE,
-                               embedded_images=tuple(embedded))
+                               embedded_images=tuple(embedded),
+                               dynamic_archive_count=True)
     manifest["child_images"] = children
     manifest["scope"] = "experimental two-child Archive hub; emulator validation only"
     output.with_suffix(".json").write_text(json.dumps(manifest, indent=2) + "\n",

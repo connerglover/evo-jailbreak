@@ -82,7 +82,30 @@ resume:
     ldr r3,=0x00382715
     blx r3
     /* Skip the forged record after accounting for earlier Archive headers. */
+#ifdef EVO_DYNAMIC_ARCHIVE_COUNT
+    /* Count still-active records above this header on each boot. A user may
+     * retire an older Archive variable after the installer was built. */
+    ldr r1,=0x00ffffd4
+    movs r6,#0
+count_above:
+    cmp r1,r5
+    beq counted_above
+    ldrb r2,[r1,#4]
+    cmp r2,#255
+    bne next_above
+    adds r6,#1
+next_above:
+    ldr r2,[r1,#16]
+    adds r2,#3
+    bic r2,r2,#3
+    subs r1,r1,r2
+    subs r1,#44
+    b count_above
+counted_above:
+    subs r6,r0,r6
+#else
     subs r6,r0,#EVO_ARCHIVE_RECORDS_ABOVE
+#endif
     ldr r3,=0x00382537
     bx r3
 #else

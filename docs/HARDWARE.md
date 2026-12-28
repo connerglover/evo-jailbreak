@@ -97,6 +97,14 @@ With SmartPad closed and USB unplugged, the owner also performed an ordinary
 power off/on; `EVOAPP` remained visible and opened SmartPad again.
 The nine-record candidate must not be used on this layout.
 
+The installed SmartPad was validated across `Reset RAM` and ordinary off/on,
+but Archive changes above its records remain untested on hardware. A later
+disposable emulator hub trial found that deleting an older archived program
+with a fixed-count boot hook caused a reset loop; `GarbageCollect` moved an
+active hook and also caused resets. Until the current single-App installation
+has its own deletion and compaction recovery validated, avoid deleting older
+Archive variables or running `GarbageCollect` while SmartPad is installed.
+
 ## Original unsigned App candidate awaiting hardware validation
 
 The original-code `deliver/EvoColorCandidate10.py` is prepared for the earlier

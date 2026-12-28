@@ -116,6 +116,9 @@ Home tiles. With `--stock-smartpad-child`, the Down child is relocated
 signature-free SmartPad instead of EvoTwo; its opening screen, `Y=` quit, and
 reopen after `Reset RAM` also passed in the emulator. An ordinary Python program
 still runs. This hub has not been tested on hardware.
+The hub's boot hook now tolerates guest deletion of an older archived program
+in the emulator. Guest `GarbageCollect` after that deletion moves the live
+hook and causes resets in the tested layout; do not use this hub on hardware.
 
 The [Archive mutation validator](tools/validate_archive_mutations.py) also
 replaces and deletes ordinary archived programs, runs the calculator's

@@ -200,6 +200,36 @@ def main() -> None:
     screen_run(output, "reset-stock-easydata", cli, bundle, reset_flash,
                reset_home, "down down down right enter wait=500 enter wait=500",
                EASYDATA_MENU_SHA256, max_cycles=500000000, expected_resets=1)
+    deleted_flash = output / "deleted-older-program.flash"
+    shutil.copyfile(flash, deleted_flash)
+    run(output / "delete-older-program.txt", str(sender), str(bundle),
+        str(deleted_flash), "UNUSED", "USERNEXT",
+        str(output / "delete-older-program.state"), "--delete-python")
+    after_delete = deleted_flash.read_bytes()
+    archive_changes = [address for address in range(0x680000, 0x1000000)
+                       if installed[16 + address] != after_delete[16 + address]]
+    if (archive_changes != [0x00ffff68] or
+            installed[16 + 0x00ffff68] != 0xff or
+            after_delete[16 + 0x00ffff68] != 0 or
+            after_delete[16 + 0x380000:16 + 0x680000] !=
+            installed[16 + 0x380000:16 + 0x680000]):
+        raise RuntimeError("deletion of the older program changed unexpected flash bytes")
+    deleted_state = output / "deleted-older-program-home.state"
+    deleted_screen = output / "deleted-older-program-home.png"
+    deleted_boot = run(output / "deleted-older-program-home.txt", str(cli),
+                       "run", str(bundle), "--flash-file", str(deleted_flash),
+                       "--max-cycles", "700000000", "--save-state",
+                       str(deleted_state), "--screenshot", str(deleted_screen))
+    if ("resets: 0 " not in deleted_boot or
+            not screenshot_matches(deleted_screen, HOME_SHA256) or
+            struct.unpack("<9I", read_ram(cli, bundle, deleted_flash,
+                                            deleted_state)["launchers"])[0] != record):
+        raise RuntimeError("hub failed to register after an older program was deleted")
+    for index, key in enumerate(("up", "down")):
+        screen_run(output, f"deleted-child-{key}", cli, bundle, deleted_flash,
+                   deleted_state,
+                   f"down down down down enter wait=300 {key} wait=300",
+                   expected_child_screens[index])
     result = {"hub_record_vma": f"0x{record:08x}",
               "hub_installer_sha256": manifest["installer_sha256"],
               "children": [{"name": image.get("name", image.get("source_stock_app")),
@@ -214,6 +244,7 @@ def main() -> None:
               "signed_launchers_and_images_preserved": True,
               "stock_easydata_menu_preserved_before_and_after_reset": True,
               "ordinary_python_program_runs_with_hub": True,
+              "guest_deleted_older_program_then_both_children_open": True,
               "preexisting_archive_programs_preserved": True,
               "evidence_dir": str(output),
               "scope": "two embedded unsigned images via one hub; disposable emulator flash only"}

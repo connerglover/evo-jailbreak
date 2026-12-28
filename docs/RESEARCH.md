@@ -112,6 +112,8 @@ copy now reaches its no-sensor menu in the emulator. The OS-managed App
 installation route and the caller of “This application is not properly signed
 to run on this calculator” still need investigation.
 
+| A dynamically counted hub survives deletion of an older Archive program, but not subsequent compaction. | On the three-program disposable emulator fixture, a guest USB deletion of `USERNEXT` changed only status byte `0x00ffff68`. The old fixed-count EvoHub booted into repeated guest resets. The new optional `EVO_DYNAMIC_ARCHIVE_COUNT` hook counts active headers above itself on each boot; `tools/validate_multi_app_installer.py --stock-smartpad-child` cold-booted with zero resets after the deletion, registered the hub, and reproduced EvoColor and relocated SmartPad child screens. Evidence: ignored `.build/multi-app-validator-5ar_z_6f/summary.json`. A separate guest Catalog `GarbageCollect` trial after deletion moved the hook upward by 360 bytes and erased its old address; the emulator requested four resets and did not reach Done. Evidence: ignored `.build/hub-gc-probe/`. | The dynamic count fixes one stale-iterator count in the emulator. It does not make absolute hook, launcher, or callback addresses relocation safe. Do not use this hub on hardware or compact Archive while it is installed. The physical single-App SmartPad has not been tested with deletion above its records. |
+
 ## Next experiments
 
 1. Identify an App installation path outside the ordinary variable transfer,
