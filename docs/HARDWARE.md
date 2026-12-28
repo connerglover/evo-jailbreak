@@ -1,7 +1,8 @@
 # TI-84 Evo hardware observations
 
-These are owner-reported calculator screens from 2026-12-27, except the Windows
-USB enumeration. They are distinct from disposable emulator flash evidence.
+These are owner-reported calculator screens from 2026-12-27 and 2026-12-28,
+plus Windows USB enumeration. They are distinct from disposable emulator flash
+evidence.
 The owner clarified that the programs were from a slightly newer MicroCAS
 package than the public download at cas.connerglover.com, and those programs
 were deleted before this SmartPad test. No full device Archive export was made
@@ -299,6 +300,52 @@ ran guest GarbageCollect, and found BOOTMARK moved from `0x00fc396c` to
 stock Home with zero resets, and signed images were unchanged. Evidence is in
 ignored `.build/movable-boot-gc-f0_pwg09/`. This continuation does not register
 an App, rebase its image, or protect the installed hardware hook.
+
+## Custom EvoColor icon upgrade
+
+The custom-icon upgrade was built for the physical `ARCHIVE 42 0 14 16524520`
+layout. Its five delivered stages and SHA-256 values are in
+`deliver/IconUpgrade14.json`. The 4,096-byte holder includes an original
+cyan-diamond icon; the new boot record keeps the relocated SmartPad launcher.
+The generated stages check four existing record headers before writing, and
+the boot stage also fingerprints the complete new holder. The exact five
+delivered scripts installed on a synthetic fourteen-record emulator fixture:
+both Apps opened before and after two guest RAM resets, the icon matched its
+Archive asset pixel for pixel, and older Archive and signed images remained
+unchanged. Evidence: ignored `.build/stacked-original-app-ptty5jpt/`. Separate
+negative trials refused a changed header (`NATIVE 46`) and occupied target
+(`NATIVE 45`) without changing flash; evidence is in ignored
+`.build/icon-upgrade-guards-j592fieg/`. These fixtures do not contain the
+calculator's complete Archive.
+
+On hardware, the owner first reported `ARCHIVE 42 0 14 16524520` from
+`ArchiveLayout.py`. The full 4,696-byte read-only span probe
+`ArchiveIconSpan4096.py` returned the same line, indicating an erased target.
+`ICON0.py` reported `NATIVE 42`. The first `ICON1.py` attempt cleared RAM
+during WebTILP transfer, before execution. A read-only `ICONSTAT.py` check
+returned `ICONSTAT 42 0xfccf 0xfffc 0x0`, matching a complete first stage and
+erased second-stage bytes. The retry of `ICON1.py` and then `ICON2.py` each
+reported `NATIVE 42`. The first run of the 44-byte `ICONH.py` header stage
+cleared RAM. The Archive chain stayed at fourteen records, and the read-only
+`ICONHEAD.py` probe returned `ICONHEAD 42 0x0 0x7ff 0x0`, confirming the
+header was erased. `ICONH.py` then reported `NATIVE 42` on one retry, and
+`ArchiveLayout.py` returned `ARCHIVE 42 0 15 16520380`. Finally, `ICONB.py`
+reported `NATIVE 42` and a read-only Archive scan returned
+`ARCHIVE 42 0 16 16519824`. With USB unplugged, the owner used OS Reset RAM
+and reported that the cyan-diamond icon appeared, EvoColor opened to its blue
+plus screen, and the regular SmartPad tile still opened. An ordinary off/on
+retained the icon and both launches; the owner also reported another successful
+RAM reset. The icon is therefore hardware-observed, while pixel-by-pixel
+comparison remains emulator evidence. Do not run GarbageCollect.
+
+After the launch checks, the owner ran the read-only `ArchiveDataHashes.py`
+probe and exported its temporary RAM list. It printed
+`HASHES 42 0 16 16519824` and `EVHAA 35 0xeae2dcc1`. The list fingerprint
+matched the export. `tools/verify_icon_data_hashes.py` compared all sixteen
+payload hashes: the fourteen pre-upgrade hashes were unchanged, and the new
+`ICOAPP` and `BOOTICON` hashes matched the delivered bytes. The report is in
+ignored `.build/hardware-archive-export-2026-12-28/icon-upgrade-data-verification.json`.
+This is a read-only FNV-1a payload comparison, not a full flash dump.
 
 ## Original unsigned App candidate awaiting hardware validation
 

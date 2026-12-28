@@ -78,15 +78,23 @@ def main() -> None:
     manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
     source = args.smartpad_evidence_dir.resolve()
     prior = json.loads((source / "summary.json").read_text(encoding="utf-8"))
-    if (prior["restored_layout"] != HARDWARE_LINE or
-            prior["fixed_installer_sha256"] != FIXED_INSTALLER_SHA256 or
-            manifest["diagnostic_line"] != POST_SMARTPAD_LINE or
-            not manifest["stacked_original_with_smartpad"] or
+    icon_upgrade = manifest.get("stacked_icon_upgrade", False)
+    prior_ok = ((prior.get("original_unsigned_app_record") == "0x00fc2800" and
+                 prior.get("prior_unsigned_smartpad_record") == "0x00fc3a58")
+                if icon_upgrade else
+                (prior.get("restored_layout") == HARDWARE_LINE and
+                 prior.get("fixed_installer_sha256") == FIXED_INSTALLER_SHA256))
+    layout_ok = ((manifest["diagnostic_line"] == "ARCHIVE 42 0 14 16524520" and
+                  manifest.get("custom_icon") is not None)
+                 if icon_upgrade else
+                 (manifest["diagnostic_line"] == POST_SMARTPAD_LINE and
+                  manifest["stacked_original_with_smartpad"]))
+    if (not prior_ok or not layout_ok or
             manifest["replaced_smartpad_record_vma"] != "0x00fc3a58" or
             manifest["image"]["name"] != "EvoColor" or
             manifest["image"]["signature_tlv_present"] or
             manifest["chunk_size"] not in (1024, 4096) or
-            len(manifest["stages"]) not in (3, 4, 6)):
+            len(manifest["stages"]) not in (3, 4, 5, 6)):
         parser.error("expected the original App stages and corrected SmartPad fixture")
     cli, sender = target / "evo-cli.exe", target / "evo-jailbreak.exe"
     if not cli.is_file() or not sender.is_file():
@@ -95,17 +103,18 @@ def main() -> None:
     flash = output / "working.flash"
     shutil.copyfile(source / "working.flash", flash)
     original = flash.read_bytes()
-    if launcher_pointer(cli, bundle, flash, source / "reset-home.state") != OLD_SMARTPAD_RECORD:
-        raise RuntimeError("source fixture does not launch the corrected SmartPad")
+    source_record = 0x00FC2800 if icon_upgrade else OLD_SMARTPAD_RECORD
+    if launcher_pointer(cli, bundle, flash, source / "reset-home.state") != source_record:
+        raise RuntimeError("source fixture does not launch the expected unsigned App")
     start = int(manifest["boot_start_vma"], 16)
-    older_end = 16529216 + 44
+    older_end = (16524520 if icon_upgrade else 16529216) + 44
     if original[16 + start:16 + older_end] != b"\xff" * (older_end - start):
         raise RuntimeError("new App target is not erased")
     for stage in manifest["stages"]:
         index = stage["index"]
         address = int(stage["target_vma"], 16)
         size = stage["bytes"]
-        program = Path(stage["program"])
+        program = ROOT / stage["program"]
         if hashlib.sha256(program.read_bytes()).hexdigest() != stage["program_sha256"]:
             raise RuntimeError(f"stage {index} program changed")
         before = flash.read_bytes()
@@ -135,7 +144,7 @@ def main() -> None:
                 after[16 + 0x380000:16 + 0x680000] !=
                 original[16 + 0x380000:16 + 0x680000]):
             raise RuntimeError(f"stage {index} changed unexpected flash or guest state")
-        if index == len(manifest["stages"]) - 2:
+        if stage is manifest["stages"][-2]:
             intermediate = output / "intermediate.flash"
             state = output / "intermediate.state"
             screen = output / "intermediate.png"
@@ -145,10 +154,12 @@ def main() -> None:
                        "--save-state", str(state), "--screenshot", str(screen))
             if ("resets: 0 " not in cold or
                     not screenshot_matches(screen, HOME_SHA256) or
-                    launcher_pointer(cli, bundle, intermediate, state) != OLD_SMARTPAD_RECORD):
-                raise RuntimeError("old SmartPad failed before final boot stage")
+                    launcher_pointer(cli, bundle, intermediate, state) != source_record):
+                raise RuntimeError("previous unsigned App failed before final boot stage")
             screen_run(output, "intermediate-smartpad", cli, bundle,
-                       intermediate, state, "down down down down enter wait=300",
+                       intermediate, state,
+                       ("down down down right right enter wait=300" if icon_upgrade
+                        else "down down down down enter wait=300"),
                        SMARTPAD_OPEN_SHA256, max_cycles=300000000)
     installed = flash.read_bytes()
     image = manifest["image"]
@@ -267,7 +278,9 @@ def main() -> None:
               "custom_icon_pixel_exact_across_boot_and_two_resets":
               bool(icon_hashes) and len(set(icon_hashes)) == 1,
               "custom_icon_screenshot_sha256": icon_hashes[0] if icon_hashes else None,
-              "scope": "synthetic twelve-record emulator layout; no physical write or full backup",
+              "scope": ("synthetic fourteen-record emulator layout; no physical write or full backup"
+                        if icon_upgrade else
+                        "synthetic twelve-record emulator layout; no physical write or full backup"),
               "evidence_dir": str(output)}
     (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n",
                                          encoding="utf-8")

@@ -1,0 +1,104 @@
+{
+  "diagnostic_line": "ARCHIVE 42 0 14 16524520",
+  "preexisting_headers": 14,
+  "holder_size": 4096,
+  "chunk_size": 1024,
+  "pad_byte": 255,
+  "boot_preflight_holder_fnv1a": "0x7fcd3fb3",
+  "required_header_fingerprints": [
+    {
+      "address": "0x00fc3f98",
+      "fnv1a32": "0x751e1795"
+    },
+    {
+      "address": "0x00fc396c",
+      "fnv1a32": "0x26fdb8d6"
+    },
+    {
+      "address": "0x00fc3740",
+      "fnv1a32": "0xa71ae4ea"
+    },
+    {
+      "address": "0x00fc2714",
+      "fnv1a32": "0x0ca9053a"
+    }
+  ],
+  "holder_start_vma": "0x00fc14e8",
+  "boot_start_vma": "0x00fc12bc",
+  "app_record_vma": "0x00fc15a8",
+  "replaced_smartpad_record_vma": "0x00fc3a58",
+  "image": {
+    "image_vma": "0x00fc1568",
+    "record_vma": "0x00fc15a8",
+    "callback_vma": "0x00fc15e9",
+    "app_id": "0xb9",
+    "name": "EvoColor",
+    "header_size": 64,
+    "body_size": 1024,
+    "image_bytes": 1140,
+    "sha256_tlv": "07f2369e22dd1772de72068477ef09199fc60104f36b592ea0daec7b4d795390",
+    "signature_tlv_present": false,
+    "secure_boot_checked": false
+  },
+  "image_sha256": "d710cc74d5e0b322dfdbb937f8b5429bedb75375d6a8178ace34266f50839190",
+  "custom_icon": {
+    "asset_vma": "0x00fc1ce8",
+    "provider_vma": "0x00fc13fd",
+    "asset_sha256": "2d3b87f31ee21da23a0bf867a5a915d035dfaabffd4887fdc2e9b3245f4e29aa",
+    "asset_bytes": 318
+  },
+  "app_source": "payload/evo_color_app.c",
+  "stacked_existing_smartpad": false,
+  "stacked_original_with_smartpad": false,
+  "stacked_icon_upgrade": true,
+  "child_images": [],
+  "stages": [
+    {
+      "index": 0,
+      "label": "data",
+      "target_vma": "0x00fc14e8",
+      "bytes": 1024,
+      "content_sha256": "6a06bce3273b9f4b5292b8cbd295e086121f342662891ff82e8ba8a51dbf469f",
+      "program": "deliver/ICON0.py",
+      "program_sha256": "eb8e3f473a82f0cda93bd1f1ce88529d4901463fc91ee8e656bffbc68caecc47"
+    },
+    {
+      "index": 1,
+      "label": "data",
+      "target_vma": "0x00fc18e8",
+      "bytes": 1024,
+      "content_sha256": "152e66cbe0ed12ac145dd630ed8a8f7bd5d38f05d98127b8cc962ece61091c1e",
+      "program": "deliver/ICON1.py",
+      "program_sha256": "e2aa4ae07fbb7c18eadfb5a163215c54993f606bb5afed5bf1295090831d7bb2"
+    },
+    {
+      "index": 2,
+      "label": "data",
+      "target_vma": "0x00fc1ce8",
+      "bytes": 1024,
+      "content_sha256": "9c864c6e5989788edccd60784448a86e24f81119b27b2ac0448c3c0cf94bd4c5",
+      "program": "deliver/ICON2.py",
+      "program_sha256": "1fc182a92b1be6570f6d55f2e120bc0202de2d8e06a2cb5d36a1157373836c1a"
+    },
+    {
+      "index": 4,
+      "label": "holder-header",
+      "target_vma": "0x00fc24e8",
+      "bytes": 44,
+      "content_sha256": "199eebeb4ab2f62103c837997e9be800c2e680ff5bfbfcb92ea5a094f7540994",
+      "program": "deliver/ICONH.py",
+      "program_sha256": "bcb3a72fcc5d053b0fa036113c47430eb448bc91587367361f76ad098a369d0c"
+    },
+    {
+      "index": 5,
+      "label": "boot-record",
+      "target_vma": "0x00fc12bc",
+      "bytes": 556,
+      "content_sha256": "50d3607abbef754eeebc1201ce5218b17b5248a35abe82e0aa840f8653b216b4",
+      "program": "deliver/ICONB.py",
+      "program_sha256": "a6a90ae5de92a9ef544d1b99275a0bc534e4885d56982df7b895848e9b876d04"
+    }
+  ],
+  "scope": "fourteen-record icon upgrade; emulator validation required",
+  "omitted_all_erased_data_stage": 3
+}

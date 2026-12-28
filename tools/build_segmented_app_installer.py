@@ -194,11 +194,13 @@ def build_segmented(line: str, bundle: Path, output_dir: Path, *, source: Path |
                     stock_smartpad_easydata_tiles: bool = False,
                     stacked_existing_smartpad: bool = False,
                     stacked_original_with_smartpad: bool = False,
+                    stacked_icon_upgrade: bool = False,
                     icon_png: Path | None = None,
                     example_custom_icon: bool = False) -> dict:
     count, header = parse_layout(line)
     audit(bundle)
-    if stacked_existing_smartpad and stacked_original_with_smartpad:
+    if sum((stacked_existing_smartpad, stacked_original_with_smartpad,
+            stacked_icon_upgrade)) > 1:
         raise ValueError("choose one stacked variant")
     if icon_png is not None and example_custom_icon:
         raise ValueError("choose a PNG or the example icon")
@@ -211,6 +213,12 @@ def build_segmented(line: str, bundle: Path, output_dir: Path, *, source: Path |
             stock_easydata or stock_smartpad_easydata_hub or
             stock_smartpad_easydata_tiles):
         raise ValueError("stacked original App trial requires the exact post-install layout")
+    if stacked_icon_upgrade and (
+            line.strip() != "ARCHIVE 42 0 14 16524520" or
+            stock_easydata or stock_smartpad_easydata_hub or
+            stock_smartpad_easydata_tiles or
+            (icon_png is None and not example_custom_icon)):
+        raise ValueError("icon upgrade requires the exact fourteen-record layout and an icon")
     if (holder_size < 1536 or holder_size > 512 * 1024 or holder_size % 4 or
             chunk_size < 512 or chunk_size > 16 * 1024 or chunk_size % 4):
         raise ValueError("holder must be 1536..524288 bytes; chunk 512..16384; both four-byte aligned")
@@ -284,7 +292,7 @@ def build_segmented(line: str, bundle: Path, output_dir: Path, *, source: Path |
                                             pad_byte=pad_byte)
         title = name
         app_source = str(native_source)
-        if stacked_original_with_smartpad:
+        if stacked_original_with_smartpad or stacked_icon_upgrade:
             # Existing relocated SmartPad record from the corrected physical
             # layout. The new hook keeps that unsigned image in launcher slot 8.
             replacement_record_vma = 0x00FC3A58
@@ -312,11 +320,12 @@ def build_segmented(line: str, bundle: Path, output_dir: Path, *, source: Path |
         holder_data[offset:offset + len(child)] = child
     holder_meta = bytearray(holder_seed[1536:])
     struct.pack_into("<I", holder_meta, 16, holder_size)
-    if stacked_existing_smartpad or stacked_original_with_smartpad:
+    if stacked_existing_smartpad or stacked_original_with_smartpad or stacked_icon_upgrade:
         # Both the data name and tokenized Archive-header name must differ
         # from the current APPIMG / BOOTMARK records. Otherwise the old hook's
         # iterator stops at the first duplicate and never reaches this hook.
-        holder_name = "DUOIMG" if stacked_existing_smartpad else "EVCAPP"
+        holder_name = ("DUOIMG" if stacked_existing_smartpad else
+                       "ICOAPP" if stacked_icon_upgrade else "EVCAPP")
         holder_data[20:26] = holder_name.encode("ascii")
         struct.pack_into("<6H", holder_meta, 28,
                          *(0xE800 + ord(char) - ord("A") for char in holder_name))
@@ -344,8 +353,9 @@ def build_segmented(line: str, bundle: Path, output_dir: Path, *, source: Path |
     (scratch / "tick-disassembly.txt").write_text(tick_disassembly, encoding="utf-8")
     boot_data = bytearray(b"\xff" * 512)
     boot_data[:112] = boot_seed[:112]
-    if stacked_existing_smartpad or stacked_original_with_smartpad:
-        boot_name = "BOOTDUOA" if stacked_existing_smartpad else "BOOTEVCA"
+    if stacked_existing_smartpad or stacked_original_with_smartpad or stacked_icon_upgrade:
+        boot_name = ("BOOTDUOA" if stacked_existing_smartpad else
+                     "BOOTICON" if stacked_icon_upgrade else "BOOTEVCA")
         boot_data[20:28] = boot_name.encode("ascii")
     struct.pack_into("<I", boot_data, 104, (boot_start + 112) | 1)
     boot_data[112:112 + len(hook)] = hook
@@ -362,14 +372,19 @@ def build_segmented(line: str, bundle: Path, output_dir: Path, *, source: Path |
     boot_data[352:352 + len(tick)] = tick
     boot_meta = bytearray(boot_seed[112:])
     struct.pack_into("<I", boot_meta, 16, 512)
-    if stacked_existing_smartpad or stacked_original_with_smartpad:
+    if stacked_existing_smartpad or stacked_original_with_smartpad or stacked_icon_upgrade:
         struct.pack_into("<8H", boot_meta, 28,
                          *(0xE800 + ord(char) - ord("A") for char in boot_name))
 
     stages = []
     required_headers = (((0x00FC3F98, 0x751E1795),
                          (0x00FC396C, 0x26FDB8D6))
-                        if stacked_original_with_smartpad else ())
+                        if stacked_original_with_smartpad else
+                        ((0x00FC3F98, 0x751E1795),
+                         (0x00FC396C, 0x26FDB8D6),
+                         (0x00FC3740, 0xA71AE4EA),
+                         (0x00FC2714, 0x0CA9053A))
+                        if stacked_icon_upgrade else ())
     for offset in range(0, holder_size, chunk_size):
         contents = bytes(holder_data[offset:offset + chunk_size])
         stages.append(make_stage(output_dir, len(stages), "data",
@@ -406,6 +421,7 @@ def build_segmented(line: str, bundle: Path, output_dir: Path, *, source: Path |
                 "app_source": app_source,
                 "stacked_existing_smartpad": stacked_existing_smartpad,
                 "stacked_original_with_smartpad": stacked_original_with_smartpad,
+                "stacked_icon_upgrade": stacked_icon_upgrade,
                 "child_images": [{**child_manifest,
                                   "holder_offset": offset,
                                   "image_sha256": hashlib.sha256(child).hexdigest()}
@@ -413,6 +429,8 @@ def build_segmented(line: str, bundle: Path, output_dir: Path, *, source: Path |
                 "stages": stages, "scratch_dir": str(scratch),
                 "scope": ("experimental stacked SmartPad migration; emulator validation required"
                           if stacked_existing_smartpad else
+                          "fourteen-record icon upgrade; emulator validation required"
+                          if stacked_icon_upgrade else
                           "experimental original App beside installed SmartPad; emulator validation required"
                           if stacked_original_with_smartpad else
                           "experimental failing SmartPad/EasyData hub; emulator only"
@@ -438,6 +456,8 @@ def main() -> None:
                         help="research only: use unique Archive names below the installed SmartPad")
     parser.add_argument("--stacked-original-with-smartpad", action="store_true",
                         help="research only: add an original App beside the installed SmartPad")
+    parser.add_argument("--stacked-icon-upgrade", action="store_true",
+                        help="research only: add custom-icon EvoColor below the installed Apps")
     parser.add_argument("--name", default="EvoColor")
     parser.add_argument("--holder-size", type=int, required=True)
     parser.add_argument("--min-body-size", type=int, default=1024)
@@ -466,6 +486,7 @@ def main() -> None:
                                      args.stacked_existing_smartpad,
                                      stacked_original_with_smartpad=
                                      args.stacked_original_with_smartpad,
+                                     stacked_icon_upgrade=args.stacked_icon_upgrade,
                                      icon_png=args.icon_png,
                                      example_custom_icon=args.example_custom_icon), indent=2))
 

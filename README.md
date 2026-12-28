@@ -11,7 +11,7 @@
 
 <img src="docs/assets/custom-icon-emulator.png" width="320" alt="Emulator Home screen showing EvoColor's original cyan diamond icon on the fifth row" />
 
-<sub>Custom EvoColor icon in the emulator; this icon has not been installed on hardware.</sub>
+<sub>Custom EvoColor icon, validated in the emulator and on the owner's calculator.</sub>
 
 </div>
 
@@ -22,8 +22,8 @@
 
 - **Native entry:** `deliver/NATIVE.py` runs Thumb code from the Python app. The owner reported `NATIVE 42` on hardware; the emulator has an instruction trace.
 - **Persistent unsigned Apps:** EvoColor and a relocated SmartPad copy opened on the owner's calculator after two OS RAM resets and an ordinary power cycle. The boot hook registers them **after** secure boot; it does not make the OS updater or signature verifier accept their images.
-- **Custom Home icons:** A source-built App can carry a 64×64 PNG icon with up to 256 RGB565 colors. The emulator displayed the original cyan-diamond example pixel for pixel after cold boot and two RAM resets. This icon variant has **not** been installed on hardware.
-- **Data checks:** A read-only hardware export matched all ten saved user Archive variables and four installed App payloads after installation.
+- **Custom Home icons:** A source-built App can carry a 64×64 PNG icon with up to 256 RGB565 colors. The cyan-diamond example matched pixel for pixel in the emulator and appeared on the owner's calculator after RAM resets and a power cycle.
+- **Data checks:** A read-only hardware export matched all ten saved user Archive variables and six installed App payloads after the icon upgrade.
 
 ## 📦 Installation
 
@@ -54,7 +54,7 @@ python tools/build_segmented_app_installer.py --layout "ARCHIVE 42 0 12 16529216
 python tools/probe_stacked_original_app.py .build/custom-icon-candidate/manifest.json <smartpad_reinstall_evidence_dir>
 ```
 
-The probe compares every displayed icon pixel with the Archive asset before and after two guest RAM resets. Its input layout is a synthetic fixture, **not** a current physical-calculator diagnostic. The owner’s calculator now has a different Archive layout; do not transfer this candidate to it.
+The probe compares every displayed icon pixel with the Archive asset before and after two guest RAM resets. Its input layout is a synthetic fixture. The owner’s calculator used a separately guarded 14-record upgrade in `deliver/IconUpgrade14.json`; see [hardware observations](docs/HARDWARE.md) for its checks and result.
 
 ## 🔨 Building
 
