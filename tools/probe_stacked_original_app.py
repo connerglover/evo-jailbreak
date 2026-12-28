@@ -15,6 +15,7 @@ import struct
 import tempfile
 
 from audit_launcher_registry import ROOT, audit
+from home_icon import decode as decode_home_icon
 from probe_launcher_capacity import read_ram
 from validate_archive_wrap import HOME_SHA256, KEYS, run
 from validate_hardware_layout_candidate import (EVO_COLOR_UP_SHA256,
@@ -28,6 +29,39 @@ from validate_unsigned_archive_app import SMARTPAD_OPEN_SHA256, launcher_pointer
 POST_SMARTPAD_LINE = "ARCHIVE 42 0 12 16529216"
 FIXED_INSTALLER_SHA256 = "9149c17eebab3f8ddcc26e04562caa22e26e01cf8245436113af45ab562199f1"
 OLD_SMARTPAD_RECORD = 0x00FC3A58
+
+
+def check_custom_icon(output: Path, label: str, cli: Path, bundle: Path,
+                      flash: Path, state: Path, icon: dict,
+                      expected_resets: int) -> str:
+    """Compare every displayed fifth-row pixel with the Archive icon asset."""
+    from PIL import Image
+
+    trial_flash = output / f"{label}.flash"
+    shutil.copyfile(flash, trial_flash)
+    screenshot = output / f"{label}.png"
+    report = run(output / f"{label}.txt", str(cli), "run", str(bundle),
+                 "--flash-file", str(trial_flash), "--load-state", str(state),
+                 "--keys", "down down down down wait=300",
+                 "--max-cycles", "300000000", "--screenshot", str(screenshot))
+    if ("stop: cycle-limit" not in report or
+            f"resets: {expected_resets} " not in report):
+        raise RuntimeError("custom Home icon trial did not reach fifth row")
+    address = int(icon["asset_vma"], 16)
+    asset = trial_flash.read_bytes()[16 + address:16 + address + icon["asset_bytes"]]
+    if hashlib.sha256(asset).hexdigest() != icon["asset_sha256"]:
+        raise RuntimeError("custom Home icon asset changed")
+    palette, pixels = decode_home_icon(asset)
+    display = Image.open(screenshot).convert("RGB")
+    for y in range(64):
+        for x in range(64):
+            value = palette[pixels[y * 64 + x]]
+            r, g, b = (value >> 11) & 31, (value >> 5) & 63, value & 31
+            expected = ((r << 3) | (r >> 2), (g << 2) | (g >> 4),
+                        (b << 3) | (b >> 2))
+            if display.getpixel((23 + x, 167 + y)) != expected:
+                raise RuntimeError(f"Home icon pixel mismatch at {x},{y}")
+    return hashlib.sha256(screenshot.read_bytes()).hexdigest()
 
 
 def main() -> None:
@@ -135,6 +169,11 @@ def main() -> None:
             any(slots[item["index"]] != int(item["record"], 16)
                 for item in firmware["records"] if item["index"] != 8)):
         raise RuntimeError("original App and prior SmartPad launchers were not registered")
+    icon_hashes = []
+    if manifest.get("custom_icon"):
+        icon_hashes.append(check_custom_icon(output, "custom-icon-cold", cli,
+                                             bundle, flash, cold_state,
+                                             manifest["custom_icon"], 0))
     color_keys = "down down down down enter wait=500"
     smart_keys = "down down down right right enter wait=500"
     screen_run(output, "color", cli, bundle, flash, cold_state,
@@ -172,6 +211,10 @@ def main() -> None:
             struct.unpack("<9I", read_ram(cli, bundle, flash,
                                           home_state)["launchers"]) != slots):
         raise RuntimeError("launchers changed after guest Reset RAM")
+    if manifest.get("custom_icon"):
+        icon_hashes.append(check_custom_icon(output, "custom-icon-reset", cli,
+                                             bundle, flash, home_state,
+                                             manifest["custom_icon"], 1))
     screen_run(output, "reset-color", cli, bundle, flash, home_state,
                color_keys, EVO_COLOR_SHA256, max_cycles=500000000,
                expected_resets=1)
@@ -202,6 +245,12 @@ def main() -> None:
             struct.unpack("<9I", read_ram(cli, bundle, second_flash,
                                           second_home)["launchers"]) != slots):
         raise RuntimeError("launchers changed after second guest Reset RAM")
+    if manifest.get("custom_icon"):
+        icon_hashes.append(check_custom_icon(output, "custom-icon-second-reset",
+                                             cli, bundle, second_flash, second_home,
+                                             manifest["custom_icon"], 2))
+    if icon_hashes and (len(icon_hashes) != 3 or len(set(icon_hashes)) != 1):
+        raise RuntimeError("custom icon display changed across RAM resets")
     screen_run(output, "second-color", cli, bundle, second_flash, second_home,
                color_keys, EVO_COLOR_SHA256, max_cycles=500000000,
                expected_resets=2)
@@ -215,6 +264,9 @@ def main() -> None:
               "original_app_up_and_yequ_work": True,
               "older_archive_and_signed_images_preserved": True,
               "intermediate_smartpad_opened": True,
+              "custom_icon_pixel_exact_across_boot_and_two_resets":
+              bool(icon_hashes) and len(set(icon_hashes)) == 1,
+              "custom_icon_screenshot_sha256": icon_hashes[0] if icon_hashes else None,
               "scope": "synthetic twelve-record emulator layout; no physical write or full backup",
               "evidence_dir": str(output)}
     (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n",

@@ -43,6 +43,11 @@ copy_grid:
     str r4,[r2],#4
     subs r3,#1
     bne copy_grid
+#ifdef EVO_HOME_ICON_PROVIDER
+    /* The copied grid descriptor's final word is the icon provider. */
+    ldr r4,=EVO_HOME_ICON_PROVIDER
+    str r4,[r2,#-4]
+#endif
     ldr r1,=0x200e6508
     movs r4,#17
     strh r4,[r1]
@@ -53,7 +58,8 @@ copy_grid:
     str r2,[r1]
 chain:
     pop {r0-r4}
-    nop
+    /* LDR pc uses a word-aligned PC; added icon code can shift this tail. */
+    .align 2
     ldr.w pc,[pc,#0]
     .word 0x00100711
 

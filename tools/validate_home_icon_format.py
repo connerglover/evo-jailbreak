@@ -31,7 +31,7 @@ def main() -> None:
     print(json.dumps({"stock_assets_exact_round_trip": len(ASSETS),
                       "original_example_bytes": len(example),
                       "original_example_sha256": hashlib.sha256(example).hexdigest(),
-                      "scope": "asset encoding only; Home tile integration not established"},
+                      "scope": "stock asset codec check; Home integration is checked by probe_stacked_original_app.py"},
                      indent=2))
 
 

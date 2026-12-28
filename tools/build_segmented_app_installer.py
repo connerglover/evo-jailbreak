@@ -24,6 +24,7 @@ from build import compile_payload
 from build_layout_app_installer import (BOOT_SEED_SHA256, HOLDER_SEED_SHA256,
                                          checked_seed, parse_layout)
 from build_unsigned_app_image import build_image
+from home_icon import example_icon, from_png
 from relocate_stock_easydata import build_image as relocate_easydata
 from relocate_stock_smartpad import build_image as relocate_smartpad
 from validate_archive_wrap import run
@@ -192,11 +193,15 @@ def build_segmented(line: str, bundle: Path, output_dir: Path, *, source: Path |
                     stock_smartpad_easydata_hub: bool = False,
                     stock_smartpad_easydata_tiles: bool = False,
                     stacked_existing_smartpad: bool = False,
-                    stacked_original_with_smartpad: bool = False) -> dict:
+                    stacked_original_with_smartpad: bool = False,
+                    icon_png: Path | None = None,
+                    example_custom_icon: bool = False) -> dict:
     count, header = parse_layout(line)
     audit(bundle)
     if stacked_existing_smartpad and stacked_original_with_smartpad:
         raise ValueError("choose one stacked variant")
+    if icon_png is not None and example_custom_icon:
+        raise ValueError("choose a PNG or the example icon")
     if stacked_existing_smartpad and (
             not stock_smartpad_easydata_tiles or
             line.strip() != "ARCHIVE 42 0 12 16529216"):
@@ -293,6 +298,16 @@ def build_segmented(line: str, bundle: Path, output_dir: Path, *, source: Path |
     holder_data = bytearray(holder_seed[:1536] + b"\xff" * (holder_size - 1536))
     struct.pack_into("<I", holder_data, 12, holder_size - 8)
     holder_data[128:128 + len(image)] = image
+    icon_bytes = (from_png(icon_png) if icon_png is not None else
+                  example_icon() if example_custom_icon else None)
+    icon_offset = max(2048, (128 + len(image) + 255) & ~255)
+    icon_provider_offset = 320
+    if icon_bytes is not None:
+        if (len(title_bytes) > icon_provider_offset - 288 or
+                icon_offset < 128 + len(image) or
+                icon_offset + len(icon_bytes) > holder_size or child_images):
+            raise ValueError("custom icon does not fit this App holder")
+        holder_data[icon_offset:icon_offset + len(icon_bytes)] = icon_bytes
     for offset, child, _ in child_images:
         holder_data[offset:offset + len(child)] = child
     holder_meta = bytearray(holder_seed[1536:])
@@ -319,8 +334,10 @@ def build_segmented(line: str, bundle: Path, output_dir: Path, *, source: Path |
     hook, hook_disassembly = compile_payload(
         ROOT / "payload/archive_boot_home_tile.S", scratch / "hook",
         hook_defines)
+    tick_defines = (() if icon_bytes is None else
+                    (f"EVO_HOME_ICON_PROVIDER=0x{(boot_start + icon_provider_offset) | 1:08x}",))
     tick, tick_disassembly = compile_payload(
-        ROOT / "payload/systick_home_tile.S", scratch / "tick")
+        ROOT / "payload/systick_home_tile.S", scratch / "tick", tick_defines)
     if len(hook) > 176 or len(tick) > 160:
         raise RuntimeError("boot hook or tick code exceeds the Archive record")
     (scratch / "hook-disassembly.txt").write_text(hook_disassembly, encoding="utf-8")
@@ -333,6 +350,15 @@ def build_segmented(line: str, bundle: Path, output_dir: Path, *, source: Path |
     struct.pack_into("<I", boot_data, 104, (boot_start + 112) | 1)
     boot_data[112:112 + len(hook)] = hook
     boot_data[288:288 + len(title_bytes)] = title_bytes
+    if icon_bytes is not None:
+        provider, provider_disassembly = compile_payload(
+            ROOT / "payload/home_icon_provider.S", scratch / "icon-provider",
+            (f"EVO_HOME_ICON_ASSET=0x{holder_start + icon_offset:08x}",))
+        if len(provider) > 352 - icon_provider_offset:
+            raise RuntimeError("Home icon provider exceeds boot record slot")
+        boot_data[icon_provider_offset:icon_provider_offset + len(provider)] = provider
+        (scratch / "icon-provider-disassembly.txt").write_text(
+            provider_disassembly, encoding="utf-8")
     boot_data[352:352 + len(tick)] = tick
     boot_meta = bytearray(boot_seed[112:])
     struct.pack_into("<I", boot_meta, 16, 512)
@@ -372,6 +398,11 @@ def build_segmented(line: str, bundle: Path, output_dir: Path, *, source: Path |
                 (f"0x{replacement_record_vma:08x}"
                  if replacement_record_vma is not None else None),
                 "image": image_manifest, "image_sha256": hashlib.sha256(image).hexdigest(),
+                "custom_icon": ({"asset_vma": f"0x{holder_start + icon_offset:08x}",
+                                 "provider_vma": f"0x{(boot_start + icon_provider_offset) | 1:08x}",
+                                 "asset_sha256": hashlib.sha256(icon_bytes).hexdigest(),
+                                 "asset_bytes": len(icon_bytes)}
+                                if icon_bytes is not None else None),
                 "app_source": app_source,
                 "stacked_existing_smartpad": stacked_existing_smartpad,
                 "stacked_original_with_smartpad": stacked_original_with_smartpad,
@@ -412,6 +443,10 @@ def main() -> None:
     parser.add_argument("--min-body-size", type=int, default=1024)
     parser.add_argument("--chunk-size", type=int, default=8192)
     parser.add_argument("--pad-byte", type=lambda value: int(value, 0), default=0xFF)
+    parser.add_argument("--icon-png", type=Path,
+                        help="64x64 PNG with at most 256 RGB565 colors")
+    parser.add_argument("--example-custom-icon", action="store_true",
+                        help="use an original cyan diamond icon")
     parser.add_argument("--bundle", type=Path,
                         default=ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2")
     parser.add_argument("--output-dir", type=Path, required=True)
@@ -430,7 +465,9 @@ def main() -> None:
                                      stacked_existing_smartpad=
                                      args.stacked_existing_smartpad,
                                      stacked_original_with_smartpad=
-                                     args.stacked_original_with_smartpad), indent=2))
+                                     args.stacked_original_with_smartpad,
+                                     icon_png=args.icon_png,
+                                     example_custom_icon=args.example_custom_icon), indent=2))
 
 
 if __name__ == "__main__":
