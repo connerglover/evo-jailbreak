@@ -69,7 +69,7 @@ guest OS GarbageCollect command. It preserved the nine live programs and
 signed images, produced `ARCHIVE 42 0 9 16531896`, installed a newly derived
 corrected SmartPad hook, reopened SmartPad after exit, and launched it after
 guest `Reset RAM`. This is emulator evidence with synthetic live content;
-physical compaction and replacement are still pending. The local ignored
+physical behavior required a separate check. The local ignored
 `deliver/SmartPadCandidate9Fixed.py` has SHA-256
 `457842a7878f389a292792115616678e221c8af56bd9ae0beca91a9223f44dab`.
 Only use it if a fresh physical Archive scan reports the exact nine-record
@@ -84,6 +84,13 @@ Thus the header at the former AppVar position is active again with the same
 status slots are erased. This is consistent with the OS retaining a newer
 active 500-byte AppVar copy below the retired one; its complete bytes and the
 reason for replacement are not established. The ten-record corrected candidate
-matches the observed free address and has passed emulator tests, so a physical
-installation attempt has been requested. The nine-record candidate must not
-be used on this layout.
+matches the observed free address and has passed emulator tests.
+`SmartPadCandidate10Fixed.py` (SHA-256
+`9149c17eebab3f8ddcc26e04562caa22e26e01cf8245436113af45ab562199f1`)
+printed `NATIVE 42` on the calculator. After `Reset RAM`, the owner saw the
+`EVOAPP` tile, opened it and recognized SmartPad. `Y=` quit returned to Home,
+and the tile opened SmartPad a second time. During the first opening the
+calculator was connected to a PC; the owner reported that SmartPad would not
+let them leave until unplugging USB, which supports that the screen was
+interactive. These are visual owner reports, not hardware instruction traces.
+The nine-record candidate must not be used on this layout.

@@ -34,9 +34,10 @@ guard. An independent unsigned App image now launches from Archive after the
 boot hook registers it in the emulator. On the owner's OS 7.1.0.4421
 calculator, a layout-specific signature-free SmartPad copy was written to
 Archive, registered after `Reset RAM`, and opened from its added `EVOAPP` tile.
-Its tile disappeared after
-exiting the App; a corrected hook has passed emulator tests and is undergoing
-calculator recovery and replacement. OS-managed installation remains open.
+The first hook lost its tile after exit. The corrected hook was then installed
+on the calculator, and the owner reported that the tile opened SmartPad after
+`Reset RAM`, remained available after `Y=` quit, and opened a second time.
+These are owner-reported visual results; OS-managed installation remains open.
 
 The [exploit description](docs/EXPLOIT.md) explains the entry path and its
 layout check. [Research status](docs/RESEARCH.md) records the verified boot and
