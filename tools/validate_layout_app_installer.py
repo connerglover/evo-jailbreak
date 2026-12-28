@@ -35,11 +35,24 @@ def main() -> None:
     parser.add_argument("evidence_dir", type=Path)
     parser.add_argument("--stock-smartpad", action="store_true",
                         help="relocate stock SmartPad code from the supplied local OS bundle")
+    parser.add_argument("--native-source", type=Path)
+    parser.add_argument("--native-name", default="EvoColor")
+    parser.add_argument("--holder-size", type=int, default=1536)
+    parser.add_argument("--large-probe", action="store_true",
+                        help="generate and validate a 3 KB EvoColor callback in a 4 KB holder")
+    parser.add_argument("--expected-open-sha256",
+                        help="required for a custom native source")
     parser.add_argument("--bundle", type=Path,
                         default=ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2")
     parser.add_argument("--target", type=Path,
                         default=ROOT.parent / "ti84evo-emu/target/release")
     args = parser.parse_args()
+    if args.stock_smartpad and args.native_source:
+        parser.error("choose either stock SmartPad or a native source")
+    if args.large_probe and (args.stock_smartpad or args.native_source):
+        parser.error("--large-probe supplies its own native source")
+    if args.native_source and not args.expected_open_sha256:
+        parser.error("a custom native source requires --expected-open-sha256")
     source, bundle, target = args.evidence_dir.resolve(), args.bundle.resolve(), args.target.resolve()
     audit(bundle)
     prior = json.loads((source / "summary.json").read_text(encoding="utf-8"))
@@ -61,10 +74,27 @@ def main() -> None:
         if not binary.is_file():
             parser.error(f"missing emulator tool: {binary}")
     output = Path(tempfile.mkdtemp(prefix="layout-app-installer-", dir=ROOT / ".build"))
+    native_source, native_name = args.native_source, args.native_name
+    holder_size = args.holder_size
+    if args.large_probe:
+        source_text = (ROOT / "payload/evo_color_app.c").read_text(encoding="utf-8")
+        needle = "    if (!event)\n        return 0;\n"
+        if source_text.count(needle) != 1:
+            raise RuntimeError("EvoColor fixture changed")
+        native_source = output / "large_app.c"
+        native_source.write_text(
+            source_text.replace(needle, needle +
+                                '    __asm__ volatile (".rept 1500\\n\\tnop\\n\\t.endr");\n'),
+            encoding="utf-8")
+        native_name = "EvoLarge"
+        holder_size = max(holder_size, 4096)
     program = output / "INSTALL.py"
     manifest = build_installer(layout, bundle, program,
-                               stock_smartpad=args.stock_smartpad)
-    expected_open = SMARTPAD_OPEN_SHA256 if args.stock_smartpad else EVO_COLOR_SHA256
+                               stock_smartpad=args.stock_smartpad,
+                               source=native_source, name=native_name,
+                               holder_size=holder_size)
+    expected_open = (args.expected_open_sha256 or
+                     (SMARTPAD_OPEN_SHA256 if args.stock_smartpad else EVO_COLOR_SHA256))
     record = int(manifest["app_record_vma"], 16)
     original = (source / "user-programs.flash").read_bytes()
     if original[:8] != b"EVOFLASH" or original[16 + header:16 + header + 4] != b"\xff" * 4:
@@ -199,6 +229,7 @@ def main() -> None:
         raise RuntimeError("a second App installer did not refuse before writing flash")
 
     result = {"layout": layout, "preexisting_programs": names,
+              "holder_size": holder_size, "large_probe": args.large_probe,
               "app_record_vma": f"0x{record:08x}",
               "holder_start_vma": f"0x{holder_start:08x}",
               "boot_start_vma": f"0x{boot_start:08x}",

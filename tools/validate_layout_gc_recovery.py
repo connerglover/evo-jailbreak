@@ -26,6 +26,7 @@ GC_MENU_SHA256 = "154139665ba87b21c24df848a2d204cba0f3706bdcd7668b403a697e807657
 GC_DONE_SHA256 = "bf34d3e0b04d7100f9da2c8a0cae8619d95accf0811bc54c3d3268bb023fd356"
 DIAGNOSTIC_SHA256 = "e2bc43336c078a5497d6f40a77db622826ca82aae6714511c1c48bbe9822bdc5"
 PYTHON_SCREEN_SHA256 = "19932ff45346120f4d45dd4e3646dd80bb04d69b8edcaa3013eacc2de429c2df"
+EASYDATA_MENU_SHA256 = "005fac456e69ab889da7de43aed7171ad925bdceb2342c8adeb73a97a92bbc38"
 
 
 def digest(path: Path) -> str:
@@ -52,6 +53,8 @@ def main() -> None:
     output = Path(tempfile.mkdtemp(prefix="layout-gc-recovery-", dir=ROOT / ".build"))
     flash = output / "working.flash"
     run(output / "provision.txt", str(cli), "provision", str(bundle), "--flash-file", str(flash))
+    baseline_flash = output / "baseline.flash"
+    shutil.copyfile(flash, baseline_flash)
 
     cursor = 0x00FFFFD4
     for name, contents in USER_PROGRAMS:
@@ -215,12 +218,34 @@ def main() -> None:
             postreset_flash.read_bytes()[16 + 0x680000:16 + 0x1000000] !=
             installed[16 + 0x680000:16 + 0x1000000]):
         raise RuntimeError("ordinary Python failed after guest Reset RAM")
+    baseline_home_state = output / "baseline-home.state"
+    run(output / "baseline-home.txt", str(cli), "run", str(bundle),
+        "--flash-file", str(baseline_flash), "--max-cycles", "700000000",
+        "--save-state", str(baseline_home_state),
+        "--screenshot", str(output / "baseline-home.png"))
+    checked_screen(output / "baseline-home.png", HOME_SHA256)
+    for label, source_flash, home in (("baseline", baseline_flash, baseline_home_state),
+                                       ("installed", output / "installed.flash", cold_state),
+                                       ("postreset", flash, reset_home_state)):
+        easydata_flash = output / f"easydata-{label}.flash"
+        shutil.copyfile(source_flash, easydata_flash)
+        easydata_report = run(output / f"easydata-{label}.txt", str(cli), "run",
+                              str(bundle), "--flash-file", str(easydata_flash),
+                              "--load-state", str(home),
+                              "--keys", "down down down right enter wait=500 enter wait=500",
+                              "--max-cycles", "500000000",
+                              "--screenshot", str(output / f"easydata-{label}.png"))
+        checked_screen(output / f"easydata-{label}.png", EASYDATA_MENU_SHA256)
+        expected_resets = 1 if label == "postreset" else 0
+        if f"resets: {expected_resets} " not in easydata_report:
+            raise RuntimeError(f"stock EasyData reset the {label} guest")
     summary = {"deleted_status_byte_vma": "0x00ffff68", "layout_after_gc": layout,
                "surviving_programs": ["USERKEEP", "USERTHRD"],
                "unsigned_app_record_vma": f"0x{record:08x}",
                "pre_reset_flash_sha256": hashlib.sha256(installed).hexdigest(),
                "ordinary_python_and_subsequent_app_launch_work": True,
                "ordinary_python_works_after_reset_ram": True,
+               "stock_easydata_menu_matches_control_after_reset": True,
                "cold_boot_and_reset_ram_opened_app": True,
                "evidence_dir": str(output),
                "scope": "disposable emulator flash and one deleted-record GC case; no hardware or OS updater"}

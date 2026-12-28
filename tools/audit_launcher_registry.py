@@ -68,8 +68,30 @@ def audit(bundle: Path) -> dict:
         name = package[name_start:name_end].decode("ascii")
         if (app_id, name) != (expected_id, expected_name):
             raise ValueError(f"record {index} identity changed: {app_id:#x} {name!r}")
+        image_start = ptr - 0x40
+        image_header = image_start - PACKAGE_TO_VMA
+        if word(package, image_start) != 0x96F3B83D:
+            raise ValueError(f"record {index} has no MCUboot image header")
+        header_size, protected_size, body_size = struct.unpack_from(
+            "<HHI", package, image_header + 8)
+        if header_size != 0x40 or not 0 < body_size < len(package):
+            raise ValueError(f"record {index} image size changed")
+        digest_start = image_header + header_size + body_size + protected_size
+        if (digest_start + 464 > len(package) or
+                struct.unpack_from("<HHHH", package, digest_start) !=
+                (0x6907, 0x1D0, 0x10, 32) or
+                struct.unpack_from("<HH", package, digest_start + 76) !=
+                (0x23, 384) or
+                hashlib.sha256(package[image_header:digest_start]).digest() !=
+                package[digest_start + 8:digest_start + 40]):
+            raise ValueError(f"record {index} image digest or TLV changed")
         records.append({"index": index, "id": f"0x{app_id:02x}",
-                        "name": name, "record": f"0x{ptr:08x}"})
+                        "name": name, "record": f"0x{ptr:08x}",
+                        "image_start": f"0x{image_start:08x}",
+                        "body_bytes": body_size,
+                        "signature_tlv_present": True,
+                        "bytes_through_sha256_tlv":
+                        header_size + body_size + protected_size + 40})
 
     for address in BOUNDED_LOOKUPS:
         # Thumb `cmp r0, #8` = 08 28. These are the entry, exit, and validity

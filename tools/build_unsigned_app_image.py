@@ -39,12 +39,12 @@ def build_image(source: Path, scratch: Path, image_vma: int = IMAGE_VMA,
         raise ValueError("App name must be 1..31 ASCII bytes and ID must be 0xb9..0xff")
     callback, disassembly = compile_payload(source, scratch)
     name_offset = (CALLBACK_OFFSET + len(callback) + 3) & ~3
-    if name_offset + len(name_bytes) > HEADER_SIZE + BODY_SIZE:
-        raise ValueError("native App callback and name exceed image body")
-    image = bytearray(b"\xff" * (HEADER_SIZE + BODY_SIZE))
+    needed_body = name_offset + len(name_bytes) - HEADER_SIZE
+    body_size = max(BODY_SIZE, (needed_body + 255) & ~255)
+    image = bytearray(b"\xff" * (HEADER_SIZE + body_size))
     struct.pack_into("<IIHHIIII", image, 0,
                      0x96F3B83D, 0, HEADER_SIZE, len(PROTECTED_TLV),
-                     BODY_SIZE, 0, 0x107, 0x1145)
+                     body_size, 0, 0x107, 0x1145)
     struct.pack_into("<5I", image, RECORD_OFFSET,
                      app_id, image_vma + name_offset,
                      image_vma + STUB_OFFSET + 1,
@@ -56,9 +56,9 @@ def build_image(source: Path, scratch: Path, image_vma: int = IMAGE_VMA,
     image += PROTECTED_TLV
     digest = hashlib.sha256(image).digest()
     image += struct.pack("<HHHH", 0x6907, 40, 0x10, 32) + digest
-    regular_at = HEADER_SIZE + BODY_SIZE + len(PROTECTED_TLV)
+    regular_at = HEADER_SIZE + body_size + len(PROTECTED_TLV)
     if (len(image) != regular_at + 40 or
-            struct.unpack_from("<HHI", image, 8) != (HEADER_SIZE, len(PROTECTED_TLV), BODY_SIZE) or
+            struct.unpack_from("<HHI", image, 8) != (HEADER_SIZE, len(PROTECTED_TLV), body_size) or
             struct.unpack_from("<5I", image, RECORD_OFFSET) !=
             (app_id, image_vma + name_offset, image_vma + STUB_OFFSET + 1,
              image_vma + CALLBACK_OFFSET + 1, image_vma + STUB_OFFSET + 1) or
@@ -73,7 +73,7 @@ def build_image(source: Path, scratch: Path, image_vma: int = IMAGE_VMA,
         "app_id": f"0x{app_id:02x}",
         "name": name,
         "header_size": HEADER_SIZE,
-        "body_size": BODY_SIZE,
+        "body_size": body_size,
         "image_bytes": len(image),
         "sha256_tlv": digest.hex(),
         "signature_tlv_present": False,

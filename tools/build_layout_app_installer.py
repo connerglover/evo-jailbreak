@@ -48,11 +48,14 @@ def checked_seed(path: Path, expected_sha256: str) -> bytes:
 
 
 def build_installer(line: str, bundle: Path, output: Path, *, source: Path | None = None,
-                    name: str = "EvoColor", stock_smartpad: bool = False) -> dict:
+                    name: str = "EvoColor", stock_smartpad: bool = False,
+                    holder_size: int = 1536) -> dict:
     count, header = parse_layout(line)
     audit(bundle)
     if stock_smartpad and source is not None:
         raise ValueError("choose either original source or relocated stock SmartPad")
+    if not 1536 <= holder_size <= 24 * 1024 or holder_size % 4:
+        raise ValueError("holder size must be a multiple of four from 1536 to 24576 bytes")
     holder_seed = checked_seed(ROOT / "payload/archive_app_holder_seed.bin",
                                HOLDER_SEED_SHA256)
     boot_seed = checked_seed(ROOT / "payload/archive_boot_record_seed.bin",
@@ -65,7 +68,7 @@ def build_installer(line: str, bundle: Path, output: Path, *, source: Path | Non
             struct.unpack_from("<I", boot_seed, 112 + 16)[0] != 384 or
             boot_seed[20:28] != b"BOOTMARK"):
         raise RuntimeError("guest-derived Archive seed structure changed")
-    holder_start = header - 1536
+    holder_start = header - holder_size
     boot_header = holder_start - 44
     start = boot_header - 512
     if start < 0x680000:
@@ -84,11 +87,14 @@ def build_installer(line: str, bundle: Path, output: Path, *, source: Path | Non
         title = name
         image_source = str(native_source)
     title_bytes = title.encode("ascii") + b"\0"
-    if len(title_bytes) > 64 or 128 + len(image) > 1536 or app_manifest["signature_tlv_present"]:
+    if len(title_bytes) > 64 or 128 + len(image) > holder_size or app_manifest["signature_tlv_present"]:
         raise ValueError("App title or image exceeds the unsigned Archive holder")
-    holder_data = bytearray(holder_seed[:1536])
+    holder_data = bytearray(holder_seed[:1536] + b"\xff" * (holder_size - 1536))
+    struct.pack_into("<I", holder_data, 12, holder_size - 8)
     holder_data[128:128 + len(image)] = image
-    holder_record = bytes(holder_data + holder_seed[1536:])
+    holder_header = bytearray(holder_seed[1536:])
+    struct.pack_into("<I", holder_header, 16, holder_size)
+    holder_record = bytes(holder_data + holder_header)
 
     title_vma, tick_vma = start + 288, start + 352
     hook, hook_disassembly = compile_payload(
@@ -116,10 +122,11 @@ def build_installer(line: str, bundle: Path, output: Path, *, source: Path | Non
     boot_record = bytes(boot_data + boot_meta)
 
     template = (ROOT / "payload/archive_install_unsigned_app.S.in").read_text(encoding="utf-8")
-    assembly = (f"#define EVO_EXPECTED_ARCHIVE_COUNT {count}\n"
+    assembly = ("#define EVO_LARGE_HOLDER 1\n" if holder_size > 1536 else "") + (
+                f"#define EVO_EXPECTED_ARCHIVE_COUNT {count}\n"
                 f"#define EVO_EXPECTED_ARCHIVE_HEADER 0x{header:08x}\n" + template)
     for key, value, occurrences in (("@HOLDER_TARGET@", f"0x{holder_start:08x}", 2),
-                                    ("@HOLDER_SIZE@", str(len(holder_record)), 2),
+                                    ("@HOLDER_SIZE@", str(len(holder_record)), 3),
                                     ("@HOLDER_BYTES@", encoded(holder_record), 1),
                                     ("@BOOT_TARGET@", f"0x{start:08x}", 2),
                                     ("@BOOT_SIZE@", str(len(boot_record)), 2),
@@ -134,6 +141,7 @@ def build_installer(line: str, bundle: Path, output: Path, *, source: Path | Non
         str(installer_source), "--output", str(output))
     manifest = {"diagnostic_line": line.strip(), "preexisting_headers": count,
                 "next_header_vma": f"0x{header:08x}",
+                "holder_size": holder_size,
                 "holder_start_vma": f"0x{holder_start:08x}",
                 "boot_start_vma": f"0x{start:08x}",
                 "app_record_vma": f"0x{record_vma:08x}",
@@ -157,11 +165,14 @@ def main() -> None:
     parser.add_argument("--source", type=Path, help="original native C or Thumb App source")
     parser.add_argument("--name", default="EvoColor")
     parser.add_argument("--stock-smartpad", action="store_true")
+    parser.add_argument("--holder-size", type=int, default=1536,
+                        help="Archive holder data bytes (1536..24576, multiple of four)")
     args = parser.parse_args()
     try:
         manifest = build_installer(args.layout, args.bundle.resolve(), args.output.resolve(),
                                    source=args.source, name=args.name,
-                                   stock_smartpad=args.stock_smartpad)
+                                   stock_smartpad=args.stock_smartpad,
+                                   holder_size=args.holder_size)
     except ValueError as exc:
         parser.error(str(exc))
     print(json.dumps(manifest, indent=2))

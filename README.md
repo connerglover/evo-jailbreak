@@ -124,9 +124,14 @@ remain unverified.
 The corrected Home title hook also keeps the calculator's Python app usable:
 an emulator trial transfers and runs `print(123)` after EvoColor installation,
 then cold-boots and opens EvoColor again. Python also runs after guest `Reset RAM`.
-The current hook registers one added
-App. A second layout-derived installer returns `NATIVE 46` before writing flash
+The current hook registers one added App. A second layout-derived installer
+returns `NATIVE 46` before writing flash
 when it finds the existing App records.
+For original native source, the builder also accepts `--holder-size 4096` and
+grows the MCUboot body when the compiled callback exceeds 1 KB. A 3,328-byte
+image launched and survived `Reset RAM` in the emulator. The pinned EasyData
+image needs 97,664 bytes through its hash TLV, so its unsigned relocation needs
+a separate larger-image installation path.
 If the diagnostic reports status 5 after a deleted archived program, the
 [GarbageCollect recovery validator](tools/validate_layout_gc_recovery.py)
 demonstrates the guest's Catalog `GarbageCollect` command before installation.
@@ -199,6 +204,7 @@ python tools/build_archive_layout_probe.py
 python tools/validate_archive_layout_probe.py
 python tools/build_layout_app_installer.py --layout "ARCHIVE 42 0 3 16775496" --output .build/EvoColorForLayout.py
 python tools/validate_layout_app_installer.py <prefilled_archive_evidence_dir>
+python tools/validate_layout_app_installer.py <prefilled_archive_evidence_dir> --large-probe
 python tools/validate_layout_app_installer.py <prefilled_archive_evidence_dir> --stock-smartpad
 python tools/validate_archive_wrap.py
 python tools/validate_archive_forge.py

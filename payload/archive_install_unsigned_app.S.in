@@ -54,7 +54,15 @@ evo_entry:
     blx r4
     cbz r0,failed
     ldr r0,=@BOOT_TARGET@
+#ifdef EVO_LARGE_HOLDER
+    /* ADR cannot reach boot_bytes across a large holder. The two embedded
+     * records are contiguous and HOLDER_SIZE is four-byte aligned. */
+    adr r1,holder_bytes
+    ldr r2,=@HOLDER_SIZE@
+    adds r1,r2
+#else
     adr r1,boot_bytes
+#endif
     ldr r2,=@BOOT_SIZE@
     blx r4
     cbz r0,failed
@@ -148,6 +156,10 @@ erased:
 occupied:
     movs r0,#0
     bx lr
+#ifdef EVO_LARGE_HOLDER
+/* Keep code literals within Thumb LDR reach, ahead of the large data block. */
+.ltorg
+#endif
 .align 2
 holder_bytes:
 @HOLDER_BYTES@
