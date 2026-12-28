@@ -44,3 +44,33 @@ a host-seeded fake type-10 record in the emulator. The program checks the
 copied list values and prints a 32-bit FNV-1a fingerprint. Its test left
 Archive and signed image bytes unchanged, but has no physical result yet.
 Both lists must be exported before another `Reset RAM` or GarbageCollect.
+
+The owner ran the backup program on the calculator and reported
+`BACKUP 42 100 82 0x58c870bd`. Both `.8xl2` lists were exported through
+WebTILP. `tools/decode_archive_record_backup.py` checked both Evo checksums,
+decoded all 182 packed list values, and reconstructed the 544-byte record.
+Its FNV-1a value matches the calculator; SHA-256 is
+`02d6e5bcebbe15f58778063837dff973bacb154ba7a00e95a08f78b7e2ce3ec3`.
+The raw copy and decoder report are kept under ignored
+`.build/hardware-retired-record-2026-12-27/`. The record contains the strings
+`EZD`, `RAW VOLTAGE`, and `VOLTAGE`, consistent with EasyData data. The exact
+reason it became retired during the trial is unknown.
+
+WebTILP also exported the visible `TI_DRAW` and `TI_IMAGE` modules (CBOR type
+18) and the RAM diagnostics. This does not account for every one of the nine
+active Archive headers; the visible directory and physical Archive chain are
+different evidence. Do not claim a full device backup.
+
+The first replacement candidate was built for ten live records and must not be
+used after compaction. `tools/validate_hardware_appvar_recovery.py` modeled
+nine synthetic live records at the observed aggregate address, inserted the
+verified retired AppVar bytes and both retired exploit records, then used the
+guest OS GarbageCollect command. It preserved the nine live programs and
+signed images, produced `ARCHIVE 42 0 9 16531896`, installed a newly derived
+corrected SmartPad hook, reopened SmartPad after exit, and launched it after
+guest `Reset RAM`. This is emulator evidence with synthetic live content;
+physical compaction and replacement are still pending. The local ignored
+`deliver/SmartPadCandidate9Fixed.py` has SHA-256
+`457842a7878f389a292792115616678e221c8af56bd9ae0beca91a9223f44dab`.
+Only use it if a fresh physical Archive scan reports the exact nine-record
+status-0 line above.
