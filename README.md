@@ -128,6 +128,16 @@ its no-sensor menu, and SmartPad quit and reopened. Signed firmware and older
 Archive programs were preserved. The hook replaces SmartPad's launcher pointer
 in RAM, and this variant has not been run on the physical calculator.
 
+The [stacked migration probe](tools/probe_stacked_dual_tiles.py) starts with a
+synthetic copy of the corrected twelve-record SmartPad layout. It stages a
+second holder below the existing hook in 27 guest Python writes, preserving
+the old hook and all older records. The old SmartPad still opens after the
+first data write and after the new holder header. The final boot record gives
+the new holder and hook distinct Archive names, allowing both unsigned Apps
+to open after cold boot and guest `Reset RAM`. This is emulator-only evidence;
+the physical Archive contents have not been fully backed up, so the candidate
+has not been transferred to the calculator.
+
 The [Archive mutation validator](tools/validate_archive_mutations.py) also
 replaces and deletes ordinary archived programs, runs the calculator's
 `GarbageCollect` command, and cold-boots again. Both EvoColor and the relocated
@@ -269,6 +279,9 @@ python tools/probe_stock_duo_hub_limit.py .build/stock-duo-candidate/manifest.js
 python tools/build_segmented_app_installer.py --layout "ARCHIVE 42 0 3 16775496" --stock-smartpad-easydata-tiles --holder-size 102400 --output-dir .build/stock-dual-tiles-candidate
 python tools/validate_segmented_app_installer.py .build/stock-dual-tiles-candidate/manifest.json <three_program_prefilled_evidence_dir> --expected-open-sha256 f6d2235f1689e395171a1ac3ac2e8a2bca867b659fc7d46d4f30da13ee4e7b82 --expected-menu-sha256 005fac456e69ab889da7de43aed7171ad925bdceb2342c8adeb73a97a92bbc38
 python tools/validate_stock_dual_tiles.py .build/stock-dual-tiles-candidate/manifest.json <segmented_dual_tiles_evidence_dir> <three_program_prefilled_evidence_dir>
+# Migration from the corrected physical SmartPad layout, using a synthetic fixture only.
+python tools/build_segmented_app_installer.py --layout "ARCHIVE 42 0 12 16529216" --stock-smartpad-easydata-tiles --stacked-existing-smartpad --holder-size 102400 --chunk-size 4096 --output-dir .build/stacked-dual-tiles-candidate
+python tools/probe_stacked_dual_tiles.py .build/stacked-dual-tiles-candidate/manifest.json <smartpad_reinstall_evidence_dir>
 python tools/validate_layout_app_installer.py <prefilled_archive_evidence_dir> --stock-smartpad
 python tools/validate_archive_wrap.py
 python tools/validate_archive_forge.py

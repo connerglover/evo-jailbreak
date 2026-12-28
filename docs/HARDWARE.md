@@ -95,6 +95,9 @@ let them leave until unplugging USB, which supports that the screen was
 interactive. These are visual owner reports, not hardware instruction traces.
 With SmartPad closed and USB unplugged, the owner also performed an ordinary
 power off/on; `EVOAPP` remained visible and opened SmartPad again.
+The owner then ran a second physical OS `Reset RAM` and reported that the
+`EVOAPP` tile still appeared and opened SmartPad. No physical Archive readback
+or instruction trace accompanied this check.
 The nine-record candidate must not be used on this layout.
 
 The installed SmartPad was validated across `Reset RAM` and ordinary off/on,
@@ -109,6 +112,17 @@ retiring one older record's status byte made this exact fixed-count installer
 enter a reset loop. A new dynamic-count build survived that retirement and
 `Reset RAM` in the emulator, but the subsequent guest `GarbageCollect` moved
 its hook and caused resets. Neither change was tested on this calculator.
+
+A separate staged two-App migration passed on a **synthetic** twelve-record
+emulator fixture matching the reported post-SmartPad free address. Its 27 guest
+Python writes left the older SmartPad hook and all older Archive records
+unchanged; intermediate cold boots still opened SmartPad, and the final hook
+opened unsigned relocated SmartPad and EasyData after guest `Reset RAM`.
+Evidence: ignored `.build/stacked-dual-tiles-t8xgs7ul/summary.json`. This is
+not a copy of the calculator's complete Archive, and no migration stage was
+transferred to the device. The physical SmartPad installation remains the
+only hardware result for this layout; do not run the staged migration or
+`GarbageCollect` on the calculator from this evidence alone.
 
 ## Original unsigned App candidate awaiting hardware validation
 
