@@ -226,6 +226,7 @@ python tools/probe_single_app_update.py
 python tools/trace_app_update_gate.py
 python tools/probe_update_policy.py
 python tools/probe_certificate_route.py
+python tools/probe_certificate_variants.py <certificate_route_evidence_dir>
 python tools/probe_signed_app_certificate.py
 python tools/validate_boot_persistence.py
 # Then pass its printed evidence_dir to:
