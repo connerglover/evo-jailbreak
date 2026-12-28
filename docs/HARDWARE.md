@@ -20,6 +20,7 @@ available. The public package is not a byte-for-byte backup of this calculator.
 | Post-retirement read-only scan | After another `Reset RAM`, `ArchiveLayout.py` printed `ARCHIVE 42 5 9 16531896`. | The first retired header encountered is 544 bytes *above* the original free address, so it is a preexisting record rather than either of the two new exploit records. Do not run GarbageCollect until that record is identified and its data preservation is handled. |
 | Retired-record status | `RecordStatus10.py` produced `RECORD 42 59176098 0 500`, `NAME 42 464`, and `EXPLOIT 0 0` as transcribed by the owner. | The older record reports status 0 and a 500-byte data length; both exploit status bytes are also zero. The transcribed magic value may have lost a digit, so it is not used as an exact-match assertion. |
 | Retired-record prefix | `RecordDetail10.py` produced `D0 0x0 0x440a02`, `D1 0x445a4508 0x1`, `D2 0x1e8 0x18`, and `D3 0x1d0 0x0`. | Its first 32 data bytes do not match the tested archived Python source prefix. The record is not yet identified. |
+| Retired-record identity | `RecordIdentity10.py` produced `IDENT 42`; `H0 0x0 0xa`, `H1 0x8 0x10`, `H2 0x7ae804 0x63e803`; `D4 0x0 0x200`, `D5 0x28000000 0xff32`, `D6 0x43340000 0x42c80000`, and `D7 0x3f800000 0x0`. | Header type `0x0a` maps to external variable type 8 in the pinned firmware's table at `0x0044a938`. This is an AppVar, not a Python source program or compiled MicroCAS module. Its specific name and contents remain unconfirmed. |
 
 The initial scan counted ten active records before installation. The later scan
 counted nine active records before the older retired header. Thus this header
@@ -35,5 +36,11 @@ flash. Its evidence is in ignored `.build/smartpad-reinstall-9lnbizzd`.
 That recovery sequence has not yet been completed on the calculator. The
 unexpected retired preexisting record requires a read-only inspection first.
 `RecordIdentity10.py` reads the retired header metadata and another 32 data
-bytes. The focused synthetic emulator trial left Archive and signed images
-unchanged; hardware output has been requested but is not yet available.
+bytes. Its focused synthetic emulator trial left Archive and signed images
+unchanged. `ArchiveRecordBackup10.py` copies the full 544 bytes of the retired
+record (500 data bytes plus 44-byte header) into two new RAM lists, `EVB01`
+and `EVB02`, as 182 packed 24-bit integers. The list write was tested against
+a host-seeded fake type-10 record in the emulator. The program checks the
+copied list values and prints a 32-bit FNV-1a fingerprint. Its test left
+Archive and signed image bytes unchanged, but has no physical result yet.
+Both lists must be exported before another `Reset RAM` or GarbageCollect.
