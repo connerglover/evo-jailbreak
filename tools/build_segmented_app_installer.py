@@ -132,15 +132,31 @@ def fnv1a(data: bytes) -> int:
 
 
 def make_stage(output_dir: Path, index: int, label: str, target: int,
-               contents: bytes, *, preflight: tuple[int, int, int] | None = None) -> dict:
+               contents: bytes, *, preflight: tuple[int, int, int] | None = None,
+               required_headers: tuple[tuple[int, int], ...] = ()) -> dict:
     if not contents or target % 4 or len(contents) % 4:
         raise ValueError("staged Archive writes must be nonempty and four-byte aligned")
     source = output_dir / f"stage-{index:02d}-{label}.S"
     program = output_dir / f"stage-{index:02d}-{label}.py"
     assembly = STAGE_TEMPLATE
+    preflight_code = ""
+    for header_index, (address, fingerprint) in enumerate(required_headers):
+        preflight_code += (f"    ldr r0,=0x{address:08x}\n"
+                           "    movs r1,#44\n"
+                           "    ldr r2,=0x811c9dc5\n"
+                           "    ldr r3,=0x01000193\n"
+                           f"fingerprint_header_{header_index}:\n"
+                           "    ldrb r12,[r0],#1\n"
+                           "    eor r2,r2,r12\n"
+                           "    muls r2,r3\n"
+                           "    subs r1,#1\n"
+                           f"    bne fingerprint_header_{header_index}\n"
+                           f"    ldr r1,=0x{fingerprint:08x}\n"
+                           "    cmp r2,r1\n"
+                           "    bne wrong_layout\n")
     if preflight:
         check_start, check_size, check_hash = preflight
-        preflight_code = (f"    ldr r0,=0x{check_start:08x}\n"
+        preflight_code += (f"    ldr r0,=0x{check_start:08x}\n"
                           f"    ldr r1,={check_size}\n"
                           "    ldr r2,=0x811c9dc5\n"
                           "    ldr r3,=0x01000193\n"
@@ -153,9 +169,7 @@ def make_stage(output_dir: Path, index: int, label: str, target: int,
                           f"    ldr r1,=0x{check_hash:08x}\n"
                           "    cmp r2,r1\n"
                           "    bne wrong_layout")
-        assembly = assembly.replace("@PREFLIGHT@", preflight_code)
-    else:
-        assembly = assembly.replace("@PREFLIGHT@", "")
+    assembly = assembly.replace("@PREFLIGHT@", preflight_code)
     for key, replacement in (("@TARGET@", f"0x{target:08x}"),
                              ("@SIZE@", str(len(contents))),
                              ("@BYTES@", encoded(contents))):
@@ -327,21 +341,30 @@ def build_segmented(line: str, bundle: Path, output_dir: Path, *, source: Path |
                          *(0xE800 + ord(char) - ord("A") for char in boot_name))
 
     stages = []
+    required_headers = (((0x00FC3F98, 0x751E1795),
+                         (0x00FC396C, 0x26FDB8D6))
+                        if stacked_original_with_smartpad else ())
     for offset in range(0, holder_size, chunk_size):
         contents = bytes(holder_data[offset:offset + chunk_size])
         stages.append(make_stage(output_dir, len(stages), "data",
-                                 holder_start + offset, contents))
+                                 holder_start + offset, contents,
+                                 required_headers=required_headers))
     stages.append(make_stage(output_dir, len(stages), "holder-header",
-                             header, bytes(holder_meta)))
+                             header, bytes(holder_meta),
+                             required_headers=required_headers))
     holder_fingerprint = fnv1a(bytes(holder_data + holder_meta))
     stages.append(make_stage(output_dir, len(stages), "boot-record",
                              boot_start, bytes(boot_data + boot_meta),
                              preflight=(holder_start, holder_size + 44,
-                                        holder_fingerprint)))
+                                        holder_fingerprint),
+                             required_headers=required_headers))
     manifest = {"diagnostic_line": line.strip(), "preexisting_headers": count,
                 "holder_size": holder_size, "chunk_size": chunk_size,
                 "pad_byte": pad_byte,
                 "boot_preflight_holder_fnv1a": f"0x{holder_fingerprint:08x}",
+                "required_header_fingerprints": [
+                    {"address": f"0x{address:08x}", "fnv1a32": f"0x{fingerprint:08x}"}
+                    for address, fingerprint in required_headers],
                 "holder_start_vma": f"0x{holder_start:08x}",
                 "boot_start_vma": f"0x{boot_start:08x}",
                 "app_record_vma": f"0x{record_vma:08x}",

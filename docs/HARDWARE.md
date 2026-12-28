@@ -173,6 +173,23 @@ ignored `.build/hardware-archive-export-2026-12-28/data-hash-verification.json`.
 This verifies the preserved user records against current Archive data without
 claiming a complete flash backup or predicting future compaction behavior.
 
+The staged original EvoColor App was rebuilt as `deliver/EVCOL0.py`,
+`deliver/EVCOL1.py`, and `deliver/EVCOL2.py`. Every stage checks the two
+installed SmartPad header fingerprints from the physical `EVIAB` inventory
+before writing. Stage 0 writes a 4,096-byte holder only into erased Archive;
+stage 1 writes its header; stage 2 checks the completed holder fingerprint
+before writing the new boot record. The three stage SHA-256 values are
+`c11f99ab454f4cc0c63e5c987cd479f0f9c79edaa28db6812579175641d0acd2`,
+`2b69001923c9e31933231a0041b0e2683bdb0aaa4979ca9464f18af73ae671c4`,
+and `0ed2ec6c1edf6e5a9201f15d57db807c98122e71f5ce0f1aa2f790f487450796`.
+`tools/probe_stacked_original_app.py` ran these exact generated files on a
+synthetic twelve-record emulator fixture: EvoColor and the older SmartPad
+opened before and after two guest Reset RAM cycles, with older Archive and
+signed images unchanged. Evidence is in ignored
+`.build/stacked-original-app-tndt71rl/summary.json`. Physical installation
+has not yet started; each stage should be run and its result checked before
+proceeding to the next.
+
 `payload/archive_stack_relocator.S` is an experimental 64-byte Thumb stub that
 runs from the boot-time RAM copy and locates the current BOOTMARK record. In a
 host-edited synthetic flash trial, both the original and an appended moved
