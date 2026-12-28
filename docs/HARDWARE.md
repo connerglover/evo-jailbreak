@@ -189,6 +189,10 @@ signed images unchanged. Evidence is in ignored
 `.build/stacked-original-app-tndt71rl/summary.json`. Physical installation
 has not yet started; each stage should be run and its result checked before
 proceeding to the next.
+`tools/validate_stacked_header_guard.py` also changed one padding byte in the
+installed SmartPad header on disposable emulator flash. The delivered first
+stage printed `NATIVE 46` and changed neither Archive nor signed images;
+the test evidence is in ignored `.build/stacked-header-guard-m6hea5yg/`.
 
 `payload/archive_stack_relocator.S` is an experimental 64-byte Thumb stub that
 runs from the boot-time RAM copy and locates the current BOOTMARK record. In a
