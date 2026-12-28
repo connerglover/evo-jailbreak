@@ -20,6 +20,8 @@ from validate_layout_app_installer import (EVO_COLOR_SHA256, INSTALL_SHA256,
                                            screenshot_matches)
 from validate_unsigned_archive_app import launcher_pointer
 
+PARTIAL_STAGE_SHA256 = "8d2ac9cc59faf3238a792986db45e58b52396bc776a7c329011b22d825d98b8a"
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -114,6 +116,45 @@ def main() -> None:
                 original[16 + 0x380000:16 + 0x680000]):
             raise RuntimeError(f"stage {index} did not write exactly its expected Archive range")
         completed.append({"index": index, "bytes": size, "target_vma": stage["target_vma"]})
+        if index == 0:
+            repeat_before = flash.read_bytes()
+            repeat_state = output / "stage-00-repeat-sent.state"
+            run(output / "stage-00-repeat-send.txt", str(sender), str(bundle),
+                str(flash), str(program), "INSTALL", str(repeat_state))
+            repeat_screen = output / "stage-00-repeat.png"
+            repeat_report = run(output / "stage-00-repeat.txt", str(cli), "run",
+                                str(bundle), "--flash-file", str(flash),
+                                "--load-state", str(repeat_state), "--keys", KEYS,
+                                "--max-cycles", "650000000",
+                                "--screenshot", str(repeat_screen))
+            if ("resets: 0" not in repeat_report or
+                    not screenshot_matches(repeat_screen, INSTALL_SHA256) or
+                    flash.read_bytes()[16 + 0x680000:16 + 0x1000000] !=
+                    repeat_before[16 + 0x680000:16 + 0x1000000]):
+                raise RuntimeError("completed data stage did not rerun as a flash no-op")
+            first_written = next((offset for offset, byte in enumerate(region)
+                                  if byte != 0xff), None)
+            if first_written is None:
+                raise RuntimeError("first stage has no data to test partial-write refusal")
+            partial = bytearray(original)
+            partial[16 + address + first_written] = region[first_written]
+            partial_flash = output / "partial-stage.flash"
+            partial_flash.write_bytes(partial)
+            partial_state = output / "partial-stage-sent.state"
+            run(output / "partial-stage-send.txt", str(sender), str(bundle),
+                str(partial_flash), str(program), "INSTALL", str(partial_state))
+            partial_before = partial_flash.read_bytes()
+            partial_screen = output / "partial-stage.png"
+            partial_report = run(output / "partial-stage.txt", str(cli), "run",
+                                 str(bundle), "--flash-file", str(partial_flash),
+                                 "--load-state", str(partial_state), "--keys", KEYS,
+                                 "--max-cycles", "650000000",
+                                 "--screenshot", str(partial_screen))
+            if ("resets: 0" not in partial_report or
+                    not screenshot_matches(partial_screen, PARTIAL_STAGE_SHA256) or
+                    partial_flash.read_bytes()[16 + 0x680000:16 + 0x1000000] !=
+                    partial_before[16 + 0x680000:16 + 0x1000000]):
+                raise RuntimeError("partially written stage was not refused unchanged")
 
     installed = flash.read_bytes()
     image = manifest["image"]
@@ -188,6 +229,8 @@ def main() -> None:
               "cold_boot_and_reset_ram_opened_app": True,
               "menu_matches_expected_before_and_after_reset": bool(args.expected_menu_sha256),
               "missing_data_stage_refused_before_boot_record_write": True,
+              "completed_data_stage_reran_without_flash_changes": True,
+              "partial_data_stage_refused_without_flash_changes": True,
               "preexisting_programs_preserved": True,
               "signed_images_preserved": True,
               "evidence_dir": str(output),

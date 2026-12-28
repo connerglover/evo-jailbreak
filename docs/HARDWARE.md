@@ -93,4 +93,6 @@ and the tile opened SmartPad a second time. During the first opening the
 calculator was connected to a PC; the owner reported that SmartPad would not
 let them leave until unplugging USB, which supports that the screen was
 interactive. These are visual owner reports, not hardware instruction traces.
+With SmartPad closed and USB unplugged, the owner also performed an ordinary
+power off/on; `EVOAPP` remained visible and opened SmartPad again.
 The nine-record candidate must not be used on this layout.

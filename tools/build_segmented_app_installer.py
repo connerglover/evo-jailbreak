@@ -55,6 +55,21 @@ evo_entry:
     cmp r1,r2
     bne wrong_os
 @PREFLIGHT@
+    /* A completed stage may be rerun safely. Incomplete stages still require
+     * an entirely erased target; this never attempts to repair partial flash. */
+    ldr r0,=@TARGET@
+    adr r1,payload
+    ldr r2,=@SIZE@
+same_next:
+    ldrb r3,[r0],#1
+    ldrb r12,[r1],#1
+    cmp r3,r12
+    bne check_erased
+    subs r2,#1
+    bne same_next
+    movs r0,#85
+    pop {r4,pc}
+check_erased:
     ldr r0,=@TARGET@
     ldr r1,=@SIZE@
 check_next:

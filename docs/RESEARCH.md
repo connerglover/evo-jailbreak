@@ -121,8 +121,9 @@ to run on this calculator” still need investigation.
    Test whether the native exploit can reach persistent state that affects the
    verifier's authentication decision.
 2. Repeat the physical reset and Home-exit check across more sessions. The
-   first corrected-hook trial reopened SmartPad after one `Reset RAM`, but the
-   reliability of repeated resets and ordinary off/on cycles is still open.
+   corrected-hook trial reopened SmartPad after one `Reset RAM` and retained
+   it after ordinary off/on, but repeated resets and longer-term durability
+   remain open.
 3. Test additional Archive layouts with the iterator continuation. The two
    tested cycles for SmartPad do not prove full durability. Give the tile an
    independent icon, then pursue an
@@ -134,8 +135,9 @@ to run on this calculator” still need investigation.
    corrected tile after `Y=` quit; the emulator supplies instruction and flash
    checks, while hardware results are owner-reported screens.
 5. Extend the unsigned EasyData emulator trial beyond its no-sensor menu.
-   Test more App paths and a real sensor when available, and validate staged
-   failure recovery before a
+   Test more App paths and a real sensor when available. Completed stages can
+   now be rerun and partial stages are refused unchanged in the emulator;
+   implement partial-write recovery before a
    physical EasyData write.
 
 The earlier FlowEVO and shell experiments remain available at

@@ -37,6 +37,7 @@ Archive, registered after `Reset RAM`, and opened from its added `EVOAPP` tile.
 The first hook lost its tile after exit. The corrected hook was then installed
 on the calculator, and the owner reported that the tile opened SmartPad after
 `Reset RAM`, remained available after `Y=` quit, and opened a second time.
+An ordinary power off/on with USB unplugged also retained the tile and launch.
 These are owner-reported visual results; OS-managed installation remains open.
 
 The [exploit description](docs/EXPLOIT.md) explains the entry path and its
@@ -149,6 +150,9 @@ EasyData also opens to its “NO SENSOR” screen and reaches the matching menu
 before and after `Reset RAM` in the emulator. Sensor interaction and hardware
 execution of EasyData remain unverified. The EasyData relocator uses Capstone 5
 (`python -m pip install -r requirements-relocation.txt`).
+The staged installer accepts an exact rerun of a completed data stage without
+writing flash. It refuses a partly written stage with `NATIVE 45`; repairing
+partial flash remains open.
 If the diagnostic reports status 5 after a deleted archived program, the
 [GarbageCollect recovery validator](tools/validate_layout_gc_recovery.py)
 demonstrates the guest's Catalog `GarbageCollect` command before installation.
