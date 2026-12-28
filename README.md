@@ -121,6 +121,12 @@ trials with one to three existing programs launch EvoColor after `Reset RAM`;
 the three-program SmartPad trial also launches. A changed layout returns
 `NATIVE 46` without writing Archive. Hardware and OS updater installation
 remain unverified.
+The corrected Home title hook also keeps the calculator's Python app usable:
+an emulator trial transfers and runs `print(123)` after EvoColor installation,
+then cold-boots and opens EvoColor again. Python also runs after guest `Reset RAM`.
+The current hook registers one added
+App. A second layout-derived installer returns `NATIVE 46` before writing flash
+when it finds the existing App records.
 If the diagnostic reports status 5 after a deleted archived program, the
 [GarbageCollect recovery validator](tools/validate_layout_gc_recovery.py)
 demonstrates the guest's Catalog `GarbageCollect` command before installation.

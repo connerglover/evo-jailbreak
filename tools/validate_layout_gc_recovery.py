@@ -25,6 +25,7 @@ from validate_unsigned_archive_app import launcher_pointer
 GC_MENU_SHA256 = "154139665ba87b21c24df848a2d204cba0f3706bdcd7668b403a697e807657a4"
 GC_DONE_SHA256 = "bf34d3e0b04d7100f9da2c8a0cae8619d95accf0811bc54c3d3268bb023fd356"
 DIAGNOSTIC_SHA256 = "e2bc43336c078a5497d6f40a77db622826ca82aae6714511c1c48bbe9822bdc5"
+PYTHON_SCREEN_SHA256 = "19932ff45346120f4d45dd4e3646dd80bb04d69b8edcaa3013eacc2de429c2df"
 
 
 def digest(path: Path) -> str:
@@ -149,6 +150,33 @@ def main() -> None:
     checked_screen(output / "open.png", EVO_COLOR_SHA256)
 
     installed = flash.read_bytes()
+    (output / "installed.flash").write_bytes(installed)
+    python_flash = output / "python-compat.flash"
+    shutil.copyfile(flash, python_flash)
+    python_source = output / "TRIVIAL.py"
+    python_source.write_bytes(b"print(123)")
+    run(output / "python-send.txt", str(sender), str(bundle), str(python_flash),
+        str(python_source), "TRIVIAL", str(output / "python-sent.state"))
+    python_report = run(output / "python-run.txt", str(cli), "run", str(bundle),
+                        "--flash-file", str(python_flash), "--load-state",
+                        str(output / "python-sent.state"), "--keys", KEYS,
+                        "--max-cycles", "650000000",
+                        "--screenshot", str(output / "python-run.png"))
+    checked_screen(output / "python-run.png", PYTHON_SCREEN_SHA256)
+    if ("resets: 0" not in python_report or
+            python_flash.read_bytes()[16 + 0x680000:16 + 0x1000000] !=
+            installed[16 + 0x680000:16 + 0x1000000]):
+        raise RuntimeError("running an ordinary Python program damaged the App or reset the guest")
+    run(output / "python-cold.txt", str(cli), "run", str(bundle),
+        "--flash-file", str(python_flash), "--max-cycles", "700000000",
+        "--save-state", str(output / "python-cold.state"),
+        "--screenshot", str(output / "python-cold.png"))
+    checked_screen(output / "python-cold.png", HOME_SHA256)
+    run(output / "python-open.txt", str(cli), "run", str(bundle),
+        "--flash-file", str(python_flash), "--load-state", str(output / "python-cold.state"),
+        "--keys", "down down down down enter wait=300", "--max-cycles", "300000000",
+        "--screenshot", str(output / "python-open.png"))
+    checked_screen(output / "python-open.png", EVO_COLOR_SHA256)
     reset_state = output / "reset.state"
     reset_report = run(output / "reset.txt", str(cli), "run", str(bundle),
                        "--flash-file", str(flash), "--load-state", str(cold_state),
@@ -173,9 +201,26 @@ def main() -> None:
         "--keys", "down down down down enter wait=300", "--max-cycles", "300000000",
         "--screenshot", str(output / "reset-open.png"))
     checked_screen(output / "reset-open.png", EVO_COLOR_SHA256)
+    postreset_flash = output / "postreset-python.flash"
+    shutil.copyfile(flash, postreset_flash)
+    run(output / "postreset-python-send.txt", str(sender), str(bundle), str(postreset_flash),
+        str(python_source), "TRIVIAL", str(output / "postreset-python.state"))
+    postreset_report = run(output / "postreset-python-run.txt", str(cli), "run",
+                           str(bundle), "--flash-file", str(postreset_flash),
+                           "--load-state", str(output / "postreset-python.state"),
+                           "--keys", KEYS, "--max-cycles", "650000000",
+                           "--screenshot", str(output / "postreset-python.png"))
+    checked_screen(output / "postreset-python.png", PYTHON_SCREEN_SHA256)
+    if ("resets: 0" not in postreset_report or
+            postreset_flash.read_bytes()[16 + 0x680000:16 + 0x1000000] !=
+            installed[16 + 0x680000:16 + 0x1000000]):
+        raise RuntimeError("ordinary Python failed after guest Reset RAM")
     summary = {"deleted_status_byte_vma": "0x00ffff68", "layout_after_gc": layout,
                "surviving_programs": ["USERKEEP", "USERTHRD"],
                "unsigned_app_record_vma": f"0x{record:08x}",
+               "pre_reset_flash_sha256": hashlib.sha256(installed).hexdigest(),
+               "ordinary_python_and_subsequent_app_launch_work": True,
+               "ordinary_python_works_after_reset_ram": True,
                "cold_boot_and_reset_ram_opened_app": True,
                "evidence_dir": str(output),
                "scope": "disposable emulator flash and one deleted-record GC case; no hardware or OS updater"}

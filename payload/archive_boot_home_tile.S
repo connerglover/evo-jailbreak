@@ -39,10 +39,11 @@ evo_entry:
     str r1,[r0]
 #endif
 vector_copy:
-    /* Clone the stock locale pointer table and append our title entry. */
+    /* Preserve all 0x54ab stock locale entries, including Python's format
+     * strings, then append our title at the first empty slot. */
     ldr r0,=0x005165bc
-    ldr r1,=0x20142000
-    movw r2,#0x1a79
+    ldr r1,=0x2012a000
+    movw r2,#0x54ab
 copy_locale:
     ldr r3,[r0],#4
     str r3,[r1],#4

@@ -104,6 +104,17 @@ layout_next:
     bcc layout_bad
     cmp r0,r2
     blo layout_bad
+    /* A second installer would write Archive records but the current boot
+     * hook exposes only launcher index 0. Refuse an existing holder or hook
+     * before either flash write. Name bytes begin 20 bytes into record data,
+     * which is 44 bytes above the next header. */
+    ldr r3,[r0,#64]
+    ldr r12,=0x49505041  /* "APPI" in APPIMG */
+    cmp r3,r12
+    beq layout_bad
+    ldr r12,=0x544f4f42  /* "BOOT" in BOOTMARK */
+    cmp r3,r12
+    beq layout_bad
     adds r1,#1
     cmp r1,#64
     bhi layout_bad

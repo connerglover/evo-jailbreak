@@ -30,7 +30,7 @@ copy_next:
     bne copy_next
     ldr r4,=0x00010001
     str r4,[r1,#-8]
-    ldr r4,=0xe0d51a79
+    ldr r4,=0xe0d554ab
     str r4,[r1,#-12]
     movs r4,#17
     strh r4,[r0]
@@ -48,7 +48,7 @@ copy_grid:
     ldr r4,=0x00050001
     str r4,[r1,#4]
     ldr r1,=0x200a7f98
-    ldr r2,=0x20142000
+    ldr r2,=0x2012a000
     str r2,[r1]
 chain:
     pop {r0-r4}

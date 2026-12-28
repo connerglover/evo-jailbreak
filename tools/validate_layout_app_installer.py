@@ -21,6 +21,7 @@ from validate_unsigned_archive_app import SMARTPAD_OPEN_SHA256, launcher_pointer
 
 INSTALL_SHA256 = "e8cb17a55e3ffdab703ddb05c9d328d5028ba6c37d3a4ee2c83c822fbf1e60e1"
 STALE_SHA256 = "0d1f01554bc8f46faa4b143aca60fb75f4bb5ea55c2a649a60949e51e7c5b877"
+SECOND_REFUSAL_SHA256 = "9dd9e9243a2cf0014a4c721c71748f0e39fc6cb6d19d896cf454cae3eeca98a1"
 EVO_COLOR_SHA256 = "b80f44c8aab9d7d8dc28a155b20327e1b13ffd2b049a9803e72a469d20497ca0"
 RAM_CLEARED_SHA256 = "bb283e691c89714d4daf16a01ebadd25ddbdd8e7eb6f3bbf847ffbe1d6a4db30"
 
@@ -176,6 +177,27 @@ def main() -> None:
             stale_before[16 + 0x380000:16 + 0x680000]):
         raise RuntimeError("stale-layout installer did not refuse without Archive writes")
 
+    # A fresh status-0 physical layout can still contain a prior unsigned App.
+    # The current hook supports one launcher; a second installer must refuse.
+    second_flash = output / "second-app.flash"
+    shutil.copyfile(flash, second_flash)
+    second_before = second_flash.read_bytes()
+    second_layout = f"ARCHIVE 42 0 {len(names) + 2} {boot_start - 44}"
+    build_installer(second_layout, bundle, output / "SECOND.py",
+                    source=ROOT / "payload/unsigned_app.c", name="EvoTwo")
+    run(output / "second-app-send.txt", str(sender), str(bundle), str(second_flash),
+        str(output / "SECOND.py"), "SECOND", str(output / "second-app.state"))
+    second_screen = output / "second-app.png"
+    second_report = run(output / "second-app-run.txt", str(cli), "run", str(bundle),
+                        "--flash-file", str(second_flash), "--load-state",
+                        str(output / "second-app.state"), "--keys", KEYS,
+                        "--max-cycles", "650000000", "--screenshot", str(second_screen))
+    if ("resets: 0" not in second_report or
+            not screenshot_matches(second_screen, SECOND_REFUSAL_SHA256) or
+            second_flash.read_bytes()[16 + 0x380000:16 + 0x1000000] !=
+            second_before[16 + 0x380000:16 + 0x1000000]):
+        raise RuntimeError("a second App installer did not refuse before writing flash")
+
     result = {"layout": layout, "preexisting_programs": names,
               "app_record_vma": f"0x{record:08x}",
               "holder_start_vma": f"0x{holder_start:08x}",
@@ -185,6 +207,7 @@ def main() -> None:
               "app_open_sha256": expected_open,
               "guest_reset_ram_preserved_app": True,
               "stale_layout_refused_before_flash_write": True,
+              "second_app_refused_before_flash_write": True,
               "installer_sha256": manifest["installer_sha256"],
               "evidence_dir": str(output),
               "scope": "one layout-specific unsigned App on disposable emulator flash; no hardware or OS updater"}
