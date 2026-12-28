@@ -151,8 +151,9 @@ before and after `Reset RAM` in the emulator. Sensor interaction and hardware
 execution of EasyData remain unverified. The EasyData relocator uses Capstone 5
 (`python -m pip install -r requirements-relocation.txt`).
 The staged installer accepts an exact rerun of a completed data stage without
-writing flash. It refuses a partly written stage with `NATIVE 45`; repairing
-partial flash remains open.
+writing flash. In the emulator, it also resumes from an exact four-byte-aligned
+prefix when the rest is erased. A partly programmed word returns `NATIVE 45`
+without changing flash; recovering that case remains open.
 If the diagnostic reports status 5 after a deleted archived program, the
 [GarbageCollect recovery validator](tools/validate_layout_gc_recovery.py)
 demonstrates the guest's Catalog `GarbageCollect` command before installation.

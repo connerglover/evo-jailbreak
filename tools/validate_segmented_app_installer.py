@@ -155,6 +155,32 @@ def main() -> None:
                     partial_flash.read_bytes()[16 + 0x680000:16 + 0x1000000] !=
                     partial_before[16 + 0x680000:16 + 0x1000000]):
                 raise RuntimeError("partially written stage was not refused unchanged")
+            prefix_bytes = size // 2
+            if prefix_bytes % 4:
+                raise RuntimeError("resume test prefix is not word aligned")
+            prefix = bytearray(original)
+            prefix[16 + address:16 + address + prefix_bytes] = region[:prefix_bytes]
+            prefix_flash = output / "prefix-stage.flash"
+            prefix_flash.write_bytes(prefix)
+            prefix_state = output / "prefix-stage-sent.state"
+            run(output / "prefix-stage-send.txt", str(sender), str(bundle),
+                str(prefix_flash), str(program), "INSTALL", str(prefix_state))
+            prefix_before = prefix_flash.read_bytes()
+            prefix_screen = output / "prefix-stage.png"
+            prefix_report = run(output / "prefix-stage.txt", str(cli), "run",
+                                str(bundle), "--flash-file", str(prefix_flash),
+                                "--load-state", str(prefix_state), "--keys", KEYS,
+                                "--max-cycles", "650000000",
+                                "--screenshot", str(prefix_screen))
+            prefix_after = prefix_flash.read_bytes()
+            if ("resets: 0" not in prefix_report or
+                    not screenshot_matches(prefix_screen, INSTALL_SHA256) or
+                    prefix_after[16 + address:16 + address + size] != region or
+                    prefix_after[16 + 0x680000:16 + address] !=
+                    prefix_before[16 + 0x680000:16 + address] or
+                    prefix_after[16 + address + size:16 + 0x1000000] !=
+                    prefix_before[16 + address + size:16 + 0x1000000]):
+                raise RuntimeError("word-aligned stage prefix did not resume safely")
 
     installed = flash.read_bytes()
     image = manifest["image"]
@@ -231,6 +257,7 @@ def main() -> None:
               "missing_data_stage_refused_before_boot_record_write": True,
               "completed_data_stage_reran_without_flash_changes": True,
               "partial_data_stage_refused_without_flash_changes": True,
+              "word_aligned_prefix_stage_resumed_without_other_flash_changes": True,
               "preexisting_programs_preserved": True,
               "signed_images_preserved": True,
               "evidence_dir": str(output),

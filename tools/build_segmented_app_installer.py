@@ -1,9 +1,10 @@
 """Build staged Archive writes for an original unsigned App larger than one loader.
 
-Each generated Python program carries one erased-range write. Run them in
+Each generated Python program carries one bounded Archive write. Run them in
 manifest order on the pinned OS; a cold boot sees the App only after the final
-boot-record stage. These are layout-specific emulator candidates, not a
-hardware-validated installer.
+boot-record stage. A stage can resume after an exact word-aligned prefix if
+its remaining bytes are erased. These are layout-specific emulator candidates,
+not a hardware-validated installer.
 """
 
 from __future__ import annotations
@@ -55,33 +56,33 @@ evo_entry:
     cmp r1,r2
     bne wrong_os
 @PREFLIGHT@
-    /* A completed stage may be rerun safely. Incomplete stages still require
-     * an entirely erased target; this never attempts to repair partial flash. */
+    /* A completed stage is a no-op. Resume only after a whole-word prefix
+     * matches and every remaining word is erased; refuse damaged words. */
     ldr r0,=@TARGET@
     adr r1,payload
     ldr r2,=@SIZE@
 same_next:
-    ldrb r3,[r0],#1
-    ldrb r12,[r1],#1
+    ldr r3,[r0]
+    ldr r12,[r1]
     cmp r3,r12
     bne check_erased
-    subs r2,#1
+    adds r0,#4
+    adds r1,#4
+    subs r2,#4
     bne same_next
     movs r0,#85
     pop {r4,pc}
 check_erased:
-    ldr r0,=@TARGET@
-    ldr r1,=@SIZE@
+    push {r0-r3}
+    ldr r3,=0xffffffff
 check_next:
-    ldrb r2,[r0],#1
-    cmp r2,#0xff
-    bne occupied
-    subs r1,#1
+    ldr r12,[r0],#4
+    cmp r12,r3
+    bne partial_occupied
+    subs r2,#4
     bne check_next
+    pop {r0-r3}
     ldr r4,=0x001038a9
-    ldr r0,=@TARGET@
-    adr r1,payload
-    ldr r2,=@SIZE@
     blx r4
     cbz r0,failed
     movs r0,#85
@@ -95,6 +96,9 @@ wrong_layout:
 occupied:
     movs r0,#91
     pop {r4,pc}
+partial_occupied:
+    add sp,#16
+    b occupied
 failed:
     movs r0,#87
     pop {r4,pc}
