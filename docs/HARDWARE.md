@@ -242,6 +242,16 @@ erased 2,136-byte boot target. The physical read-only `ArchiveLayout.py` scan
 then printed exactly `ARCHIVE 42 0 13 16525076`. The final boot record has not
 yet been written.
 
+An attempted WebTILP transfer of `EVCOL2.py` then caused a RAM reset before
+the program ran. The owner reported that `EVOAPP` was still visible at Home.
+The reloaded read-only `ArchiveLayout.py` printed the same
+`ARCHIVE 42 0 13 16525076`, so no boot header was appended. The owner
+suspected accumulated RAM programs during transfer; that cause is unverified.
+On one retry after the RAM reset, the owner transferred and ran `EVCOL2.py`;
+it printed `NATIVE 42`. The subsequent read-only `ArchiveLayout.py` printed
+`ARCHIVE 42 0 14 16524520`, the expected 14-record post-install layout.
+The first physical Reset RAM and App launch have not yet been observed.
+
 `payload/archive_stack_relocator.S` is an experimental 68-byte Thumb stub that
 runs from the boot-time RAM copy and locates the current BOOTMARK record. In a
 host-edited synthetic flash trial, both the original and an appended moved
