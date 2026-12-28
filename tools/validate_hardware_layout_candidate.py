@@ -37,6 +37,8 @@ def main() -> None:
                         default=ROOT.parent / "ti84evo-emu/target/release")
     parser.add_argument("--original-evocolor", action="store_true",
                         help="test original unsigned EvoColor instead of relocated SmartPad")
+    parser.add_argument("--dynamic-archive-count", action="store_true",
+                        help="test active-header counting after older Archive deletion")
     args = parser.parse_args()
     bundle, target = args.bundle.resolve(), args.target.resolve()
     audit(bundle)
@@ -75,7 +77,8 @@ def main() -> None:
     manifest = build_installer(
         HARDWARE_LINE, bundle, program,
         source=ROOT / "payload/evo_color_app.c" if args.original_evocolor else None,
-        name="EvoColor", stock_smartpad=not args.original_evocolor)
+        name="EvoColor", stock_smartpad=not args.original_evocolor,
+        dynamic_archive_count=args.dynamic_archive_count)
     record = int(manifest["app_record_vma"], 16)
     expected_open = EVO_COLOR_SHA256 if args.original_evocolor else SMARTPAD_OPEN_SHA256
     run(output / "install-send.txt", str(sender), str(bundle), str(flash),
@@ -184,6 +187,67 @@ def main() -> None:
             "resets: 1 " not in reopened or
             not screenshot_matches(output / "reset-open.png", expected_open)):
         raise RuntimeError("ten-record unsigned App did not reopen after guest Reset RAM")
+    deleted_older_program_survived = None
+    if args.dynamic_archive_count:
+        deleted_flash = output / "deleted-older.flash"
+        deleted = bytearray(flash.read_bytes())
+        status = 16 + int(programs[1]["header_vma"], 16) + 4
+        if deleted[status] != 0xff:
+            raise RuntimeError("older program is not active before deletion probe")
+        deleted[status] = 0
+        deleted_flash.write_bytes(deleted)
+        deleted_state = output / "deleted-older-home.state"
+        deleted_boot = run(output / "deleted-older-home.txt", str(cli),
+                           "run", str(bundle), "--flash-file", str(deleted_flash),
+                           "--max-cycles", "700000000", "--save-state",
+                           str(deleted_state), "--screenshot",
+                           str(output / "deleted-older-home.png"))
+        if ("resets: 0 " not in deleted_boot or
+                not screenshot_matches(output / "deleted-older-home.png", HOME_SHA256) or
+                launcher_pointer(cli, bundle, deleted_flash, deleted_state) != record):
+            raise RuntimeError("dynamic single-App hook failed after older record deletion")
+        deleted_open = run(output / "deleted-older-open.txt", str(cli),
+                           "run", str(bundle), "--flash-file", str(deleted_flash),
+                           "--load-state", str(deleted_state),
+                           "--keys", "down down down down enter wait=300",
+                           "--max-cycles", "300000000", "--screenshot",
+                           str(output / "deleted-older-open.png"))
+        if ("resets: 0 " not in deleted_open or
+                not screenshot_matches(output / "deleted-older-open.png", expected_open)):
+            raise RuntimeError("unsigned App did not open after older record deletion")
+        deleted_reset_state = output / "deleted-older-reset.state"
+        deleted_reset = run(output / "deleted-older-reset.txt", str(cli),
+                            "run", str(bundle), "--flash-file", str(deleted_flash),
+                            "--load-state", str(deleted_state),
+                            "--keys", "2nd toggle wait=300 7 wait=300 1 wait=300 2 wait=1000",
+                            "--max-cycles", "800000000", "--save-state",
+                            str(deleted_reset_state), "--screenshot",
+                            str(output / "deleted-older-reset.png"))
+        if ("resets: 1 " not in deleted_reset or
+                not screenshot_matches(output / "deleted-older-reset.png",
+                                       RAM_CLEARED_SHA256) or
+                deleted_flash.read_bytes()[16 + 0x680000:16 + 0x1000000] !=
+                bytes(deleted)[16 + 0x680000:16 + 0x1000000]):
+            raise RuntimeError("Reset RAM changed Archive after older record deletion")
+        deleted_reset_home = output / "deleted-older-reset-home.state"
+        run(output / "deleted-older-reset-home.txt", str(cli), "run",
+            str(bundle), "--flash-file", str(deleted_flash), "--load-state",
+            str(deleted_reset_state), "--keys", "enter wait=300",
+            "--max-cycles", "300000000", "--save-state",
+            str(deleted_reset_home), "--screenshot",
+            str(output / "deleted-older-reset-home.png"))
+        deleted_reopen = run(output / "deleted-older-reset-open.txt", str(cli),
+                             "run", str(bundle), "--flash-file", str(deleted_flash),
+                             "--load-state", str(deleted_reset_home),
+                             "--keys", "down down down down enter wait=300",
+                             "--max-cycles", "300000000", "--screenshot",
+                             str(output / "deleted-older-reset-open.png"))
+        if (launcher_pointer(cli, bundle, deleted_flash, deleted_reset_home) != record or
+                "resets: 1 " not in deleted_reopen or
+                not screenshot_matches(output / "deleted-older-reset-open.png",
+                                       expected_open)):
+            raise RuntimeError("unsigned App did not reopen after deletion and Reset RAM")
+        deleted_older_program_survived = True
     result = {"reported_hardware_line": HARDWARE_LINE,
               "synthetic_guest_programs": programs,
               "installer_sha256": hashlib.sha256(program.read_bytes()).hexdigest(),
@@ -195,6 +259,8 @@ def main() -> None:
               "unsigned_app_reopened_after_exit_without_reset": True,
               "preexisting_programs_and_signed_images_preserved": True,
               "second_app_refused_without_flash_changes": True,
+              "dynamic_archive_count": args.dynamic_archive_count,
+              "deleted_older_program_survived": deleted_older_program_survived,
               "evidence_dir": str(output),
               "scope": "synthetic ten-record layout on disposable emulator flash; no physical write"}
     (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n")

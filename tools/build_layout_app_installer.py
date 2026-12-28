@@ -186,12 +186,15 @@ def main() -> None:
     parser.add_argument("--stock-smartpad", action="store_true")
     parser.add_argument("--holder-size", type=int, default=1536,
                         help="Archive holder data bytes (1536..24576, multiple of four)")
+    parser.add_argument("--dynamic-archive-count", action="store_true",
+                        help="count active older Archive headers at boot (emulator tested)")
     args = parser.parse_args()
     try:
         manifest = build_installer(args.layout, args.bundle.resolve(), args.output.resolve(),
                                    source=args.source, name=args.name,
                                    stock_smartpad=args.stock_smartpad,
-                                   holder_size=args.holder_size)
+                                   holder_size=args.holder_size,
+                                   dynamic_archive_count=args.dynamic_archive_count)
     except ValueError as exc:
         parser.error(str(exc))
     print(json.dumps(manifest, indent=2))

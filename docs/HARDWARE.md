@@ -104,6 +104,11 @@ with a fixed-count boot hook caused a reset loop; `GarbageCollect` moved an
 active hook and also caused resets. Until the current single-App installation
 has its own deletion and compaction recovery validated, avoid deleting older
 Archive variables or running `GarbageCollect` while SmartPad is installed.
+In a synthetic ten-record emulator copy matching the reported free address,
+retiring one older record's status byte made this exact fixed-count installer
+enter a reset loop. A new dynamic-count build survived that retirement and
+`Reset RAM` in the emulator, but the subsequent guest `GarbageCollect` moved
+its hook and caused resets. Neither change was tested on this calculator.
 
 ## Original unsigned App candidate awaiting hardware validation
 
