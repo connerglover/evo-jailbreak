@@ -209,14 +209,26 @@ and prints `STAGE0 42 <matching> <erased> <other>` hexadecimal bit masks.
 Matching and erased can overlap where the expected bytes are all `ff`.
 Emulator trials distinguished erased, complete, and a 1,024-byte prefix
 without changing Archive or signed images. Evidence is in ignored
-`.build/stage0-status-83h2vyh0/`. The physical result is pending.
+`.build/stage0-status-83h2vyh0/`.
+
+The physical probe printed `STAGE0 42 0xffcc 0xffff 0x0`, exactly the erased
+control. The subsequent read-only `ArchiveLayout.py` printed
+`ARCHIVE 42 0 12 16529216`, the same layout as before EVCOL0. No EVCOL0
+holder bytes were retained in its target, and no new Archive header appeared.
+The crash location within Python or the native write path is unknown.
 
 A separate six-stage candidate splits the same 4,096-byte holder into four
 1,024-byte writes. On synthetic emulator flash, all six stages completed,
 both EvoColor and SmartPad opened, and two guest Reset RAM cycles preserved
 them. Evidence is in ignored `.build/stacked-original-app-h56sx3v3/`. This
-does not explain the physical crash or authorize running the smaller stages
-before the read-only physical status is known.
+does not explain the physical crash or prove the smaller stages on hardware.
+The four 1,024-byte data stages are copied byte-for-byte into `deliver/EVC1K0.py`
+through `deliver/EVC1K3.py`; their SHA-256 values are
+`3f3b701e944a706751b01879642adfc28a2ec32902d6e8c4f3116807f36ece8e`,
+`6443cb9e27daee7156d53a098504d81106d05607d14f24811fe432cf841186ec`,
+`7d8352e8a8e085e08584f66bf108225d36ed7421c328c486692a158ebf879572`,
+and `0122f28c8110d5b42795f23ae5f57bb679cbae601f1547062039042380294093`.
+These stages have not yet run on hardware.
 
 `payload/archive_stack_relocator.S` is an experimental 68-byte Thumb stub that
 runs from the boot-time RAM copy and locates the current BOOTMARK record. In a
