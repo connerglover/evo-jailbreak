@@ -138,6 +138,13 @@ to open after cold boot and guest `Reset RAM`. This is emulator-only evidence;
 the physical Archive contents have not been fully backed up, so the candidate
 has not been transferred to the calculator.
 
+An [original-App migration trial](tools/probe_stacked_original_app.py) uses
+three guest writes to add source-built EvoColor below that same SmartPad hook.
+In the synthetic twelve-record layout, EvoColor responded to Up and `Y=`,
+reopened after quitting, and both EvoColor and the previously installed
+unsigned SmartPad opened after two guest `Reset RAM` cycles. This variant has
+not been installed on the calculator.
+
 The [Archive mutation validator](tools/validate_archive_mutations.py) also
 replaces and deletes ordinary archived programs, runs the calculator's
 `GarbageCollect` command, and cold-boots again. Both EvoColor and the relocated
@@ -282,6 +289,9 @@ python tools/validate_stock_dual_tiles.py .build/stock-dual-tiles-candidate/mani
 # Migration from the corrected physical SmartPad layout, using a synthetic fixture only.
 python tools/build_segmented_app_installer.py --layout "ARCHIVE 42 0 12 16529216" --stock-smartpad-easydata-tiles --stacked-existing-smartpad --holder-size 102400 --chunk-size 4096 --output-dir .build/stacked-dual-tiles-candidate
 python tools/probe_stacked_dual_tiles.py .build/stacked-dual-tiles-candidate/manifest.json <smartpad_reinstall_evidence_dir>
+# Source-built EvoColor beside the previously installed SmartPad, emulator only.
+python tools/build_segmented_app_installer.py --layout "ARCHIVE 42 0 12 16529216" --stacked-original-with-smartpad --holder-size 4096 --chunk-size 4096 --output-dir .build/stacked-original-candidate
+python tools/probe_stacked_original_app.py .build/stacked-original-candidate/manifest.json <smartpad_reinstall_evidence_dir>
 python tools/validate_layout_app_installer.py <prefilled_archive_evidence_dir> --stock-smartpad
 python tools/validate_archive_wrap.py
 python tools/validate_archive_forge.py

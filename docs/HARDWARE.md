@@ -124,6 +124,15 @@ transferred to the device. The physical SmartPad installation remains the
 only hardware result for this layout; do not run the staged migration or
 `GarbageCollect` on the calculator from this evidence alone.
 
+A smaller source-built EvoColor migration also passed in the synthetic
+twelve-record emulator fixture. Three guest writes added a new 4,096-byte
+holder and hook while preserving the older SmartPad records and signed
+images. Both unsigned Apps opened after two guest `Reset RAM` cycles, and
+EvoColor responded to Up and `Y=`. Evidence: ignored
+`.build/stacked-original-app-x5fj4knn/summary.json`. This candidate has not
+been transferred to hardware; the device's complete Archive still lacks a
+backup and its actual free span has not been rechecked after the second reset.
+
 ## Original unsigned App candidate awaiting hardware validation
 
 The original-code `deliver/EvoColorCandidate10.py` is prepared for the earlier
