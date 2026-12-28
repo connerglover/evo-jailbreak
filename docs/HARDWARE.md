@@ -268,9 +268,19 @@ owner ran it and reported `HEADERS 42 591746098 591746098`,
 slot 0, the unsigned archived SmartPad record is in slot 8, and the RAM
 vector table is active. The grid count was zero while the Python shell was
 open; the Home source count remained 17. This establishes the physical
-launcher pointers in addition to the visual App launches. Repeat Reset RAM
-and ordinary off/on have not yet been checked for EvoColor. Neither this probe
-nor the launch proves OS signature-verifier acceptance.
+launcher pointers in addition to the visual App launches. The owner then used
+the OS `Reset RAM` command a second time with USB unplugged and reported that
+both EvoColor and the regular SmartPad tile still opened. With USB unplugged,
+an ordinary power off/on also retained both launches. Neither this probe nor
+the launch proves OS signature-verifier acceptance.
+
+The post-install `ArchiveDataHashes.py` read-only probe is being repeated for
+the 14-record layout. Its synthetic emulator control returned
+`HASHES 42 0 14 16524520` and `EVHAA 31 0x660062ab`, matching all guest flash
+payloads and changing neither Archive nor signed images. The physical `EVHAA`
+export is pending; its FNV will differ because the first ten synthetic records
+are not the owner's saved variables. The physical export will check all ten
+saved user records and the four delivered App records.
 
 `payload/archive_stack_relocator.S` is an experimental 68-byte Thumb stub that
 runs from the boot-time RAM copy and locates the current BOOTMARK record. In a

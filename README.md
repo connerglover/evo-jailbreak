@@ -47,8 +47,8 @@ it to red with a yellow plus, and `Y=` returned Home. The regular SmartPad tile
 also opened, exited, and reopened. The new hook uses the one extra Home tile
 for EvoColor and redirects the existing SmartPad launcher to the unsigned
 Archive copy. A read-only hardware probe confirmed both Archive pointers and
-the active RAM vector table. A repeated reset check is still pending. The OS
-updater and secure signature verifier did not
+the active RAM vector table. Both Apps reopened after a second OS `Reset RAM`
+and an ordinary power off/on. The OS updater and secure signature verifier did not
 install or approve either unsigned image.
 
 The [exploit description](docs/EXPLOIT.md) explains the entry path and its
