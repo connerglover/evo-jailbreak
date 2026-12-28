@@ -51,9 +51,9 @@ def main() -> None:
             manifest["replaced_smartpad_record_vma"] != "0x00fc3a58" or
             manifest["image"]["name"] != "EvoColor" or
             manifest["image"]["signature_tlv_present"] or
-            manifest["chunk_size"] != 4096 or
-            len(manifest["stages"]) != 3):
-        parser.error("expected the three-stage original App and corrected SmartPad fixture")
+            manifest["chunk_size"] not in (1024, 4096) or
+            len(manifest["stages"]) not in (3, 6)):
+        parser.error("expected the original App stages and corrected SmartPad fixture")
     cli, sender = target / "evo-cli.exe", target / "evo-jailbreak.exe"
     if not cli.is_file() or not sender.is_file():
         parser.error("emulator CLI or sender is missing")
@@ -101,7 +101,7 @@ def main() -> None:
                 after[16 + 0x380000:16 + 0x680000] !=
                 original[16 + 0x380000:16 + 0x680000]):
             raise RuntimeError(f"stage {index} changed unexpected flash or guest state")
-        if index == 1:
+        if index == len(manifest["stages"]) - 2:
             intermediate = output / "intermediate.flash"
             state = output / "intermediate.state"
             screen = output / "intermediate.png"

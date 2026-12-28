@@ -211,6 +211,13 @@ Emulator trials distinguished erased, complete, and a 1,024-byte prefix
 without changing Archive or signed images. Evidence is in ignored
 `.build/stage0-status-83h2vyh0/`. The physical result is pending.
 
+A separate six-stage candidate splits the same 4,096-byte holder into four
+1,024-byte writes. On synthetic emulator flash, all six stages completed,
+both EvoColor and SmartPad opened, and two guest Reset RAM cycles preserved
+them. Evidence is in ignored `.build/stacked-original-app-h56sx3v3/`. This
+does not explain the physical crash or authorize running the smaller stages
+before the read-only physical status is known.
+
 `payload/archive_stack_relocator.S` is an experimental 68-byte Thumb stub that
 runs from the boot-time RAM copy and locates the current BOOTMARK record. In a
 host-edited synthetic flash trial, both the original and an appended moved
