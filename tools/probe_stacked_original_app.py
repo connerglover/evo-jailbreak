@@ -52,7 +52,7 @@ def main() -> None:
             manifest["image"]["name"] != "EvoColor" or
             manifest["image"]["signature_tlv_present"] or
             manifest["chunk_size"] not in (1024, 4096) or
-            len(manifest["stages"]) not in (3, 6)):
+            len(manifest["stages"]) not in (3, 4, 6)):
         parser.error("expected the original App stages and corrected SmartPad fixture")
     cli, sender = target / "evo-cli.exe", target / "evo-jailbreak.exe"
     if not cli.is_file() or not sender.is_file():

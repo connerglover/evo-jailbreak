@@ -228,7 +228,14 @@ through `deliver/EVC1K3.py`; their SHA-256 values are
 `6443cb9e27daee7156d53a098504d81106d05607d14f24811fe432cf841186ec`,
 `7d8352e8a8e085e08584f66bf108225d36ed7421c328c486692a158ebf879572`,
 and `0122f28c8110d5b42795f23ae5f57bb679cbae601f1547062039042380294093`.
-These stages have not yet run on hardware.
+The owner ran `EVC1K0.py` and `EVC1K1.py` in order; each printed `NATIVE 42`.
+Those two 1,024-byte stages cover all non-erased holder bytes. The two
+remaining 1,024-byte stage contents are entirely `ff` and need no flash
+write. A four-stage emulator trial using only `EVC1K0`, `EVC1K1`, the 44-byte
+holder header, and the 556-byte boot record opened EvoColor and SmartPad
+before and after two guest Reset RAM cycles while preserving older Archive and
+signed images. Evidence is in ignored `.build/stacked-original-app-g8bzh95o/`.
+The physical holder header and boot record have not yet been written.
 
 `payload/archive_stack_relocator.S` is an experimental 68-byte Thumb stub that
 runs from the boot-time RAM copy and locates the current BOOTMARK record. In a
