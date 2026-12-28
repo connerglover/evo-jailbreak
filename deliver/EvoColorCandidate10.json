@@ -1,0 +1,27 @@
+{
+  "diagnostic_line": "ARCHIVE 42 0 10 16531352",
+  "preexisting_headers": 10,
+  "next_header_vma": "0x00fc3f98",
+  "holder_size": 1536,
+  "holder_start_vma": "0x00fc3998",
+  "boot_start_vma": "0x00fc376c",
+  "app_record_vma": "0x00fc3a58",
+  "app_source": "C:\\Users\\conner\\Documents\\Projects\\evo-jailbreak\\payload\\evo_color_app.c",
+  "image_manifest": {
+    "image_vma": "0x00fc3a18",
+    "record_vma": "0x00fc3a58",
+    "callback_vma": "0x00fc3a99",
+    "app_id": "0xb9",
+    "name": "EvoColor",
+    "header_size": 64,
+    "body_size": 1024,
+    "image_bytes": 1140,
+    "sha256_tlv": "1747759cf573ba3d83b912301e13aebae304dbc8290731dfe9b260f793a28c5c",
+    "signature_tlv_present": false,
+    "secure_boot_checked": false
+  },
+  "image_sha256": "541b396643ecaa02a506d85521eece63e6d2b7df7dca1fc803e4a1e8d0876a52",
+  "installer_sha256": "3f64b9b7fb88368771c23be2b007330ba9d74aa8e9954829db9432171e20aaf0",
+  "scratch_dir": "C:\\Users\\conner\\Documents\\Projects\\evo-jailbreak\\.build\\layout-app-build-f7w7otq6",
+  "scope": "layout-specific candidate; emulator validation and hardware testing separate"
+}

@@ -39,6 +39,10 @@ on the calculator, and the owner reported that the tile opened SmartPad after
 `Reset RAM`, remained available after `Y=` quit, and opened a second time.
 An ordinary power off/on with USB unplugged also retained the tile and launch.
 These are owner-reported visual results; OS-managed installation remains open.
+An original unsigned [EvoColor ten-record candidate](deliver/EvoColorCandidate10.py)
+has separately passed a matching synthetic emulator layout, including `Reset RAM`
+and a second-install refusal. It has not been run on the calculator; the
+currently installed SmartPad hook occupies its target.
 
 The [exploit description](docs/EXPLOIT.md) explains the entry path and its
 layout check. [Research status](docs/RESEARCH.md) records the verified boot and

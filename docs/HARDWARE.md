@@ -96,3 +96,20 @@ interactive. These are visual owner reports, not hardware instruction traces.
 With SmartPad closed and USB unplugged, the owner also performed an ordinary
 power off/on; `EVOAPP` remained visible and opened SmartPad again.
 The nine-record candidate must not be used on this layout.
+
+## Original unsigned App candidate awaiting hardware validation
+
+The original-code `deliver/EvoColorCandidate10.py` is prepared for the earlier
+`ARCHIVE 42 0 10 16531352` layout. Its SHA-256 is
+`3f64b9b7fb88368771c23be2b007330ba9d74aa8e9954829db9432171e20aaf0`.
+A matching synthetic ten-record emulator trial installed and launched EvoColor,
+responded to Up, returned Home with `Y=`, reopened, and survived guest
+`Reset RAM`. A repeated install returned `NATIVE 46` without changing Archive.
+Evidence is under ignored `.build/hardware-layout-candidate-io0sar44/`.
+
+The calculator still has the corrected SmartPad records. This EvoColor
+candidate has **not** been transferred or run on hardware. It is valid for a
+future physical trial only after the current App is retired, Archive is
+compacted, and fresh read-only diagnostics reconfirm the exact layout and
+erased target span. The synthetic records match the reported count and free
+address, not the calculator's complete Archive contents.

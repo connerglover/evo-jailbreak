@@ -1,4 +1,4 @@
-/* Small original App for the unsigned Archive install path. Emulator only.
+/* Small original App for the unsigned Archive install path. Hardware unverified.
  * Launch paints blue, Up paints red, and Y= returns to Home.
  */
 #include <stdint.h>
