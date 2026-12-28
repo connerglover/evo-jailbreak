@@ -60,7 +60,9 @@ def encode_branch(address: int, target: int, *, link: bool) -> bytes:
                        (0xD000 if link else 0x9000) | j1 << 13 | j2 << 11 | imm & 2047)
 
 
-def build_image(bundle: Path, image_vma: int) -> tuple[bytes, dict]:
+def build_image(bundle: Path, image_vma: int, *, app_id: int = APP_ID) -> tuple[bytes, dict]:
+    if not 0 <= app_id <= 255:
+        raise ValueError("SmartPad App ID must fit one byte")
     audit(bundle)
     with zipfile.ZipFile(bundle) as archive:
         package = archive.read("TI84Evo_Package.84pk2")
@@ -80,7 +82,7 @@ def build_image(bundle: Path, image_vma: int) -> tuple[bytes, dict]:
     if hashlib.sha256(signed[:regular]).digest() != signed[regular + 8:regular + 40]:
         raise ValueError("stock SmartPad digest mismatch")
     image = bytearray(signed[:regular + 40])
-    struct.pack_into("<I", image, HEADER_SIZE, APP_ID)
+    struct.pack_into("<I", image, HEADER_SIZE, app_id)
     struct.pack_into("<H", image, regular + 2, 40)
     for address, target, link in (
             *((a, t, True) for a, t in EXTERNAL_CALLS),
@@ -99,7 +101,7 @@ def build_image(bundle: Path, image_vma: int) -> tuple[bytes, dict]:
         raise ValueError(f"internal SmartPad pointer layout changed: {found}")
     image[regular + 8:regular + 40] = hashlib.sha256(image[:regular]).digest()
     if struct.unpack_from("<5I", image, HEADER_SIZE) != (
-            APP_ID, 0x005C64BA, image_vma + 0x81,
+            app_id, 0x005C64BA, image_vma + 0x81,
             image_vma + 0x8D, image_vma + 0x135):
         raise ValueError("relocated SmartPad launcher record mismatch")
     manifest = {
@@ -107,7 +109,7 @@ def build_image(bundle: Path, image_vma: int) -> tuple[bytes, dict]:
         "record_vma": f"0x{image_vma + HEADER_SIZE:08x}",
         "callback_vma": f"0x{image_vma + 0x8D:08x}",
         "source_stock_app": "SmartPad",
-        "app_id": f"0x{APP_ID:02x}",
+        "app_id": f"0x{app_id:02x}",
         "image_bytes": len(image),
         "external_calls_rebased": len(EXTERNAL_CALLS),
         "external_jumps_rebased": len(EXTERNAL_JUMPS),

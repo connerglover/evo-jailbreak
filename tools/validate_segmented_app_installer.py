@@ -250,7 +250,7 @@ def main() -> None:
                 not screenshot_matches(output / "reset-menu.png", args.expected_menu_sha256)):
             raise RuntimeError("staged unsigned App menu changed after guest Reset RAM")
     result = {"stages_executed": completed, "holder_size": manifest["holder_size"],
-              "body_size": image["body_size"], "app_record_vma": f"0x{record:08x}",
+              "body_size": image.get("body_size"), "app_record_vma": f"0x{record:08x}",
               "image_sha256": manifest["image_sha256"],
               "cold_boot_and_reset_ram_opened_app": True,
               "menu_matches_expected_before_and_after_reset": bool(args.expected_menu_sha256),

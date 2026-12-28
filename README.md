@@ -121,6 +121,13 @@ The hub's boot hook now tolerates guest deletion of an older archived program
 in the emulator. Guest `GarbageCollect` after that deletion moves the live
 hook and causes resets in the tested layout; do not use this hub on hardware.
 
+A separate [two-tile emulator trial](tools/validate_stock_dual_tiles.py)
+launches relocated, signature-free SmartPad and EasyData through OS launcher
+slots 8 and 0. Both opened after two guest `Reset RAM` cycles; EasyData reached
+its no-sensor menu, and SmartPad quit and reopened. Signed firmware and older
+Archive programs were preserved. The hook replaces SmartPad's launcher pointer
+in RAM, and this variant has not been run on the physical calculator.
+
 The [Archive mutation validator](tools/validate_archive_mutations.py) also
 replaces and deletes ordinary archived programs, runs the calculator's
 `GarbageCollect` command, and cold-boots again. Both EvoColor and the relocated
@@ -258,6 +265,10 @@ python tools/validate_segmented_app_installer.py .build/segmented-easydata-size-
 python tools/build_segmented_app_installer.py --layout "ARCHIVE 42 0 3 16775496" --stock-smartpad-easydata-hub --holder-size 102400 --output-dir .build/stock-duo-candidate
 python tools/validate_segmented_app_installer.py .build/stock-duo-candidate/manifest.json <three_program_prefilled_evidence_dir> --expected-open-sha256 0b52343abc3c4370373a49e7bafad820ba05d6f6a726eeba3161209a88777b68
 python tools/probe_stock_duo_hub_limit.py .build/stock-duo-candidate/manifest.json <segmented_duo_evidence_dir>
+# Separate OS launcher tiles for signature-free SmartPad and EasyData; emulator only.
+python tools/build_segmented_app_installer.py --layout "ARCHIVE 42 0 3 16775496" --stock-smartpad-easydata-tiles --holder-size 102400 --output-dir .build/stock-dual-tiles-candidate
+python tools/validate_segmented_app_installer.py .build/stock-dual-tiles-candidate/manifest.json <three_program_prefilled_evidence_dir> --expected-open-sha256 f6d2235f1689e395171a1ac3ac2e8a2bca867b659fc7d46d4f30da13ee4e7b82 --expected-menu-sha256 005fac456e69ab889da7de43aed7171ad925bdceb2342c8adeb73a97a92bbc38
+python tools/validate_stock_dual_tiles.py .build/stock-dual-tiles-candidate/manifest.json <segmented_dual_tiles_evidence_dir> <three_program_prefilled_evidence_dir>
 python tools/validate_layout_app_installer.py <prefilled_archive_evidence_dir> --stock-smartpad
 python tools/validate_archive_wrap.py
 python tools/validate_archive_forge.py

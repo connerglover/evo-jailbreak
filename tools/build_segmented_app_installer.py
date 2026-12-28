@@ -175,7 +175,8 @@ def build_segmented(line: str, bundle: Path, output_dir: Path, *, source: Path |
                     name: str, holder_size: int, min_body_size: int,
                     chunk_size: int = 8192, pad_byte: int = 0xFF,
                     stock_easydata: bool = False,
-                    stock_smartpad_easydata_hub: bool = False) -> dict:
+                    stock_smartpad_easydata_hub: bool = False,
+                    stock_smartpad_easydata_tiles: bool = False) -> dict:
     count, header = parse_layout(line)
     audit(bundle)
     if (holder_size < 1536 or holder_size > 512 * 1024 or holder_size % 4 or
@@ -200,7 +201,22 @@ def build_segmented(line: str, bundle: Path, output_dir: Path, *, source: Path |
     output_dir.mkdir(parents=True, exist_ok=True)
     scratch = Path(tempfile.mkdtemp(prefix="segmented-app-build-", dir=ROOT / ".build"))
     child_images = []
-    if stock_smartpad_easydata_hub:
+    replacement_record_vma = None
+    if stock_smartpad_easydata_tiles:
+        if source is not None or stock_easydata or stock_smartpad_easydata_hub:
+            raise ValueError("choose only the two-tile SmartPad/EasyData variant")
+        image, image_manifest = relocate_smartpad(bundle, image_vma, app_id=0xB8)
+        easydata_offset = 1536
+        easydata, easydata_manifest = relocate_easydata(
+            bundle, holder_start + easydata_offset)
+        if easydata_offset + len(easydata) > holder_size:
+            raise ValueError("EasyData does not fit the selected holder")
+        child_images = [(easydata_offset, easydata, easydata_manifest)]
+        replacement_record_vma = image_vma + 0x40
+        record_vma = int(easydata_manifest["record_vma"], 16)
+        title = "EasyData"
+        app_source = "relocated_stock_smartpad_easydata_tiles"
+    elif stock_smartpad_easydata_hub:
         if source is not None or stock_easydata:
             raise ValueError("the stock SmartPad and EasyData hub cannot use another App source")
         smartpad_offset, easydata_offset = 1536, 3072
@@ -251,15 +267,19 @@ def build_segmented(line: str, bundle: Path, output_dir: Path, *, source: Path |
     holder_meta = bytearray(holder_seed[1536:])
     struct.pack_into("<I", holder_meta, 16, holder_size)
 
-    record_vma = image_vma + 0x40
+    if not stock_smartpad_easydata_tiles:
+        record_vma = image_vma + 0x40
+    hook_defines = (f"EVO_UNSIGNED_APP_RECORD=0x{record_vma:08x}",
+                    f"EVO_HOME_TITLE_VMA=0x{boot_start + 288:08x}",
+                    f"EVO_HOME_TICK_VMA=0x{(boot_start + 352) | 1:08x}",
+                    f"EVO_ARCHIVE_BOOT_HEADER=0x{boot_header:08x}",
+                    f"EVO_ARCHIVE_RECORDS_ABOVE={count + 1}",
+                    "EVO_ARCHIVE_CONTINUE=1")
+    if replacement_record_vma is not None:
+        hook_defines += (f"EVO_REPLACE_SMARTPAD_RECORD=0x{replacement_record_vma:08x}",)
     hook, hook_disassembly = compile_payload(
         ROOT / "payload/archive_boot_home_tile.S", scratch / "hook",
-        (f"EVO_UNSIGNED_APP_RECORD=0x{record_vma:08x}",
-         f"EVO_HOME_TITLE_VMA=0x{boot_start + 288:08x}",
-         f"EVO_HOME_TICK_VMA=0x{(boot_start + 352) | 1:08x}",
-         f"EVO_ARCHIVE_BOOT_HEADER=0x{boot_header:08x}",
-         f"EVO_ARCHIVE_RECORDS_ABOVE={count + 1}",
-         "EVO_ARCHIVE_CONTINUE=1"))
+        hook_defines)
     tick, tick_disassembly = compile_payload(
         ROOT / "payload/systick_home_tile.S", scratch / "tick")
     if len(hook) > 176 or len(tick) > 160:
@@ -294,6 +314,9 @@ def build_segmented(line: str, bundle: Path, output_dir: Path, *, source: Path |
                 "holder_start_vma": f"0x{holder_start:08x}",
                 "boot_start_vma": f"0x{boot_start:08x}",
                 "app_record_vma": f"0x{record_vma:08x}",
+                "replaced_smartpad_record_vma":
+                (f"0x{replacement_record_vma:08x}"
+                 if replacement_record_vma is not None else None),
                 "image": image_manifest, "image_sha256": hashlib.sha256(image).hexdigest(),
                 "app_source": app_source,
                 "child_images": [{**child_manifest,
@@ -303,6 +326,8 @@ def build_segmented(line: str, bundle: Path, output_dir: Path, *, source: Path |
                 "stages": stages, "scratch_dir": str(scratch),
                 "scope": ("experimental failing SmartPad/EasyData hub; emulator only"
                           if stock_smartpad_easydata_hub else
+                          "experimental two-tile SmartPad/EasyData layout; emulator validation required"
+                          if stock_smartpad_easydata_tiles else
                           "layout-specific staged emulator candidate; hardware not validated")}
     (output_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n",
                                                encoding="utf-8")
@@ -316,6 +341,8 @@ def main() -> None:
     parser.add_argument("--stock-easydata", action="store_true")
     parser.add_argument("--stock-smartpad-easydata-hub", action="store_true",
                         help="research only: stage a duo whose EasyData callback does not open its UI")
+    parser.add_argument("--stock-smartpad-easydata-tiles", action="store_true",
+                        help="research only: register separate unsigned SmartPad and EasyData tiles")
     parser.add_argument("--name", default="EvoColor")
     parser.add_argument("--holder-size", type=int, required=True)
     parser.add_argument("--min-body-size", type=int, default=1024)
@@ -333,7 +360,9 @@ def main() -> None:
                                      pad_byte=args.pad_byte,
                                      stock_easydata=args.stock_easydata,
                                      stock_smartpad_easydata_hub=
-                                     args.stock_smartpad_easydata_hub), indent=2))
+                                     args.stock_smartpad_easydata_hub,
+                                     stock_smartpad_easydata_tiles=
+                                     args.stock_smartpad_easydata_tiles), indent=2))
 
 
 if __name__ == "__main__":

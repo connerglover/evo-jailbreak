@@ -22,6 +22,12 @@ evo_entry:
 #ifdef EVO_UNSIGNED_APP_RECORD
     ldr r1,=EVO_UNSIGNED_APP_RECORD
     str r1,[r0]
+#ifdef EVO_REPLACE_SMARTPAD_RECORD
+    /* Research variant: keep two independent OS launcher entries. The
+     * caller supplies a relocated signature-free SmartPad record for slot 8. */
+    ldr r1,=EVO_REPLACE_SMARTPAD_RECORD
+    str r1,[r0,#32]
+#endif
 #else
     ldr r1,[r0]
     cbnz r1,vector_copy
