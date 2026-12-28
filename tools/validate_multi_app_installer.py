@@ -19,8 +19,9 @@ from audit_launcher_registry import ROOT, audit
 from build_multi_app_installer import build_hub
 from probe_launcher_capacity import read_ram
 from validate_archive_wrap import HOME_SHA256, KEYS, run
-from validate_layout_gc_recovery import EASYDATA_MENU_SHA256
+from validate_layout_gc_recovery import EASYDATA_MENU_SHA256, PYTHON_SCREEN_SHA256
 from validate_layout_app_installer import RAM_CLEARED_SHA256, screenshot_matches
+from validate_unsigned_archive_app import SMARTPAD_OPEN_SHA256
 
 
 SELECTED_SHA256 = "f31ba721cbae5c231a878c4b659978c04843fb1805fe2c4ef4b7ad64d9df3cb0"
@@ -55,6 +56,7 @@ def screen_run(output: Path, label: str, cli: Path, bundle: Path,
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("prefilled_evidence_dir", type=Path)
+    parser.add_argument("--stock-smartpad-child", action="store_true")
     parser.add_argument("--bundle", type=Path, default=ROOT /
                         "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2")
     parser.add_argument("--target", type=Path, default=ROOT.parent /
@@ -74,7 +76,11 @@ def main() -> None:
         parser.error("emulator CLI or sender is missing")
     output = Path(tempfile.mkdtemp(prefix="multi-app-validator-", dir=ROOT / ".build"))
     program = output / "HUBINS.py"
-    manifest = build_hub(line, bundle, program)
+    manifest = build_hub(line, bundle, program,
+                         stock_smartpad_child=args.stock_smartpad_child)
+    expected_child_screens = (CHILD_SHA256[0],
+                              SMARTPAD_OPEN_SHA256 if args.stock_smartpad_child
+                              else CHILD_SHA256[1])
     flash = output / "working.flash"
     shutil.copyfile(fixture / "user-programs.flash", flash)
     original = flash.read_bytes()
@@ -128,10 +134,27 @@ def main() -> None:
     screen_run(output, "stock-easydata", cli, bundle, flash, cold_state,
                "down down down right enter wait=500 enter wait=500",
                EASYDATA_MENU_SHA256, max_cycles=500000000)
+    python_flash = output / "python.flash"
+    shutil.copyfile(flash, python_flash)
+    python_source = output / "TRIVIAL.py"
+    python_source.write_bytes(b"print(123)")
+    python_state = output / "python-sent.state"
+    run(output / "python-send.txt", str(sender), str(bundle), str(python_flash),
+        str(python_source), "TRIVIAL", str(python_state))
+    python_report = run(output / "python.txt", str(cli), "run", str(bundle),
+                        "--flash-file", str(python_flash), "--load-state",
+                        str(python_state), "--keys", KEYS,
+                        "--max-cycles", "650000000",
+                        "--screenshot", str(output / "python.png"))
+    if ("resets: 0" not in python_report or
+            not screenshot_matches(output / "python.png", PYTHON_SCREEN_SHA256) or
+            python_flash.read_bytes()[16 + 0x680000:16 + 0x1000000] !=
+            installed[16 + 0x680000:16 + 0x1000000]):
+        raise RuntimeError("ordinary Python program failed or changed the hub Archive")
     for index, key in enumerate(("up", "down")):
         keys = f"down down down down enter wait=300 {key} wait=300"
         screen_run(output, f"child-{key}", cli, bundle, flash, cold_state,
-                   keys, CHILD_SHA256[index])
+                   keys, expected_child_screens[index])
         callback = int(images[index + 1]["callback_vma"], 16) & ~1
         breakpoint_flash = output / f"break-{key}.flash"
         shutil.copyfile(flash, breakpoint_flash)
@@ -143,12 +166,10 @@ def main() -> None:
             raise RuntimeError(f"{key} did not reach its child image callback")
         quit_flash = screen_run(output, f"quit-{key}", cli, bundle, flash,
                                 cold_state, keys + " yequ wait=500", HOME_SHA256,
-                                max_cycles=550000000, save_state=index == 0)
-        if index == 0:
-            screen_run(output, "reopen-down", cli, bundle, quit_flash,
-                       output / "quit-up.state",
-                       "down down down down enter wait=300 down wait=300",
-                       CHILD_SHA256[1])
+                                max_cycles=550000000, save_state=True)
+        screen_run(output, f"reopen-{key}", cli, bundle, quit_flash,
+                   output / f"quit-{key}.state", keys,
+                   expected_child_screens[index])
     reset_flash = output / "reset.flash"
     shutil.copyfile(flash, reset_flash)
     reset_state = output / "reset.state"
@@ -175,21 +196,24 @@ def main() -> None:
     for index, key in enumerate(("up", "down")):
         screen_run(output, f"reset-child-{key}", cli, bundle, reset_flash,
                    reset_home, f"down down down down enter wait=300 {key} wait=300",
-                   CHILD_SHA256[index], expected_resets=1)
+                   expected_child_screens[index], expected_resets=1)
     screen_run(output, "reset-stock-easydata", cli, bundle, reset_flash,
                reset_home, "down down down right enter wait=500 enter wait=500",
                EASYDATA_MENU_SHA256, max_cycles=500000000, expected_resets=1)
     result = {"hub_record_vma": f"0x{record:08x}",
               "hub_installer_sha256": manifest["installer_sha256"],
-              "children": [{"name": image["name"], "callback_vma": image["callback_vma"],
+              "children": [{"name": image.get("name", image.get("source_stock_app")),
+                            "callback_vma": image["callback_vma"],
                             "signature_tlv_present": image["signature_tlv_present"]}
                            for image in manifest["child_images"]],
               "both_child_callbacks_reached": True,
               "both_child_screens_reproduced_after_reset_ram": True,
               "both_children_quit_to_home": True,
+              "both_children_reopened_after_exit": True,
               "hub_reopened_after_child_exit": True,
               "signed_launchers_and_images_preserved": True,
               "stock_easydata_menu_preserved_before_and_after_reset": True,
+              "ordinary_python_program_runs_with_hub": True,
               "preexisting_archive_programs_preserved": True,
               "evidence_dir": str(output),
               "scope": "two embedded unsigned images via one hub; disposable emulator flash only"}

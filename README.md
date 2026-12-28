@@ -112,7 +112,10 @@ slot. In the emulator, Up and Down from its single `EvoHub` tile reach the
 respective child callbacks, both children quit with `Y=`, and both reopen after
 guest `Reset RAM`. Stock App slots and the EasyData menu remain intact. The
 children are called by the hub; they do not have separate OS launcher slots or
-Home tiles. This hub has not been tested on hardware.
+Home tiles. With `--stock-smartpad-child`, the Down child is relocated
+signature-free SmartPad instead of EvoTwo; its opening screen, `Y=` quit, and
+reopen after `Reset RAM` also passed in the emulator. An ordinary Python program
+still runs. This hub has not been tested on hardware.
 
 The [Archive mutation validator](tools/validate_archive_mutations.py) also
 replaces and deletes ordinary archived programs, runs the calculator's

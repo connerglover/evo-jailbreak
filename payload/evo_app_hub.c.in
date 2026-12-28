@@ -8,8 +8,13 @@ int evo_entry(const uint8_t *event, void *out) {
     if (!event)
         return 0;
     volatile uint32_t *mode = (volatile uint32_t *)0x20140600u;
+    volatile uint8_t *launch_copy = (volatile uint8_t *)0x20140610u;
+    volatile uint32_t *launch_out = (volatile uint32_t *)0x20140640u;
     if (event[0]) {
         *mode = 0;
+        for (int index = 0; index < 32; ++index)
+            launch_copy[index] = event[index];
+        *launch_out = (uint32_t)(uintptr_t)out;
         volatile uint16_t *screen = (volatile uint16_t *)0x2006d800u;
         for (int y = 0; y < 240; ++y) {
             for (int x = 0; x < 320; ++x) {
@@ -26,11 +31,11 @@ int evo_entry(const uint8_t *event, void *out) {
     if (*mode == 0) {
         if (token == 0xe004u || token == 0xe005u) {
             *mode = token == 0xe004u ? 1u : 2u;
-            uint8_t launch[16] = {2, 0, 0x0a, 0x20};
             int (*child)(const uint8_t *, void *) =
                 (int (*)(const uint8_t *, void *))
                 (uintptr_t)(*mode == 1 ? @CHILD1_CALLBACK@ : @CHILD2_CALLBACK@);
-            return child(launch, out);
+            return child((const uint8_t *)launch_copy,
+                         (void *)(uintptr_t)*launch_out);
         }
         if (token == 0xe0c8u && out) {
             *(volatile uint16_t *)out = 0xec07u;
