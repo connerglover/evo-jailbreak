@@ -36,7 +36,8 @@ calculator, a layout-specific signature-free SmartPad copy was written to
 Archive, registered after `Reset RAM`, and opened from its added `EVOAPP` tile.
 The first hook lost its tile after exit. The corrected hook was then installed
 on the calculator, and the owner reported that the tile opened SmartPad after
-`Reset RAM`, remained available after `Y=` quit, and opened a second time.
+two `Reset RAM` operations, remained available after `Y=` quit, and opened a
+second time.
 An ordinary power off/on with USB unplugged also retained the tile and launch.
 These are owner-reported visual results; OS-managed installation remains open.
 An original unsigned [EvoColor ten-record candidate](deliver/EvoColorCandidate10.py)
@@ -253,6 +254,10 @@ python tools/validate_layout_app_installer.py <prefilled_archive_evidence_dir>
 python tools/validate_layout_app_installer.py <prefilled_archive_evidence_dir> --large-probe
 python tools/build_segmented_app_installer.py --layout "ARCHIVE 42 0 3 16775496" --holder-size 98304 --min-body-size 97548 --pad-byte 0xa5 --output-dir .build/segmented-easydata-size-dense
 python tools/validate_segmented_app_installer.py .build/segmented-easydata-size-dense/manifest.json <three_program_prefilled_evidence_dir>
+# Failing research case: EasyData's callback runs, but its UI does not open.
+python tools/build_segmented_app_installer.py --layout "ARCHIVE 42 0 3 16775496" --stock-smartpad-easydata-hub --holder-size 102400 --output-dir .build/stock-duo-candidate
+python tools/validate_segmented_app_installer.py .build/stock-duo-candidate/manifest.json <three_program_prefilled_evidence_dir> --expected-open-sha256 0b52343abc3c4370373a49e7bafad820ba05d6f6a726eeba3161209a88777b68
+python tools/probe_stock_duo_hub_limit.py .build/stock-duo-candidate/manifest.json <segmented_duo_evidence_dir>
 python tools/validate_layout_app_installer.py <prefilled_archive_evidence_dir> --stock-smartpad
 python tools/validate_archive_wrap.py
 python tools/validate_archive_forge.py

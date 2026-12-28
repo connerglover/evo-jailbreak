@@ -5,6 +5,9 @@ manifest order on the pinned OS; a cold boot sees the App only after the final
 boot-record stage. A stage can resume after an exact word-aligned prefix if
 its remaining bytes are erased. These are layout-specific emulator candidates,
 not a hardware-validated installer.
+
+The stock SmartPad/EasyData hub option is a failing research candidate: its
+EasyData callback is reached, but the EasyData UI does not open.
 """
 
 from __future__ import annotations
@@ -22,6 +25,7 @@ from build_layout_app_installer import (BOOT_SEED_SHA256, HOLDER_SEED_SHA256,
                                          checked_seed, parse_layout)
 from build_unsigned_app_image import build_image
 from relocate_stock_easydata import build_image as relocate_easydata
+from relocate_stock_smartpad import build_image as relocate_smartpad
 from validate_archive_wrap import run
 from validate_unsigned_archive_app import encoded
 
@@ -170,7 +174,8 @@ def make_stage(output_dir: Path, index: int, label: str, target: int,
 def build_segmented(line: str, bundle: Path, output_dir: Path, *, source: Path | None,
                     name: str, holder_size: int, min_body_size: int,
                     chunk_size: int = 8192, pad_byte: int = 0xFF,
-                    stock_easydata: bool = False) -> dict:
+                    stock_easydata: bool = False,
+                    stock_smartpad_easydata_hub: bool = False) -> dict:
     count, header = parse_layout(line)
     audit(bundle)
     if (holder_size < 1536 or holder_size > 512 * 1024 or holder_size % 4 or
@@ -194,23 +199,55 @@ def build_segmented(line: str, bundle: Path, output_dir: Path, *, source: Path |
     image_vma = holder_start + 128
     output_dir.mkdir(parents=True, exist_ok=True)
     scratch = Path(tempfile.mkdtemp(prefix="segmented-app-build-", dir=ROOT / ".build"))
-    if stock_easydata:
+    child_images = []
+    if stock_smartpad_easydata_hub:
+        if source is not None or stock_easydata:
+            raise ValueError("the stock SmartPad and EasyData hub cannot use another App source")
+        smartpad_offset, easydata_offset = 1536, 3072
+        smartpad, smartpad_manifest = relocate_smartpad(
+            bundle, holder_start + smartpad_offset)
+        easydata, easydata_manifest = relocate_easydata(
+            bundle, holder_start + easydata_offset)
+        if smartpad_offset + len(smartpad) > easydata_offset or \
+                easydata_offset + len(easydata) > holder_size:
+            raise ValueError("stock SmartPad and EasyData do not fit the selected holder")
+        hub_template = (ROOT / "payload/evo_app_hub.c.in").read_text(encoding="utf-8")
+        hub_source = scratch / "evo_smartpad_easydata_hub.c"
+        hub_source.write_text(
+            hub_template.replace("@CHILD1_CALLBACK@", smartpad_manifest["callback_vma"])
+                        .replace("@CHILD2_CALLBACK@", easydata_manifest["callback_vma"]),
+            encoding="utf-8")
+        image, image_manifest = build_image(hub_source, scratch / "hub", image_vma,
+                                            name="EvoHub", app_id=0xBA)
+        child_images = [(smartpad_offset, smartpad, smartpad_manifest),
+                        (easydata_offset, easydata, easydata_manifest)]
+        title = "EvoHub"
+        app_source = "relocated_stock_smartpad_easydata_hub"
+    elif stock_easydata:
         if source is not None:
             raise ValueError("choose either original native source or stock EasyData")
         image, image_manifest = relocate_easydata(bundle, image_vma)
         title = "EasyData"
+        app_source = "relocated_stock_easydata"
     else:
         native_source = (source or ROOT / "payload/evo_color_app.c").resolve()
         image, image_manifest = build_image(native_source, scratch / "app", image_vma,
                                             name=name, min_body_size=min_body_size,
                                             pad_byte=pad_byte)
         title = name
+        app_source = str(native_source)
     title_bytes = title.encode("ascii") + b"\0"
-    if len(title_bytes) > 64 or 128 + len(image) > holder_size:
-        raise ValueError("original App image or title exceeds selected Archive holder")
+    if (len(title_bytes) > 64 or 128 + len(image) > holder_size or
+            (child_images and 128 + len(image) > child_images[0][0]) or
+            image_manifest["signature_tlv_present"] or
+            any(child_manifest["signature_tlv_present"]
+                for _, _, child_manifest in child_images)):
+        raise ValueError("App image, title, or signature state is invalid for the holder")
     holder_data = bytearray(holder_seed[:1536] + b"\xff" * (holder_size - 1536))
     struct.pack_into("<I", holder_data, 12, holder_size - 8)
     holder_data[128:128 + len(image)] = image
+    for offset, child, _ in child_images:
+        holder_data[offset:offset + len(child)] = child
     holder_meta = bytearray(holder_seed[1536:])
     struct.pack_into("<I", holder_meta, 16, holder_size)
 
@@ -258,9 +295,15 @@ def build_segmented(line: str, bundle: Path, output_dir: Path, *, source: Path |
                 "boot_start_vma": f"0x{boot_start:08x}",
                 "app_record_vma": f"0x{record_vma:08x}",
                 "image": image_manifest, "image_sha256": hashlib.sha256(image).hexdigest(),
-                "app_source": "relocated_stock_easydata" if stock_easydata else str(native_source),
+                "app_source": app_source,
+                "child_images": [{**child_manifest,
+                                  "holder_offset": offset,
+                                  "image_sha256": hashlib.sha256(child).hexdigest()}
+                                 for offset, child, child_manifest in child_images],
                 "stages": stages, "scratch_dir": str(scratch),
-                "scope": "layout-specific staged emulator candidate; hardware not validated"}
+                "scope": ("experimental failing SmartPad/EasyData hub; emulator only"
+                          if stock_smartpad_easydata_hub else
+                          "layout-specific staged emulator candidate; hardware not validated")}
     (output_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n",
                                                encoding="utf-8")
     return manifest
@@ -271,6 +314,8 @@ def main() -> None:
     parser.add_argument("--layout", required=True)
     parser.add_argument("--source", type=Path)
     parser.add_argument("--stock-easydata", action="store_true")
+    parser.add_argument("--stock-smartpad-easydata-hub", action="store_true",
+                        help="research only: stage a duo whose EasyData callback does not open its UI")
     parser.add_argument("--name", default="EvoColor")
     parser.add_argument("--holder-size", type=int, required=True)
     parser.add_argument("--min-body-size", type=int, default=1024)
@@ -286,7 +331,9 @@ def main() -> None:
                                      min_body_size=args.min_body_size,
                                      chunk_size=args.chunk_size,
                                      pad_byte=args.pad_byte,
-                                     stock_easydata=args.stock_easydata), indent=2))
+                                     stock_easydata=args.stock_easydata,
+                                     stock_smartpad_easydata_hub=
+                                     args.stock_smartpad_easydata_hub), indent=2))
 
 
 if __name__ == "__main__":

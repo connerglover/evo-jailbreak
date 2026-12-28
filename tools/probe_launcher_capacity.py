@@ -18,7 +18,8 @@ from audit_launcher_registry import ROOT, audit
 from trace_boot_validation import rsp_packet
 
 
-def read_ram(cli: Path, bundle: Path, flash: Path, state: Path) -> dict[str, bytes]:
+def read_ram(cli: Path, bundle: Path, flash: Path, state: Path,
+             spans: dict[str, tuple[int, int]] | None = None) -> dict[str, bytes]:
     process = subprocess.Popen(
         [str(cli), "run", str(bundle), "--flash-file", str(flash),
          "--load-state", str(state), "--gdb", "0"], cwd=ROOT,
@@ -31,13 +32,13 @@ def read_ram(cli: Path, bundle: Path, flash: Path, state: Path) -> dict[str, byt
             raise RuntimeError(f"emulator GDB startup failed: {line}")
         with socket.create_connection(("127.0.0.1", int(match.group(1))), timeout=10) as sock:
             sock.settimeout(10)
-            spans = {"launchers": (0x200A75C0, 36),
-                     "source_count": (0x200A74F0, 2),
-                     "grid_count": (0x200E6508, 2),
-                     "extra_source": (0x200A74D0, 32),
-                     "extra_grid": (0x200E6480, 32)}
+            regions = spans or {"launchers": (0x200A75C0, 36),
+                                "source_count": (0x200A74F0, 2),
+                                "grid_count": (0x200E6508, 2),
+                                "extra_source": (0x200A74D0, 32),
+                                "extra_grid": (0x200E6480, 32)}
             result = {name: bytes.fromhex(rsp_packet(sock, f"m{start:08x},{size:x}"))
-                      for name, (start, size) in spans.items()}
+                      for name, (start, size) in regions.items()}
             rsp_packet(sock, "D")
         process.wait(timeout=5)
         return result
