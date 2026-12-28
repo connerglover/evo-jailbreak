@@ -109,6 +109,10 @@ calculator's `Reset` → `All RAM` → `Yes` command in the emulator. The OS rep
 The [prefilled Archive probe](tools/probe_prefilled_archive_app.py) builds a
 shifted hook below one to three existing archived programs. Those programs and
 one later archived program remain listed after boot and `Reset RAM` in the emulator.
+[`ArchiveLayout.py`](deliver/ArchiveLayout.py) is a read-only native diagnostic
+that prints the physical Archive header count, the next header address, and
+whether the full 2,136-byte candidate installation range is erased. It has
+emulator evidence for zero to three preexisting programs; no physical run yet.
 
 ## 🔨 Build the minimal program
 
@@ -170,6 +174,8 @@ python tools/validate_repeat_compaction.py <archive_mutations_evidence_dir>
 python tools/validate_ram_reset_menu.py <repeat_compaction_evidence_dir>
 python tools/probe_prefilled_archive_app.py <boot_persistence_evidence_dir>
 python tools/probe_prefilled_archive_app.py <boot_persistence_evidence_dir> --preexisting-count 3
+python tools/build_archive_layout_probe.py
+python tools/validate_archive_layout_probe.py
 python tools/validate_archive_wrap.py
 python tools/validate_archive_forge.py
 python tools/validate_archived_relaunch.py
