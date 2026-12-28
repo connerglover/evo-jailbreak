@@ -235,7 +235,12 @@ write. A four-stage emulator trial using only `EVC1K0`, `EVC1K1`, the 44-byte
 holder header, and the 556-byte boot record opened EvoColor and SmartPad
 before and after two guest Reset RAM cycles while preserving older Archive and
 signed images. Evidence is in ignored `.build/stacked-original-app-g8bzh95o/`.
-The physical holder header and boot record have not yet been written.
+The owner then ran the 44-byte `EVCOL1.py` holder-header stage, which printed
+`NATIVE 42`. On the compact emulator intermediate flash, the corresponding
+header chain has 13 live records, next header `0x00fc2714` (16525076), and an
+erased 2,136-byte boot target. The physical read-only `ArchiveLayout.py` scan
+then printed exactly `ARCHIVE 42 0 13 16525076`. The final boot record has not
+yet been written.
 
 `payload/archive_stack_relocator.S` is an experimental 68-byte Thumb stub that
 runs from the boot-time RAM copy and locates the current BOOTMARK record. In a
