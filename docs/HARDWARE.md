@@ -143,9 +143,45 @@ exported WebTILP list can be checked by `tools/decode_archive_inventory.py`.
 post-SmartPad emulator flash, exported the list through guest USB, decoded it,
 and confirmed all twelve header addresses and lengths against the flash copy.
 Signed images and Archive bytes were unchanged. Evidence: ignored
-`.build/archive-inventory-qe08zjaq/summary.json`. The diagnostic has not yet
-run on the calculator and is not a full Archive backup; record data bytes are
-not included in `EVIAB`.
+`.build/archive-inventory-qe08zjaq/summary.json`. Record data bytes are not
+included in `EVIAB`.
+
+On 2026-12-28, the owner ran `ArchiveInventory.py` on OS 7.1.0.4421. It
+reported `INVENTORY 42 0 12 16529216` and `EVIAB 75 0x2cf54caf`. The exported
+`EVIAB.8xl2` checksum and FNV matched. Its first seven live type-5 records use
+token codes E8B0 through E8B6, which WebTILP displays as `Image1` through
+`Image7`. The owner exported all seven images, `TI_DRAW`, `TI_IMAGE`, and the
+`EzDcSave` AppVar. `tools/verify_archive_exports.py` validated each Evo file
+checksum and matched its name, type, and data length to the inventory. The
+AppVar export's data also matches the preserved older retired AppVar copy.
+The exports and report are in ignored `.build/hardware-archive-export-2026-12-28/`;
+the inventory is in `.build/hardware-archive-inventory-2026-12-28/`. These ten
+files preserve the visible user records, but the current physical flash data
+hashes have not yet been compared and the two exploit records are not WebTILP
+exports. Do not describe this as a full flash or device backup.
+
+`deliver/ArchiveDataHashes.py` is a read-only physical probe. It reads
+the active Archive record payloads and stores their FNV-1a values in the
+temporary RAM list `EVHAA`. `tools/validate_archive_data_hashes.py` confirmed
+all twelve guest hashes and an exported list against synthetic emulator flash
+without changing Archive or signed images. The owner ran it on hardware and
+reported `HASHES 42 0 12 16529216` and `EVHAA 27 0x36b1f986`, then exported
+`EVHAA.8xl2`. `tools/verify_hardware_data_hashes.py` checked its Evo checksum
+and printed FNV against all ten WebTILP exports and the expected two corrected
+SmartPad record payloads. All twelve data hashes matched. The result is in
+ignored `.build/hardware-archive-export-2026-12-28/data-hash-verification.json`.
+This verifies the preserved user records against current Archive data without
+claiming a complete flash backup or predicting future compaction behavior.
+
+`payload/archive_stack_relocator.S` is an experimental 64-byte Thumb stub that
+runs from the boot-time RAM copy and locates the current BOOTMARK record. In a
+host-edited synthetic flash trial, both the original and an appended moved
+entry reached their breakpoints without reset, and the moved case continued to
+stock Home. `tools/probe_archive_stack_relocator.py` reproduces that result;
+evidence is in ignored `.build/archive-stack-relocator-a7ci2r1y/`. The trial
+did not invoke guest GarbageCollect, relocate the complete App hook, or test
+hardware. The installed physical SmartPad remains vulnerable to Archive
+compaction; continue to avoid GarbageCollect and Archive deletions.
 
 ## Original unsigned App candidate awaiting hardware validation
 
