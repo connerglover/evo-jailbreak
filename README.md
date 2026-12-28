@@ -30,9 +30,13 @@ Archive, restored to RAM through Memory Management after a fresh boot, and
 rerun without another host transfer. A separate guest-installed Archive record
 now executes a Thumb trampoline automatically after fresh emulator boots and
 returns to Home. Its error-unwind route does not require predicting the stack
-guard. Reliability on physical hardware has not been tested. An independent
-unsigned App image now launches from Archive after the boot hook registers it
-in the emulator. OS-managed installation and hardware behavior remain open.
+guard. An independent unsigned App image now launches from Archive after the
+boot hook registers it in the emulator. On the owner's OS 7.1.0.4421
+calculator, a layout-specific signature-free SmartPad copy was written to
+Archive, registered after `Reset RAM`, and opened from its added `EVOAPP` tile.
+Its tile disappeared after
+exiting the App; a corrected hook has passed emulator tests and is undergoing
+calculator recovery and replacement. OS-managed installation remains open.
 
 The [exploit description](docs/EXPLOIT.md) explains the entry path and its
 layout check. [Research status](docs/RESEARCH.md) records the verified boot and
@@ -71,7 +75,8 @@ verifier. The holder appears in the guest variable directory. After the hook
 restores the Archive iterator, a 9 KB archived program appears in the directory
 and the image still launches after another fresh boot. A second archived program
 also remains listed after another fresh boot. The iterator restoration uses
-OS-specific RAM addresses; physical calculator behavior remains unverified.
+OS-specific RAM addresses; the reported ten-record physical layout has now
+launched SmartPad after `Reset RAM`, but other layouts remain unverified.
 
 With `--stock-smartpad`, the validator instead copies SmartPad code from the
 locally supplied OS bundle into a 1,124-byte unsigned Archive image. The
@@ -112,15 +117,18 @@ one later archived program remain listed after boot and `Reset RAM` in the emula
 [`ArchiveLayout.py`](deliver/ArchiveLayout.py) is a read-only native diagnostic
 that prints the physical Archive header count, the next header address, and
 whether the full 2,136-byte candidate installation range is erased. It has
-emulator evidence for zero to three preexisting programs; no physical run yet.
+emulator evidence for zero to three preexisting programs. On hardware it
+reported `ARCHIVE 42 0 10 16531352`; a larger read-only variant confirmed its
+full 98,904-byte staged candidate span was erased.
 The [layout-specific installer builder](tools/build_layout_app_installer.py)
 accepts that `ARCHIVE 42 0 count address` line and builds an unsigned EvoColor
 App installer, or a relocated SmartPad installer using the locally supplied
 OS bundle. The installer rechecks the Archive chain before writing. Emulator
 trials with one to three existing programs launch EvoColor after `Reset RAM`;
 the three-program SmartPad trial also launches. A changed layout returns
-`NATIVE 46` without writing Archive. Hardware and OS updater installation
-remain unverified.
+`NATIVE 46` without writing Archive. A synthetic ten-record emulator layout
+matched the hardware address before the SmartPad hardware trial; OS updater
+installation remains unverified.
 The corrected Home title hook also keeps the calculator's Python app usable:
 an emulator trial transfers and runs `print(123)` after EvoColor installation,
 then cold-boots and opens EvoColor again. Python also runs after guest `Reset RAM`.
@@ -130,8 +138,16 @@ when it finds the existing App records.
 For original native source, the builder also accepts `--holder-size 4096` and
 grows the MCUboot body when the compiled callback exceeds 1 KB. A 3,328-byte
 image launched and survived `Reset RAM` in the emulator. The pinned EasyData
-image needs 97,664 bytes through its hash TLV, so its unsigned relocation needs
-a separate larger-image installation path.
+image needs 97,664 bytes through its hash TLV, so its unsigned copy uses the
+staged path.
+The staged builder now installs a 98,304-byte Archive holder by splitting its
+write into small Python programs. A dense 97,792-byte original EvoColor body
+launched after cold boot and guest `Reset RAM` in the emulator. This validates
+the size and staging mechanism. An experimental relocated copy of stock
+EasyData also opens to its “NO SENSOR” screen and reaches the matching menu
+before and after `Reset RAM` in the emulator. Sensor interaction and hardware
+execution of EasyData remain unverified. The EasyData relocator uses Capstone 5
+(`python -m pip install -r requirements-relocation.txt`).
 If the diagnostic reports status 5 after a deleted archived program, the
 [GarbageCollect recovery validator](tools/validate_layout_gc_recovery.py)
 demonstrates the guest's Catalog `GarbageCollect` command before installation.
@@ -205,6 +221,8 @@ python tools/validate_archive_layout_probe.py
 python tools/build_layout_app_installer.py --layout "ARCHIVE 42 0 3 16775496" --output .build/EvoColorForLayout.py
 python tools/validate_layout_app_installer.py <prefilled_archive_evidence_dir>
 python tools/validate_layout_app_installer.py <prefilled_archive_evidence_dir> --large-probe
+python tools/build_segmented_app_installer.py --layout "ARCHIVE 42 0 3 16775496" --holder-size 98304 --min-body-size 97548 --pad-byte 0xa5 --output-dir .build/segmented-easydata-size-dense
+python tools/validate_segmented_app_installer.py .build/segmented-easydata-size-dense/manifest.json <three_program_prefilled_evidence_dir>
 python tools/validate_layout_app_installer.py <prefilled_archive_evidence_dir> --stock-smartpad
 python tools/validate_archive_wrap.py
 python tools/validate_archive_forge.py

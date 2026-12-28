@@ -29,7 +29,9 @@ PROTECTED_TLV = struct.pack("<HHHHI", 0x6908, 12, 0x50, 4, 0xFFFFFFFF)
 
 
 def build_image(source: Path, scratch: Path, image_vma: int = IMAGE_VMA,
-                *, name: str = "EvoApp", app_id: int = APP_ID) -> tuple[bytes, dict]:
+                *, name: str = "EvoApp", app_id: int = APP_ID,
+                min_body_size: int = BODY_SIZE,
+                pad_byte: int = 0xFF) -> tuple[bytes, dict]:
     try:
         name_bytes = name.encode("ascii") + b"\0"
     except UnicodeEncodeError as exc:
@@ -40,8 +42,13 @@ def build_image(source: Path, scratch: Path, image_vma: int = IMAGE_VMA,
     callback, disassembly = compile_payload(source, scratch)
     name_offset = (CALLBACK_OFFSET + len(callback) + 3) & ~3
     needed_body = name_offset + len(name_bytes) - HEADER_SIZE
-    body_size = max(BODY_SIZE, (needed_body + 255) & ~255)
-    image = bytearray(b"\xff" * (HEADER_SIZE + body_size))
+    if min_body_size < 0 or min_body_size > 0x00980000:
+        raise ValueError("minimum App body size is outside Archive bounds")
+    if not 0 <= pad_byte <= 255:
+        raise ValueError("App padding byte must be 0..255")
+    body_size = max(BODY_SIZE, (needed_body + 255) & ~255,
+                    (min_body_size + 255) & ~255)
+    image = bytearray(bytes((pad_byte,)) * (HEADER_SIZE + body_size))
     struct.pack_into("<IIHHIIII", image, 0,
                      0x96F3B83D, 0, HEADER_SIZE, len(PROTECTED_TLV),
                      body_size, 0, 0x107, 0x1145)
@@ -90,10 +97,16 @@ def main() -> None:
     parser.add_argument("--image-vma", type=lambda s: int(s, 0), default=IMAGE_VMA)
     parser.add_argument("--name", default="EvoApp")
     parser.add_argument("--app-id", type=lambda s: int(s, 0), default=APP_ID)
+    parser.add_argument("--min-body-size", type=int, default=BODY_SIZE,
+                        help="pad the original App body to at least this many bytes")
+    parser.add_argument("--pad-byte", type=lambda s: int(s, 0), default=0xFF,
+                        help="body filler byte for capacity probes (default: erased flash)")
     args = parser.parse_args()
     args.output.parent.mkdir(parents=True, exist_ok=True)
     image, manifest = build_image(args.source.resolve(), args.output.parent / "app-build",
-                                  args.image_vma, name=args.name, app_id=args.app_id)
+                                  args.image_vma, name=args.name, app_id=args.app_id,
+                                  min_body_size=args.min_body_size,
+                                  pad_byte=args.pad_byte)
     args.output.write_bytes(image)
     (args.output.parent / "unsigned-app-image.json").write_text(
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8")

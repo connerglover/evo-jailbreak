@@ -65,6 +65,10 @@ Target firmware: TI-84 Evo OS 7.1.0.4421, bundle SHA-256
 | A second status-0 installer is refused while one unsigned App already occupies launcher index 0. | On disposable emulator flash with EvoColor installed, `ArchiveLayout.py` reports a physical status-0 chain with four headers. Before the guard, another layout-derived installer returned `NATIVE 42` and wrote a second holder and hook, but cold boot still pointed launcher index 0 to the first App and the guest directory listed only one `APPIMG`. The corrected `check_layout` rejects existing `APPIMG` or `BOOTMARK` record names before either flash write. `tools/validate_layout_app_installer.py` reran relocated SmartPad with three preexisting programs and verified `NATIVE 46` for a second App attempt, with Archive and signed-image bytes unchanged. Evidence: ignored `.build/layout-app-installer-1mjlisie`. | The current hook registers one extra App. Multiple simultaneous unsigned Apps still require a new launcher and Home registration design; no second App was shown running. Emulator only. |
 | Stock EasyData remains usable with the persistent unsigned-App hook. | From the pinned local firmware, `tools/audit_launcher_registry.py` reports an EasyData body of 97,548 bytes and 97,664 bytes through its SHA-256 TLV. On disposable emulator flash, Home row 4 column 2 launches the stock signed EasyData with or without EvoColor installed. The “NO SENSOR” opening screen matches byte for byte (SHA-256 `f6d2235f...ee4e7b82`), and pressing Enter reaches the same EasyData menu (`005fac45...2c8adeb73a97a92bbc38`) with zero resets. The menu still matches after guest `Reset RAM`; it also matches with a larger original unsigned App installed. Evidence: ignored `.build/easydata-compat-k4m8f0vk`. | This is stock signed EasyData compatibility in the emulator without a sensor. It does not show EasyData relocated, signature-free, collecting data, or running on hardware. |
 | A larger original unsigned App image launches from Archive. | `tools/build_unsigned_app_image.py` now grows the MCUboot body to hold compiled native code; `tools/build_layout_app_installer.py --holder-size` grows its Archive holder while keeping the 1,536-byte default output byte-identical. A position-independent EvoColor variant with 1,500 executed NOPs compiles to a 3,328-byte body inside a 4,096-byte holder. `tools/validate_layout_app_installer.py` guest-installs it alongside three archived programs; it opens with the expected EvoColor screen, survives guest `Reset RAM`, and refuses stale or second-App installation before flash writes. The reproducible `--large-probe` mode generated the source fixture and passed the same checks. Evidence: ignored `.build/layout-app-installer-jm_93oi1` and its compiler output `.build/layout-app-build-wex9__ng`. | This validates a 4,096-byte holder in the emulator, not the whole allowed size range. The EasyData image is much larger and still needs segmented installation and relocation. Hardware is untested. |
+| A dense original unsigned App at EasyData image scale survives a RAM reset. | `tools/build_segmented_app_installer.py` built a 98,304-byte Archive holder with a 97,792-byte EvoColor body padded with non-erased `0xa5` bytes, and split the write into twelve 8,192-byte data stages, a holder header stage, and a boot record stage. `tools/validate_segmented_app_installer.py` transferred and ran all 14 Python stages through the guest on disposable emulator flash. It checked each exact flash range, the final image hash, preservation of three preexisting archived programs and signed firmware, then launched the added App after cold boot and guest `Reset RAM`. Evidence: ignored `.build/segmented-easydata-size-dense/manifest.json` and `.build/segmented-app-validator-hc8naynx/summary.json`. | This proves staged capacity for original EvoColor in the emulator. The stock EasyData code and its internal pointers and branches are not yet relocated; stage failure recovery and physical writes remain unverified. |
+| Relocated SmartPad opened from an unsigned Archive image on the owner's calculator after Reset RAM. | Windows enumerated `USB\\VID_0451&PID_E018` as TI-84 Evo; the owner read OS `7.1.0.4421`. Both read-only diagnostics printed `ARCHIVE 42 0 10 16531352`, including the 98,904-byte span scan. A synthetic ten-record emulator layout at that exact next-header address launched relocated SmartPad and survived Reset RAM. The byte-identical `SmartPadCandidate10.py` printed `NATIVE 42` on hardware. After ordinary off/on, `BootState10.py` read both Archive headers but launcher pointer 0 and stock VTOR. After the owner's `Reset RAM`, an `EVOAPP` tile appeared and opening it looked like SmartPad. The tile disappeared after exit while a second boot-state read showed launcher pointer `16530008` and VTOR `538181632`. Evidence: [hardware log](HARDWARE.md), ignored `.build/hardware-layout-candidate-s1csoo5t`, and `.build/hardware-usb-detection-2026-12-27.json`. | This is owner-reported physical launch of signature-free relocated SmartPad code after RAM reset, not a hardware instruction trace or OS-managed App installation. The first Home hook failed to keep the tile visible after App exit. Other layouts and complete SmartPad feature parity remain unverified. |
+| The Home tile loss after App exit reproduces and is fixed in emulator tests. | On the old ten-record emulator flash, `Y=` exit left source and grid counts at 16, the seventeenth source word nonzero, the launcher pointer at `0x00fc3a58`, and VTOR at `0x20140000`; a subsequent four-Down Enter did not reopen SmartPad. The SysTick hook's nonzero-slot guard prevented reinsertion. Removing that guard let the same ten-record trial reopen SmartPad after exit and after Reset RAM. `tools/validate_smartpad_reinstall.py` retired exactly two old status bytes, guest-compacted Archive, recovered the original layout, installed the corrected candidate, and verified reopen and Reset RAM. Evidence: ignored `.build/hardware-quit-probe`, `.build/hardware-layout-candidate-zexduy84`, and `.build/smartpad-reinstall-9lnbizzd`. | The corrected hook and recovery path are emulator validated. The owner reported `NATIVE 42` from the retirement payload on hardware, but a read-only post-reset scan returned `ARCHIVE 42 5 9 16531896`: a preexisting record above the original free address is retired. Compaction and corrected hardware launch are deferred until that record is identified and preserved. |
+| A relocated signature-free EasyData copy reaches its stock no-sensor menu in the emulator. | `tools/relocate_stock_easydata.py` copies the pinned 97,664-byte image through its hash TLV, changes App ID to `0xb9`, rebases 77 in-image pointer words and 1,242 reachable direct OS branches, rehashes, and drops the signature TLV. The 14-stage Archive installer wrote the image on disposable flash with three preexisting archived programs. Its added tile reached the same “NO SENSOR” screen SHA-256 `f6d2235f...ee4e7b82` and the same Enter menu SHA-256 `005fac45...2c8adeb73a97a92bbc38` as stock signed EasyData, before and after guest Reset RAM. The final stage refused a host-simulated missing data stage before writing its boot record. Evidence: ignored `.build/segmented-stock-easydata-prototype/manifest.json` and `.build/segmented-app-validator-1rrhhy9h`. | This is actual stock EasyData code running from an unsigned Archive copy in the emulator. Two indirect table branches remain outside the static relocation walk; sensor collection, full App behavior, hardware EasyData, and OS updater acceptance remain unverified. |
 | The copied grid entry calls a stock icon provider during navigation. | A read watch on the seventeenth entry at `0x200e6480..0x200e6490` stopped at `0x003af12c` when the UI read its last word, `0x004d7705`. The code calls that Thumb pointer at `0x003af150`; the saved return state held `r0=0x00534252`, which addresses stock icon data. Watches on the entry's first word saw no read during the same four-Down navigation. Evidence states `watch-grid.state` and `widget-return.state` are under the ignored guest-vector directory above. | The last word supplies this tile's stock icon asset in the observed UI path. An independent icon would require a suitable guest asset and provider. This does not produce an installable App image. Emulator only. |
 | Certificate update resources are recognized but did not accept the tested bytes. | BSP URI parser code around `0x0014f612..0x0014f6b0` recognizes `devcert`, `dbgcert`, `revcert`, and `testcert`. On separate disposable flash copies, each resource returned `FL` after 4,500 bytes of the stock OS package. `tools/probe_certificate_route.py` sends stock-package prefixes to `devcert`: 2,048 bytes return `IN` at the end packet, while 2,050 and 2,304 bytes return `FL` at the end packet. OS and SmartPad headers stay intact in all three trials. A separate 4,096-byte trial returned `FL`, retained those headers and Archive, and cold-booted to stock Home with zero resets. BSP setup at `0x0014fbc8` stores `0x800` in a transfer structure; its precise role in the response change is not yet proven. The local `.84b2` contains no separate certificate file. | These inputs are invalid package prefixes, so the response difference does not establish a certificate format, an exact accepted length, or a development-mode bypass. The certificate handlers warrant format and authorization analysis before another install attempt. Emulator only. |
 | The `devcert` transfer has a secure 2,048-byte capacity check. | A disposable-flash boundary test using invalid stock-package prefixes returned `IN` on the end packet for 2,047 and 2,048 bytes, and `FL` during transfer for 2,049 and 2,050 bytes. OS and SmartPad headers stayed intact. In the secure transfer routine, `0x100d93b6` compares accumulated bytes with `0x800` and `0x100d93c6` rejects a larger amount. `tools/probe_certificate_route.py` checks the observed boundary. An earlier BSP `0x800` store at `0x0014fbc8` was not reached by a transfer breakpoint, so it is not the proven check. | This is a transfer capacity, not a valid certificate length or format. `IN` at or below the limit still rejects the invalid payload. Emulator only. |
@@ -93,16 +97,14 @@ They use the sibling `ti84evo-emu` checkout
 and leave reports under ignored `.build/` directories.
 
 These are separate barriers. Automatic native execution after repeated fresh
-boots is now verified in the emulator through the forged Archive stack copy;
-its physical behavior still needs validation. The guest now installs an
-independent unsigned native image and registers its App record after secure
-boot. Its holder is outside the OS App installer. The revised hook preserves
-directory visibility across two tested Archive allocations. A signature-free
-copy of SmartPad code opens from Archive in the emulator. **An OS-managed App like
-SmartPad or EasyData** still needs a demonstrated installation and validation
-route. The string “This
-application is not properly signed to run on this calculator” exists in the OS
-image, but its caller and package checks still need to be traced.
+boots is verified in the emulator through the forged Archive stack copy. The
+owner's calculator also registered and launched relocated SmartPad after a
+real `Reset RAM`; the Home tile then disappeared on App exit. The guest installs
+the unsigned image in Archive and registers its App record after secure boot.
+This does not make the OS updater accept unsigned Apps. An unsigned EasyData
+copy now reaches its no-sensor menu in the emulator. The OS-managed App
+installation route and the caller of “This application is not properly signed
+to run on this calculator” still need investigation.
 
 ## Next experiments
 
@@ -117,23 +119,23 @@ image, but its caller and package checks still need to be traced.
    describes reinstalling the OS as transferring the OS and apps together.
    Test whether the native exploit can reach persistent state that affects the
    verifier's authentication decision.
-2. Establish a recovery strategy before any physical test of the overflowing
-   Archive record. The error-unwind route avoids relying on the boot's stack
-   guard value, but its saved stack values and cleanup path still need physical
-   confirmation on OS 7.1.0.4421.
+2. Complete the current physical recovery only after identifying the newly
+   retired preexisting record at `0x00fc41b8` and preserving its data. The
+   emulator retirement and GarbageCollect sequence is reproducible, but the
+   calculator's Archive contents differ from the synthetic ten-record fixture.
 3. Test additional Archive layouts with the iterator continuation. The two
    tested cycles for SmartPad do not prove full durability. Give the tile an
    independent icon, then pursue an
    OS-managed App installation route and trace verifier decisions that the
    ordinary transfer and updater paths do not expose, including what the
    certificate resources validate.
-4. Keep emulator and physical evidence separate. Hardware boot execution and
-   the unsigned Archive image remain unverified on a calculator.
-5. Add segmented Archive installation and relocation for stock EasyData's
-   97,664-byte image through its hash TLV. The current single-payload installer
-   only validated a 4,096-byte holder and does not relocate EasyData's internal
-   pointers or direct branches. Test the unsigned copy independently from the
-   signed stock EasyData screens above.
+4. Keep emulator and physical evidence separate. The owner's calculator has
+   launched unsigned relocated SmartPad after `Reset RAM`; the corrected Home
+   hook has only emulator evidence until the current recovery is complete.
+5. Extend the unsigned EasyData emulator trial beyond its no-sensor menu.
+   Trace the two unresolved indirect table branches, test more App paths and a
+   real sensor when available, and validate staged failure recovery before a
+   physical EasyData write.
 
 The earlier FlowEVO and shell experiments remain available at
 `archive/pre-exploit-only-2026-12-26` without occupying the active exploit tree.

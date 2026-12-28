@@ -19,8 +19,9 @@ evo_entry:
     cmp r2,#16
     bne chain
     ldr r1,=0x200a74d0
-    ldr r2,[r1]
-    cbnz r2,chain
+    /* Home can rebuild its 16-item source and grid while leaving a stale
+     * word in the seventeenth source slot after an App exits. The two item
+     * counts gate the rewrite; do not treat that stale word as a live tile. */
     ldr r2,=0x200a74b0
     movs r3,#4
 copy_next:

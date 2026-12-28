@@ -4,6 +4,9 @@
 .syntax unified
 .thumb
 .section .text,"ax",%progbits
+#ifndef EVO_PROBE_SPAN
+#define EVO_PROBE_SPAN 2092
+#endif
 .global evo_entry
 .type evo_entry,%function
 .thumb_func
@@ -57,9 +60,9 @@ end_chain:
     movs r6,#3
     b finish
 check_target:
-    /* 1536-byte holder plus 44-byte header, then 512-byte hook plus
-     * 44-byte header. Verify the entire fixed-size installation footprint. */
-    ldr r1,=2092
+    /* Holder data, 44-byte boot header and 512-byte boot data. The loop
+     * includes the holder's 44-byte header at the upper end. */
+    ldr r1,=EVO_PROBE_SPAN
     subs r0,r4,r1
     bcc bad_bounds
     ldr r1,=0x00680000
