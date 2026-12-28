@@ -10,6 +10,10 @@ from build import ROOT, bytes_literal, compile_payload
 
 
 EXPECTED_HOLDER_SHA256 = "ee06b317d980c544f7715ed25c2d44598d0bbfc23194d957481f17037e7e4459"
+DATA_STAGES = (
+    ("EVC1K0.py", "3f3b701e944a706751b01879642adfc28a2ec32902d6e8c4f3116807f36ece8e"),
+    ("EVC1K1.py", "6443cb9e27daee7156d53a098504d81106d05607d14f24811fe432cf841186ec"),
+)
 
 
 def fnv(data: bytes) -> int:
@@ -19,9 +23,11 @@ def fnv(data: bytes) -> int:
     return value
 
 
-def expected_holder() -> bytes:
-    source = (ROOT / "deliver/EVCOL0.py").read_text(encoding="utf-8")
-    tree = ast.parse(source)
+def stage_bytes(path: Path, expected_sha256: str) -> bytes:
+    source = path.read_bytes()
+    if hashlib.sha256(source).hexdigest() != expected_sha256:
+        raise RuntimeError(f"delivered stage changed: {path}")
+    tree = ast.parse(source.decode("utf-8"))
     candidates = []
     for node in ast.walk(tree):
         if (isinstance(node, ast.Assign) and
@@ -35,10 +41,15 @@ def expected_holder() -> bytes:
                 isinstance(node.value.args[0].value, bytes)):
             candidates.append(node.value.args[0].value)
     if len(candidates) != 1:
-        raise RuntimeError("delivered EVCOL0 native payload not found")
-    holder = candidates[0][-4096:]
+        raise RuntimeError(f"delivered stage native payload not found: {path}")
+    return candidates[0][-1024:]
+
+
+def expected_holder() -> bytes:
+    holder = (b"".join(stage_bytes(ROOT / "deliver" / name, digest)
+                       for name, digest in DATA_STAGES) + bytes([255]) * 2048)
     if hashlib.sha256(holder).hexdigest() != EXPECTED_HOLDER_SHA256:
-        raise RuntimeError("delivered EVCOL0 holder bytes changed")
+        raise RuntimeError("delivered compact EvoColor holder bytes changed")
     return holder
 
 

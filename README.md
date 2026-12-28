@@ -50,6 +50,8 @@ Archive copy. A read-only hardware probe confirmed both Archive pointers and
 the active RAM vector table. Both Apps reopened after a second OS `Reset RAM`
 and an ordinary power off/on. The OS updater and secure signature verifier did not
 install or approve either unsigned image.
+A final read-only hardware hash check matched all ten saved user Archive
+variables and both SmartPad and EvoColor record payloads after installation.
 
 The [exploit description](docs/EXPLOIT.md) explains the entry path and its
 layout check. [Research status](docs/RESEARCH.md) records the verified boot and
@@ -144,12 +146,14 @@ to open after cold boot and guest `Reset RAM`. This is emulator-only evidence;
 the physical Archive contents have not been fully backed up, so the candidate
 has not been transferred to the calculator.
 
-An [original-App migration trial](tools/probe_stacked_original_app.py) uses
-three guest writes to add source-built EvoColor below that same SmartPad hook.
-In the synthetic twelve-record layout, EvoColor responded to Up and `Y=`,
-reopened after quitting, and both EvoColor and the previously installed
-unsigned SmartPad opened after two guest `Reset RAM` cycles. This variant has
-not been installed on the calculator.
+An [original-App migration trial](tools/probe_stacked_original_app.py) adds
+source-built EvoColor below that SmartPad hook. The initial 4,096-byte data
+write crashed the physical calculator before retaining any Archive bytes. A
+compact version wrote the holder through two 1,024-byte data stages, then its
+header and boot record. Both Apps opened after two physical `Reset RAM` cycles
+and an ordinary power cycle; a read-only hash export matched the saved user
+records and all four App payloads. The synthetic emulator trial also covered
+both Apps, `Up`, `Y=`, and two Reset RAM cycles.
 
 The [Archive mutation validator](tools/validate_archive_mutations.py) also
 replaces and deletes ordinary archived programs, runs the calculator's

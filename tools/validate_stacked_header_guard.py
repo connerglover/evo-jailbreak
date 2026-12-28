@@ -21,7 +21,7 @@ def main() -> None:
     cli = ROOT.parent / "ti84evo-emu/target/release/evo-cli.exe"
     sender = ROOT.parent / "ti84evo-emu/target/release/evo-jailbreak.exe"
     source = ROOT / ".build/smartpad-reinstall-9lnbizzd/working.flash"
-    stage = ROOT / "deliver/EVCOL0.py"
+    stage = ROOT / "deliver/EVC1K0.py"
     audit(bundle)
     output = Path(tempfile.mkdtemp(prefix="stacked-header-guard-", dir=ROOT / ".build"))
     flash = output / "working.flash"
@@ -34,7 +34,7 @@ def main() -> None:
     flash.write_bytes(contents)
     sent = output / "sent.state"
     run(output / "send.txt", str(sender), str(bundle), str(flash),
-        str(stage), "EVCOL0", str(sent))
+        str(stage), "EVC1K0", str(sent))
     before = flash.read_bytes()
     if before[16 + 0x680000:16 + 0x1000000] != contents[16 + 0x680000:16 + 0x1000000]:
         raise RuntimeError("transfer changed Archive")

@@ -173,9 +173,9 @@ ignored `.build/hardware-archive-export-2026-12-28/data-hash-verification.json`.
 This verifies the preserved user records against current Archive data without
 claiming a complete flash backup or predicting future compaction behavior.
 
-The staged original EvoColor App was rebuilt as `deliver/EVCOL0.py`,
-`deliver/EVCOL1.py`, and `deliver/EVCOL2.py`. Every stage checks the two
-installed SmartPad header fingerprints from the physical `EVIAB` inventory
+The initial staged EvoColor candidate used a 4,096-byte `EVCOL0.py` data stage,
+followed by the retained `deliver/EVCOL1.py` and `deliver/EVCOL2.py`. Every
+stage checks the two installed SmartPad header fingerprints from the physical `EVIAB` inventory
 before writing. Stage 0 writes a 4,096-byte holder only into erased Archive;
 stage 1 writes its header; stage 2 checks the completed holder fingerprint
 before writing the new boot record. The three stage SHA-256 values are
@@ -186,21 +186,20 @@ and `0ed2ec6c1edf6e5a9201f15d57db807c98122e71f5ce0f1aa2f790f487450796`.
 synthetic twelve-record emulator fixture: EvoColor and the older SmartPad
 opened before and after two guest Reset RAM cycles, with older Archive and
 signed images unchanged. Evidence is in ignored
-`.build/stacked-original-app-tndt71rl/summary.json`. Physical installation
-has not yet started; each stage should be run and its result checked before
-proceeding to the next.
+`.build/stacked-original-app-tndt71rl/summary.json`. The large first stage was
+removed from `deliver/` after its physical crash; the historical source is
+preserved in Git history at `012bfa2`.
 `tools/validate_stacked_header_guard.py` also changed one padding byte in the
-installed SmartPad header on disposable emulator flash. The delivered first
+installed SmartPad header on disposable emulator flash. The retained small first
 stage printed `NATIVE 46` and changed neither Archive nor signed images;
-the test evidence is in ignored `.build/stacked-header-guard-m6hea5yg/`.
+the current test evidence is in ignored `.build/stacked-header-guard-aamjueyt/`.
 
 The owner ran `EVCOL0.py` on the physical calculator. It did **not** print a
 `NATIVE` result: the screen went black, showed a black loading screen, and
 showed a RAM-reset message. The owner then saw Home with the existing `EVOAPP`
-tile still visible. Its ability to reopen after this incident has not yet been
-checked. Do not run `EVCOL1.py`, `EVCOL2.py`, the first stage again, or
-GarbageCollect until the Archive span is read back. No physical EvoColor
-installation is established by this attempt. The emulator's 4,096-byte write
+tile still visible. Later checks confirmed the old tile could reopen. No later
+stage was run until the Archive span was read back. This first attempt did not
+establish a physical EvoColor installation. The emulator's 4,096-byte write
 success did not predict this hardware behavior.
 
 `deliver/EVCSTAT.py` is a 320-byte native read-only diagnostic prepared for
@@ -222,12 +221,10 @@ A separate six-stage candidate splits the same 4,096-byte holder into four
 both EvoColor and SmartPad opened, and two guest Reset RAM cycles preserved
 them. Evidence is in ignored `.build/stacked-original-app-h56sx3v3/`. This
 does not explain the physical crash or prove the smaller stages on hardware.
-The four 1,024-byte data stages are copied byte-for-byte into `deliver/EVC1K0.py`
-through `deliver/EVC1K3.py`; their SHA-256 values are
+Only the two needed 1,024-byte data stages remain in `deliver/EVC1K0.py` and
+`deliver/EVC1K1.py`; their SHA-256 values are
 `3f3b701e944a706751b01879642adfc28a2ec32902d6e8c4f3116807f36ece8e`,
-`6443cb9e27daee7156d53a098504d81106d05607d14f24811fe432cf841186ec`,
-`7d8352e8a8e085e08584f66bf108225d36ed7421c328c486692a158ebf879572`,
-and `0122f28c8110d5b42795f23ae5f57bb679cbae601f1547062039042380294093`.
+and `6443cb9e27daee7156d53a098504d81106d05607d14f24811fe432cf841186ec`.
 The owner ran `EVC1K0.py` and `EVC1K1.py` in order; each printed `NATIVE 42`.
 Those two 1,024-byte stages cover all non-erased holder bytes. The two
 remaining 1,024-byte stage contents are entirely `ff` and need no flash
@@ -239,8 +236,8 @@ The owner then ran the 44-byte `EVCOL1.py` holder-header stage, which printed
 `NATIVE 42`. On the compact emulator intermediate flash, the corresponding
 header chain has 13 live records, next header `0x00fc2714` (16525076), and an
 erased 2,136-byte boot target. The physical read-only `ArchiveLayout.py` scan
-then printed exactly `ARCHIVE 42 0 13 16525076`. The final boot record has not
-yet been written.
+then printed exactly `ARCHIVE 42 0 13 16525076`. At that checkpoint, the final
+boot record had not yet been written.
 
 An attempted WebTILP transfer of `EVCOL2.py` then caused a RAM reset before
 the program ran. The owner reported that `EVOAPP` was still visible at Home.
@@ -274,13 +271,17 @@ both EvoColor and the regular SmartPad tile still opened. With USB unplugged,
 an ordinary power off/on also retained both launches. Neither this probe nor
 the launch proves OS signature-verifier acceptance.
 
-The post-install `ArchiveDataHashes.py` read-only probe is being repeated for
+The post-install `ArchiveDataHashes.py` read-only probe was repeated for
 the 14-record layout. Its synthetic emulator control returned
 `HASHES 42 0 14 16524520` and `EVHAA 31 0x660062ab`, matching all guest flash
-payloads and changing neither Archive nor signed images. The physical `EVHAA`
-export is pending; its FNV will differ because the first ten synthetic records
-are not the owner's saved variables. The physical export will check all ten
-saved user records and the four delivered App records.
+payloads and changing neither Archive nor signed images. The owner reported
+`HASHES 42 0 14 16524520` and `EVHAA 31 0xfd1b9deb` on hardware, then
+exported `EVHAA.8xl2`. Its Evo checksum and printed fingerprint matched.
+`tools/verify_postinstall_data_hashes.py` compared every record: all ten saved
+user variables still match the pre-install exports, and both SmartPad plus both
+EvoColor payload hashes match the delivered bytes. The result is in ignored
+`.build/hardware-archive-export-2026-12-28/postinstall-data-verification.json`.
+This is an FNV-1a payload comparison, not a full device flash dump.
 
 `payload/archive_stack_relocator.S` is an experimental 68-byte Thumb stub that
 runs from the boot-time RAM copy and locates the current BOOTMARK record. In a
