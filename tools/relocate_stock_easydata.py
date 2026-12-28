@@ -35,6 +35,9 @@ TABLE_COUNTS = {
     0x63033A: 10, 0x629050: 4, 0x628EB6: 4, 0x629E54: 12,
     0x62D0E0: 8, 0x62D5A8: 35, 0x62D132: 8, 0x6361FC: 4,
     0x63885E: 20, 0x6388A2: 7,
+    # 0x637ca8 bounds the first index to 0..3; 0x63982c bounds the second
+    # to 0..5 before either TBB instruction is reached.
+    0x637CEA: 4, 0x63983E: 6,
 }
 
 

@@ -191,7 +191,8 @@ def main() -> None:
               "preexisting_programs_preserved": True,
               "signed_images_preserved": True,
               "evidence_dir": str(output),
-              "scope": "disposable emulator flash only; no stock EasyData relocation or hardware write"}
+              "app_source": manifest["app_source"],
+              "scope": "disposable emulator flash only; no hardware write"}
     (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n",
                                          encoding="utf-8")
     print(json.dumps(result, indent=2))

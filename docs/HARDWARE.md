@@ -74,3 +74,16 @@ physical compaction and replacement are still pending. The local ignored
 `457842a7878f389a292792115616678e221c8af56bd9ae0beca91a9223f44dab`.
 Only use it if a fresh physical Archive scan reports the exact nine-record
 status-0 line above.
+
+The owner subsequently ran physical OS GarbageCollect. The read-only scan
+returned `ARCHIVE 42 0 10 16531352`, not the emulator fixture's nine-record
+line. `RecordStatus10.py` then reported
+`RECORD 42 591746098 255 500`, `NAME 24 464`, and `EXPLOIT 255 255`.
+Thus the header at the former AppVar position is active again with the same
+500-byte length and data words at offsets 20 and 24, while both prior exploit
+status slots are erased. This is consistent with the OS retaining a newer
+active 500-byte AppVar copy below the retired one; its complete bytes and the
+reason for replacement are not established. The ten-record corrected candidate
+matches the observed free address and has passed emulator tests, so a physical
+installation attempt has been requested. The nine-record candidate must not
+be used on this layout.
