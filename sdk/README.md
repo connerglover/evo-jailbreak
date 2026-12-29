@@ -7,7 +7,7 @@ still an emulator prototype; these files are not a calculator release.
 | --- | --- | --- |
 | Reusable runner | Guest-installed runner launches independent Archive carriers after GarbageCollect, cold boots, and Reset RAM. The v4 guest-installed runner keeps `EVOMENU` as the default after a later carrier transfer. | Hardware validation. |
 | ABI and format | Versioned `EVOP/1` container and callback table, CRC, bounds, fixed-RAM linked mode with writable globals, and error-to-Home handling. | Future compatibility and larger programs. |
-| Libraries | RGB565 rectangles, transparent sprites, bounded 3×5 bitmap text, key tokens, ticks, read-only Archive lookup and enumeration, narrow RAM readers, and an opt-in Archive Python-record append helper have emulator controls. | General RAM variables, record updates, and broader OS services. |
+| Libraries | RGB565 rectangles, transparent sprites, bounded 3×5 bitmap text, key tokens, ticks, read-only Archive lookup and enumeration, narrow RAM readers, and opt-in Archive append and two-name replacement helpers have emulator controls. | General RAM variables, a complete mutable-save format, and broader OS services. |
 | Lifecycle | Guest USB replaced one EVOP carrier under the same name, launched the new code after GarbageCollect, and restored EvoColor fallback after deletion. Desktop update/remove commands export the old carrier first. | OS App management actions and hardware validation. |
 | Workflow | Project template, single or multi-file linked build, inspection, archived `.8py2` packaging, guarded USB send/update/remove, menu packaging, emulator send/launch, screenshot, and entry breakpoint. | Hardware send and debug instructions after controlled device validation. |
 
@@ -166,6 +166,26 @@ the program reopened after a post-GC cold boot
 (`tools/validate_evop_archive_append.py`, `.build/evop-archive-api-n_mjqro1/`).
 This helper has no hardware validation, does not update saved data, and is
 not yet a general `write_var` service.
+
+`evo_archive_replace_python_experimental` accepts the exact old and new names
+and source bytes. It verifies the old active record, appends and verifies the
+new record if needed, then retires the old status byte. A retry after the new
+append completes the retirement; a retry after retirement returns
+`EVO_ARCHIVE_ALREADY_PRESENT`. The names must differ. The
+[`archive_replace_project`](examples/archive_replace_project) example stages
+both records before switching, so the validator can simulate an interruption:
+
+```powershell
+python tools/validate_evop_archive_replace.py
+```
+
+On disposable guest flash, both active records survived cold boot and OS
+GarbageCollect. After that move, the replacement call changed only the old
+status byte. A completed retry changed no Archive bytes, and a second
+GarbageCollect left only the new record in the OS directory
+(`.build/evop-archive-replace-0pzf80v9/`). This tests a pause between complete
+records, not power loss during a flash write. It remains emulator-only, uses
+two distinct variable names, and does not provide a general `write_var` ABI.
 
 For a multi-file program, replace the project's `source` setting with a
 `sources` array of 1–32 distinct paths inside the project, then build with

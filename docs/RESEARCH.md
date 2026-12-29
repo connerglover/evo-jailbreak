@@ -397,6 +397,17 @@ images stayed unchanged. Evidence: `sdk/evo_archive_write.c`,
 `tools/validate_evop_archive_append.py`, `.build/evop-archive-api-n_mjqro1/`.
 This remains emulator-only and append-only; mutable saves and a general
 `write_var` callback are still unimplemented.
+The experimental library now has a two-name replacement operation. Its
+validator staged both exact records, cold-booted and ran OS GarbageCollect
+with both still active, then called the replacement operation to retire the
+older record. That changed only the old status byte after the move. A cold
+retry made no Archive change; a second GarbageCollect removed the retired
+record and left the new version in the OS directory. Signed App images and
+all other active payloads remained unchanged. Evidence:
+`sdk/evo_archive_replace.c`, `tools/validate_evop_archive_replace.py`,
+`.build/evop-archive-replace-0pzf80v9/`. The control pauses between complete
+record operations, not during a flash word program. Hardware behavior and a
+general mutable-save format are still open.
 The SDK now links multiple project source files with `--linked`. A two-source
 example called `palette_next()` from a separate translation unit and retained
 its mutable state across callbacks on the v4 guest runner. It reset on relaunch.

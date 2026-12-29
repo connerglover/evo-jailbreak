@@ -23,4 +23,13 @@ int32_t evo_archive_append_python_experimental(const char *name,
                                                 const uint8_t *source,
                                                 uint32_t source_bytes);
 
+/* Transactional two-name replacement: append and verify the new record before
+ * retiring the exact old record. If interrupted after append, call again with
+ * the same inputs. If interrupted after retirement, it returns ALREADY_PRESENT.
+ * Both names must differ. A conflicting active name is never modified.
+ */
+int32_t evo_archive_replace_python_experimental(
+    const char *old_name, const uint8_t *old_source, uint32_t old_bytes,
+    const char *new_name, const uint8_t *new_source, uint32_t new_bytes);
+
 #endif
