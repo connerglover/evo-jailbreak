@@ -397,6 +397,14 @@ images stayed unchanged. Evidence: `sdk/evo_archive_write.c`,
 `tools/validate_evop_archive_append.py`, `.build/evop-archive-api-n_mjqro1/`.
 This remains emulator-only and append-only; mutable saves and a general
 `write_var` callback are still unimplemented.
+Host-prepared partial-record controls then exercised the append helper's
+recovery checks on disposable emulator flash. Four exact data/header prefixes
+completed as active `EVSAVA` and `EVSAVB` records. An out-of-order header
+tail, an occupied data byte, a non-prefix data word, and an occupied header
+byte were refused with no guest Archive write. Signed images stayed
+unchanged. Evidence: `tools/validate_evop_archive_resume.py`,
+`.build/evop-archive-resume-8xvsz16q/`. These are staged flash snapshots,
+not a power cut during the flash service call.
 The experimental library now has a two-name replacement operation. Its
 validator staged both exact records, cold-booted and ran OS GarbageCollect
 with both still active, then called the replacement operation to retire the

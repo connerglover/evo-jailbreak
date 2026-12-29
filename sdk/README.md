@@ -167,6 +167,13 @@ the program reopened after a post-GC cold boot
 This helper has no hardware validation, does not update saved data, and is
 not yet a general `write_var` service.
 
+`tools/validate_evop_archive_resume.py` starts from host-prepared partial
+flash states. The App completed exact data and header prefixes, including a
+fully staged header awaiting its final magic word. It rejected an out-of-order
+header tail and occupied or non-prefix words without changing Archive.
+These controls exercise recovery checks, not an actual power interruption
+inside the flash service (`.build/evop-archive-resume-8xvsz16q/`).
+
 `evo_archive_replace_python_experimental` accepts the exact old and new names
 and source bytes. It verifies the old active record, appends and verifies the
 new record if needed, then retires the old status byte. A retry after the new
