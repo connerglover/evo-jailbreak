@@ -1,0 +1,156 @@
+{
+  "layout": "ARCHIVE 42 0 14 16513212",
+  "old_record_fnv1a32": "0x13123db4",
+  "new_data_vma": "0x00fbe8bc",
+  "new_data_sha256": "d559e2aee81a76f1b9f366069f1f8d65aacf7e9ee5dd962de4ba2a12b336b773",
+  "prerequisite": "GB0 complete; GB1 through GB3 target bytes erased",
+  "stages": [
+    {
+      "index": 4,
+      "label": "data",
+      "target_vma": "0x00fbecbc",
+      "bytes": 256,
+      "content_sha256": "30a0a79ab8bcace26fbe05dedcdecc8c9abb55e03448cc3c028c95c874eb4d9f",
+      "program": "deliver\\GcHomeFix15Small\\GB1A.py",
+      "program_sha256": "26dde21d4773eae6d3bd31cb9c97e470e4d2916bdd27496546eb705f84347923",
+      "offset": 1024
+    },
+    {
+      "index": 5,
+      "label": "data",
+      "target_vma": "0x00fbedbc",
+      "bytes": 256,
+      "content_sha256": "4ef03797bc4b3c6359f4ce9ecb450581b4a7d29a6431e669d675f4f1979df8d0",
+      "program": "deliver\\GcHomeFix15Small\\GB1B.py",
+      "program_sha256": "2e2cf96f94cf4350101619799e4107253180e67516a1e972f03a10aefe0527d6",
+      "offset": 1280
+    },
+    {
+      "index": 6,
+      "label": "data",
+      "target_vma": "0x00fbeebc",
+      "bytes": 256,
+      "content_sha256": "99f767bac6922a489e4f9020c2d02c96081149827a89b6d6fd0def2ac9ea605d",
+      "program": "deliver\\GcHomeFix15Small\\GB1C.py",
+      "program_sha256": "99db2188e536f227c3174b6ba3949c7291c1e8b889b805c23e474825f3e0b6d4",
+      "offset": 1536
+    },
+    {
+      "index": 7,
+      "label": "data",
+      "target_vma": "0x00fbefbc",
+      "bytes": 256,
+      "content_sha256": "126f7c75e8fbf6e69903cc3c828d1fa35c1e0b61108d7aa64ac2baf294b90568",
+      "program": "deliver\\GcHomeFix15Small\\GB1D.py",
+      "program_sha256": "8fca05d45f9e4bec9ca4a88401142ea39d3112f3910c910afdbc452cc94a6770",
+      "offset": 1792
+    },
+    {
+      "index": 8,
+      "label": "data",
+      "target_vma": "0x00fbf0bc",
+      "bytes": 256,
+      "content_sha256": "282af24b3bf6fdf30d0bae9bffb34d36d52fe3ec30ce5c9f204f630455dba849",
+      "program": "deliver\\GcHomeFix15Small\\GB2A.py",
+      "program_sha256": "2699d6ed0fd8c975b90f0559bc136757b3501f9590dee4fd8a582ab54c7db1ad",
+      "offset": 2048
+    },
+    {
+      "index": 9,
+      "label": "data",
+      "target_vma": "0x00fbf1bc",
+      "bytes": 256,
+      "content_sha256": "cd4536c271dfc8c8fc49e81a239b4d82e3bfe44ef5bd1051125050af820975b0",
+      "program": "deliver\\GcHomeFix15Small\\GB2B.py",
+      "program_sha256": "a9e27e960f412e81ac2a4f61625b643098598ca5e19228f02b7964a03ffb62f0",
+      "offset": 2304
+    },
+    {
+      "index": 10,
+      "label": "data",
+      "target_vma": "0x00fbf2bc",
+      "bytes": 256,
+      "content_sha256": "63bb11ab77ed6f296d3695090fa497761a45e511120e73a0549399d567f6024f",
+      "program": "deliver\\GcHomeFix15Small\\GB2C.py",
+      "program_sha256": "c272c07934777f7f9e7fc641f5c80c7ef0f243843f037b7c94ae26b7af0f6286",
+      "offset": 2560
+    },
+    {
+      "index": 11,
+      "label": "data",
+      "target_vma": "0x00fbf3bc",
+      "bytes": 256,
+      "content_sha256": "2823d3993b2c391ddbaf899308dcf8873b8169cd3f4b236ff1bf1f89d041e029",
+      "program": "deliver\\GcHomeFix15Small\\GB2D.py",
+      "program_sha256": "31d6aa86f32f3a6334253c5d54698f8c338648d50e01c03c5807b59c6098d4b2",
+      "offset": 2816
+    },
+    {
+      "index": 12,
+      "label": "data",
+      "target_vma": "0x00fbf4bc",
+      "bytes": 256,
+      "content_sha256": "dbb0a14af21f0826465a1b40846b0e95d2149b50ec7c57438362717b40a2d7a3",
+      "program": "deliver\\GcHomeFix15Small\\GB3A.py",
+      "program_sha256": "31a23661a0e1d2afc2c952c013fdada2c4897e2fe1e76bd3b3917234b0f55d56",
+      "offset": 3072
+    },
+    {
+      "index": 13,
+      "label": "data",
+      "target_vma": "0x00fbf5bc",
+      "bytes": 256,
+      "content_sha256": "12d5a81167f7bb7584cbe9fa195e247af4e7141c40747ec82d2dbef7d69fcbe2",
+      "program": "deliver\\GcHomeFix15Small\\GB3B.py",
+      "program_sha256": "b9af041f3b098d709bfc0379910581830a56e099e284577fddba2d6d7b2df3e3",
+      "offset": 3328
+    },
+    {
+      "index": 14,
+      "label": "data",
+      "target_vma": "0x00fbf6bc",
+      "bytes": 256,
+      "content_sha256": "cb6aea704d09670b024fe118c8837267e30f150bfde28ba25ae79c8b3477d224",
+      "program": "deliver\\GcHomeFix15Small\\GB3C.py",
+      "program_sha256": "009c418d2de6830b5bd43513d1620f90b322a7ac84513e11efa77419793f2639",
+      "offset": 3584
+    },
+    {
+      "index": 15,
+      "label": "data",
+      "target_vma": "0x00fbf7bc",
+      "bytes": 256,
+      "content_sha256": "b2ce5caf138b80bf0853c1509ccd0e617a83ddf0ecfa01cb0b8d1360bb7586b6",
+      "program": "deliver\\GcHomeFix15Small\\GB3D.py",
+      "program_sha256": "9c080e89d9152b473012755583a5f380175ebd91af79960205393bb9cc0f2452",
+      "offset": 3840
+    }
+  ],
+  "next_stages": [
+    {
+      "index": 4,
+      "label": "retire-old-gcboot",
+      "program": "deliver\\GcHomeFix15\\GBR.py",
+      "program_sha256": "121b778b3ca72267124d1624ebc70f516e9dd585e8bc43b270e3c934dc93cf57"
+    },
+    {
+      "index": 5,
+      "label": "header-tail",
+      "target_vma": "0x00fbf8c0",
+      "bytes": 40,
+      "content_sha256": "d87d697fe919a606ab45896f5f3f3ac8c5defff7ba047b68c454b342b94d15c3",
+      "program": "deliver\\GcHomeFix15\\GBT.py",
+      "program_sha256": "b8d96afa564c1609b0929871c36573d3be9aaf09fb3391d393a3eba2c4464107"
+    },
+    {
+      "index": 6,
+      "label": "header-magic",
+      "target_vma": "0x00fbf8bc",
+      "bytes": 4,
+      "content_sha256": "289a9838b492ee5b80ad98589f8f6990807dc5e4e27c6814d60d40c543026868",
+      "program": "deliver\\GcHomeFix15\\GBH.py",
+      "program_sha256": "c7edb46893806c847e28aca8ea06aa4bc91218e0be61740f6c1903a057dcf54b"
+    }
+  ],
+  "scope": "emulator candidate; physical stages require individual checks"
+}

@@ -1,0 +1,160 @@
+{
+  "diagnostic_line": "ARCHIVE 42 0 16 16519824",
+  "record": {
+    "name": "GCBOOT",
+    "data_bytes": 4096,
+    "header_bytes": 44,
+    "stub_bytes": 68,
+    "hook_bytes": 568,
+    "tick_bytes": 368,
+    "provider_bytes": 172,
+    "hover_colors": {
+      "corner": 6189,
+      "selected": 2047,
+      "idle": 858,
+      "changed_pixels": 1080
+    },
+    "title_offset": 700,
+    "tick_offset": 800,
+    "provider_offset": 1300,
+    "runner_bytes": 648,
+    "app_info_offset": 3824,
+    "app_info_bytes": 196,
+    "smartpad_ram": {
+      "ram_vma": "0x20150000",
+      "bytes": 1536,
+      "veneer_count": 41,
+      "source_archive_vma": "0x00fc3a18",
+      "sha256": "b04beb9e4bcaf24a3b6a2ef7636efb07a309f932bd824a31f659866a268f6b97",
+      "source_sha256": "5f5444d4f7eb9c51338d63f624990bbe3b0ca6de7e636f687c8c213b571e187c",
+      "scope": "pinned-OS emulator prototype"
+    },
+    "data_sha256": "a178875ff0dc9f838a7e5e50a8a13f71945a3a4ece13fdd281a393bdd64139a1",
+    "header_sha256": "77683dc7f3af433d3127a83936deffc7510b88c8904b5c4bc8fca19d607a24c1",
+    "scope": "host-built emulator prototype; not a hardware installer"
+  },
+  "record_start_vma": "0x00fc0290",
+  "record_header_vma": "0x00fc1290",
+  "required_header_fingerprints": [
+    {
+      "address": "0x00fc3f98",
+      "fnv1a32": "0x751e1795"
+    },
+    {
+      "address": "0x00fc396c",
+      "fnv1a32": "0x26fdb8d6"
+    },
+    {
+      "address": "0x00fc3740",
+      "fnv1a32": "0xa71ae4ea"
+    },
+    {
+      "address": "0x00fc2714",
+      "fnv1a32": "0x0ca9053a"
+    },
+    {
+      "address": "0x00fc24e8",
+      "fnv1a32": "0x1c2bb585"
+    },
+    {
+      "address": "0x00fc14bc",
+      "fnv1a32": "0xd2519820"
+    }
+  ],
+  "stages": [
+    {
+      "index": 0,
+      "label": "data",
+      "target_vma": "0x00fc0290",
+      "bytes": 1024,
+      "content_sha256": "f8f79ef661ac1b34f36d2c87a308f4ecac5bbfd8f2d50069b1e46929a965e5dc",
+      "program": "deliver\\GcSdk16\\GC0.py",
+      "program_sha256": "31bc0dc9cbdcb3f3366ecb2f41dafc77b95c1f03f04fe1e86fd915e867136507"
+    },
+    {
+      "index": 1,
+      "label": "data",
+      "target_vma": "0x00fc0690",
+      "bytes": 1024,
+      "content_sha256": "67b58036a174f96f0b4f9b42531d5a099cfdbbc23049cccb7676569cdd00ab60",
+      "program": "deliver\\GcSdk16\\GC1.py",
+      "program_sha256": "f9a7101b19e040700fa48f637d7805b074f87ed92ce1e01cbe3e3e3d0806aa7e"
+    },
+    {
+      "index": 2,
+      "label": "data",
+      "target_vma": "0x00fc0a90",
+      "bytes": 1024,
+      "content_sha256": "d17f94d02d4113a91a45504a80eff5f84d096777da9f6c07fc034d23ec804998",
+      "program": "deliver\\GcSdk16\\GC2.py",
+      "program_sha256": "9004b58291ac9842f342d91c8f0b6708f20fa122a02e0a5f22e5bf41d145fcce"
+    },
+    {
+      "index": 3,
+      "label": "data",
+      "target_vma": "0x00fc0e90",
+      "bytes": 1024,
+      "content_sha256": "17435e064520b1eae6fffcd4fb4d845e611b0094230a7181b99ed93025578214",
+      "program": "deliver\\GcSdk16\\GC3.py",
+      "program_sha256": "e64fadc20c971bc975bee641061a9d6475f5c1c223b8da28db269b6c327f1949"
+    },
+    {
+      "index": 4,
+      "label": "header",
+      "target_vma": "0x00fc1290",
+      "bytes": 44,
+      "content_sha256": "77683dc7f3af433d3127a83936deffc7510b88c8904b5c4bc8fca19d607a24c1",
+      "program": "deliver\\GcSdk16\\GCH.py",
+      "program_sha256": "5735ebd0e4939e4f5095c3c9d3897cf2b818665e5529252cbc9a0b9d4959c589"
+    },
+    {
+      "index": 5,
+      "label": "retire-old-hooks",
+      "program": "deliver\\GcSdk16\\GCR.py",
+      "program_sha256": "64f88bfa6bdff73bfffd45e02147cdf6d3b54af4a7a0d146084b6a6d4b69e67c",
+      "status_vmas": [
+        "0x00fc3970",
+        "0x00fc2718",
+        "0x00fc14c0"
+      ]
+    }
+  ],
+  "scope": "emulator candidate for the exact 16-record layout; hardware preflight and controlled validation pending",
+  "runner": true,
+  "preflight": {
+    "archive_span_program": "deliver\\ArchiveGcSdkSpan4140.py",
+    "archive_span_sha256": "c713fceefd1403a3256178d1095e65a7ad69acef781ec774429230122acf408f",
+    "archive_span_expected_line": "ARCHIVE 42 0 16 16519824",
+    "header_program": "deliver\\GcPreflight16.py",
+    "header_sha256": "5b49850762ef4f9485b6dc858b62c67ec7b93431d21343cb75d4bb2e7a7b8c7c",
+    "header_expected_line": "GCHEAD 42 OK",
+    "data_hash_program": "deliver\\ArchiveDataHashes.py",
+    "data_hash_sha256": "6b821b420e502e24841541bc18de5071637a2b439f4594278bdff1a2525485c4",
+    "data_hash_expected_lines": [
+      "HASHES 42 0 16 16519824",
+      "EVHAA 35 0xeae2dcc1"
+    ]
+  },
+  "stage_status": {
+    "program": "deliver\\GcSdkStageStatus16.py",
+    "program_sha256": "8d7e7e6a4d39a31b6737a2f450fa0bec7f5f02799baf53d51f1c85e43b0a7db2",
+    "erased_expected_lines": [
+      "GCSTAGE 42 0 0 0 0 0",
+      "OLD 255 255 255"
+    ],
+    "installed_expected_lines": [
+      "GCSTAGE 42 1 1 1 1 1",
+      "OLD 0 0 0"
+    ],
+    "status_meaning": {
+      "0": "erased",
+      "1": "complete",
+      "2": "partial or other"
+    }
+  },
+  "postflight": {
+    "program": "deliver\\GcSdkPostflight16.py",
+    "program_sha256": "478d5a34c08123aabbcef9fef15744aaed7916ee62bd2d2ed4e28ee12805b876",
+    "expected_line": "GCPOST 42 OK 0xbc55a030 0 0 0"
+  }
+}

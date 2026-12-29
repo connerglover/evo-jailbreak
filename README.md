@@ -1,82 +1,54 @@
 <div align="center">
 
-<h1>TI-84 Evo jailbreak</h1>
+# TI-84 Evo jailbreak
 
 **Native code and unsigned App research for TI-84 Evo OS 7.1.0.4421.**
 
 <img src="https://img.shields.io/badge/target-TI--84%20Evo%207.1.0.4421-b45309?style=flat-square" alt="TI-84 Evo OS 7.1.0.4421" />
 <img src="https://img.shields.io/badge/status-research-b45309?style=flat-square" alt="Research project" />
 
-[Features](#-features) · [Quick start](#-quick-start) · [Custom icons](#-custom-icons) · [Building](#-building) · [Documentation](#-documentation)
+[Features](#-features) · [Build](#-build) · [Documentation](#-documentation)
 
-<img src="docs/assets/custom-icon-emulator.png" width="320" alt="Emulator Home screen showing EvoColor's original cyan diamond icon on the fifth row" />
-
-<sub>Custom EvoColor icon, validated in the emulator and on the owner's calculator.</sub>
+<img src="docs/assets/custom-icon-emulator.png" width="320" alt="Emulator Home screen with EvoColor's cyan diamond icon" />
 
 </div>
 
 > [!IMPORTANT]
-> This targets **OS 7.1.0.4421** and is not a general calculator installer. The installed physical Apps have survived RAM resets and power cycles, but Archive compaction has not been validated for them. **Do not run GarbageCollect on the tested calculator.** TI firmware is supplied locally under ignored `info/`; none is distributed here.
+> This is layout-specific research, not a general installer. The current GC fix is staged on one calculator, but its post-install Apps-list and GarbageCollect behavior still needs hardware testing. Supply your own TI firmware; none is distributed here.
 
 ## ✨ Features
 
-- **Native entry:** `deliver/NATIVE.py` runs Thumb code from the Python app. The owner reported `NATIVE 42` on hardware; the emulator has an instruction trace.
-- **Persistent unsigned Apps:** EvoColor and a relocated SmartPad copy opened on the owner's calculator after two OS RAM resets and an ordinary power cycle. The boot hook registers them **after** secure boot; it does not make the OS updater or signature verifier accept their images.
-- **Custom Home icons:** A source-built App can carry a 64×64 PNG icon with up to 256 RGB565 colors. The cyan-diamond example matched pixel for pixel in the emulator and appeared on the owner's calculator after RAM resets and a power cycle.
-- **Data checks:** A read-only hardware export matched all ten saved user Archive variables and six installed App payloads after the icon upgrade.
+| Capability | Evidence |
+| --- | --- |
+| Native Thumb entry from the Python app | `NATIVE 42` reported on hardware; instruction trace in the emulator. |
+| Unsigned EvoColor and SmartPad launch from Archive | Both survived RAM resets and ordinary power cycles on the owner's calculator. The boot hook registers them after secure boot; it does not change TI signature verification. |
+| Custom 64 × 64 RGB565 Home icon | Cyan diamond appeared on hardware; selected cyan and idle blue states tested in the emulator. |
+| Archive preservation checks | Read-only hardware exports matched ten saved user variables and six App payloads after the icon upgrade. |
+| EVOP program runner | Emulator prototype supports archived programs, updates, removal, and guest GarbageCollect. Hardware validation remains open. |
 
-## 📦 Installation
+## 🔨 Build
 
-There is no release or universal installer. The physical installation and its safeguards are recorded in [hardware observations](docs/HARDWARE.md). Generated staged candidates are tied to a specific Archive layout; keep them in the emulator until that layout and available space are checked on the device.
-
-## 🚀 Quick start
-
-Build the minimal Python loader with Python 3 and the Arm GNU Toolchain on `PATH`:
+Install Python 3 and the Arm GNU Toolchain, then build the minimal native loader:
 
 ```powershell
 python tools/build.py payload/answer.c --output deliver/NATIVE.py
 ```
 
-For emulator research, provide your own OS bundle at `info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2` and use the sibling `../ti84evo-emu` checkout. Run a read-only firmware audit first:
-
-```powershell
-python tools/audit_launcher_registry.py
-```
-
-## 🎨 Custom icons
-
-`tools/build_segmented_app_installer.py` accepts `--icon-png <64x64.png>` for source-built Apps. Install Pillow to read PNGs (`python -m pip install Pillow`). An original example is available through `--example-custom-icon`.
-
-The tested synthetic twelve-record emulator layout used:
-
-```powershell
-python tools/build_segmented_app_installer.py --layout "ARCHIVE 42 0 12 16529216" --stacked-original-with-smartpad --holder-size 4096 --chunk-size 1024 --example-custom-icon --output-dir .build/custom-icon-candidate
-python tools/probe_stacked_original_app.py .build/custom-icon-candidate/manifest.json <smartpad_reinstall_evidence_dir>
-```
-
-The probe compares every displayed icon pixel with the Archive asset before and after two guest RAM resets. Its input layout is a synthetic fixture. The owner’s calculator used a separately guarded 14-record upgrade in `deliver/IconUpgrade14.json`; see [hardware observations](docs/HARDWARE.md) for its checks and result.
-
-## 🔨 Building
-
-| Part | Source |
-| --- | --- |
-| Native loader | `payload/answer.c`, `tools/build.py` |
-| Unsigned App image | `tools/build_unsigned_app_image.py` |
-| Staged Archive installer | `tools/build_segmented_app_installer.py` |
-| Custom icon encoder | `tools/home_icon.py` |
-| Emulator USB sender | `src/main.rs` (uses `../ti84evo-emu`) |
-
-The EasyData relocator needs Capstone 5: `python -m pip install -r requirements-relocation.txt`. Emulator and Rust build commands, including the full validator list, remain in the [detailed reference](docs/REFERENCE.md).
+The emulator requires your own OS bundle at `info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2` and the sibling `../ti84evo-emu` checkout. For EasyData relocation, install Capstone 5 with `python -m pip install -r requirements-relocation.txt`.
 
 ## 📚 Documentation
 
-- [Exploit path and layout checks](docs/EXPLOIT.md)
-- [Hardware observations and data preservation](docs/HARDWARE.md)
-- [Research results and limits](docs/RESEARCH.md)
-- [Detailed research reference and validator commands](docs/REFERENCE.md)
+| Guide | Covers |
+| --- | --- |
+| [Exploit](docs/EXPLOIT.md) | Entry path and layout checks |
+| [Hardware log](docs/HARDWARE.md) | Device results, Archive preservation, and current GC trial |
+| [Icons](docs/ICONS.md) | PNG format, native-looking design, and focus colors |
+| [SDK](sdk/README.md) | EVOP ABI, build steps, and emulator limits |
+| [Research status](docs/RESEARCH.md) | Confirmed behavior and open work |
+| [Reference](docs/REFERENCE.md) | Detailed commands and validators |
 
-The earlier app shells and FlowEVO port remain in Git history at `archive/pre-exploit-only-2026-12-26`.
+Source-built Apps accept `--icon-png` through `tools/build_segmented_app_installer.py`; the installer needs a freshly validated Archive layout. Earlier app shells and FlowEVO are preserved at Git tag `archive/pre-exploit-only-2026-12-26`.
 
 ## 📄 License
 
-No license is published in this repository. Texas Instruments and TI-84 are trademarks of Texas Instruments; this research is not affiliated with or approved by TI.
+No license is published. Texas Instruments and TI-84 are trademarks of Texas Instruments. This project is not affiliated with or approved by TI.

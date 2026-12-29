@@ -3,6 +3,18 @@
 Target firmware: TI-84 Evo OS 7.1.0.4421, bundle SHA-256
 `86fe1b026bbea4538511f6b3241b19c77361dfb95259d0105c941a2459953a96`.
 
+## Current GC/Home refresh finding
+
+The owner reported that GCFIXA completed one hardware GarbageCollect but the
+Apps list then cleared RAM. Both extra Apps later disappeared after the
+read-only ArchiveLayout run and `2nd` + `mode` exit. The emulator reproduced
+the latter symptom on the physical-order GCFIXA fixture: Home dropped to 15
+entries and the copied SmartPad RAM image was cleared. A guarded GCFIXB
+replacement restores the 17-entry Home table and SmartPad image. Seven-stage
+guest installation, the same Python exit before and after GarbageCollect,
+both Apps, the Apps list, and six refusal controls passed in the emulator.
+Hardware GCFIXB is untested. See `docs/GCFIX14.md` for exact evidence.
+
 ## Established boundaries
 
 | Observation | Evidence | Consequence |
@@ -175,6 +187,53 @@ iterator relocation. It does not include App registration, relocated image
 pointers, a guest-written installer, or physical hardware. The currently
 installed SmartPad hook remains fixed-address and must not be compacted.
 
+The newer `GCBOOT` prototype extends this to both unsigned Apps and the
+custom icon. `tools/build_gc_boot_record.py` builds a stack-copied Archive
+locator, a relocatable boot continuation, a RAM-resident Home/icon refresh,
+and a RAM copy of SmartPad with 41 nearby call veneers. The refresh rebases
+EvoColor's launcher and icon pointers when Archive moves. In
+`tools/probe_gc_boot_app.py`, the host appends this record and retires three
+older hooks on a **synthetic** 16-record flash fixture. The guest OS then
+deletes one variable and runs GarbageCollect twice. Both compactions finish
+with zero resets; all 13 then 12 active Archive headers and payloads, plus
+the signed image region, remain byte-identical. The live RAM pointers rebase
+after each compaction. Fresh boots after each move register both unsigned
+RAM launchers, show the same custom icon pixels, and open EvoColor and
+SmartPad. An OS `Reset RAM` after the second compaction also preserves both
+App launches and the icon. The latest report is in ignored
+`.build/gc-boot-app-wa4i963h/summary.json`. This first result used
+host-prepared Archive writes.
+
+`tools/build_gc_upgrade16.py` now emits five guarded Python stages for the
+reported 16-record layout. `tools/validate_gc_upgrade16.py` transferred and
+ran all five through the emulator, verifying each flash change. The first
+three wrote 1,024-byte pieces of GCBOOT, the fourth wrote its 44-byte header,
+and the last retired only the three old hook status bytes. A fresh boot with
+both old and new hooks active also reached Home. From this **guest-installed**
+state, two OS GarbageCollect operations and a later OS Reset RAM preserved
+both unsigned App launches, the custom icon, every active Archive payload,
+and the signed images. Pressing `On` from each GC Done screen returned to
+Home in the same RAM session; the icon and both Apps worked before any reboot.
+Evidence: `.build/gc-upgrade16-validator-ootfh09r/summary.json`. Nine negative/resume
+trials in `tools/validate_gc_upgrade16_guards.py` refused changed headers,
+occupied space, missing data, and a damaged new hook without flash changes;
+partial retirement completed the two remaining status bytes. Evidence:
+`.build/gc-upgrade16-guards-5djx_77f/summary.json`. The read-only stage
+diagnostic distinguished erased, completed, and partial writes across six
+fixtures without changing Archive. Evidence:
+`.build/gc-stage-status16-di3k5zjj/summary.json`.
+
+Home's icon provider is called when the fifth row is built, but not when
+focus moves. A GCBOOT RAM routine therefore recolors the example icon's
+cyan diamond to muted blue while another tile is selected. The routine
+checks the Home grid and the original navy corner. An emulator pixel test
+found 1,080 diamond pixels changed on focus loss, restored all 1,080 on
+focus return, and reproduced EvoColor's opening screen with no Archive or
+signed-image changes. Evidence:
+`.build/gc-hover-icon-xerqaqyj/summary.json`. This is still synthetic
+emulator evidence. The owner's calculator has not received GCBOOT or run
+GarbageCollect; its installed hooks remain fixed-address.
+
 The current focused validators are `tools/validate_exploit.py`,
 `tools/validate_boot_boundary.py`, `tools/trace_boot_validation.py`,
 `tools/validate_archive_boot.py`, `tools/probe_app_transfer.py`,
@@ -204,7 +263,168 @@ installation route and the caller of “This application is not properly signed
 to run on this calculator” still need investigation.
 
 
+## SDK runner and icon-state emulator milestone
+
+The optional `GcSdk16` runner extends the garbage-collection-safe boot hook.
+It scans active Archive records for CRC-checked `EVOP/1` carriers, runs the
+newest valid one, handles App key events and exit, and falls back to EvoColor
+when no carrier remains. A C header, graphics examples, an Archive-read
+example, timer and sprite examples, project template, container builder,
+WebTILP carrier, and emulator launch helper are in `sdk/` and `tools/`. The
+Archive-read example displayed its success color before and after compaction;
+the timer example confirmed a live counter. A fixed-RAM linked mode now
+resolves read-only C strings and sprite data while rejecting mutable globals.
+The runner found a carrier below a guest-transferred 143 KiB Archive variable
+(`.build/evop-emulate-4wg6k074/`), skipped a corrupted newer carrier in favor
+of an older valid one (`.build/evop-corrupt-hyyfk8p3/`), and a negative program
+return went Home without resetting. This is a single
+shared App tile and a version-1 image without runtime relocations, not an
+OS-managed App installation route. RAM variable access and writes are still
+unavailable.
+
+The guarded six-stage runner was reinstalled through guest USB and its
+lifecycle test completed two guest GarbageCollect cycles. After each, the
+EVOP program opened in the live RAM session and after cold boot. Active
+Archive headers/payloads and signed images were preserved. The second
+compaction also retained the selected/idle icon change and the Apps list
+opened without a reset. Evidence: `.build/gc-sdk16-vgddcjuw/summary.json`,
+`.build/gc-hover-icon-bh5tvdyr/summary.json`, and
+`.build/apps-menu-regression-i3zru7kx/summary.json`. This remains emulator
+evidence; the owner's calculator still has the earlier fixed-address hooks.
+
+A self-contained 3×5 text helper was added to the EVOP header. The linked
+`text_panel.c` carrier launched through the guest-installed runner; its
+emulator screenshot and sampled pixels verified two text lines, color, and
+edge clipping (`.build/evop-emulate-ncfpxfkr/summary.json`). It does not use
+an OS font or change the runner image.
+The read-only Archive helper now decodes digit and underscore name tokens.
+Guest USB transfers of `TEST1` and `TEST_2` were read by a linked EVOP
+example on the guest-installed runner; its screen showed success in
+`.build/evop-emulate-5bhhgtnd/summary.json`. The payload includes an eight-byte
+Archive prefix, so program code must parse the following type-specific body.
+An additional bounded read API now reports the OS type and reads a slice of a
+variable without requiring a buffer as large as the complete record. The
+`archive_stream.c` example read `APPIMG` through a four-byte buffer, checked
+EOF and invalid arguments, and drew green on the v4 guest-installed runner
+before and after guest GarbageCollect. The older complete-copy helper still
+worked on the compacted image. Evidence:
+`.build/evop-emulate-nirc0nzb/`, `.build/evop-emulate-iywtp1pa/`, and
+`.build/evop-emulate-u05yd7do/`. RAM variable access and writes remain
+unavailable; this does not establish a general OS variable service.
+An EVOP Archive enumeration helper now returns active, ASCII-representable
+record names, OS type IDs, and raw lengths. An emulator program found active
+`APPIMG`, `MULTIAPP`, and `GCFIXC` while skipping retired `GCFIXD`; it drew
+green before and after guest GarbageCollect. Evidence:
+`.build/evop-emulate-hjib0i14/` and `.build/evop-emulate-hy10svpk/`.
+A separate stock OS probe transferred `LOADMOD` to RAM and found two matching
+heap copies of its source and encoded name. A pointer table at `0x2017d128`
+and `0x2017d12c` referenced the second copy in that saved state. Entering
+Python triggered memory movement; the observed reads came from heap-management
+code, not a verified variable lookup service. Evidence:
+`.build/evop-ram-var-probe-6u9f_tms/`. The runner still leaves `read_var` and
+`write_var` null; these addresses are not a stable SDK API.
+An OS-table follow-up found the active object-table bounds through a pinned
+firmware pointer, rather than using either stale heap copy. In a saved stock
+state the table held archived `EVMOD`; after a RAM `LOADMOD` transfer it held
+`LOADMOD`; after Python imported the module it held both, at moved heap
+addresses (`tools/analyze_ram_variable_table.py`). The three saved table
+inspections are under `.build/evop-ram-var-probe-6u9f_tms/table-*.json`.
+A guest EVOP program then
+used a bounded, read-only table lookup for a RAM type-15 Python source. It
+drew red with no RAM script and green after `LOADMOD` was transferred, while
+rejecting an archived script, a missing or lowercase name, and a too-small
+destination. Signed images stayed unchanged (`tools/probe_evop_ram_read.py`,
+`.build/evop-ram-read-800pm5gx/`). The SDK exposes this narrow lookup as
+`evo_ram_python_source`; it is not a general OS variable service and has no
+hardware validation.
+A stock-emulator Python `store_list('EVLST',[11,22,33])` control exposed an
+active OS list object with metadata kind `0x611`, format `0x602`, and a
+type-specific body containing 11 expression tokens. The OS's USB export of
+that RAM list transferred into a separate disposable guest runner without
+running Python in that runner. Its EVOP probe drew red before transfer and
+green afterward, checked the exact token stream and element count, refused an
+undersized destination without modifying it, and rejected archived, missing,
+and invalid-name controls. Signed images stayed unchanged. Evidence:
+`tools/probe_ram_list_layout.py`, `.build/ram-list-layout-xuzc_6o0/`,
+`tools/probe_evop_ram_list.py`, `.build/evop-ram-list-w2kdy9sp/`. This adds
+`evo_ram_list_tokens`, a bounded read-only helper pinned to OS 7.1.0.4421.
+It does not decode numeric values, write variables, or establish hardware
+behavior; the general `read_var`/`write_var` callbacks remain unavailable.
+A stock `store_list('EVLST',[11,22,33])` write trace showed the OS first
+inserting a temporary heap object into its live table at `0x00387644`. The
+list name/type setup at `0x0038ce28` later wrote the low and high bytes of
+`0x611`; a subsequent heap move at `0x0044a16e` copied that metadata to its
+final location. The apparent final write was therefore relocation, not a
+callable list-creation service. The stock caller entered name setup through
+`0x0044ba50` with an encoded name and a live object-table slot. A disposable
+EVOP trial called that higher-level routine with the same argument shapes,
+but the guest reset before name setup returned. Signed images stayed
+unchanged. Evidence: `tools/probe_ram_list_store_trace.py`,
+`tools/probe_ram_list_source_trace.py`,
+`.build/ram-list-store-trace-n00t3zii/`,
+`tools/probe_evop_ram_store.py`, `.build/evop-ram-store-kv_h0rmd/`.
+The direct call is rejected as an SDK write route; a safe variable-write API
+still needs its own OS task/lifecycle validation.
+The SDK now links multiple project source files with `--linked`. A two-source
+example called `palette_next()` from a separate translation unit and retained
+its mutable state across callbacks on the v4 guest runner. It reset on relaunch.
+Guest GarbageCollect preserved the carrier, all 20 active records, and signed
+images; the program reopened after compaction. Evidence:
+`.build/evop-multifile-8ixyrtpo/` and
+`.build/resident-gc-final-gc-05j3dxzy/`. This is emulator evidence only.
+The `evo_sdk.py emulate` project command also sent and launched a generated
+`DEMOAPP` carrier and stopped at its RAM entry when asked; evidence is under
+`.build/evop-emulate-t6160m1n/` and `.build/evop-emulate-gjb77upi/`.
+
+The custom cyan-diamond tile now uses different colors for selected and idle
+Home states in synthetic emulator tests. The RAM recoloring routine also
+accepted a second selected/idle PNG pair with green and magenta accents in a
+host-patched emulator fixture. The builder checks that one accent changes
+reversibly and the corner remains fixed. Independent shape changes and a
+general two-asset Home redraw path remain future work. The icon-authoring
+guide is `docs/ICONS.md`. Earlier EvoColor-bearing fixtures clear RAM when the
+Apps memory-management list opens. A secure-fault trace isolated a null
+App-information callback in EvoColor's launcher. The revised `GcSdk16`
+candidate supplies a 196-byte RAM descriptor and the guest-installed emulator
+fixture now opens the Apps list with EvoColor visible and no reset
+(`.build/apps-menu-regression-d_5qp2oi/summary.json`). The same menu also
+opened after guest GarbageCollect (`.build/apps-menu-regression-e1ptd272/summary.json`). Hardware still has the
+older launcher and has not tested this fix.
+Selecting EvoColor then produced the same variable/Archive error screen as
+selecting signed SmartPad in the stock emulator menu; neither selection reset
+the guest (`.build/apps-menu-trace/select.png` and `stock-select.png`).
+
+No SDK runner, hover routine, or GarbageCollect migration has been validated
+on the owner's calculator yet.
+
+The ten saved WebTILP user-variable exports now reconstruct the first ten
+Archive records through guest USB in disposable emulator flash. The resulting
+first twelve header fingerprints and all sixteen payload hashes match the
+owner's read-only inventory and data-hash reports. Adding the six validated
+exploit records then installing `GcSdk16` through guest Python produced two
+successful guest GarbageCollect cycles. The second followed guest USB deletion
+of `Image1`, which changed only the expected Archive status byte. A separately transferred EVOP program
+opened in the same RAM session and after cold boot following both cycles.
+The Apps management list did not reset, and the selected/idle icon retained its
+1,080-pixel color difference after the second compaction. Guest USB removal of
+the program then restored EvoColor. This is stronger
+layout coverage than the earlier synthetic-user fixture, but it is still an
+emulator reconstruction, not a physical flash dump or hardware compaction.
+See `.build/physical-export-fixture/summary.json`,
+`.build/gc-sdk16-w3qiu6_2/summary.json`, and
+`.build/gc-physical-exports-gx9zzx0m/summary.json`.
+
 ## Next experiments
+
+Validate the revised Apps-list callback on hardware after the guarded
+`GcSdk16` installation and Archive preflight. The older six emulator controls
+still reproduce the null-pointer fault; the new candidate opens the list.
+Other Memory Management actions, including deleting an App, remain untested.
+
+Investigate a stable Home redraw path for independently authored idle and
+selected assets with different shapes. The current path accepts two PNGs but
+only one reversible accent-color change. Extend the icon-authoring guide with
+the broader format after an emulator implementation and hardware check.
 
 1. Identify an App installation path outside the ordinary variable transfer,
    or a guest-reachable way to pass both of its App exclusions without
@@ -239,3 +459,196 @@ to run on this calculator” still need investigation.
 
 The earlier FlowEVO and shell experiments remain available at
 `archive/pre-exploit-only-2026-12-26` without occupying the active exploit tree.
+
+The SDK linked-image path now places initialized and zero-filled writable C
+globals inside the EVOP load image. The unchanged runner copies that image on
+each tile launch. In the emulator, `stateful_counter.c` kept state across two
+Up-key callbacks (cyan, red, green) and reset to cyan after exit and relaunch.
+The builder rejects allocatable sections left outside the image and verifies
+its BSS bytes are zero. Evidence:
+`.build/evop-stateful-bx544x46/summary.json` and
+`.build/evop-linker-zb4364uf/summary.json`. This does not add RAM variable
+services or establish hardware ABI stability.
+The linked builder now adds weak freestanding `memcpy`, `memmove`, `memset`,
+`memcmp`, and `strlen` implementations. A guest EVOP program used all five,
+including both directions of an overlapping move, drew green, and returned
+Home. Signed images stayed unchanged. Evidence:
+`tools/validate_evop_runtime.py`, `.build/evop-runtime-92k1wl37/`. This is
+emulator-only support for those functions, not a general C library or heap.
+
+An `EVOMENU` carrier gives the GCBOOT runner a shared-tile
+program picker. The menu scans active Archive carriers, lets Down select and
+Up open a program, and transfers control through a RAM trampoline. Two
+independently transferred programs opened and returned Home before and after
+guest GarbageCollect; active payloads and signed images were preserved. A
+corrupt selected carrier was refused, then a valid one opened after
+retransferring the menu last. Evidence:
+`.build/evop-menu-_vr_d0lq/summary.json`. The newer runner source prefers a
+valid `EVOMENU` record even after a later program transfer. The disposable
+runner check passed the same launch, GarbageCollect, and corrupt-carrier
+checks with a later carrier present; evidence:
+`.build/evop-menu-97nxyxw9/summary.json`. The rebuilt v4 guarded package
+also passed all 41 guest stages, GCFIXC module transfer, and this menu check
+on its completed image (`.build/evop-menu-zpsc91kr/summary.json`). Hardware
+behavior remains unverified.
+
+The EVOP lifecycle now has a same-name guest USB replacement control. An
+archived `LIFETST` carrier opened the blue example; a second transfer under
+that name retired the first record, kept one active carrier, and opened the
+green replacement. Guest USB deletion retired the remaining record, changed
+one Archive status byte, and restored the EvoColor fallback. A separate guest
+GarbageCollect removed the retired record, preserved the active replacement,
+and still opened green (`.build/evop-lifecycle-yi0c_5uv/` and
+`.build/resident-gc-final-gc-bwul7tzg/`). The desktop `evo_sdk.py update` and
+`remove` commands export and validate an existing EVOP carrier before writing
+or deleting; fake USB controls passed (`tools/validate_evop_lifecycle_usb.py`).
+These are emulator and fake-device results, not physical update/remove proof.
+This is emulator evidence only and does not establish a separate Home tile for
+each EVOP program.
+
+The first physical GCBOOT test booted after Reset RAM and opened the Apps list
+without a RAM clear. The selected custom icon was stable cyan, but the owner
+reported that its unselected state mostly stayed cyan and flickered muted blue.
+The emulator's selected/idle screenshots do not prove stable physical hover
+behavior. The redraw timing needs investigation before claiming that part of
+the icon goal complete.
+
+The owner then ran one physical OS `GarbageCollect` with USB unplugged. It
+finished and returned Home; EvoColor and regular SmartPad both opened in the
+same RAM session. Opening `Mem Management/Delete... > Apps` after that GC
+cleared RAM. Both Apps still opened after the automatic RAM clear. The earlier
+pre-GC Apps-list success and emulator cold-boot post-GC test missed this
+live-session failure. The owner supplied a short video that shows the icon
+steady cyan while selected and still cyan in sampled frames after TI-BASIC is
+selected, consistent with the reported intermittent muted-blue flashes.
+Post-GC Apps-list repair and stable idle color remain open hardware blockers.
+
+An emulator trial reproduced the post-GC Apps-list reset from the same live
+RAM session. The refresh copied the relocated App launcher over callback 4,
+replacing the RAM information callback with a flash pointer; the 204-byte RAM
+descriptor itself was unchanged. Restoring callback 4 after relocation made
+the live list open without a reset after two guest GC cycles. The icon video
+prompted a separate trace: Home redraws from its landscape drawing buffer,
+so recoloring only the displayed portrait framebuffer produced cyan/blue
+flicker. The revised hook copies the icon to RAM, switches its palette with
+focus, and recolors the landscape source buffer. Nine 100–500 ms post-GC
+idle samples were muted blue in the emulator. Evidence:
+`.build/gc-physical-exports-j6qlijao/first-app-ram.json`,
+`.build/gc-physical-exports-y6e6w8g5/summary.json`, and
+`.build/gc-live-hover-91f6r90t/summary.json`.
+
+The physical Archive after the owner's GC and Apps-list RAM clear reported
+`ARCHIVE 42 0 14 16517352`. A seven-stage `GCFIXA` replacement was built
+for that exact post-GC layout and guest-installed on a reconstruction from
+the saved user exports. The four data stages, old-hook retirement,
+header-tail stage, and four-byte header activation all ran without a guest
+reset. Both interim states booted normally. The final build opened EvoColor,
+regular SmartPad, and the Apps list; two more guest GC cycles preserved active
+records and signed images and opened the Apps list from the live post-GC RAM
+session. Six stale-layout or out-of-order stage controls refused without
+changing flash. Evidence: `.build/gc-fix14-38k7kp0y/summary.json`,
+`.build/gc-physical-exports-xm52m6fu/summary.json`, and
+`.build/gc-fix14-guards-bu5r7bd8/summary.json`. The replacement is packaged
+at `deliver/GcFix14/`; its physical installation requires a matching old
+record fingerprint and one-stage-at-a-time validation. See [GCFIX14.md](GCFIX14.md).
+
+The physical full-span probe matched `ARCHIVE 42 0 14 16517352`, but the
+read-only relocated old-record fingerprint was `GCOLD 42 0xc531fdea`, against
+the emulator reconstruction's `0xbc55a030`. This contradicts the exact-byte
+premise of `GcFix14`; its stages must not run. The mismatch may be in the
+4,096-byte data or the 44-byte Archive header. A smaller read-only probe is
+being used to distinguish those cases before revising the migration. On
+physical hardware `GcFixBase14.py` returned data/header fingerprints
+`0x287823ea` and `0x47ced16d`; the emulator reconstruction returned
+`0x352395f6` and `0x666d743f`. A separate emulator-tested read-only
+`GcFixHeader14.py` now checks the header identity before any new installer
+work. Its emulator trial made no guest reset or signed-image/Archive change.
+The physical `GCIDENT` began `0xe7833001`, not the `2TE#` Archive magic, so
+the old GCBOOT is at another address. `GcFind14.py` now scans the bounded
+Archive header chain for active GCBOOT without writing flash; the emulator
+control found its reconstructed header and preserved Archive. The physical
+scan located active GCBOOT at `0x00fc1b34`, 544 bytes above the reconstruction.
+Moving one 544-byte record below GCBOOT in the emulator copy reproduces the
+six hardware code words and the old-address 44-byte FNV, but not the old-address
+4,096-byte FNV; this remains a layout hypothesis. A guarded read-only probe
+`GcActual14.py` now fingerprints the actual GCBOOT address. Physical hardware
+and the emulator reordered-order control both printed
+`GCACTUAL 42 0x352395f6 0x666d743f`; the wrong-order control refused. This
+confirms the active GCBOOT bytes at their physical address, while the lower
+AppVar data remains different from the reconstructed fixture. A read-only
+`GcMap14.py` checks the surrounding headers. Every old-order `GF` installer
+remains stopped.
+The physical `GcMap14.py` run cleared RAM before printing; both Apps remained
+visible afterward. Emulator no-reset evidence for that probe did not predict
+its hardware behavior. It is stopped, and the adjacent header map remains
+unknown on hardware.
+The revised physical-order GCFIXA installer avoids comparing the lower AppVar
+data against the exported fixture. In guest-emulator trials, all seven stages
+installed, preserved that record even with a modified data byte, and survived
+GarbageCollect with both Apps and the Apps list functioning. Nine post-GC idle
+icon samples stayed muted blue. The package is in `deliver/GcFixPhysical14/`;
+Hardware `PF0` returned `NATIVE 42`; the old GCBOOT data/header fingerprint
+still matched afterward. The owner reported missing App tiles around an
+accidental off/on. The remaining physical stages are held while the current
+Home state is checked. A separate emulator cold boot after PF0 still had Home
+and the EvoColor launcher pointer `0x20140600`.
+The physical `APPSTATE.py` still found both RAM launcher pointers and RAM
+VTOR after PF0, but read Home source count `15` instead of the earlier `17`;
+both App tiles were absent. Exiting Python then cleared RAM. An emulator cold
+boot plus the same probe after PF0 had count `17`, so the hardware UI state
+is not reproduced by that fixture. The physical Python exit then cleared RAM
+and both Apps reappeared; the emulator quit confirmation exited without a
+reset. This is a runtime-state anomaly with an unknown cause, distinct from
+the confirmed PF0 flash write.
+Physical PF1 and PF2 each returned `NATIVE 42`; PF3 cleared RAM before a
+result, while both Apps still worked.
+The physical `Pf3Status14.py` result was `PFTHREE 42 0 255`; the fourth
+block was erased and the old hook active. A single guarded PF3 retry then
+returned `NATIVE 42`. Physical PFR, PFT, and PFH then each returned
+`NATIVE 42`, and the read-only postflight returned
+`GCFIX 42 OK 0x13123db4 0 255`. `ArchiveLayout.py` then returned
+`ARCHIVE 42 5 12 16522036`, matching the final emulator fixture exactly:
+the diagnostic stops at the retired old GCBOOT and cannot enumerate the
+active new record below it. The earlier status-0 expected line was wrong.
+The owner also reported a RAM clear while quitting Python; current App
+behavior after that clear is pending.
+
+An archived-module orchestrator is a future installation path: modules could
+hold bounded stages while one launcher verifies each readback and stops on a
+failed guard. Archive module transfers change the current fixed-address
+layout, and the native Python loader's object layout can vary with program
+shape, so this needs emulator work before replacing the staged trial.
+Deliberate RAM exhaustion is not a reliable installation checkpoint; it can
+interrupt a flash write and does not automatically resume the Python launcher.
+The active one-click installation target uses archived bounded stages, automatic
+readback gates, and a deliberate OS Reset RAM handoff through an Archive
+checkpoint and ASM boot hook. See [ONE_CLICK_INSTALLER.md](ONE_CLICK_INSTALLER.md).
+An emulator stock control showed the `RAM Cleared` screen with zero guest
+system resets. On the installed-hook fixture, the same menu sequence entered
+the secure exception handler and requested a reboot. A stock watchpoint
+located the actual RAM zeroing call chain at `0x00380740` → `0x0038089c` →
+`0x0044c460` → `0x003b7234` → `0x00453c30`; its observed range was
+`0x200f21e8` through `0x2017dc00`.
+
+An emulator-only ASM call from Python to the traced deferred status writer at
+`0x00118724` with status `12` cleared the temporary Python program in a stock
+fixture. Enter returned to stock Home without a CPU reset; a native-return
+control left the program intact. Archive and signed images were unchanged.
+The current installed-hook and `GCFIXA` fixtures instead entered the same
+secure-exception reboot path seen after their menu Reset RAM. This is not yet
+a hardware-ready one-click handoff. See [ONE_CLICK_INSTALLER.md](ONE_CLICK_INSTALLER.md).
+The installed menu path's secure UART report showed HardFault with stacked
+`PC = 0` after clearing the RAM vector table. Restoring VTOR to flash before
+the deferred request changed the failure to SecureFault at the stack-copied
+GCBOOT entry `0x2009abb8`; VTOR was verified as `0x00100400` before clearing.
+The hook needs a clean post-clear handoff beyond a VTOR restoration.
+
+An Apps-list deletion control on disposable post-GC emulator flash opened
+matching `DELETE ...?` prompts for EvoColor and stock SmartPad. Confirming
+EvoColor removed it from the live Apps list without a guest reset or any
+Archive or signed-image byte change. A fresh cold boot registered its Home
+tile again (`tools/probe_app_list_delete.py`,
+`.build/app-list-delete-m2tu8390/`). OS Apps-list deletion is therefore not
+a persistent uninstall path for this Archive-backed launcher. The SDK's
+carrier removal uses a separate archived-variable deletion with a backup;
+the Apps-list deletion result has not been tried on hardware.

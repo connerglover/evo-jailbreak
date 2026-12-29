@@ -1,0 +1,141 @@
+/* Read-only emulator checkpoint selector for OS 7.1.0.4421.
+ * Returns 0x1000000 | (sequence << 8) | stage on success.
+ * Never transfer this research payload to physical hardware.
+ */
+#include <stdint.h>
+
+#define ARCHIVE_TOP 0x00ffffd4u
+#define ARCHIVE_FLOOR 0x00680000u
+#define TAG(number) (((number) << 1) | 1u)
+#define CRC_BYTE(value) do { \
+    crc ^= (uint8_t)(value); \
+    for (uint32_t bit = 0; bit < 8u; ++bit) \
+        crc = (crc >> 1) ^ (0xedb88320u & (0u - (crc & 1u))); \
+} while (0)
+
+uint32_t evo_entry(void *self, uint32_t nargs, uint32_t nkw) {
+    (void)self;
+    (void)nargs;
+    (void)nkw;
+    volatile uint32_t expected_manifest[8];
+@MANIFEST_ASSIGNMENTS@
+    if (*(volatile uint32_t *)0x00382504u != 0xf0002500u ||
+            *(volatile uint32_t *)0x00384a5cu != 0xb08db5f0u)
+        return TAG(44);
+    uint32_t cursor = ARCHIVE_TOP;
+    uint32_t found = 0u, best_stage = 0u, best_seq = 0u;
+    for (uint32_t index = 0u; index <= 64u; ++index) {
+        volatile uint32_t *header = (volatile uint32_t *)(uintptr_t)cursor;
+        uint32_t magic = header[0];
+        if (magic == 0xffffffffu) break;
+        if (index == 64u || magic != 0x23455432u) return TAG(46);
+        uint32_t status = *(volatile uint8_t *)(uintptr_t)(cursor + 4u);
+        uint32_t length = header[4];
+        if ((status != 0u && status != 255u) || !length ||
+                length > 0x980000u || cursor < ARCHIVE_FLOOR + 44u)
+            return TAG(46);
+        uint32_t padded = (length + 3u) & ~3u;
+        if (padded > cursor - ARCHIVE_FLOOR - 44u) return TAG(46);
+        uint32_t data_address = cursor - padded;
+        if (status == 255u && header[3] == 17u) {
+            uint32_t reserved_name =
+                header[7] == 0xe815e804u && header[8] == 0xe80ae802u;
+            volatile uint8_t *data = (volatile uint8_t *)(uintptr_t)data_address;
+            if (length < 30u ||
+                    *(volatile uint32_t *)(uintptr_t)data_address != 1u ||
+                    *(volatile uint32_t *)(uintptr_t)(data_address + 4u) != 0x1101u ||
+                    *(volatile uint32_t *)(uintptr_t)(data_address + 8u) != 0x113u) {
+                if (reserved_name) return TAG(49);
+                cursor -= padded + 44u;
+                continue;
+            }
+            uint32_t name_len =
+                *(volatile uint32_t *)(uintptr_t)(data_address + 16u);
+            if (name_len < 1u || name_len > 8u ||
+                    length != 26u + name_len + 92u ||
+                    header[6] != name_len * 2u ||
+                    *(volatile uint32_t *)(uintptr_t)(data_address + 12u) !=
+                        length - 8u || data[20u + name_len] != 0u ||
+                    data[length - 1u] != 0u ||
+                    *(volatile uint32_t *)(uintptr_t)(data_address + 21u + name_len) !=
+                        0x0200005cu) {
+                if (reserved_name) return TAG(49);
+                cursor -= padded + 44u;
+                continue;
+            }
+            uint32_t name_ok = 1u;
+            for (uint32_t at = 0u; at < name_len; ++at) {
+                uint8_t ch = data[20u + at];
+                uint32_t token = *(volatile uint16_t *)(uintptr_t)(cursor + 28u + at * 2u);
+                if (ch < 'A' || ch > 'Z' || token != 0xe800u + ch - 'A')
+                    name_ok = 0u;
+            }
+            if (!name_ok) {
+                if (reserved_name) return TAG(49);
+                cursor -= padded + 44u;
+                continue;
+            }
+            volatile uint8_t *source = data + 25u + name_len;
+            if (source[0] != '#' || source[1] != 'E' || source[2] != 'V' ||
+                    source[3] != 'C' || source[4] != 'K' || source[5] != 'P' ||
+                    source[6] != '1' || source[7] != ' ') {
+                if (reserved_name) return TAG(49);
+                cursor -= padded + 44u;
+                continue;
+            }
+            if (source[72] != ' ' || source[75] != ' ' ||
+                    source[80] != ' ' || source[89] != ' ' ||
+                    source[90] != '\r' || source[91] != '\n')
+                return TAG(49);
+            uint32_t crc = 0xffffffffu;
+            uint32_t prefix_lo = 0x4b435645u; /* EVCK */
+            uint32_t prefix_hi = 0x00003150u; /* P1 */
+            for (uint32_t at = 0u; at < 6u; ++at) {
+                uint32_t value = at < 4u ?
+                    (prefix_lo >> (at * 8u)) :
+                    (prefix_hi >> ((at - 4u) * 8u));
+                CRC_BYTE(value);
+            }
+            for (uint32_t at = 0u; at < 32u; ++at) {
+                uint32_t value = 0u;
+                for (uint32_t half = 0u; half < 2u; ++half) {
+                    uint8_t ch = source[8u + at * 2u + half];
+                    uint32_t digit;
+                    if (ch >= '0' && ch <= '9') digit = ch - '0';
+                    else if (ch >= 'a' && ch <= 'f') digit = ch - 'a' + 10u;
+                    else return TAG(49);
+                    value = (value << 4) | digit;
+                }
+                if (value != ((expected_manifest[at / 4u] >>
+                               ((at % 4u) * 8u)) & 255u))
+                    return TAG(48);
+                CRC_BYTE(value);
+            }
+            uint32_t stage = 0u, sequence = 0u, reported_crc = 0u;
+            for (uint32_t at = 73u; at < 89u; ++at) {
+                if (at == 75u || at == 80u) continue;
+                uint8_t ch = source[at];
+                uint32_t digit;
+                if (ch >= '0' && ch <= '9') digit = ch - '0';
+                else if (ch >= 'A' && ch <= 'F') digit = ch - 'A' + 10u;
+                else return TAG(49);
+                if (at < 75u) stage = (stage << 4) | digit;
+                else if (at < 80u) sequence = (sequence << 4) | digit;
+                else reported_crc = (reported_crc << 4) | digit;
+            }
+            CRC_BYTE(stage);
+            CRC_BYTE(sequence & 255u);
+            CRC_BYTE(sequence >> 8);
+            if ((crc ^ 0xffffffffu) != reported_crc) return TAG(49);
+            if (found && sequence == best_seq) return TAG(45);
+            if (!found || sequence > best_seq) {
+                best_seq = sequence;
+                best_stage = stage;
+            }
+            found = 1u;
+        }
+        cursor -= padded + 44u;
+    }
+    if (!found) return TAG(43);
+    return TAG(0x1000000u | (best_seq << 8) | best_stage);
+}

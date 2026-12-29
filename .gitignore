@@ -104,6 +104,7 @@ htmlcov/
 /.build/
 /deliver/*.o
 /deliver/*.bin
+/deliver/status-build/
 # Locally generated installers embed stock TI App code from the ignored OS bundle.
 /deliver/SmartPadCandidate*
 __pycache__/

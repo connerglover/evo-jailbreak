@@ -1,0 +1,120 @@
+{
+  "layout": "ARCHIVE 42 0 14 16517352",
+  "old_record_vma": "0x00fc1b34",
+  "old_record_fnv1a32": "0xbc55a030",
+  "new_data_vma": "0x00fbf8e8",
+  "new_header_vma": "0x00fc08e8",
+  "new_record_fnv1a32": "0x13123db4",
+  "new_data_sha256": "b9b3fef7ea4e76b8f811b576fcb166c5cdb2edb2fd6aab61ec91f4f9e3d4d1fa",
+  "new_header_sha256": "543ba65aa0bd5ac3d6676997a7a73b24fe364dab23e40dc77f9f6d544f1e5e5a",
+  "stages": [
+    {
+      "index": 0,
+      "label": "data",
+      "target_vma": "0x00fbf8e8",
+      "bytes": 1024,
+      "content_sha256": "f6e1b0b0c192f1a11b78e1de86083c8b4900dce729a2383b19461c2feb5f7a61",
+      "program": "deliver\\GcFixPhysical14\\PF0.py",
+      "program_sha256": "0eb930c11ec822acbaa6f2120d3fafee9fec460d31a5fbc1f977a2b20780478b"
+    },
+    {
+      "index": 1,
+      "label": "data",
+      "target_vma": "0x00fbfce8",
+      "bytes": 1024,
+      "content_sha256": "03d07664d3325c87b78ddd384ffeb81d3e07902b6d40d9fbd61e91378ef6a2c1",
+      "program": "deliver\\GcFixPhysical14\\PF1.py",
+      "program_sha256": "101ce6b1022c7995cf85d77f43d5442a3e146f5a6dc7b2d22bd514e8612a2944"
+    },
+    {
+      "index": 2,
+      "label": "data",
+      "target_vma": "0x00fc00e8",
+      "bytes": 1024,
+      "content_sha256": "d17f94d02d4113a91a45504a80eff5f84d096777da9f6c07fc034d23ec804998",
+      "program": "deliver\\GcFixPhysical14\\PF2.py",
+      "program_sha256": "868f36fd5cedd6713e6c6682f33dea7ef2564200c002834c31b341ee82d18e18"
+    },
+    {
+      "index": 3,
+      "label": "data",
+      "target_vma": "0x00fc04e8",
+      "bytes": 1024,
+      "content_sha256": "17435e064520b1eae6fffcd4fb4d845e611b0094230a7181b99ed93025578214",
+      "program": "deliver\\GcFixPhysical14\\PF3.py",
+      "program_sha256": "ff69e128d18330fcebc9eaa7b15e3c4832bde1644f8f99bc3b66de974501d237"
+    },
+    {
+      "index": 4,
+      "label": "retire-old-gcboot",
+      "program": "deliver\\GcFixPhysical14\\PFR.py",
+      "program_sha256": "ab852aebf5247be41104e4d503275b9257f81ac0495e0f54345d5a9d3c415828"
+    },
+    {
+      "index": 5,
+      "label": "header-tail",
+      "target_vma": "0x00fc08ec",
+      "bytes": 40,
+      "content_sha256": "0b75be020b756c858f8cbb417956d37cdbfe88813d47e5cf337b2d0eccfb551f",
+      "program": "deliver\\GcFixPhysical14\\PFT.py",
+      "program_sha256": "db9f5d4cf4ade53d10a7b8398d6105252412bc0e858eb83e63e1ae4001d0f54d"
+    },
+    {
+      "index": 6,
+      "label": "header-magic",
+      "target_vma": "0x00fc08e8",
+      "bytes": 4,
+      "content_sha256": "289a9838b492ee5b80ad98589f8f6990807dc5e4e27c6814d60d40c543026868",
+      "program": "deliver\\GcFixPhysical14\\PFH.py",
+      "program_sha256": "f240f757204524d6db22cb086b5aaa348276e6069372a2d57753d944c3323047"
+    }
+  ],
+  "scope": "guest-emulator validated against reordered Archive; physical stages remain untested",
+  "preflight": [
+    {
+      "program": "deliver\\ArchiveGcSdkSpan4140.py",
+      "program_sha256": "c713fceefd1403a3256178d1095e65a7ad69acef781ec774429230122acf408f",
+      "expected_line": "ARCHIVE 42 0 14 16517352"
+    },
+    {
+      "program": "deliver\\GcFind14.py",
+      "program_sha256": "94276f3bf1f1e0d320f80d9cd2e65465547dd79cb639c65b5c321b7dd5175b5f",
+      "expected_line": "GCFIND 42 14 16522036 4096"
+    },
+    {
+      "program": "deliver\\GcActual14.py",
+      "program_sha256": "05d34297693853cafcbe1e0c4a19557f9b254bf522d0fe4db7c4046f58025140",
+      "expected_line": "GCACTUAL 42 0x352395f6 0x666d743f"
+    }
+  ],
+  "postflight": {
+    "program": "deliver\\GcFixPhysicalPostflight14.py",
+    "program_sha256": "104fac07d56f67277314714ac08e4b090ee15851d941a85954e6941fbeacd069",
+    "expected_line": "GCFIX 42 OK 0x13123db4 0 255"
+  },
+  "stage_status": {
+    "program": "deliver\\GcFixPhysicalStageStatus14.py",
+    "program_sha256": "6e32633a0a4482fc301bf19360a1b698f427fbb51ed622c425c80fde3c25a316",
+    "scope": "optional read-only interrupted-stage diagnosis"
+  },
+  "first_stage_status": {
+    "program": "deliver\\Pf0Status14.py",
+    "program_sha256": "2aa3e07a51f16df9ceacfad1490d5e7b6d6965846e32d8a353a35e5426ce380e",
+    "expected_after_pf0": "PFZERO 42 1 255"
+  },
+  "fourth_stage_status": {
+    "program": "deliver\\Pf3Status14.py",
+    "program_sha256": "b7e206aec3044f0b70625f2e4c78a7108a96bf1f4e82191d9bad30ceb518e2b2",
+    "expected_after_pf3": "PFTHREE 42 1 255"
+  },
+  "active_record_finder": {
+    "program": "deliver\\GcFixFind14.py",
+    "program_sha256": "8a8fba26c83338f0e6b2d478349bb20f61887b8c321e15d39a985b70b099adae",
+    "scope": "read-only location check before and after compaction"
+  },
+  "lower_appvar": {
+    "header_vma": "0x00fc0b08",
+    "length": 500,
+    "payload": "preserved; no equality to reconstructed emulator payload required"
+  }
+}

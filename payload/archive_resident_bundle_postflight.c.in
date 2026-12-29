@@ -1,0 +1,16 @@
+#include <stdint.h>
+#define TAG(n) (((n) << 1) | 1u)
+
+uint32_t evo_entry(void *self, uint32_t nargs, uint32_t nkw) {
+    if (*(volatile uint32_t *)0x00382504u != 0xf0002500u ||
+        *(volatile uint32_t *)0x00384a5cu != 0xb08db5f0u) return TAG(44);
+    const volatile uint8_t *p = (const volatile uint8_t *)@NEW_DATA@u;
+    uint32_t h = 0x811c9dc5u;
+    for (uint32_t i = 0; i < @RECORD_BYTES@u; ++i) {
+        h = (h ^ p[i]) * 0x01000193u;
+    }
+    if (h != @RECORD_FNV@u ||
+        *(volatile uint8_t *)@OLD_STATUS@u != 0u ||
+        *(volatile uint8_t *)@NEW_STATUS@u != 255u) return TAG(45);
+    return TAG(42);
+}

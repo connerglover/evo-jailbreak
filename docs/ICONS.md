@@ -1,0 +1,77 @@
+# Home icons
+
+## File format
+
+For OS 7.1.0.4421, a Home icon is 64 × 64 pixels. The tested asset starts
+with five little-endian 16-bit values: `2, 64, 64, 0, palette_count`. It then
+stores up to 256 RGB565 palette entries and run-length encoded palette indices.
+`tools/home_icon.py` converts a 64 × 64 PNG and checks the decoded result.
+
+```powershell
+python tools/home_icon.py --png icon.png --output icon.bin
+python tools/validate_home_icon_format.py
+```
+
+The converter rejects other sizes and images with more than 256 colors after
+RGB565 conversion. Keep a copy of the PNG: the binary format is tied to the
+tested OS, and the current installer is tied to a particular Archive layout.
+
+## A native-looking design
+
+The stock Home icons seen on the tested OS use a simple centered symbol, a
+small color palette, and generous space around the edges. A useful starting
+point is a pale rounded-square background with a blue or green symbol that
+remains legible at 64 × 64. Keep fine lines at least two pixels wide and check
+the icon at the calculator's actual display size. Use your own artwork rather
+than copying a TI App icon.
+
+The EvoColor example uses a dark navy tile, a cyan diamond, and a yellow
+center. Its PNG-equivalent colors are RGB565 `0x182d`, `0x07ff`, and
+`0xffe0`. The source is `example_icon()` in `tools/home_icon.py`.
+
+## Selected and idle states
+
+Home calls the icon provider when it builds the fifth row. Moving focus
+between tiles does not call the provider again. The revised GCBOOT emulator
+candidate copies the icon asset to RAM, switches its accent palette entry with
+focus, and recolors Home's landscape drawing buffer. Home repeatedly copies
+that buffer to the display, so recoloring only displayed pixels caused the
+physical idle icon to flicker:
+
+| Focus | Outer diamond | Center |
+| --- | --- | --- |
+| Selected | Cyan `0x07ff` | Yellow `0xffe0` |
+| Idle | Muted blue `0x035a` | Yellow `0xffe0` |
+
+The routine checks Home's 17-item grid and the icon's unchanged corner before
+editing its drawing buffer. It leaves other colors alone. A selected and idle
+PNG pair can configure that corner and one accent-color swap:
+
+```powershell
+python tools/build_gc_boot_record.py --runner --selected-icon-png selected.png --idle-icon-png idle.png --output-dir .build/my-gcboot
+```
+
+Both PNGs must be 64 × 64, use no more than 256 RGB565 colors, keep the same
+shape, and differ by one accent color. The converter rejects pairs that merge
+colors, change the corner, or use multiple color changes. The selected PNG
+must also match the icon already installed in the App holder; this command
+only builds GCBOOT record bytes and does not install either icon or flash them.
+A fresh staged installer and layout validation are required for a new pair.
+
+`python tools/validate_gc_hover_pair.py <installed-flash>` checks a second
+green/magenta pair on host-patched synthetic flash. The default cyan/blue
+pair is covered by `validate_gc_hover_icon.py`, including selected, idle,
+selected-again, and App screens. On the current hardware GCFIXB build, 13
+post-GarbageCollect idle screenshots over about 17 seconds and six more after
+changing focus matched pixel for pixel; selected and idle differed in 1,080
+pixels. That sampling did not reproduce the earlier reported flicker. See
+`docs/USB_CONTROL.md`. Arbitrary shape changes still need a different Home
+redraw approach.
+
+## Installation boundary
+
+`tools/build_segmented_app_installer.py --icon-png icon.png` builds a custom
+icon for its supported synthetic layouts. The current calculator has a
+separately installed icon. A new PNG requires a newly validated staged
+Archive installation; copying `icon.bin` through WebTILP alone does not
+replace the Home icon.

@@ -1,0 +1,59 @@
+/* Guarded native retirement of one archived DYSTG0 module. */
+#include <stdint.h>
+
+#define TAG(n) (((n) << 1) | 1u)
+#define FLASH_WRITE ((uint32_t (*)(uint32_t, const void *, uint32_t))0x001038a9u)
+#define OLD_LENGTH @OLD_LENGTH@u
+#define OLD_ACTIVE_FNV @OLD_ACTIVE_FNV@u
+#define OLD_RETIRED_FNV @OLD_RETIRED_FNV@u
+
+static inline __attribute__((always_inline)) uint32_t fnv(
+        uint32_t address, uint32_t length) {
+    uint32_t value = 0x811c9dc5u;
+    for (uint32_t at = 0u; at < length; ++at)
+        value = (value ^ *(volatile const uint8_t *)(uintptr_t)(address + at)) *
+                0x01000193u;
+    return value;
+}
+
+uint32_t evo_entry(void *self, uint32_t nargs, uint32_t nkw) {
+    (void)self;
+    (void)nargs;
+    (void)nkw;
+    if (*(volatile const uint32_t *)0x00382504u != 0xf0002500u ||
+            *(volatile const uint32_t *)0x00384a5cu != 0xb08db5f0u)
+        return TAG(44);
+    uint32_t cursor = 0x00ffffd4u, found = 0u;
+    for (uint32_t index = 0u; index < 64u; ++index) {
+        volatile const uint32_t *h = (volatile const uint32_t *)(uintptr_t)cursor;
+        if (h[0] == 0xffffffffu) break;
+        uint32_t length = h[4], padded = (length + 3u) & ~3u;
+        if (h[0] != 0x23455432u || !length ||
+                cursor < 0x0068002cu || padded > cursor - 0x0068002cu)
+            return TAG(45);
+        if (h[7] == @WORD0@u && h[8] == @WORD1@u &&
+                h[9] == @WORD2@u && h[10] == @WORD3@u &&
+                length == OLD_LENGTH) {
+            uint32_t status = *(volatile const uint8_t *)(uintptr_t)(cursor + 4u);
+            if (found || h[3] != 17u || h[6] != 12u ||
+                    (status != 255u && status != 0u) ||
+                    fnv(cursor - padded, padded + 44u) !=
+                        (status == 255u ? OLD_ACTIVE_FNV : OLD_RETIRED_FNV))
+                return TAG(46);
+            found = cursor;
+        }
+        cursor -= padded + 44u;
+    }
+    if (!found) return TAG(47);
+    if (*(volatile const uint8_t *)(uintptr_t)(found + 4u) == 0u)
+        return TAG(42);
+    uint32_t retired =
+        *(volatile const uint32_t *)(uintptr_t)(found + 4u) & ~255u;
+    __asm volatile("cpsid i" ::: "memory");
+    *(volatile uint32_t *)0xe000ed08u = 0x00100400u;
+    __asm volatile("dsb\n\tisb\n\tcpsie i" ::: "memory");
+    if (!FLASH_WRITE(found + 4u, &retired, 4u) ||
+            fnv(found - OLD_LENGTH, OLD_LENGTH + 44u) != OLD_RETIRED_FNV)
+        return TAG(43);
+    return TAG(42);
+}

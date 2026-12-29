@@ -1,0 +1,96 @@
+/* Emulator-only 1,536-byte GCFIXC data stage from an archived module. */
+#include <stdint.h>
+
+#define TAG(n) (((n) << 1) | 1u)
+#define FLASH_WRITE ((uint32_t (*)(uint32_t, const void *, uint32_t))0x001038a9u)
+#define GROUP_INDEX @GROUP_INDEX@u
+#define GROUP_BYTES 1536u
+#define NEW_LENGTH 6144u
+#define OLD_PREFIX_FNV @OLD_PREFIX_FNV@u
+#define RETIRED_4K_FNV @RETIRED_4K_FNV@u
+#define PRIOR_FNV @PRIOR_FNV@u
+#define CHECKPOINT_FNV 0xa005e482u
+
+static inline __attribute__((always_inline)) uint32_t fnv(
+        uint32_t address, uint32_t length) {
+    uint32_t value = 0x811c9dc5u;
+    for (uint32_t i = 0u; i < length; ++i)
+        value = (value ^ *(volatile const uint8_t *)(uintptr_t)(address + i)) *
+                0x01000193u;
+    return value;
+}
+
+uint32_t evo_entry(void *self, uint32_t nargs, uint32_t nkw) {
+    (void)self;
+    (void)nargs;
+    (void)nkw;
+    volatile uint32_t wanted[GROUP_BYTES / 4u];
+@DATA_ASSIGNMENTS@
+    if (*(volatile const uint32_t *)0x00382504u != 0xf0002500u ||
+            *(volatile const uint32_t *)0x00384a5cu != 0xb08db5f0u ||
+            *(volatile const uint32_t *)0x003af12cu != 0x8010f8d0u ||
+            *(volatile const uint32_t *)0x00674350u != 0x96f3b83du)
+        return TAG(44);
+
+    uint32_t cursor = 0x00ffffd4u;
+    uint32_t old_seen = 0u, checkpoint_seen = 0u, free = 0u;
+    for (uint32_t index = 0u; index < 64u; ++index) {
+        volatile const uint32_t *h = (volatile const uint32_t *)(uintptr_t)cursor;
+        if (h[0] == 0xffffffffu) { free = cursor; break; }
+        uint32_t length = h[4], padded = (length + 3u) & ~3u;
+        uint32_t status = *(volatile const uint8_t *)(uintptr_t)(cursor + 4u);
+        if (h[0] != 0x23455432u || !length ||
+                cursor < 0x0068002cu || padded > cursor - 0x0068002cu ||
+                (status != 0u && status != 255u))
+            return TAG(45);
+        if (h[7] == 0xe802e806u && h[8] == 0xe808e805u &&
+                h[9] == @OLD_THIRD_WORD@u && h[10] == 0u) {
+#ifdef EVO_ALLOW_RETIRED_GCFIXB4
+            if (status == 0u && length == 4096u) {
+                if (fnv(cursor - length, length + 44u) != RETIRED_4K_FNV)
+                    return TAG(46);
+            } else
+#endif
+            if (status != 255u || length != 12288u || old_seen++ ||
+                    fnv(cursor - length, 8192u) != OLD_PREFIX_FNV)
+                return TAG(46);
+        }
+        if (h[7] == 0xe815e804u && h[8] == 0xe80ae802u &&
+                h[9] == 0xe800e80fu && h[10] == 0u) {
+            if (status != 255u || length != 124u || checkpoint_seen++ ||
+                    fnv(cursor - length, length + 44u) != CHECKPOINT_FNV)
+                return TAG(46);
+        }
+        cursor -= padded + 44u;
+    }
+    if (!free || old_seen != 1u || checkpoint_seen != 1u ||
+            free < 0x00680000u + NEW_LENGTH + 44u)
+        return TAG(47);
+    uint32_t target = free - NEW_LENGTH;
+    if (fnv(target, GROUP_INDEX * GROUP_BYTES) != PRIOR_FNV)
+        return TAG(48);
+    target += GROUP_INDEX * GROUP_BYTES;
+    for (uint32_t i = 0u; i < GROUP_BYTES; ++i) {
+        uint32_t prior = *(volatile const uint8_t *)(uintptr_t)(target + i);
+        uint32_t expected = ((volatile const uint8_t *)wanted)[i];
+        if ((prior & expected) != expected) return TAG(49);
+    }
+    for (uint32_t block = 0u; block < 6u; ++block) {
+        uint32_t address = target + block * 256u;
+        uint32_t start = block * 64u;
+        uint32_t correct = 1u;
+        for (uint32_t i = 0u; i < 64u; ++i)
+            if (*(volatile const uint32_t *)(uintptr_t)(address + i * 4u) !=
+                    wanted[start + i]) correct = 0u;
+        if (correct) continue;
+        __asm volatile("cpsid i" ::: "memory");
+        *(volatile uint32_t *)0xe000ed08u = 0x00100400u;
+        __asm volatile("dsb\n\tisb\n\tcpsie i" ::: "memory");
+        if (!FLASH_WRITE(address, (const void *)(uintptr_t)&wanted[start], 256u))
+            return TAG(43);
+        for (uint32_t i = 0u; i < 64u; ++i)
+            if (*(volatile const uint32_t *)(uintptr_t)(address + i * 4u) !=
+                    wanted[start + i]) return TAG(43);
+    }
+    return TAG(42);
+}

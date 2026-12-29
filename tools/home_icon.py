@@ -80,6 +80,38 @@ def example_icon() -> bytes:
     return encode([0x182D, 0x07FF, 0xFFE0], pixels)
 
 
+def hover_color_pair(selected_asset: bytes, idle_asset: bytes) -> dict[str, int]:
+    """Extract a reversible one-color focus change from two 64x64 icons.
+
+    Home only decodes the selected asset when building the row. The RAM hover
+    routine can safely recolor it when each selected RGB565 value has one idle
+    counterpart, exactly one color changes, and the top-left pixel is stable.
+    """
+    selected_palette, selected_indices = decode(selected_asset)
+    idle_palette, idle_indices = decode(idle_asset)
+    selected = [selected_palette[index] for index in selected_indices]
+    idle = [idle_palette[index] for index in idle_indices]
+    mapping: dict[int, int] = {}
+    reverse: dict[int, int] = {}
+    for before, after in zip(selected, idle):
+        if before in mapping and mapping[before] != after:
+            raise ValueError("one selected color maps to multiple idle colors")
+        if after in reverse and reverse[after] != before:
+            raise ValueError("idle colors cannot merge selected colors")
+        mapping[before] = after
+        reverse[after] = before
+    changes = [(before, after) for before, after in mapping.items()
+               if before != after]
+    if len(changes) != 1 or selected[0] != idle[0]:
+        raise ValueError("hover icons need one changed accent and an unchanged corner")
+    before, after = changes[0]
+    if before == selected[0] or after == selected[0]:
+        raise ValueError("hover accent cannot be the corner color")
+    return {"corner": selected[0], "selected": before, "idle": after,
+            "palette_offset": 10 + 2 * selected_palette.index(before),
+            "changed_pixels": sum(a != b for a, b in zip(selected, idle))}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--png", type=Path, help="64x64 PNG input")

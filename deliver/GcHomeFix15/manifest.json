@@ -1,0 +1,102 @@
+{
+  "layout": "ARCHIVE 42 0 14 16513212",
+  "old_name": "GCFIXA",
+  "new_name": "GCFIXB",
+  "restore_15": true,
+  "old_record_vma": "0x00fc08e8",
+  "old_record_fnv1a32": "0x13123db4",
+  "new_data_vma": "0x00fbe8bc",
+  "new_header_vma": "0x00fbf8bc",
+  "new_record_fnv1a32": "0x3b3f6da3",
+  "new_data_sha256": "d559e2aee81a76f1b9f366069f1f8d65aacf7e9ee5dd962de4ba2a12b336b773",
+  "new_header_sha256": "30a8fe3e8dd3c75a743248f321eb75c9ecf7b6c6f4ed7d819e764009fe484c13",
+  "stages": [
+    {
+      "index": 0,
+      "label": "data",
+      "target_vma": "0x00fbe8bc",
+      "bytes": 1024,
+      "content_sha256": "50df28a6a77699424aaaf8b7b9a58b29d16aa45f288605bc5e0bf3e9e5d59119",
+      "program": "deliver\\GcHomeFix15\\GB0.py",
+      "program_sha256": "f3530060698fb8446986e30281f00c0c920a54b1b31885744d41bf68ea73f86c"
+    },
+    {
+      "index": 1,
+      "label": "data",
+      "target_vma": "0x00fbecbc",
+      "bytes": 1024,
+      "content_sha256": "ed6cac9688d61af3bfd15e6082909fe75a7ce047270e56b73d1be3c2a8187e6c",
+      "program": "deliver\\GcHomeFix15\\GB1.py",
+      "program_sha256": "5d8e21c70932df5c324221a4ed173b3c6bff10af4871a490b1390653af205a5b"
+    },
+    {
+      "index": 2,
+      "label": "data",
+      "target_vma": "0x00fbf0bc",
+      "bytes": 1024,
+      "content_sha256": "d17f94d02d4113a91a45504a80eff5f84d096777da9f6c07fc034d23ec804998",
+      "program": "deliver\\GcHomeFix15\\GB2.py",
+      "program_sha256": "df1101d0c10a6e71be50d6734f70ecb7217adbba276542deeea05e2e5c14e008"
+    },
+    {
+      "index": 3,
+      "label": "data",
+      "target_vma": "0x00fbf4bc",
+      "bytes": 1024,
+      "content_sha256": "17435e064520b1eae6fffcd4fb4d845e611b0094230a7181b99ed93025578214",
+      "program": "deliver\\GcHomeFix15\\GB3.py",
+      "program_sha256": "2624cd93cefcd390a46874c19951c519c4bae4c06a7dacd4fd4150250492e344"
+    },
+    {
+      "index": 4,
+      "label": "retire-old-gcboot",
+      "program": "deliver\\GcHomeFix15\\GBR.py",
+      "program_sha256": "121b778b3ca72267124d1624ebc70f516e9dd585e8bc43b270e3c934dc93cf57"
+    },
+    {
+      "index": 5,
+      "label": "header-tail",
+      "target_vma": "0x00fbf8c0",
+      "bytes": 40,
+      "content_sha256": "d87d697fe919a606ab45896f5f3f3ac8c5defff7ba047b68c454b342b94d15c3",
+      "program": "deliver\\GcHomeFix15\\GBT.py",
+      "program_sha256": "b8d96afa564c1609b0929871c36573d3be9aaf09fb3391d393a3eba2c4464107"
+    },
+    {
+      "index": 6,
+      "label": "header-magic",
+      "target_vma": "0x00fbf8bc",
+      "bytes": 4,
+      "content_sha256": "289a9838b492ee5b80ad98589f8f6990807dc5e4e27c6814d60d40c543026868",
+      "program": "deliver\\GcHomeFix15\\GBH.py",
+      "program_sha256": "c7edb46893806c847e28aca8ea06aa4bc91218e0be61740f6c1903a057dcf54b"
+    }
+  ],
+  "scope": "guest-emulator validated physical-order GCFIXB candidate; require both read-only physical preflights before GB0",
+  "preflight": [
+    {
+      "program": "deliver\\GcHomeFix15\\GBSPAN.py",
+      "program_sha256": "b9740fd66db1e3292c76846389267c8e95e4b562166ac9664bdaf6d2133ba18d",
+      "native_bytes": 336,
+      "expected_line": "ARCHCHAIN 42 0 15 14 16513212"
+    },
+    {
+      "program": "deliver\\GcHomeFix15\\GBOLD.py",
+      "program_sha256": "784333b87f857ff98f6559dec2a79ab3c784ec54b140070dcfec662cf6793c73",
+      "expected_line": "GBOLD 42 0x13123db4"
+    }
+  ],
+  "postflight": {
+    "program": "deliver\\GcHomeFix15\\GBPOST.py",
+    "program_sha256": "f74ff1c56efb13482680cd5e07aa30bed90bee102b8af53d4dc66bf86fc6cffa",
+    "expected_line": "GBPOST 42 OK 0x3b3f6da3 0 255"
+  },
+  "stage_status": {
+    "program": "deliver\\GcHomeFix15\\GBSTAT.py",
+    "program_sha256": "f29706f57b1ed57a6ad6d83e12d0413cae487deceb7fb098461118d93b6c0068",
+    "expected_after_GB0": [
+      "GBSTAGE 42 1 0 0 0 0",
+      "GBSTATUS 255 255 255"
+    ]
+  }
+}

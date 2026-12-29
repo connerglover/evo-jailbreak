@@ -134,7 +134,8 @@ def fnv1a(data: bytes) -> int:
 
 def make_stage(output_dir: Path, index: int, label: str, target: int,
                contents: bytes, *, preflight: tuple[int, int, int] | None = None,
-               required_headers: tuple[tuple[int, int], ...] = ()) -> dict:
+               required_headers: tuple[tuple[int, int], ...] = (),
+               required_spans: tuple[tuple[int, int, int], ...] = ()) -> dict:
     if not contents or target % 4 or len(contents) % 4:
         raise ValueError("staged Archive writes must be nonempty and four-byte aligned")
     source = output_dir / f"stage-{index:02d}-{label}.S"
@@ -152,6 +153,20 @@ def make_stage(output_dir: Path, index: int, label: str, target: int,
                            "    muls r2,r3\n"
                            "    subs r1,#1\n"
                            f"    bne fingerprint_header_{header_index}\n"
+                           f"    ldr r1,=0x{fingerprint:08x}\n"
+                           "    cmp r2,r1\n"
+                           "    bne wrong_layout\n")
+    for span_index, (address, size, fingerprint) in enumerate(required_spans):
+        preflight_code += (f"    ldr r0,=0x{address:08x}\n"
+                           f"    ldr r1,={size}\n"
+                           "    ldr r2,=0x811c9dc5\n"
+                           "    ldr r3,=0x01000193\n"
+                           f"fingerprint_span_{span_index}:\n"
+                           "    ldrb r12,[r0],#1\n"
+                           "    eor r2,r2,r12\n"
+                           "    muls r2,r3\n"
+                           "    subs r1,#1\n"
+                           f"    bne fingerprint_span_{span_index}\n"
                            f"    ldr r1,=0x{fingerprint:08x}\n"
                            "    cmp r2,r1\n"
                            "    bne wrong_layout\n")

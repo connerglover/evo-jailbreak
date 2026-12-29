@@ -1,0 +1,89 @@
+/* Read-only exact-layout progress check for the GCFIXD migration. */
+#include <stdint.h>
+
+#define TAG(n) (((n) << 1) | 1u)
+#define OLD_HEADER @OLD_HEADER@u
+#define NEW_HEADER @NEW_HEADER@u
+#define NEW_DATA @NEW_DATA@u
+#define OLD_FNV @OLD_FNV@u
+#define RETIRED_OLD_FNV @RETIRED_OLD_FNV@u
+#define NEW_RECORD_FNV @NEW_RECORD_FNV@u
+#define TAIL_FNV @TAIL_FNV@u
+#define ERASED_TAIL_FNV @ERASED_TAIL_FNV@u
+#define MAGIC 0x23455432u
+
+static inline __attribute__((always_inline)) uint32_t fnv(
+        uint32_t address, uint32_t length) {
+    uint32_t value = 0x811c9dc5u;
+    for (uint32_t i = 0u; i < length; ++i)
+        value = (value ^ *(volatile const uint8_t *)(uintptr_t)(address + i)) *
+                0x01000193u;
+    return value;
+}
+
+uint32_t evo_entry(void *self, uint32_t nargs, uint32_t nkw) {
+    (void)self; (void)nargs; (void)nkw;
+    volatile uint32_t block_fnv[48];
+    volatile uint32_t app_header[3], app_fnv[3];
+@BLOCK_ASSIGNMENTS@
+@APP_ASSIGNMENTS@
+    if (*(volatile const uint32_t *)0x00382504u != 0xf0002500u ||
+            *(volatile const uint32_t *)0x00384a5cu != 0xb08db5f0u ||
+            *(volatile const uint32_t *)0x003af12cu != 0x8010f8d0u ||
+            *(volatile const uint32_t *)0x00674350u != 0x96f3b83du)
+        return TAG(44);
+    for (uint32_t i = 0u; i < 3u; ++i)
+        if (fnv(app_header[i], 44u) != app_fnv[i]) return TAG(45);
+
+    uint32_t old_status = *(volatile const uint8_t *)(uintptr_t)(OLD_HEADER + 4u);
+    if (old_status != 255u && old_status != 0u) return TAG(45);
+    if (fnv(OLD_HEADER - 4096u, 4140u) !=
+            (old_status == 255u ? OLD_FNV : RETIRED_OLD_FNV))
+        return TAG(45);
+
+    uint32_t cursor = 0x00ffffd4u, count = 0u;
+    for (; count < 32u; ++count) {
+        volatile const uint32_t *h = (volatile const uint32_t *)(uintptr_t)cursor;
+        if (h[0] == 0xffffffffu) break;
+        uint32_t length = h[4], padded = (length + 3u) & ~3u;
+        uint32_t status = *(volatile const uint8_t *)(uintptr_t)(cursor + 4u);
+        if (h[0] != MAGIC || (status != 0u && status != 255u) ||
+                !length || cursor < 0x0068002cu || padded > cursor - 0x0068002cu)
+            return TAG(45);
+        cursor -= padded + 44u;
+    }
+    uint32_t header_magic = *(volatile const uint32_t *)(uintptr_t)NEW_HEADER;
+    if (header_magic == 0xffffffffu) {
+        if (count != 14u || cursor != NEW_HEADER || old_status != 255u)
+            return TAG(45);
+    } else if (header_magic == MAGIC) {
+        if (count != 15u || cursor != NEW_DATA - 44u ||
+                *(volatile const uint8_t *)(uintptr_t)(NEW_HEADER + 4u) != 255u ||
+                fnv(NEW_DATA, 12332u) != NEW_RECORD_FNV)
+            return TAG(45);
+    } else return TAG(45);
+
+    uint32_t erased_block = @ERASED_BLOCK_FNV@u;
+    uint32_t next = 0xffffffffu;
+    for (uint32_t i = 0u; i < 48u; ++i) {
+        uint32_t actual = fnv(NEW_DATA + i * 256u, 256u);
+        if (block_fnv[i] == erased_block) {
+            if (actual != erased_block) return TAG(45);
+        } else if (next == 0xffffffffu) {
+            if (actual != block_fnv[i]) next = i;
+        } else if (actual != erased_block) return TAG(45);
+    }
+    uint32_t tail = fnv(NEW_HEADER + 4u, 40u);
+    if (next != 0xffffffffu) {
+        if (header_magic != 0xffffffffu || tail != ERASED_TAIL_FNV)
+            return TAG(45);
+        return TAG(64u + next);
+    }
+    if (header_magic == 0xffffffffu) {
+        if (tail == TAIL_FNV) return TAG(64u + 49u);
+        return TAG(64u + 48u); /* Header writer validates partial tail. */
+    }
+    if (tail != TAIL_FNV) return TAG(45);
+    if (old_status == 255u) return TAG(64u + 50u);
+    return TAG(128u); /* Complete. */
+}

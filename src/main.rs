@@ -15,24 +15,30 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 args[6].as_str(),
                 "--archive"
                     | "--app-file"
+                    | "--native-file"
+                    | "--ram-list-file"
                     | "--app-directory"
                     | "--app-export"
                     | "--list-export-from-state"
                     | "--delete-python"
+                    | "--delete-native"
                     | "--package-file"
             )))
     {
-        return Err("usage: evo-jailbreak BUNDLE FLASH SOURCE CALC_NAME STATE_OUT [--archive|--app-file|--app-directory|--app-export|--list-export-from-state|--delete-python|--package-file]".into());
+        return Err("usage: evo-jailbreak BUNDLE FLASH SOURCE CALC_NAME STATE_OUT [--archive|--app-file|--native-file|--ram-list-file|--app-directory|--app-export|--list-export-from-state|--delete-python|--delete-native|--package-file]".into());
     }
     let app_file = args.get(6).is_some_and(|flag| flag == "--app-file");
+    let native_file = args.get(6).is_some_and(|flag| flag == "--native-file");
+    let ram_list_file = args.get(6).is_some_and(|flag| flag == "--ram-list-file");
     let app_directory = args.get(6).is_some_and(|flag| flag == "--app-directory");
     let app_export = args.get(6).is_some_and(|flag| flag == "--app-export");
     let list_export = args.get(6).is_some_and(|flag| flag == "--list-export-from-state");
     let delete_python = args.get(6).is_some_and(|flag| flag == "--delete-python");
+    let delete_native = args.get(6).is_some_and(|flag| flag == "--delete-native");
     let package_file = args.get(6).is_some_and(|flag| flag == "--package-file");
     let archived = args
         .get(6)
-        .is_some_and(|flag| matches!(flag.as_str(), "--archive" | "--app-file"));
+        .is_some_and(|flag| matches!(flag.as_str(), "--archive" | "--app-file" | "--native-file"));
     let bundle = Bundle::open(Path::new(&args[1]))?;
     let nv = NvState::read_file(Path::new(&args[2]))?;
     let mut machine = Machine::from_nv(nv, &Layout::EVO_7_1)?;
@@ -57,6 +63,41 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         fs::write(&args[3], listing)?;
         fs::write(&args[5], machine.save_state())?;
+        return Ok(());
+    }
+    if delete_native {
+        let file = prepare_native(&fs::read(&args[3])?, None, None)?;
+        let tokens = &file.variable.token_name;
+        if !file.variable.archived || tokens.is_empty() || tokens.len() > 32 || tokens.len() % 4 != 0 {
+            return Err("--delete-native requires an archived variable with 1-8 name tokens".into());
+        }
+        let encoded_name: String = tokens
+            .as_bytes()
+            .chunks_exact(4)
+            .map(|digits| {
+                let token = u16::from_str_radix(std::str::from_utf8(digits).unwrap(), 16)?;
+                let character = char::from_u32(u32::from(token)).ok_or("invalid variable name token")?;
+                Ok::<String, Box<dyn std::error::Error>>(character
+                    .to_string()
+                    .into_bytes()
+                    .into_iter()
+                    .map(|part| format!("%{part:02X}"))
+                    .collect())
+            })
+            .collect::<Result<Vec<_>, _>>()?
+            .concat();
+        let mut progress = |_| ControlFlow::Continue(());
+        let mut connect = Connect::new(&mut machine, &mut progress)?;
+        let result = connect.put(
+            &format!("hh01/del/var?name={encoded_name}&type={}", file.variable.kind),
+            &[0],
+        );
+        let finish_result = connect.finish();
+        machine.nv_state().write_file(Path::new(&args[2]))?;
+        fs::write(&args[5], machine.save_state())?;
+        result?;
+        finish_result?;
+        println!("deleted native variable {} through guest USB", file.variable.name);
         return Ok(());
     }
     if delete_python {
@@ -199,10 +240,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!("sent package through guest USB update resource");
         return Ok(());
     }
-    let file = if app_file {
+    let file = if app_file || native_file || ram_list_file {
         let file = prepare_native(&fs::read(&args[3])?, None, None)?;
-        if file.variable.kind != 11 || !file.variable.archived {
+        if app_file && (file.variable.kind != 11 || !file.variable.archived) {
             return Err("--app-file requires an archived native App (type 11)".into());
+        }
+        if native_file && !file.variable.archived {
+            return Err("--native-file requires an archived native variable".into());
+        }
+        if ram_list_file && (file.variable.kind != 1 || file.variable.archived) {
+            return Err("--ram-list-file requires a RAM native list (type 1)".into());
         }
         file
     } else {

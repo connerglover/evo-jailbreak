@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -14,10 +15,14 @@ from validate_archive_wrap import KEYS, run
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source-flash", type=Path)
+    args = parser.parse_args()
     bundle = ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2"
     cli = ROOT.parent / "ti84evo-emu/target/release/evo-cli.exe"
     sender = ROOT.parent / "ti84evo-emu/target/release/evo-jailbreak.exe"
-    source = ROOT / ".build/stacked-original-app-g8bzh95o/color.flash"
+    source = (args.source_flash.resolve() if args.source_flash else
+              ROOT / ".build/stacked-original-app-g8bzh95o/color.flash")
     audit(bundle)
     output = Path(tempfile.mkdtemp(prefix="dual-app-state-", dir=ROOT / ".build"))
     program = output / "APPSTATE.py"

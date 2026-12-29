@@ -1,0 +1,126 @@
+/* Emulator-only inline GCFIXC commit for the resident data-stage callback. */
+#define FINAL_ARCHIVE_TOP 0x00ffffd4u
+#define FINAL_ARCHIVE_FLOOR 0x00680000u
+#define FINAL_MAGIC 0x23455432u
+#define FINAL_LENGTH 6144u
+#define FINAL_OLD_LENGTH 12288u
+#define FINAL_DATA_FNV @DATA_FNV@u
+#define FINAL_OLD_PREFIX_FNV @OLD_PREFIX_FNV@u
+#define FINAL_RETIRED_4K_FNV @RETIRED_4K_FNV@u
+#define FINAL_CHECKPOINT_FNV 0xa005e482u
+#define FINAL_FLASH_WRITE ((uint32_t (*)(uint32_t, const void *, uint32_t))0x001038a9u)
+
+static inline __attribute__((always_inline)) uint32_t final_fnv(
+        uint32_t address, uint32_t length) {
+    uint32_t value = 0x811c9dc5u;
+    for (uint32_t at = 0u; at < length; ++at) {
+        value = (value ^ *(volatile const uint8_t *)(uintptr_t)(address + at)) *
+                0x01000193u;
+    }
+    return value;
+}
+
+static inline __attribute__((always_inline)) uint32_t finish_record(void) {
+    volatile uint32_t wanted[11];
+@HEADER_ASSIGNMENTS@
+    if (*(volatile const uint32_t *)0x00382504u != 0xf0002500u ||
+            *(volatile const uint32_t *)0x00384a5cu != 0xb08db5f0u ||
+            *(volatile const uint32_t *)0x003af12cu != 0x8010f8d0u ||
+            *(volatile const uint32_t *)0x00674350u != 0x96f3b83du)
+        return TAG(44);
+
+    uint32_t cursor = FINAL_ARCHIVE_TOP;
+    uint32_t old_header = 0u, old_status = 0u;
+    uint32_t checkpoint_seen = 0u, new_header = 0u, free = 0u;
+    for (uint32_t index = 0u; index < 64u; ++index) {
+        volatile const uint32_t *record = (volatile const uint32_t *)(uintptr_t)cursor;
+        if (record[0] == 0xffffffffu) { free = cursor; break; }
+        uint32_t length = record[4];
+        uint32_t padded = (length + 3u) & ~3u;
+        uint32_t status = *(volatile const uint8_t *)(uintptr_t)(cursor + 4u);
+        if (record[0] != FINAL_MAGIC || (status != 0u && status != 255u) ||
+                !length || cursor < FINAL_ARCHIVE_FLOOR + 44u ||
+                padded > cursor - FINAL_ARCHIVE_FLOOR - 44u)
+            return TAG(46);
+        if (record[7] == @OLD_WORD0@u && record[8] == @OLD_WORD1@u &&
+                record[9] == @OLD_WORD2@u && record[10] == 0u) {
+#ifdef EVO_ALLOW_RETIRED_GCFIXB4
+            if (status == 0u && length == 4096u) {
+                if (final_fnv(cursor - length, length + 44u) !=
+                        FINAL_RETIRED_4K_FNV)
+                    return TAG(45);
+            } else
+#endif
+            if (old_header || length != FINAL_OLD_LENGTH ||
+                    final_fnv(cursor - length, 8192u) != FINAL_OLD_PREFIX_FNV)
+                return TAG(45);
+#ifdef EVO_ALLOW_RETIRED_GCFIXB4
+            if (!(status == 0u && length == 4096u)) {
+#endif
+                old_header = cursor;
+                old_status = status;
+#ifdef EVO_ALLOW_RETIRED_GCFIXB4
+            }
+#endif
+        }
+        if (record[7] == @CHECK_WORD0@u && record[8] == @CHECK_WORD1@u &&
+                record[9] == @CHECK_WORD2@u && record[10] == 0u) {
+            if (status != 255u || length != 124u || checkpoint_seen++ ||
+                    final_fnv(cursor - length, length + 44u) != FINAL_CHECKPOINT_FNV)
+                return TAG(45);
+        }
+        if (record[7] == @NEW_WORD0@u && record[8] == @NEW_WORD1@u &&
+                record[9] == @NEW_WORD2@u && record[10] == 0u) {
+            if (status != 255u || length != FINAL_LENGTH || new_header)
+                return TAG(45);
+            for (uint32_t word = 0u; word < 11u; ++word)
+                if (record[word] != wanted[word]) return TAG(45);
+            if (final_fnv(cursor - length, length) != FINAL_DATA_FNV)
+                return TAG(45);
+            new_header = cursor;
+        }
+        cursor -= padded + 44u;
+    }
+    if (!free || !old_header || checkpoint_seen != 1u)
+        return TAG(46);
+    if (!new_header) {
+        if (old_status != 255u || free < FINAL_ARCHIVE_FLOOR + FINAL_LENGTH + 44u)
+            return TAG(45);
+        if (final_fnv(free - FINAL_LENGTH, FINAL_LENGTH) != FINAL_DATA_FNV)
+            return TAG(52);  /* Data stages must finish first. */
+        volatile const uint32_t *header = (volatile const uint32_t *)(uintptr_t)free;
+        uint32_t first = 10u;
+        for (uint32_t word = 0u; word < 10u; ++word)
+            if (header[word + 1u] != wanted[word + 1u]) { first = word; break; }
+        for (uint32_t word = first; word < 10u; ++word)
+            if (header[word + 1u] != 0xffffffffu) return TAG(45);
+        if (first != 10u) {
+            if (!FINAL_FLASH_WRITE(free + 4u + first * 4u,
+                                   (const void *)(uintptr_t)&wanted[first + 1u],
+                                   (10u - first) * 4u))
+                return TAG(43);
+            for (uint32_t word = 1u; word < 11u; ++word)
+                if (header[word] != wanted[word]) return TAG(43);
+        }
+#ifdef EVO_STOP_AFTER_TAIL
+        return TAG(51);
+#endif
+        if (!FINAL_FLASH_WRITE(free, (const void *)(uintptr_t)&wanted[0], 4u) ||
+                header[0] != wanted[0])
+            return TAG(43);
+#ifdef EVO_STOP_AFTER_MAGIC
+        return TAG(53);
+#endif
+    }
+    if (old_status == 255u) {
+        uint32_t retired_word =
+            *(volatile const uint32_t *)(uintptr_t)(old_header + 4u) & ~255u;
+        __asm volatile("cpsid i" ::: "memory");
+        *(volatile uint32_t *)0xe000ed08u = 0x00100400u;
+        __asm volatile("dsb\n\tisb\n\tcpsie i" ::: "memory");
+        if (!FINAL_FLASH_WRITE(old_header + 4u, &retired_word, 4u) ||
+                *(volatile const uint8_t *)(uintptr_t)(old_header + 4u) != 0u)
+            return TAG(43);
+    }
+    return TAG(42);
+}

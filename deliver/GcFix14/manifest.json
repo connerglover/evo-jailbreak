@@ -1,0 +1,86 @@
+{
+  "layout": "ARCHIVE 42 0 14 16517352",
+  "old_record_vma": "0x00fc1914",
+  "old_record_fnv1a32": "0xbc55a030",
+  "new_data_vma": "0x00fbf8e8",
+  "new_header_vma": "0x00fc08e8",
+  "new_record_fnv1a32": "0x13123db4",
+  "new_data_sha256": "b9b3fef7ea4e76b8f811b576fcb166c5cdb2edb2fd6aab61ec91f4f9e3d4d1fa",
+  "new_header_sha256": "543ba65aa0bd5ac3d6676997a7a73b24fe364dab23e40dc77f9f6d544f1e5e5a",
+  "stages": [
+    {
+      "index": 0,
+      "label": "data",
+      "target_vma": "0x00fbf8e8",
+      "bytes": 1024,
+      "content_sha256": "f6e1b0b0c192f1a11b78e1de86083c8b4900dce729a2383b19461c2feb5f7a61",
+      "program": "deliver\\GcFix14\\GF0.py",
+      "program_sha256": "7aaa8b2e13be984bf251ecbc77820ba7792f83fa24df2c4b62d26db7b651484a"
+    },
+    {
+      "index": 1,
+      "label": "data",
+      "target_vma": "0x00fbfce8",
+      "bytes": 1024,
+      "content_sha256": "03d07664d3325c87b78ddd384ffeb81d3e07902b6d40d9fbd61e91378ef6a2c1",
+      "program": "deliver\\GcFix14\\GF1.py",
+      "program_sha256": "c674271fa1bae969a9553da52f8c407dd837c13b3aaa75c7d55f17a40b7308ff"
+    },
+    {
+      "index": 2,
+      "label": "data",
+      "target_vma": "0x00fc00e8",
+      "bytes": 1024,
+      "content_sha256": "d17f94d02d4113a91a45504a80eff5f84d096777da9f6c07fc034d23ec804998",
+      "program": "deliver\\GcFix14\\GF2.py",
+      "program_sha256": "9cb36714b30ba3b75a270c90db6d4f6ea537112331594e59ed648ba766c0c299"
+    },
+    {
+      "index": 3,
+      "label": "data",
+      "target_vma": "0x00fc04e8",
+      "bytes": 1024,
+      "content_sha256": "17435e064520b1eae6fffcd4fb4d845e611b0094230a7181b99ed93025578214",
+      "program": "deliver\\GcFix14\\GF3.py",
+      "program_sha256": "794d56747e647d0c9f9a6d163b2d5a12bebd2e690f5fa5dea24203eabdbe8085"
+    },
+    {
+      "index": 4,
+      "label": "retire-old-gcboot",
+      "program": "deliver\\GcFix14\\GFR.py",
+      "program_sha256": "fc709b3de969ea3574ea31ee97e33a7c60f1a259c9fbd258fb77f5d176fadaad"
+    },
+    {
+      "index": 5,
+      "label": "header-tail",
+      "target_vma": "0x00fc08ec",
+      "bytes": 40,
+      "content_sha256": "0b75be020b756c858f8cbb417956d37cdbfe88813d47e5cf337b2d0eccfb551f",
+      "program": "deliver\\GcFix14\\GFT.py",
+      "program_sha256": "9e86665194297b29172228d66e90b8b767a5c0d8379bea875f267709ed0198f6"
+    },
+    {
+      "index": 6,
+      "label": "header-magic",
+      "target_vma": "0x00fc08e8",
+      "bytes": 4,
+      "content_sha256": "289a9838b492ee5b80ad98589f8f6990807dc5e4e27c6814d60d40c543026868",
+      "program": "deliver\\GcFix14\\GFH.py",
+      "program_sha256": "4e886eebc02984c3647566024969716d6479a032471b09ee5806aba035887c2c"
+    }
+  ],
+  "scope": "emulator-validated exact-layout replacement; hardware stages require preflight and one-at-a-time checks",
+  "preflight": {
+    "span_program": "deliver\\ArchiveGcSdkSpan4140.py",
+    "span_sha256": "c713fceefd1403a3256178d1095e65a7ad69acef781ec774429230122acf408f",
+    "span_expected_line": "ARCHIVE 42 0 14 16517352",
+    "old_record_program": "deliver\\GcFixRecord14.py",
+    "old_record_sha256": "b83247bed9f66bc6d6dc60c08b2c0c0cd038b426932cdd694df765865321ba84",
+    "old_record_expected_line": "GCOLD 42 0xbc55a030"
+  },
+  "postflight": {
+    "program": "deliver\\GcFixPostflight14.py",
+    "program_sha256": "7d0cd986789fa8cdf7671c77d2f5c99c6984b40bde53e60d921b6b4a49836095",
+    "expected_line": "GCFIX 42 OK 0x13123db4 0 255"
+  }
+}

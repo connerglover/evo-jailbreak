@@ -1,0 +1,98 @@
+/* Emulator-only layout-relative GCFIXC data stage. Never send to hardware. */
+#include <stdint.h>
+
+#define ARCHIVE_TOP 0x00ffffd4u
+#define ARCHIVE_FLOOR 0x00680000u
+#define MAGIC 0x23455432u
+#define NEW_LENGTH 6144u
+#define BLOCK_SIZE 256u
+#define BLOCK_OFFSET @BLOCK_OFFSET@u
+#define PREFIX_FNV @PREFIX_FNV@u
+#define OLD_RECORD_FNV 0x3b3f6da3u
+#define CHECKPOINT_RECORD_FNV 0xa005e482u
+#define FLASH_WRITE ((uint32_t (*)(uint32_t, const void *, uint32_t))0x001038a9u)
+#define TAG(n) (((n) << 1) | 1u)
+
+static uint32_t fnv(uint32_t address, uint32_t length) {
+    uint32_t value = 0x811c9dc5u;
+    for (uint32_t at = 0; at < length; ++at) {
+        value ^= *(volatile uint8_t *)(uintptr_t)(address + at);
+        value *= 0x01000193u;
+    }
+    return value;
+}
+
+uint32_t evo_entry(void *self, uint32_t nargs, uint32_t nkw) {
+    (void)self;
+    (void)nargs;
+    (void)nkw;
+    volatile uint32_t wanted[BLOCK_SIZE / 4u];
+@WORD_ASSIGNMENTS@
+    if (*(volatile uint32_t *)0x00382504u != 0xf0002500u ||
+            *(volatile uint32_t *)0x00384a5cu != 0xb08db5f0u ||
+            *(volatile uint32_t *)0x003af12cu != 0x8010f8d0u ||
+            *(volatile uint32_t *)0x00674350u != 0x96f3b83du)
+        return TAG(44);
+
+    uint32_t cursor = ARCHIVE_TOP;
+    uint32_t old_seen = 0u, checkpoint_seen = 0u, found_free = 0u;
+    for (uint32_t index = 0; index <= 64u; ++index) {
+        volatile uint32_t *record = (volatile uint32_t *)(uintptr_t)cursor;
+        uint32_t magic = record[0];
+        if (magic == 0xffffffffu) {
+            found_free = 1u;
+            break;
+        }
+        if (index == 64u || magic != MAGIC) return TAG(46);
+        uint32_t status = *(volatile uint8_t *)(uintptr_t)(cursor + 4u);
+        uint32_t length = record[4];
+        if ((status != 0u && status != 255u) || !length ||
+                length > 0x980000u || length > cursor - ARCHIVE_FLOOR)
+            return TAG(46);
+        if (record[7] == @OLD_WORD0@u && record[8] == @OLD_WORD1@u &&
+                record[9] == @OLD_WORD2@u && record[10] == 0u) {
+            if (status != 255u || length != 4096u || old_seen++ ||
+                    fnv(cursor - length, length + 44u) != OLD_RECORD_FNV)
+                return TAG(45);
+        }
+        if (record[7] == @CHECK_WORD0@u && record[8] == @CHECK_WORD1@u &&
+                record[9] == @CHECK_WORD2@u && record[10] == 0u) {
+            if (status != 255u || length != 124u || checkpoint_seen++ ||
+                    fnv(cursor - length, length + 44u) != CHECKPOINT_RECORD_FNV)
+                return TAG(45);
+        }
+        uint32_t padded = (length + 3u) & ~3u;
+        if (cursor < ARCHIVE_FLOOR + 44u ||
+                padded > cursor - ARCHIVE_FLOOR - 44u) return TAG(46);
+        cursor -= padded + 44u;
+    }
+    if (!found_free || old_seen != 1u || checkpoint_seen != 1u ||
+            cursor < ARCHIVE_FLOOR + NEW_LENGTH + 44u)
+        return TAG(46);
+
+    uint32_t start = cursor - NEW_LENGTH;
+    if (fnv(start, BLOCK_OFFSET) != PREFIX_FNV) return TAG(45);
+    uint32_t target = start + BLOCK_OFFSET;
+    uint32_t first_erased = BLOCK_SIZE / 4u;
+    for (uint32_t at = 0; at < BLOCK_SIZE / 4u; ++at) {
+        uint32_t actual = *(volatile uint32_t *)(uintptr_t)(target + 4u * at);
+        if (actual != wanted[at]) {
+            first_erased = at;
+            break;
+        }
+    }
+    for (uint32_t at = first_erased; at < BLOCK_SIZE / 4u; ++at)
+        if (*(volatile uint32_t *)(uintptr_t)(target + 4u * at) != 0xffffffffu)
+            return TAG(45);
+    /* Earlier blocks may be revisited after later blocks were completed. */
+    if (first_erased == BLOCK_SIZE / 4u) return TAG(42);
+    for (uint32_t at = target + BLOCK_SIZE; at < cursor + 44u; ++at)
+        if (*(volatile uint8_t *)(uintptr_t)at != 255u) return TAG(45);
+    if (!FLASH_WRITE(target + first_erased * 4u, wanted + first_erased,
+                     BLOCK_SIZE - first_erased * 4u))
+        return TAG(43);
+    for (uint32_t at = 0; at < BLOCK_SIZE / 4u; ++at)
+        if (*(volatile uint32_t *)(uintptr_t)(target + 4u * at) != wanted[at])
+            return TAG(43);
+    return TAG(42);
+}

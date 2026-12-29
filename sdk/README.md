@@ -1,0 +1,344 @@
+# EVOP SDK prototype
+
+The program format and callback ABI are version 1. The persistent runner is
+still an emulator prototype; these files are not a calculator release.
+
+| SDK foundation | Current emulator result | Remaining work |
+| --- | --- | --- |
+| Reusable runner | Guest-installed runner launches independent Archive carriers after GarbageCollect, cold boots, and Reset RAM. The v4 guest-installed runner keeps `EVOMENU` as the default after a later carrier transfer. | Hardware validation. |
+| ABI and format | Versioned `EVOP/1` container and callback table, CRC, bounds, fixed-RAM linked mode with writable globals, and error-to-Home handling. | Future compatibility and larger programs. |
+| Libraries | RGB565 rectangles, transparent sprites, bounded 3×5 bitmap text, key tokens, ticks, read-only Archive lookup and enumeration, and narrow RAM Python-source and list-token readers have emulator controls. | General RAM variables, writes, and broader OS services. |
+| Lifecycle | Guest USB replaced one EVOP carrier under the same name, launched the new code after GarbageCollect, and restored EvoColor fallback after deletion. Desktop update/remove commands export the old carrier first. | OS App management actions and hardware validation. |
+| Workflow | Project template, single or multi-file linked build, inspection, archived `.8py2` packaging, guarded USB send/update/remove, menu packaging, emulator send/launch, screenshot, and entry breakpoint. | Hardware send and debug instructions after controlled device validation. |
+
+The desktop USB installer checks and resumes guarded GCFIXD stages, then
+transfers archived GCFIXC modules. Its v4 package passed guest installation,
+wrapper transfer, and postflight controls. An on-calculator installer that
+resumes itself after Reset RAM remains a separate prototype; see
+[the installer status](../docs/ONE_CLICK_INSTALLER.md).
+
+The SDK downloads the pinned `evo_usb_py` client on first package or transfer
+and verifies its SHA-256; it rejects altered cached bytes. USB transfer needs
+`pyserial==3.5` in the SDK Python environment or the local USB virtual
+environment. The staged hardware installer also needs Pillow for screenshot
+guards. Offline build and emulator commands do not need serial access. The
+v4 installer stage files are generated under ignored `.build` and remain
+bound to the measured source fixture; a fresh checkout cannot install that
+hardware upgrade from source alone yet.
+
+To preserve the measured installer files locally, run
+`python tools/package_evo_sdk_release.py`. It creates
+`.build/evo-sdk-release-v4.zip` with 56 stage, wrapper, probe, manifest, and
+screen-reference files. `python tools/validate_evo_sdk_release.py` checks a
+clean extraction and a repeat build; `python tools/package_evo_sdk_release.py
+--verify .build/evo-sdk-release-v4.zip` checks its SHA-256 index. Extract the
+zip into the root of a checkout containing these tools before an offline
+installer check. The zip omits OS images, flash fixtures, user backups, and
+the USB client. It has not been transferred to a calculator.
+The offline installer also accepts a copied package pair via
+`--stages <directory> --bundle <directory>`; it verifies the stage scripts,
+wrappers, and probes inside those directories. Hardware screenshot references
+still come from the checkout. `tools/validate_resident_package_path.py`
+checks relocated packages and rejects changed or escaping files without USB.
+
+The current custom icon's selected and idle colors, and the two-PNG palette
+builder, are described in [the icon guide](../docs/ICONS.md). The runner shares EvoColor's Home tile;
+it does not create a new tile or icon for each transferred carrier.
+Selecting EvoColor in the emulator Apps list shows `ERROR: VARIABLE`
+(`Variable cannot be moved either to or from Archive.`) without resetting.
+Selecting stock SmartPad produces the same screen, so this appears to be the
+OS's ordinary response to trying to archive an App. In a disposable emulator
+copy, `Del` on EvoColor opened the same confirmation prompt as stock SmartPad.
+Confirming it removed EvoColor from the live Apps list, but changed no Archive
+bytes or signed images; a cold boot registered its Home tile again
+(`tools/probe_app_list_delete.py`). Removing an EVOP carrier through the SDK
+still requires `evo_sdk.py remove <project> --delete`, which exports a backup
+before deleting that archived variable. The Apps-list delete result has not
+been tested on hardware.
+
+## Build
+
+```powershell
+python tools/build_evo_program.py sdk/examples/color_toggle.c --output .build/color_toggle.evop --transfer-script .build/COLTOG.py
+python tools/build_evo_program.py --inspect .build/color_toggle.evop
+```
+
+`COLTOG.py` is a comment-only Python carrier. WebTILP can archive it as a
+Python variable. The runner scans active Archive records each time its App
+tile opens. It chooses the newest valid `#EVOP1` carrier; a damaged newer
+carrier is skipped. The carrier can be removed as an ordinary Python
+variable. Never transfer this prototype to a calculator until the guarded
+runner installer and hardware preflight are complete.
+
+## Program menu
+
+Build the shared-tile picker after building the programs you want to install:
+
+```powershell
+python tools/evo_sdk.py menu .build/menu
+```
+
+This creates `EVOMENU.evop`, `EVOMENU.py`, and the archived transfer file
+`EVOMENU.8py2`. Send each program with `evo_sdk.py send <project> --transfer`,
+then send the picker with:
+
+```powershell
+python tools/evo_sdk.py menu .build/menu --transfer --port COM4
+```
+
+The command checks OS `7.1.0.4421`, refuses an existing `EVOMENU`, and verifies
+the Archive copy by exporting it. To replace an existing picker, use `--update`
+instead of `--transfer`; that path saves a checked backup before replacement.
+Without either flag, the menu command builds and verifies files locally and
+does not open USB. With a runner built from
+the current source, later program transfers do not displace the menu. Open EvoColor's
+shared Home tile. `Down` moves to the next program, `Up` opens the selected
+program, and `Y=` exits. The menu lists the newest 64 active program carriers.
+When adding or updating a program, reopen the tile to refresh the menu's
+Archive scan. Removing the menu leaves the runner's newest-program fallback
+intact. The older v3 USB package still requires retransferring `EVOMENU.py`
+last; the v4 package includes menu preference.
+
+The picker is an EVOP program, not a change to GCBOOT. It validates the chosen
+container and copies its load image into the runner's normal execution slot
+through a small RAM trampoline. The menu was transferred with two independent
+programs; both opened and exited before and after guest GarbageCollect on
+disposable emulator flash. A corrupt selected carrier was rejected, and the
+menu reopened a valid program after being retransferred
+(`tools/validate_evop_menu.py`). A disposable runner fixture also kept the
+menu selected when `LATER` was transferred afterward. Its scratch at
+`0x20162000` and `0x20162100` and the runner's container buffer are internal
+to this example, not part of the public EVOP ABI. Hardware behavior remains
+unverified.
+
+EVOP images contain no runtime relocations. The default builder accepts a
+relocation-free object. Add `--linked` to resolve references to strings,
+constants, and writable globals at the runner's fixed RAM address
+(`0x20170040`):
+
+```powershell
+python tools/build_evo_program.py sdk/examples/archive_linked.c --linked --output .build/archive_linked.evop --transfer-script .build/ARLINK.py
+```
+
+The linked mode includes initialized and zero-filled mutable data after code
+in the same load image. The runner copies the image at each tile launch, so
+globals persist between callbacks and reset on relaunch. The builder checks
+that no allocatable section was omitted and that BSS bytes are zero. The
+`stateful_counter.c` example rendered cyan at launch, red and green after
+successive Up keys, then cyan again after relaunch in the emulator. There is
+still no C runtime initialization, constructor support, heap, or thread-local
+storage. `tools/validate_evop_linker.py` also checks rejection of an orphan
+allocatable section and an image whose BSS pushes it beyond 32 KiB.
+Linked builds now include weak freestanding implementations of `memcpy`,
+`memmove`, `memset`, `memcmp`, and `strlen` from `sdk/evo_runtime.c`. A project
+can override them with its own definitions. The guest `runtime_memory.c`
+example checked copying, overlapping moves in both directions, comparisons,
+clearing, and string length, then exited to Home. Evidence:
+`tools/validate_evop_runtime.py`, `.build/evop-runtime-92k1wl37/`.
+`archive_probe.c` shows the default mode's local-string pattern;
+`archive_linked.c` uses a string literal. Both reached the expected screen
+after guest GarbageCollect in the emulator.
+
+For a multi-file program, replace the project's `source` setting with a
+`sources` array of 1–32 distinct paths inside the project, then build with
+`--linked`. The list may contain C and assembly source files. The example at
+[`examples/multi_file`](examples/multi_file) links `main.c` and `palette.c`:
+
+```powershell
+Copy-Item -Recurse sdk/examples/multi_file .build/MULTIAPP
+python tools/evo_sdk.py build .build/MULTIAPP --linked
+python tools/evo_sdk.py package .build/MULTIAPP
+```
+
+The build resolves calls and writable globals across source files, rejects
+missing or escaping project paths, and still enforces the 32 KiB image limit.
+`tools/validate_evop_multifile.py` copied the example into `.build`, then
+observed cyan, red, and green on successive guest callbacks, a clean exit,
+and cyan again after relaunch. A separate guest GarbageCollect preserved all
+20 active records and signed images; the compacted `MULTIAPP` carrier reopened
+with its cyan launch screen. Evidence:
+`.build/evop-multifile-8ixyrtpo/`,
+`.build/resident-gc-final-gc-05j3dxzy/`. These are emulator results.
+
+`evo_draw_text_n()` draws up to 256 supplied ASCII bytes at scale 1–4 with
+optional background fill. It supports uppercase letters, digits, common
+punctuation, lowercase mapped to uppercase, and newlines. The font is part of
+the program and needs no OS text call. The linked `text_panel.c` example
+rendered two lines and clipped text at the framebuffer edge in the emulator:
+
+```powershell
+python tools/build_evo_program.py sdk/examples/text_panel.c --linked --output .build/text_panel.evop --transfer-script .build/TEXTPNL.py
+python tools/emulate_evop.py .build/TEXTPNL.py --name TEXTPNL --installed-flash <guest-installed-runner.flash>
+```
+
+## Container
+
+All integers are little-endian. The 32-byte header is followed by Thumb
+image bytes, including linked writable data:
+
+| Offset | Type | Value |
+| --- | --- | --- |
+| 0 | 4 bytes | `EVOP` |
+| 4 | `u16` | major version `1` |
+| 6 | `u16` | minor version `0` |
+| 8 | `u32` | header length `32` |
+| 12 | `u32` | load-image length, 2 to 32,768 bytes, including linked data |
+| 16 | `u32` | separately allocated BSS length `0` in version 1 |
+| 20 | `u32` | entry offset `0` |
+| 24 | `u32` | CRC-32 of the load-image bytes |
+| 28 | `u32` | flags `0` |
+
+The transfer script begins with `#EVOP1`, then `#`-prefixed lines of lowercase
+hex. The default builder rejects object relocations; linked mode resolves
+references and rejects relocations in the final image. Both require
+`evo_entry` at image offset zero. The runner checks the header and CRC before
+copying the image to RAM.
+
+## Callback ABI
+
+Include [evo_program.h](evo_program.h). `evo_entry(api, event, out)` receives
+an API table, the raw App event, and the OS output pointer. A nonzero
+`event[0]` starts the program; later events include the key token in
+`event[2..3]`. Return `EVO_PROGRAM_CONTINUE` to keep running or
+`EVO_PROGRAM_EXIT` to return Home. A negative error return also returns Home
+without passing the error to the OS; an emulator example confirmed the tile
+can reopen afterward. The API table's size and magic must be checked before
+use.
+
+Version 1 provides a 320 × 240 RGB565 framebuffer, rectangle and transparent
+sprite helpers, key-token decoding, and a SysTick-based timer. A linked sprite
+example rendered the expected clipped source colors in the emulator.
+`evo_archive_info()` returns an active Archive variable's byte length and OS
+type ID. `evo_archive_read_at()` copies a bounded slice, returning zero at
+the end of the record. `evo_archive_read_raw()` copies the whole record and
+leaves the destination unchanged when the buffer is too small. Offsets include
+the type-specific data header. Names use 1–8 characters: an initial uppercase
+letter followed by uppercase letters, digits, or underscores. The
+`archive_probe.c` example read
+the synthetic fixture's `APPIMG` before and after emulator GarbageCollect;
+`timer_probe.c` confirmed a nonzero tick count after boot. The optional
+`read_var` and `write_var` callbacks still return `EVO_PROGRAM_UNAVAILABLE`.
+The runner owns its code and API RAM;
+programs may write their linked globals and framebuffer, but must not write
+outside those regions. Globals are retained between events only until the tile
+closes. No heap, general C library, or OS service ABI is promised yet.
+
+The linked `archive_stream.c` example read the 1,536-byte `APPIMG` record
+through a four-byte buffer, checked its type, end-of-record and error results,
+and drew green before and after guest GarbageCollect. Evidence:
+`.build/evop-emulate-nirc0nzb/` and `.build/evop-emulate-iywtp1pa/`. Archive
+pointers are used only within one callback; record locations can change after
+GarbageCollect. The linked `archive_names.c` example read guest-transferred `TEST1` and
+`TEST_2` Python variables in the emulator. Their raw data started with an
+eight-byte Archive prefix before the Python-specific header. The example
+also checked invalid leading digits and a destination buffer that is too
+small. This helper reads Archive flash only; it cannot read RAM variables.
+
+`evo_archive_record_at(index, &record)` enumerates active records with those
+representable names, from the highest Archive address downward. It returns
+`1` on success, `EVO_PROGRAM_UNAVAILABLE` after the last entry, and
+`EVO_PROGRAM_BAD_ARGUMENT` for invalid arguments. Each result supplies the
+name, OS type ID, and raw byte size. Restart the scan after GarbageCollect;
+record order and addresses can change. The `archive_directory.c` example
+found active `APPIMG`, `MULTIAPP`, and `GCFIXC`, skipped retired `GCFIXD`,
+and drew green before and after guest compaction. Evidence:
+`.build/evop-emulate-hjib0i14/` and `.build/evop-emulate-hy10svpk/`.
+
+A stock-emulator transfer located a RAM Python script at two heap addresses,
+while the OS's live object table referenced one copy. Python startup moved
+the object again. `evo_ram_python_source(name, destination, capacity)` follows
+that table to copy the source bytes of a **RAM** Python variable of OS type 15.
+Pass a null destination and zero capacity to query its length. Missing,
+archived, or malformed entries return `EVO_PROGRAM_UNAVAILABLE`; an undersized
+destination returns `EVO_PROGRAM_BAD_ARGUMENT` without being written. This
+helper reads no flash and supports only OS `7.1.0.4421`. A guest EVOP App drew
+red before `LOADMOD` was transferred to RAM and green afterward; an archived
+`EVMOD`, a missing name, a lowercase name, and an undersized buffer were
+rejected (`tools/probe_evop_ram_read.py`,
+`.build/evop-ram-read-800pm5gx/`). The general `read_var` and `write_var`
+callbacks remain unavailable, and the RAM helper has not run on hardware.
+
+`evo_ram_list_tokens(name, destination, capacity, elements_out)` reads the
+OS's raw expression-token stream for a named **RAM** list. Names are 1–5
+characters: an initial uppercase letter, then uppercase letters, digits, or
+underscores. A null
+destination with zero capacity queries the token count; capacity and return
+value count `uint16_t` tokens, not bytes. The optional `elements_out` reports
+the list's element count. The helper checks the live OS object table, list
+metadata, RAM bounds, and stream delimiters before copying. An undersized
+buffer is left untouched. Tokens are stored in OS order and require separate
+decoding before treating them as numbers. This read-only helper supports only
+OS 7.1.0.4421 and has emulator evidence only. The general `read_var` and
+`write_var` callbacks remain unavailable.
+
+## New project
+
+```powershell
+python tools/evo_sdk.py init .build/DEMOAPP --name DEMOAPP
+python tools/evo_sdk.py build .build/DEMOAPP --linked
+python tools/evo_sdk.py package .build/DEMOAPP
+python tools/evo_sdk.py send .build/DEMOAPP
+python tools/evo_sdk.py inspect .build/DEMOAPP/build/DEMOAPP.evop
+python tools/evo_sdk.py emulate .build/DEMOAPP
+```
+
+`build` writes a container and a Python carrier. `package` verifies the pair
+and writes an archived type-15 `.8py2` file for WebTILP; it does not contact a
+calculator. Guest USB transfer of this exact wrapper opened the example in
+the v4 runner (`.build/evop-package-bly2caaa/summary.json`). `emulate` transfers
+that carrier to disposable flash, boots the runner, opens the App tile, and
+saves a screenshot and emulator state under `.build/`. Pass `--break-entry`
+to stop at RAM entry `0x20170040` for instruction debugging, or
+`--installed-flash <path>` to use a guest-installed runner fixture. The
+underlying `tools/emulate_evop.py` command also accepts a carrier directly.
+
+`send` checks the package offline by default. After the runner is validated
+on the calculator, `send <project> --transfer --port COM4` checks OS
+7.1.0.4421 and refuses an existing variable of the same name before sending
+the `.8py2` file to Archive. It exports the new variable and compares the
+stored source with the package. A fake USB control verified the wrong-OS and
+duplicate guards without connecting a calculator
+(`tools/validate_evop_send.py`). Real-device send remains untested.
+
+`update <project>` and `remove <project>` also inspect offline by default.
+Use `update <project> --transfer --port COM4` to replace a same-name EVOP
+carrier, or `remove <project> --delete --port COM4` to delete it. Both require
+one archived type-15 variable, export and validate its existing EVOP contents,
+and save that export in a local journal before changing the device. `update`
+does nothing when the built carrier is already installed. A transfer whose
+result is uncertain stops for inspection; it does not retry or roll back
+automatically. Guest USB replacement, deletion, and the updated carrier after
+GarbageCollect passed in disposable emulator images
+(`.build/evop-lifecycle-yi0c_5uv/` and
+`.build/resident-gc-final-gc-bwul7tzg/`). The desktop guards passed a fake
+USB control (`tools/validate_evop_lifecycle_usb.py`). No update or delete
+command has run on the physical calculator.
+
+## Emulator check
+
+```powershell
+python tools/probe_evop_runner.py
+```
+
+The check builds a movable runner on synthetic flash, transfers two programs
+through guest USB, verifies launch and key events, removes the newer program,
+and tests two GarbageCollect cycles and fallback to EvoColor. The guarded guest-installed
+runner is exercised by `tools/validate_gc_sdk16.py`,
+`tools/probe_evop_runner.py --installed-flash <path>`, and
+`tools/validate_gc_sdk_reset.py`. See their generated `summary.json` files for
+exact evidence. Physical validation remains separate.
+
+For an Archive layout closer to the calculator, `tools/build_physical_export_fixture.py`
+transfers the ten saved user exports into disposable emulator flash and checks
+the known header fingerprints and payload hashes. The six exploit records are
+then copied from the validated emulator fixture. On this reconstruction,
+`tools/validate_gc_sdk16.py --source-flash <path> --install-only` completed all
+six guest install stages, and `tools/validate_gc_physical_exports.py <installed-flash>`
+completed two guest GarbageCollect cycles. The compacted image also passed
+the Apps list and selected/idle icon checks. The second cycle followed a guest
+USB deletion of one exported Image variable through the `evo-jailbreak`
+emulator sender's `--delete-native` mode; no host flash status edit was needed.
+Guest USB removal of the EVOP carrier after both compactions restored the
+EvoColor fallback.
+See `docs/HARDWARE.md` for the
+evidence paths and limits.

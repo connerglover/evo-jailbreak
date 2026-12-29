@@ -1,0 +1,5 @@
+{
+  "name": "MULTIAPP",
+  "abi": 1,
+  "sources": ["src/main.c", "src/palette.c"]
+}

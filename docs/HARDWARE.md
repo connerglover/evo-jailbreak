@@ -1,5 +1,64 @@
 # TI-84 Evo hardware observations
 
+## Latest GCFIXB observations
+
+The GCFIXB continuation has now run on the physical TI-84 Evo through COM4.
+All twelve 256-byte stages `GB1A`–`GB3D`, then `GBR`, `GBT`, and `GBH`, showed
+`NATIVE 42`; read-only `GBSTAT` confirmed all four data blocks, and `GBPOST`
+printed `GBPOST 42 OK 0x3b3f6da3 0 255`. The initial Python quit immediately
+after activation caused a RAM clear before the new hook had booted. After that
+boot, the same GBPOST result held and quitting Python returned to Home without
+clearing RAM; the RAM GBPOST variable remained listed. EvoColor opened after
+the RAM clear. SmartPad was not opened with USB connected, per the owner's
+instruction. `Mem Management/Delete... > Apps` opened normally before a new
+GarbageCollect and listed EvoColor and SmartPad. The owner then ran one OS
+Catalog GarbageCollect, which returned normally; the USB screenshot displayed
+`GarbageCollect Done`. All 13 visible archived variables re-exported afterward
+were byte-for-byte identical to the pre-GC copies. The owner reopened
+`Mem Management/Delete... > Apps` after GC; a USB screenshot showed the list
+without a RAM clear and included EvoColor and SmartPad. EvoColor opened its
+blue-plus screen and exited after GC. Thirteen idle screenshots over about
+17 seconds showed an unchanged muted-blue icon; the selected icon showed
+cyan, differing in 1,080 pixels. The owner then ran one OS Reset RAM after
+GarbageCollect: it returned to Home with EvoColor visible, confirmed by USB
+screenshot. All 13 visible archived variables re-exported byte for byte
+identical after that reset (255,989 bytes). The owner then power-cycled the
+calculator normally; EvoColor remained visible, and a USB screenshot again
+showed its fifth-row tile. The direct serial
+workflow and screenshots are
+documented in
+`docs/USB_CONTROL.md` and ignored `.build/usb-control/`.
+
+Before the next GarbageCollect, 13 visible archived variables were exported
+read-only over COM4 into ignored `.build/usb-control/pre-gc-backup/`. That
+folder contains seven Images, `EzDcSave`, `TI_DRAW`, `TI_IMAGE`, `APPIMG`,
+`EVCAPP`, `ICOAPP`, and `sha256.json` with their file sizes and hashes. The
+post-GC exports and matching manifest are in
+`.build/usb-control/post-gc-backup/`. The hidden GCFIXB Archive record was
+verified by GBPOST before GC, not exported as a normal variable.
+
+## Earlier GCFIXA observations
+
+All seven physical-order `PF` stages returned `NATIVE 42`, and postflight
+returned `GCFIX 42 OK 0x13123db4 0 255`. The next ArchiveLayout run returned
+`ARCHIVE 42 5 12 16522036`, stopping at retired GCBOOT as designed. The owner
+reported a RAM clear while quitting Python. Both Apps appeared afterward,
+then disappeared after another ArchiveLayout run and exit with `2nd` +
+`mode`, without a visible RAM reset. Earlier, one hardware GarbageCollect
+completed with EvoColor still present, but opening `Mem Management/Delete... >
+Apps` afterward cleared RAM. These are owner-reported screens and actions;
+the exact hardware RAM state was not captured. The GCFIXB follow-up was
+first validated in the emulator. Its `deliver/GcHomeFix15/GBSPAN.py` and
+`GBOLD.py` read-only preflights are prepared for this exact layout; the first
+physical results matched: `ARCHCHAIN 42 0 15 14 16513212` (also after an
+unexpected RAM clear on power off/on) and `GBOLD 42 0x13123db4`. `GB0.py`
+then returned `NATIVE 42`. Opening `GB1.py` in Python cleared RAM before any
+result; both Apps remained visible. The read-only `GBSTAT.py` then printed
+`GBSTAGE 42 1 0 0 0 0` and `GBSTATUS 255 255 255`: GB0 is complete, the
+second block was erased, and the old hook was still active. The short
+continuation at `deliver/GcHomeFix15Small/` subsequently completed on
+hardware; the original `GB1.py` was not retried.
+
 These are owner-reported calculator screens from 2026-12-27 and 2026-12-28,
 plus Windows USB enumeration. They are distinct from disposable emulator flash
 evidence.
@@ -346,6 +405,286 @@ payload hashes: the fourteen pre-upgrade hashes were unchanged, and the new
 `ICOAPP` and `BOOTICON` hashes matched the delivered bytes. The report is in
 ignored `.build/hardware-archive-export-2026-12-28/icon-upgrade-data-verification.json`.
 This is a read-only FNV-1a payload comparison, not a full flash dump.
+
+### Apps memory-management glitch
+
+The owner reported that opening `Apps` in `Mem Management/Delete...` with
+`2nd` + `enter` caused a RAM clear on the current 16-record custom-icon
+installation. The exact screen sequence after the clear and the App state
+afterward were not recorded. This is a hardware observation, not an emulator
+result. Avoid that menu on the current installation until it is reproduced
+and diagnosed; no GarbageCollect test has been performed on this calculator.
+
+The menu was then exercised separately in six synthetic emulator fixtures
+using `2nd` + `toggle`, `2:Mem Management/Delete...`, nine Down presses,
+and Enter on `0:Apps...`. Stock OS and the SmartPad-only unsigned App opened
+the stock Apps list with zero resets. EvoColor-only, the two-App build before
+custom icons, the current custom-icon build, and the GCBOOT migration each
+requested one RAM reset and showed `RAM Cleared`. Archive and signed images
+were unchanged in all six controls. Evidence:
+`.build/apps-menu-regression-irjqrrev/summary.json`. This narrows the emulator
+regression to the presence of EvoColor or its registration; it does not prove
+which App field or OS routine causes the reset. The older GC migration does not
+resolve this separate menu issue.
+
+A later emulator trace stopped at the SecureFault handler: the Apps list called
+EvoColor's fifth launcher callback, received a null App-information pointer,
+then attempted to copy 196 bytes from address zero. The revised `GcSdk16`
+candidate returns a RAM-resident EvoColor information block. A seven-case
+regression, including the guest-installed revised candidate, opened its Apps
+list with no reset and displayed EvoColor; the six earlier controls retained
+their results. Evidence: `.build/apps-menu-regression-d_5qp2oi/summary.json`.
+The owner has not tested this revision on hardware. Avoid the Apps list and
+GarbageCollect on the current calculator installation until the controlled
+hardware validation.
+Selecting the EvoColor row in the revised emulator Apps list showed
+`ERROR: VARIABLE` with “Variable cannot be moved either to or from Archive.”
+It did not reset. Selecting stock SmartPad in the same stock OS menu produced
+the same screen without a reset, so this error is not specific to EvoColor.
+Other App management actions remain untested.
+
+### GarbageCollect migration prepared for later hardware validation
+
+A guarded `GCBOOT` migration candidate is packaged in
+`deliver/GcUpgrade16/manifest.json`. Its five Python stages installed through
+the emulator's USB/Python path on a synthetic 16-record fixture. Two guest OS
+GarbageCollect operations preserved EvoColor, the unsigned SmartPad copy, the
+custom icon, all active Archive payloads, and the signed images. Both Apps
+worked in the same RAM session and after cold boot; a later Reset RAM
+preserved them again. Nine refusal/resume cases also passed. Reports are under ignored
+`.build/gc-upgrade16-validator-ootfh09r/` and
+`.build/gc-upgrade16-guards-5djx_77f/`. The same candidate also showed a
+cyan diamond when selected and muted blue when idle in the emulator;
+`tools/validate_gc_hover_icon.py` checked 1,080 changed pixels and an
+unchanged EvoColor App screen. This does not verify physical flash
+behavior or the calculator's current Archive after the reported RAM clear.
+
+Before any physical write, recheck the current Archive with the read-only
+`deliver/ArchiveGcSpan3116.py` and six-header
+`deliver/GcPreflight16.py`. The candidate requires exactly
+`ARCHIVE 42 0 16 16519824` and `GCHEAD 42 OK`; any other result invalidates
+the staged addresses. Repeat `deliver/ArchiveDataHashes.py`, compare its
+`HASHES 42 0 16 16519824` and `EVHAA 35 0xeae2dcc1` lines with the prior
+hardware baseline, and export `EVHAA` before a RAM reset. The package also
+includes the read-only
+`deliver/GcPostflight16.py`, which the emulator returned as
+`GCPOST 42 OK 0xa0a24404 0 0 0` after migration. The additional read-only
+`GcStageStatus16.py` distinguishes erased, completed, and partial stage data,
+plus the three earlier hook status bytes. Six synthetic emulator states gave
+the expected lines without changing Archive; evidence is in ignored
+`.build/gc-stage-status16-di3k5zjj/summary.json`. The preflight and postflight
+probes changed no Archive bytes in their emulator controls; reproducible
+evidence is in ignored `.build/gc-probes16-1l25vxoa/summary.json`. Do not run the write stages or
+GarbageCollect on hardware until the new read-only results and backup state
+are reviewed.
+
+### SDK runner variant awaiting hardware validation
+
+`deliver/GcSdk16/` adds an `EVOP/1` Archive program runner to the GCBOOT
+migration. It targets the same reported 16-record layout but uses a larger,
+4,096-byte record. Its six guarded stages and nine refusal/resume cases passed
+in synthetic emulator flash. A transferred example launched after two guest
+GarbageCollect cycles, both immediately and after cold boot. Removing and replacing carriers selected the
+remaining valid program or restored EvoColor. OS Reset RAM kept the runner,
+EvoColor, and unsigned SmartPad available. The custom icon changed between
+selected and idle states after compaction. The `APPIMG` read-only Archive
+example opened before and after compaction. Read-only preflight, stage, and
+postflight probes left Archive unchanged in emulator controls. The current
+runner also returns Home on program errors. Evidence for the current package
+is in ignored `.build/gc-sdk16-vgddcjuw/`,
+`.build/gc-sdk16-guards-njuxp_l5/`, `.build/evop-runner-gbw5yrfh/`,
+`.build/gc-sdk-reset-l61i7xd5/`, `.build/gc-hover-pair-9ww3tunt/`,
+`.build/gc-sdk-stage-status16-r57tt7fn/`, and
+`.build/gc-sdk-probes-vl6fami9/`. The postflight line for these exact bytes
+is `GCPOST 42 OK 0xbc55a030 0 0 0`. The revised Apps list opened before and
+after guest GarbageCollect without a reset. Selecting EvoColor produced the
+same variable-management error as selecting stock SmartPad.
+After the second compaction, the Apps list still opened without a reset and
+the custom icon still changed across 1,080 pixels between selected and idle;
+evidence is in `.build/apps-menu-regression-i3zru7kx/` and
+`.build/gc-hover-icon-bh5tvdyr/`.
+
+A closer emulator trial rebuilt the calculator's first ten Archive records by
+transferring the seven saved Image files, both Python modules, and `EzDcSave`
+through guest USB. All twelve available header fingerprints and all sixteen
+read-only payload hashes matched the calculator's reported inventory. The six
+existing exploit records were copied from the validated emulator fixture, then
+the guarded six-stage runner installed through guest Python. Two guest
+GarbageCollect cycles preserved every active record and both signed images;
+Home and an independently transferred EVOP program worked in the current RAM
+session and after cold boot. The
+second cycle followed a guest USB deletion of `Image1` in disposable emulator
+flash; only its Archive status byte changed before compaction. The Apps list
+opened without reset, and selected/idle icon colors still differed by 1,080
+pixels. Removing the transferred program through guest USB afterward restored
+EvoColor. Evidence: `.build/physical-export-fixture/summary.json`,
+`.build/gc-sdk16-w3qiu6_2/summary.json`,
+`.build/gc-physical-exports-gx9zzx0m/summary.json`,
+`.build/apps-menu-regression-urgssq5a/summary.json`, and
+`.build/gc-hover-icon-2w75w579/summary.json`. This is a reconstruction from
+exports and read-only hashes, not a full physical flash dump or device GC test.
+
+This variant has completed its guarded staged installation on the calculator,
+but has **not** been compacted there. The revised Apps menu callback still
+needs a physical check.
+
+Fresh read-only hardware preflight returned `ARCHIVE 42 0 16 16519824`,
+`GCHEAD 42 OK`, `GCSTAGE 42 0 0 0 0 0`, `OLD 255 255 255`,
+`HASHES 42 0 16 16519824`, and `EVHAA 35 0xeae2dcc1`. The newly exported
+`EVHAA` file has the same SHA-256 as the prior export and all sixteen record
+hashes match the saved hardware baseline. Decoder evidence is
+`.build/hardware-gc-preflight-2026-12-28/summary.json`. This establishes the
+guarded starting layout; installer execution and GC behavior still require
+separate hardware results.
+
+The owner ran `deliver/GcSdk16/GC0.py` on the calculator and reported
+`NATIVE 42`. The subsequent read-only stage probe reported
+`GCSTAGE 42 1 0 0 0 0` and `OLD 255 255 255`: the first 1,024-byte block is
+complete, the other blocks are erased, and the three old hooks are still
+active. This is an intermediate installation state; no Reset RAM or
+GarbageCollect result has been reported for the SDK runner yet.
+`GC1.py` then returned `NATIVE 42`; its stage probe reported
+`GCSTAGE 42 1 1 0 0 0` and `OLD 255 255 255`.
+`GC2.py` returned `NATIVE 42`; its stage probe reported
+`GCSTAGE 42 1 1 1 0 0` and `OLD 255 255 255`.
+`GC3.py` returned `NATIVE 42`; its stage probe reported
+`GCSTAGE 42 1 1 1 1 0` and `OLD 255 255 255`.
+`GCH.py` returned `NATIVE 42`; its stage probe reported
+`GCSTAGE 42 1 1 1 1 1` and `OLD 255 255 255`.
+`GCR.py` returned `NATIVE 42`; its stage probe reported
+`GCSTAGE 42 1 1 1 1 1` and `OLD 0 0 0`. The fixed-address boot hooks are
+retired. GCBOOT's boot behavior still awaits a physical reset check.
+The read-only postflight returned `GCPOST 42 OK 0xbc55a030 0 0 0`, matching
+the packaged SDK runner record and retired-hook state.
+After USB was unplugged, the owner ran the OS `Reset RAM` command. It returned
+to Home with EvoColor's cyan-diamond tile; the owner reported that EvoColor
+and the regular SmartPad both functioned. This is the first physical boot of
+the GCBOOT runner, not yet a physical GarbageCollect result.
+The owner then opened `Mem Management/Delete... > Apps` without a RAM clear
+and returned Home. The previously reported Apps-list glitch did not recur in
+this test. Other App management actions were not tested.
+The selected EvoColor icon remained solid cyan. When another Home tile was
+selected, the owner saw the EvoColor diamond flicker between cyan and muted
+blue, mostly cyan; reselecting EvoColor restored solid cyan. This contradicts
+the emulator's static idle screenshot. The custom idle-state redraw needs a
+hardware-timed fix before the icon behavior can be considered complete.
+The owner ran the calculator OS Catalog `GarbageCollect` once with USB
+unplugged. It finished normally, returned to Home, and EvoColor was still
+present. In the same RAM session, EvoColor opened to its blue-plus screen and
+the regular SmartPad opened and returned Home. Opening `Mem Management/Delete...
+> Apps` afterward cleared RAM. The calculator returned to Home normally, and
+the owner reports that EvoColor and regular SmartPad remain visible and open.
+This is a physical post-GC regression despite the pre-GC Apps list opening
+normally. No post-GC Archive readback or deliberate Reset RAM test has been
+performed. Avoid another Apps-list visit or GarbageCollect until the cause is
+understood.
+
+The owner supplied a five-second video (`IMG_1715.MOV`) of moving Home focus
+between EvoColor and TI-BASIC. The selected icon appears steady cyan. When
+TI-BASIC is selected, sampled frames still show the EvoColor diamond cyan;
+the owner reports intermittent muted-blue flashes. Static emulator screenshots
+therefore overstate the idle-state result on physical hardware.
+After the automatic RAM clear, the owner ran the existing read-only
+`ArchiveLayout.py`. It returned `ARCHIVE 42 0 14 16517352`: GC removed the
+three retired hooks and left fourteen records. EvoColor and the regular
+SmartPad remained visible and opened normally after the RAM clear.
+
+The emulator reproduced the Apps-list RAM clear only when opening the list
+from the *live post-GC RAM session*. The old refresh copied the relocated
+launcher record over callback 4, replacing its working RAM App-information
+callback with a flash pointer. Patching the refresh to restore the RAM
+callback produced zero resets in the live Apps-list test after two emulator
+GC cycles. This mechanism is inferred from emulator RAM before/after snapshots;
+the physical RAM at the moment of its reset was not captured. Evidence:
+`.build/gc-physical-exports-j6qlijao/first-app-ram.json`,
+`.build/gc-physical-exports-y6e6w8g5/summary.json`.
+
+The icon video prompted a second emulator check: Home redraws from a
+landscape drawing buffer, which copied cyan back over the displayed icon.
+The revised emulator candidate recolors that source buffer and keeps a RAM
+icon palette in sync with focus. Nine post-GC idle samples from 100 to 500 ms
+were muted blue. Evidence: `.build/gc-live-hover-7ox_oq9c/summary.json`.
+The original calculator still has the earlier flickering version; no physical
+icon repair has been installed.
+
+An exact-layout `GCFIXA` replacement is packaged under `deliver/GcFix14/`.
+The seven guest Python stages passed on the reconstructed fourteen-record
+post-GC emulator Archive. The old hook was retired after four data blocks;
+both the retired-hook state and the header-tail state booted without a guest
+reset. Programming the four-byte header magic last activated the new hook.
+The final build cold-booted, opened EvoColor, regular SmartPad, and the Apps
+list. Two later emulator GC cycles preserved active records and signed images;
+the Apps list opened in the live RAM session after each. Nine idle-icon
+screenshots after the first cycle remained muted blue. Six stale-layout and
+out-of-order installer controls changed no flash bytes and returned
+`NATIVE 46`. Evidence: `.build/gc-fix14-38k7kp0y/summary.json`,
+`.build/gc-physical-exports-xm52m6fu/summary.json`,
+`.build/gc-live-hover-91f6r90t/summary.json`, and
+`.build/gc-fix14-guards-bu5r7bd8/summary.json`.
+The owner then ran the full 4,140-byte read-only span probe and got
+`ARCHIVE 42 0 14 16517352`. The read-only old-record probe returned
+`GCOLD 42 0xc531fdea`, **not** the emulator fixture's `0xbc55a030`.
+`GcFixBase14.py` then returned data/header fingerprints `0x287823ea` and
+`0x47ced16d`, both different from the reconstructed fixture. The read-only
+`GcFixHeader14.py` showed `GCIDENT 42 0xe7833001 ...` at the assumed
+`0x00fc1914` header address. This is not the `2TE#` Archive magic, so the
+physical record order differs from the reconstruction; `GCOLD` hashed the
+wrong span. This is a hard stop for the current `GF` stages. The next
+read-only `GcFind14.py` scan returned `GCFIND 42 14 16522036 4096` and
+`GCSTATE 255 16517352`, locating active GCBOOT 544 bytes above the
+reconstructed fixture's header. The emulator's reordered-record hypothesis
+matches all six physical `GCIDENT`/`GCNAME` words and the old-address 44-byte
+fingerprint, but its old-address data hash differs. The physical read-only
+`GcActual14.py` returned `GCACTUAL 42 0x352395f6 0x666d743f`, matching the
+reordered emulator GCBOOT data and header at `0x00fc1b34`. Neighboring App
+headers and the lower AppVar still require a read-only map before rebuilding
+the installer. The existing `GF` package targets the old order and is stopped.
+The follow-up `GcMap14.py` read-only header probe cleared RAM on hardware
+before printing, despite zero-reset emulator trials. It returned to Home with
+both Apps visible. The neighboring header fingerprints remain unverified on
+hardware; do not rerun that probe or start a `GF` stage based on its emulator
+output.
+The separate `deliver/GcFixPhysical14/` package targets the scanned GCBOOT
+position and guards its full record and three preceding App headers. Its guest
+emulator install and one post-install GarbageCollect passed with a deliberately
+altered lower AppVar data byte; all 14 active records, signed images, Apps,
+Apps list, and selected/idle icon behavior survived. This is emulator evidence,
+not a physical GC fix. The physical `PF0.py` stage returned `NATIVE 42` after
+a fresh `ARCHIVE 42 0 14 16517352` erased-span check. The active old GCBOOT
+data/header hashes still matched afterward. The owner reported the two App
+tiles missing around an accidental off/on, so PF1 and later stages are held
+pending a Home-state check. No GCFIXA activation stage has run on hardware.
+The owner confirmed both tiles absent on Home. `APPSTATE.py` then read
+`HEADERS 42 4294967295 4294967295`,
+`APPS 42 538183168 538247232 15 0`, and
+`VECTOR 42 538181632 1069894`. The RAM launcher slots and relocated vector
+are present, but the Home source count is 15 rather than the earlier observed
+17. Exiting Python with `2nd` + `quit` then cleared RAM. It returned to Home
+normally and both App tiles reappeared. A guest emulator trial of the same
+PF0 stage exited Python through the quit confirmation with zero resets and
+Home source count 17. The hardware's transient count 15 and exit clear remain
+unexplained; PF1 and later stages were held pending a staged-byte check.
+The subsequent read-only `Pf0Status14.py` returned `PFZERO 42 1 255`,
+confirming the first staged block and active old hook.
+Hardware PF1 returned `NATIVE 42`.
+Hardware PF2 returned `NATIVE 42`.
+Hardware PF3 cleared RAM during execution before printing `NATIVE`. Both
+Apps remained visible and functional.
+The read-only result was `PFTHREE 42 0 255`, so PF3 wrote no fourth-block
+bytes before the RAM clear. A single PF3 retry returned `NATIVE 42`.
+Hardware PFR returned `NATIVE 42`; the old GCBOOT is retired. The owner is keeping the
+calculator on and avoiding Reset RAM/GC while those header stages finish.
+Hardware PFT returned `NATIVE 42`, writing the new header tail while its
+four-byte magic remains erased until PFH.
+Hardware PFH returned `NATIVE 42`, activating GCFIXA.
+The read-only physical-order postflight returned
+`GCFIX 42 OK 0x13123db4 0 255`. `ArchiveLayout.py` then returned
+`ARCHIVE 42 5 12 16522036`. That diagnostic deliberately stops at the first
+retired header, which is the old GCBOOT at `16522036`; the final installed
+emulator copy printed the exact same line without a reset or flash change.
+The initial expected `ARCHIVE 42 0 15 16513212` was an incorrect expectation
+for this diagnostic. The subsequent Home, Apps-list, and GC observations are
+summarized at the top of this file.
 
 ## Original unsigned App candidate awaiting hardware validation
 
