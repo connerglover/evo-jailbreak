@@ -15,7 +15,7 @@ from probe_gc_boot_app import fixture
 from validate_archive_wrap import HOME_SHA256, run
 
 
-ENTRY = 0x20170040
+ENTRY = 0x20173000
 
 
 def main() -> None:

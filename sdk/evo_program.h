@@ -5,7 +5,7 @@
 #include <stdint.h>
 
 /* EVOP ABI 1. The runner owns the API table and all memory it points to.
- * Programs enter at offset zero. Linked images target RAM 0x20170040;
+ * Programs enter at offset zero. Linked images target RAM 0x20173000;
  * the final container has no runtime relocations. Linked writable globals
  * are copied from the image at each launch and persist between callbacks.
  */

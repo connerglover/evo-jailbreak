@@ -5,7 +5,7 @@
 ENTRY(evo_entry)
 SECTIONS
 {
-  . = 0x20170040;
+  . = 0x20173000;
   .image : {
     KEEP(*(.text.evo_entry))
     *(.text*)
@@ -22,4 +22,4 @@ SECTIONS
   }
   /DISCARD/ : { *(.comment*) *(.note*) *(.eh_frame*) *(.ARM.attributes*) }
 }
-ASSERT(ADDR(.image) == 0x20170040, "EVOP image moved")
+ASSERT(ADDR(.image) == 0x20173000, "EVOP image moved")

@@ -114,14 +114,15 @@ unverified.
 EVOP images contain no runtime relocations. The default builder accepts a
 relocation-free object. Add `--linked` to resolve references to strings,
 constants, and writable globals at the runner's fixed RAM address
-(`0x20170040`):
+(`0x20173000`):
 
-The current 32 KiB EVOP limit is **not safe** with the resident recovery
-layout. Its restore routine begins at `0x20171000`, only 4,032 bytes after
-the EVOP load address. A disposable emulator control with no Archive writes
-exited normally at 3,108 bytes and reset on `Y=` at 4,708 bytes
-(`tools/probe_evop_size_collision.py`). Do not install larger EVOP programs
-until the execution slot is relocated and the resident layout is retested.
+The older `0x20170040` execution slot overlapped resident recovery code at
+`0x20171000`. A 4,708-byte no-write program reset on `Y=` there. The relocated
+`0x20173000` runner exited both 3,108-byte and 4,708-byte controls without a
+reset (`tools/probe_evop_size_collision.py`). The new slot and runner were
+tested on a host-patched disposable resident fixture; the migration of an
+existing calculator installation has not been built or tested. Rebuild EVOP
+carriers for this slot before testing them with the relocated runner.
 
 ```powershell
 python tools/build_evo_program.py sdk/examples/archive_linked.c --linked --output .build/archive_linked.evop --transfer-script .build/ARLINK.py
@@ -350,7 +351,7 @@ calculator. Guest USB transfer of this exact wrapper opened the example in
 the v4 runner (`.build/evop-package-bly2caaa/summary.json`). `emulate` transfers
 that carrier to disposable flash, boots the runner, opens the App tile, and
 saves a screenshot and emulator state under `.build/`. Pass `--break-entry`
-to stop at RAM entry `0x20170040` for instruction debugging, or
+to stop at RAM entry `0x20173000` for instruction debugging, or
 `--installed-flash <path>` to use a guest-installed runner fixture. The
 underlying `tools/emulate_evop.py` command also accepts a carrier directly.
 

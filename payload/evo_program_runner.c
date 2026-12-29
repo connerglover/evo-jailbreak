@@ -7,7 +7,7 @@
 #define RUNNER_STATE ((volatile uint32_t *)0x20161000u)
 #define RUNNER_API ((evo_program_api_v1 *)0x20161100u)
 #define RUNNER_CONTAINER ((uint8_t *)0x20168000u)
-#define RUNNER_EXEC ((uint8_t *)0x20170040u)
+#define RUNNER_EXEC ((uint8_t *)0x20173000u)
 #define ARCHIVE_TOP 0x00ffffd4u
 #define ARCHIVE_FLOOR 0x00680000u
 
@@ -108,7 +108,7 @@ int evo_entry(const uint8_t *event, void *out) {
         RUNNER_STATE[0] = 1;
         int (*program)(const evo_program_api_v1 *, const uint8_t *, void *) =
             (int (*)(const evo_program_api_v1 *, const uint8_t *, void *))
-            (uintptr_t)(0x20170040u | 1u);
+            (uintptr_t)(0x20173000u | 1u);
         int result = program(api, event, out);
         if (result == EVO_PROGRAM_CONTINUE) return 0;
         RUNNER_STATE[0] = 0;
@@ -124,7 +124,7 @@ int evo_entry(const uint8_t *event, void *out) {
     if (RUNNER_STATE[0] == 1) {
         int (*program)(const evo_program_api_v1 *, const uint8_t *, void *) =
             (int (*)(const evo_program_api_v1 *, const uint8_t *, void *))
-            (uintptr_t)(0x20170040u | 1u);
+            (uintptr_t)(0x20173000u | 1u);
         int result = program(RUNNER_API, event, out);
         if (result == EVO_PROGRAM_CONTINUE) return 0;
         RUNNER_STATE[0] = 0;

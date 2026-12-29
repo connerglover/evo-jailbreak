@@ -703,3 +703,15 @@ tile again (`tools/probe_app_list_delete.py`,
 a persistent uninstall path for this Archive-backed launcher. The SDK's
 carrier removal uses a separate archived-variable deletion with a backup;
 the Apps-list deletion result has not been tried on hardware.
+
+The experimental EVOP SDK runner's first execution slot at `0x20170040`
+overlapped the resident recovery routine at `0x20171000`. A no-write linked
+program with a 3,108-byte load image exited normally, while a 4,708-byte
+image reset the disposable guest on `Y=` (`tools/probe_evop_size_collision.py`,
+`.build/evop-size-collision-h8d332ch/`). A host-patched resident fixture with
+the runner and linked image moved to `0x20173000` exited both sizes without
+reset (`.build/evop-size-collision-6igd257q/`). A bounded two-slot save
+example then wrote, read, survived cold boot and two guest GarbageCollect
+passes, settled a staged two-active interruption, and updated again
+(`tools/validate_evop_save.py`, `.build/evop-save-rnhtr1kc/`). These are emulator
+results; no relocated-runner installer or physical SDK test exists yet.

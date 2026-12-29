@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import argparse
 from pathlib import Path
 import shutil
 import tempfile
@@ -17,6 +18,9 @@ SOURCE = ROOT / ".build/guest-resident-upgrade-lipt786_/working.flash"
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--installed-flash", type=Path, default=SOURCE)
+    args = parser.parse_args()
     bundle = ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2"
     cli = ROOT.parent / "ti84evo-emu/target/release/evo-cli.exe"
     sender = ROOT / "target/release/evo-jailbreak.exe"
@@ -27,7 +31,7 @@ def main() -> None:
         trial = output / label
         trial.mkdir()
         flash = trial / "working.flash"
-        shutil.copyfile(SOURCE, flash)
+        shutil.copyfile(args.installed_flash, flash)
         source = trial / "program.c"
         source.write_text(
             '#include "evo_program.h"\n'

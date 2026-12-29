@@ -20,7 +20,7 @@ from build import ROOT, compile_payload
 MAGIC = b"EVOP"
 VERSION = 1
 HEADER = struct.Struct("<4sHHIIIIII")
-LOAD_ADDRESS = 0x20170040
+LOAD_ADDRESS = 0x20173000
 
 
 def compile_linked(source: Path | list[Path], scratch: Path) -> bytes:
