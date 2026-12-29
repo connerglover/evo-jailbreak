@@ -20,12 +20,14 @@ from build_grouped_stage_bundle import build as build_bundle
 from build_segmented_app_installer import fnv1a, make_stage
 from validate_archive_wrap import run
 from validate_guest_grouped_bundle import build_runner
+from probe_evop_relocated_runner import relocate_data
 
 
 BLOCK = 256
 
 
-def build(source_path: Path, base_dir: Path, output: Path) -> dict:
+def build(source_path: Path, base_dir: Path, output: Path,
+          *, relocate_evop: bool = False) -> dict:
     output.mkdir(parents=True, exist_ok=True)
     source = source_path.read_bytes()
     base = json.loads((base_dir / "manifest.json").read_text(encoding="utf-8"))
@@ -41,6 +43,8 @@ def build(source_path: Path, base_dir: Path, output: Path) -> dict:
             source[16 + start:16 + free + 44] != b"\xff" * (12288 + 44)):
         raise RuntimeError("target is not the adjacent erased span")
     data = bytearray((base_dir / "GCFIXB.data.bin").read_bytes())
+    evop_relocation = (relocate_data(data, output / "evop-runner")
+                       if relocate_evop else None)
     header = bytearray((base_dir / "GCFIXB.header.bin").read_bytes())
     stub, _ = compile_payload(ROOT / "payload/archive_gc_stack_relocator.S",
                               output / "strict-stub", ("EVO_GC_STUB_GCFIXD=1",))
@@ -119,6 +123,7 @@ def build(source_path: Path, base_dir: Path, output: Path) -> dict:
                 "target_header_sha256": hashlib.sha256(header).hexdigest(),
                 "commit_order": "activate new; retire old",
                 "resident_runner_bytes": len(runner),
+                "evop_relocation": evop_relocation,
                 "stages": stages, "scope": "disposable emulator only"}
     (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n",
                                           encoding="utf-8")
@@ -130,8 +135,10 @@ if __name__ == "__main__":
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--base-dir", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--relocate-evop", action="store_true")
     args = parser.parse_args()
-    result = build(args.source, args.base_dir, args.output_dir)
+    result = build(args.source, args.base_dir, args.output_dir,
+                   relocate_evop=args.relocate_evop)
     print(json.dumps({"output": str(args.output_dir),
                       "stage_count": len(result["stages"]),
                       "target": result["target_name"]}, indent=2))
