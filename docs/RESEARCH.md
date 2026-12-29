@@ -375,6 +375,17 @@ returned green again, with the marker and all Archive and signed App bytes
 unchanged. Other flash regions changed during cold boot, so a whole-image
 equality check would be too strict. This establishes a narrow persistent
 write primitive in the emulator, not a valid Archive record or SDK save API.
+The next disposable EVOP trial used that primitive to append an exact 48-byte
+type-15 Python data payload and 44-byte Archive header for `EVSAVE`. It wrote
+data, header tail, then magic, checked the active record after launch, and
+reopened it without rewriting Archive after a cold boot. OS GarbageCollect
+moved its header from `0x00fbd1c8` to `0x00fbe1f4` while preserving the payload
+and all earlier active payloads. The runner still opened after a post-GC cold
+boot, and the OS USB directory listed `EVSAVE type=15 archived=true`.
+Signed App images stayed unchanged. Evidence: `tools/probe_evop_archive_record.py`,
+`.build/evop-archive-record-9dbxqrt1/`. This is a fixed, disposable emulator
+record; it does not yet accept arbitrary program data, update an existing
+record, or provide a hardware-tested save API.
 The SDK now links multiple project source files with `--linked`. A two-source
 example called `palette_next()` from a separate translation unit and retained
 its mutable state across callbacks on the v4 guest runner. It reset on relaunch.
