@@ -7,7 +7,7 @@ still an emulator prototype; these files are not a calculator release.
 | --- | --- | --- |
 | Reusable runner | Guest-installed runner launches independent Archive carriers after GarbageCollect, cold boots, and Reset RAM. The v4 guest-installed runner keeps `EVOMENU` as the default after a later carrier transfer. | Hardware validation. |
 | ABI and format | Versioned `EVOP/1` container and callback table, CRC, bounds, fixed-RAM linked mode with writable globals, and error-to-Home handling. | Future compatibility and larger programs. |
-| Libraries | RGB565 rectangles, transparent sprites, bounded 3×5 bitmap text, key tokens, ticks, read-only Archive lookup and enumeration, and narrow RAM Python-source and list-token readers have emulator controls. | General RAM variables, writes, and broader OS services. |
+| Libraries | RGB565 rectangles, transparent sprites, bounded 3×5 bitmap text, key tokens, ticks, read-only Archive lookup and enumeration, narrow RAM readers, and an opt-in Archive Python-record append helper have emulator controls. | General RAM variables, record updates, and broader OS services. |
 | Lifecycle | Guest USB replaced one EVOP carrier under the same name, launched the new code after GarbageCollect, and restored EvoColor fallback after deletion. Desktop update/remove commands export the old carrier first. | OS App management actions and hardware validation. |
 | Workflow | Project template, single or multi-file linked build, inspection, archived `.8py2` packaging, guarded USB send/update/remove, menu packaging, emulator send/launch, screenshot, and entry breakpoint. | Hardware send and debug instructions after controlled device validation. |
 
@@ -138,6 +138,34 @@ clearing, and string length, then exited to Home. Evidence:
 `archive_probe.c` shows the default mode's local-string pattern;
 `archive_linked.c` uses a string literal. Both reached the expected screen
 after guest GarbageCollect in the emulator.
+
+### Experimental Archive append
+
+Add `"libraries": ["archive_write"]` to a project manifest and build with
+`--linked` to opt into `evo_archive_append_python_experimental`. The example
+project is [`examples/archive_append_project`](examples/archive_append_project):
+
+```powershell
+Copy-Item -Recurse sdk/examples/archive_append_project .build/WRSAPI
+python tools/evo_sdk.py build .build/WRSAPI --linked
+```
+
+The helper appends one type-15 archived Python variable. It accepts a 1–8
+uppercase-letter name and 1–256 CRLF source bytes with no NUL; the encoded
+record must be word aligned. It returns `1` for an append, `0` when the exact
+active record already exists, and a negative result for invalid input,
+unsupported layout, name conflict, or a flash-write failure. It never replaces
+or retires an active record. The caller must use the foreground App callback;
+this helper is separate from the null `write_var` EVOP ABI callback.
+
+The disposable emulator control wrote two distinct records from one linked
+program, rejected a conflicting name and malformed input, reopened without
+another Archive write after a cold boot, and preserved all active payloads
+through OS GarbageCollect. Both records remained in the OS USB directory and
+the program reopened after a post-GC cold boot
+(`tools/validate_evop_archive_append.py`, `.build/evop-archive-api-n_mjqro1/`).
+This helper has no hardware validation, does not update saved data, and is
+not yet a general `write_var` service.
 
 For a multi-file program, replace the project's `source` setting with a
 `sources` array of 1–32 distinct paths inside the project, then build with

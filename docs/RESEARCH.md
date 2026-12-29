@@ -386,6 +386,17 @@ Signed App images stayed unchanged. Evidence: `tools/probe_evop_archive_record.p
 `.build/evop-archive-record-9dbxqrt1/`. This is a fixed, disposable emulator
 record; it does not yet accept arbitrary program data, update an existing
 record, or provide a hardware-tested save API.
+An opt-in linked module now accepts a caller-supplied uppercase name and
+bounded CRLF Python source, builds the record on the calculator, and appends
+it through the same guarded order. One EVOP program appended `EVSAVA` and
+`EVSAVB`, then rejected a conflicting name, a lowercase name, and malformed
+line endings. The two exact records were listed by the OS, survived a cold
+retry with no Archive rewrite, moved through OS GarbageCollect with all prior
+active payloads preserved, and reopened after a post-GC cold boot. Signed App
+images stayed unchanged. Evidence: `sdk/evo_archive_write.c`,
+`tools/validate_evop_archive_append.py`, `.build/evop-archive-api-n_mjqro1/`.
+This remains emulator-only and append-only; mutable saves and a general
+`write_var` callback are still unimplemented.
 The SDK now links multiple project source files with `--linked`. A two-source
 example called `palette_next()` from a separate translation unit and retained
 its mutable state across callbacks on the v4 guest runner. It reset on relaunch.

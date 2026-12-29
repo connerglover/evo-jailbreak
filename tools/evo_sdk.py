@@ -79,14 +79,24 @@ def build(project: Path, *, linked: bool = False) -> dict:
     if any(not item.is_file() or not item.is_relative_to(project.resolve())
            for item in sources):
         raise ValueError("project sources must exist within the project directory")
-    if len(sources) > 1 and not linked:
+    libraries = settings.get("libraries", [])
+    available_libraries = {"archive_write": ROOT / "sdk/evo_archive_write.c"}
+    if (not isinstance(libraries, list) or
+            any(not isinstance(item, str) or item not in available_libraries
+                for item in libraries) or len(set(libraries)) != len(libraries)):
+        raise ValueError("unknown or duplicate EVOP library")
+    if len(sources) + len(libraries) > 32:
+        raise ValueError("linked EVOP needs at most 32 source and library files")
+    if (len(sources) > 1 or libraries) and not linked:
         raise ValueError("multi-file EVOP projects require --linked")
+    sources.extend(available_libraries[item] for item in libraries)
     output = project / "build"
     info = build_program(sources if len(sources) > 1 else sources[0],
                          output / f"{name}.evop", output / f"{name}.py",
                          linked=linked)
     info["calculator_variable_name"] = name
     info["source_files"] = configured
+    info["libraries"] = libraries
     return info
 
 
