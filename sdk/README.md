@@ -116,6 +116,13 @@ relocation-free object. Add `--linked` to resolve references to strings,
 constants, and writable globals at the runner's fixed RAM address
 (`0x20170040`):
 
+The current 32 KiB EVOP limit is **not safe** with the resident recovery
+layout. Its restore routine begins at `0x20171000`, only 4,032 bytes after
+the EVOP load address. A disposable emulator control with no Archive writes
+exited normally at 3,108 bytes and reset on `Y=` at 4,708 bytes
+(`tools/probe_evop_size_collision.py`). Do not install larger EVOP programs
+until the execution slot is relocated and the resident layout is retested.
+
 ```powershell
 python tools/build_evo_program.py sdk/examples/archive_linked.c --linked --output .build/archive_linked.evop --transfer-script .build/ARLINK.py
 ```
