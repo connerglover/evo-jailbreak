@@ -202,6 +202,27 @@ GarbageCollect left only the new record in the OS directory
 records, not power loss during a flash write. It remains emulator-only, uses
 two distinct variable names, and does not provide a general `write_var` ABI.
 
+### Experimental saved bytes
+
+Add `"libraries": ["archive_save"]` to a linked EVOP project and include
+[`evo_save.h`](evo_save.h). `evo_save_read` and `evo_save_write` provide a
+bounded 0–96 byte value. A 1–7 letter uppercase base name becomes two
+archived Python variables ending in `A` and `B`. Each version stores a
+sequence, length, CRC-32, and hex payload in a comment-only record. Writes
+append and verify the new slot before retiring the old one; reads choose the
+newer valid slot. An interrupted state with both slots active can be read
+and settled on the next write. Both calls are for foreground App callbacks.
+
+The [`archive_save_project`](examples/archive_save_project) example writes a
+one-byte value, changes it with Up and Down, and displays the saved state.
+`python tools/validate_evop_save.py` builds a host-patched disposable runner
+fixture and checks a cold boot, two GarbageCollect passes, an interrupted
+two-active state, another update, the OS directory, and signed-image bytes.
+The first full run passed in `.build/evop-save-rnhtr1kc/`. The interruption
+is staged between complete records; flash-write interruption, hardware use,
+and large values remain unverified. This library is not the optional
+`write_var` ABI callback.
+
 For a multi-file program, replace the project's `source` setting with a
 `sources` array of 1–32 distinct paths inside the project, then build with
 `--linked`. The list may contain C and assembly source files. The example at

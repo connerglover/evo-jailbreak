@@ -81,7 +81,10 @@ def build(project: Path, *, linked: bool = False) -> dict:
         raise ValueError("project sources must exist within the project directory")
     libraries = settings.get("libraries", [])
     available_libraries = {"archive_write": (ROOT / "sdk/evo_archive_write.c",
-                                            ROOT / "sdk/evo_archive_replace.c")}
+                                            ROOT / "sdk/evo_archive_replace.c"),
+                           "archive_save": (ROOT / "sdk/evo_archive_write.c",
+                                            ROOT / "sdk/evo_archive_replace.c",
+                                            ROOT / "sdk/evo_save.c")}
     if (not isinstance(libraries, list) or
             any(not isinstance(item, str) or item not in available_libraries
                 for item in libraries) or len(set(libraries)) != len(libraries)):
