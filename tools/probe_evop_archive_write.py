@@ -105,13 +105,26 @@ def main() -> None:
     retry = launch(output, "retry", cli, bundle, flash, cold_home,
                    "down down down down enter wait=300")
     retry_green = retry.getpixel((100, 100)) == (0, 255, 0)
-    retry_unchanged = flash.read_bytes() == after
-    if not retry_green or not retry_unchanged:
+    retried = flash.read_bytes()
+    marker_at = 16 + changes[0]
+    marker_survived = retried[marker_at:marker_at + 4] == after[marker_at:marker_at + 4]
+    retry_archive_unchanged = retried[16 + 0x680000:16 + 0x1000000] == \
+                              after[16 + 0x680000:16 + 0x1000000]
+    retry_signed_unchanged = retried[16 + 0x380000:16 + 0x680000] == \
+                             after[16 + 0x380000:16 + 0x680000]
+    retry_other_changes = [at - 16 for at in range(16, len(after))
+                           if after[at] != retried[at] and
+                           not 0x380000 <= at - 16 < 0x1000000]
+    if not retry_green or not marker_survived or not retry_archive_unchanged or not retry_signed_unchanged:
         raise RuntimeError("EVOP marker did not survive cold boot and retry")
     summary = {"screen_rgb": rgb, "guest_reset": guest_reset,
                "changed_archive_addresses": [f"0x{at:08x}" for at in changes],
                "cold_home": True, "retry_green": retry_green,
-               "retry_flash_unchanged": retry_unchanged,
+               "marker_survived": marker_survived,
+               "retry_archive_unchanged": retry_archive_unchanged,
+               "retry_signed_images_unchanged": retry_signed_unchanged,
+               "retry_other_flash_change_count": len(retry_other_changes),
+               "retry_other_flash_change_first": [f"0x{at:08x}" for at in retry_other_changes[:8]],
                "signed_images_unchanged": signed_same,
                "scope": "disposable emulator only; marker is not an Archive record",
                "evidence_dir": str(output)}

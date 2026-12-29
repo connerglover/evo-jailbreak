@@ -365,6 +365,16 @@ unchanged. Evidence: `tools/probe_ram_list_store_trace.py`,
 `tools/probe_evop_ram_store.py`, `.build/evop-ram-store-kv_h0rmd/`.
 The direct call is rejected as an SDK write route; a safe variable-write API
 still needs its own OS task/lifecycle validation.
+An EVOP program then tested the lower-level Archive write service on a
+disposable v4 runner image (`tools/probe_evop_archive_write.py`,
+`.build/evop-archive-write-7vk_iagb/`). It scanned the active header chain,
+required an erased 512-byte span, and wrote one guarded four-byte marker.
+The first launch changed exactly `0x00fbd4b0..0x00fbd4b3` in Archive; the
+program returned green with no guest reset. After a fresh emulator boot it
+returned green again, with the marker and all Archive and signed App bytes
+unchanged. Other flash regions changed during cold boot, so a whole-image
+equality check would be too strict. This establishes a narrow persistent
+write primitive in the emulator, not a valid Archive record or SDK save API.
 The SDK now links multiple project source files with `--linked`. A two-source
 example called `palette_next()` from a separate translation unit and retained
 its mutable state across callbacks on the v4 guest runner. It reset on relaunch.
