@@ -1,7 +1,7 @@
 """Encode a small archived Python record using the observed OS 7.1 format.
 
 This builds record bytes on the host. It does not transfer or write flash.
-Only uppercase A-Z names and word-aligned source lengths are supported here.
+Only uppercase A-Z names and word-aligned complete data records are supported.
 """
 
 from __future__ import annotations
@@ -15,8 +15,6 @@ def encode(name: str, source: bytes) -> tuple[bytes, bytes]:
     if not source or b"\x00" in source or b"\r" in source:
         raise ValueError("source must be nonempty LF-only bytes without NUL")
     source = source.replace(b"\n", b"\r\n")
-    if len(source) % 4:
-        raise ValueError("source must be word-aligned after CRLF conversion")
     encoded_name = name.encode("ascii")
     logical_size = 18 + len(encoded_name) + len(source)
     data = (struct.pack("<IIIII", 1, 0x1101, 0x113, logical_size, len(encoded_name)) +
