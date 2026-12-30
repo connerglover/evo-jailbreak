@@ -100,6 +100,8 @@ from 1 through 500 ms after moving focus, with no reset or Archive write.
 The same trial cold-booted, opened the Apps list, ran GarbageCollect, and
 opened the Apps list again (`tools/validate_hover_eager.py`, ignored
 `.build/hover-eager-86oqq5mm/` and `.build/resident-gc-final-gc-6l5q7rrd/`).
+The green/magenta custom pair also passed selected, idle, reselected, and
+App-screen checks with the new default (`.build/gc-hover-pair-q_u7gcut/`).
 The physical video does not establish that this revised code removes flicker
 on the calculator; the current installed hook still uses its older bytes.
 
