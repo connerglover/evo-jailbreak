@@ -1,0 +1,76 @@
+# GD11 ambiguous transfer: offline recovery decision
+
+GD11 is **not confirmed installed**. The physical command stopped while
+capturing the selected-program screenshot. The lower USB log has
+`before_transfer` for `stage-11-data.py` and no `before_run` for that label.
+The controller records `before_run` before sending its Run key, so it did not
+send that key in this invocation. The hidden flash target has not yet been
+measured. The one-use GD11 writer intent remains; no writer retry or later
+physical stage is authorized by this document.
+
+The current physical GD11 journal ends at `block_writer_ambiguous`, hash
+`3aeb8ecc6109d721f7c333c707418c5624e14cbf07fe4e64a3607bf664e36826`.
+Its file SHA-256 is
+`0a2ab22b5258930adc6de8fee9ab3df6684fc6a84930fab658b6dc8ecdafd4fd`.
+The one-use intent SHA-256 is
+`41a8588bb0ba644b670de2d08107ece160864c35f01533ffee8c6144db779efe`.
+It is bound to the audited GD10 parent, v7 package, device identity, and
+the packaged GD11 writer. The prior physical checks were `GDNEXT 75`,
+`GDBLOCK 42`, and a complete 13-variable backup **before** the ambiguous
+transfer. Those checks do not establish the current target state.
+
+## Observation order
+
+1. After reconnect, collect only device info, the full file directory, and
+   a screenshot. Save and hash each result. Do not transfer, press keys,
+   delete RAM variables, reset, or run GarbageCollect in this first pass.
+2. If a `GD11` RAM Python program is present, preserve its listing and export
+   before considering any later RAM cleanup. A future target probe needs a
+   separately reviewed transfer/run step; the existing program may block it.
+3. Only after that review, a source-generated **read-only** target-state probe
+   can classify the exact GD11 256-byte target. The target-only `GD11ST`
+   candidate reports `GDBLOCK 42` erased, `43` compatible partial, `44`
+   exact complete, `46` incompatible, or `47` wrong OS. It never writes flash.
+   The generated `GD11ST.py` SHA-256 is
+   `bfa05240669307b5d3702fd8abfaa073f23112e0d691cf9503a80f0be5d2313b`.
+   [Its separate probe guide](V7_GD11_TARGET_STATE.md) records disposable
+   emulator trials for erased, compatible partial, complete, and incompatible
+   targets; no physical GD11 target reading has occurred.
+   The existing `GDBK11` also checks the preceding blocks and can return
+   `45` for a prefix mismatch before classifying GD11.
+4. Pair any target result with a fresh `GDNEXT` and 13-variable export check.
+   The v7 `GDNEXT` source checks the App headers, old hook, Archive chain,
+   preceding data blocks, and future erased blocks. Exact GD11 completion
+   should advance it from `75` to `76`; erased or partial GD11 normally leaves
+   it at `75`. Any other result or disagreement stops reconciliation.
+
+The paired `GDNEXT` behavior was checked separately in four disposable guest
+flash fixtures. Erased, compatible partial, and incompatible GD11 targets
+all returned `75`; an exact complete target returned `76`. Signed and other
+persistent flash bytes were unchanged by each read-only run. Evidence is
+`.build/v7-GD11-recovery-status-iwyo3r0s/summary.json`. `GDNEXT 75` alone
+cannot distinguish erased from partial data. This is emulator evidence; no
+COM4 access occurred.
+
+| Target-only probe | GDNEXT | Interpretation | Decision |
+| --- | --- | --- | --- |
+| `42` erased | `75` | No GD11 target bytes are installed | Preserve intent; do not repeat the ambiguous writer or advance. |
+| `44` exact complete | `76` | GD11 target bytes match the pinned package | Candidate for **read-only** reconciliation review; do not replay the writer. |
+| `43` or `46` | Any | Partial or incompatible target | Stop; preserve evidence and intent. |
+| `47`, or any unexpected code | Any | OS mismatch or unclassified state | Stop. |
+| Any code | Mismatched/unexpected | Target and broader layout disagree | Stop; investigate without writes. |
+
+Even the exact-complete branch does not satisfy the current `BlockController`
+parent rule. That rule requires a `NATIVE 42` writer-result screenshot and a
+normal GD11 postflight, neither of which exists. Advancing would require a
+**new, independently reviewed read-only reconciliation certificate** bound
+to the original journal and intent hashes, device identity, package, pinned
+probe bytes, fresh screenshots, `GDNEXT 76`, and matching 13 exports. A future
+controller would need to recognize that certificate explicitly; it must not
+forge a normal writer-result event or remove the one-use intent.
+
+An erased target shows that the GD11 bytes are absent, but it does not make
+the prior ambiguous command replayable under the current one-use policy.
+No automatic recovery writer is defined. The target probe and decision tree
+cannot prove unchanged signed-image flash on hardware; emulator preservation
+evidence must remain labeled separately.
