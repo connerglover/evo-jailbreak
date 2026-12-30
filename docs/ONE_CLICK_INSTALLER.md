@@ -954,3 +954,26 @@ also identical to the earlier fixture. Rebuilding the three probes and five
 wrappers from these newly produced fixtures matched every pinned file hash.
 This is an offline emulator chain; it is not hardware validation or an
 automatic on-calculator installer.
+
+## Resident continuation across GarbageCollect
+
+The v7 guest-installed `GCFIXD` first-Home callback provides a native resume
+path after Reset RAM. With `EVCKPA`, `EVSB`, `EVSC`, and `EVSD` archived, Reset
+RAM leaves the guarded `GCFIXC` target erased. After `EVSA` is transferred, the
+next Reset RAM runs the callback, activates `GCFIXC`, and retires `GCFIXD`.
+`tools/validate_resident_v7_wrappers.py` checks this at every transfer boundary
+on disposable emulator flash.
+
+`tools/validate_v7_gc_reset_autoresume.py` adds an interruption control: the OS
+first compacts the pre-`EVSA` image with GarbageCollect, then the guest USB
+client transfers `EVSA` and the OS performs Reset RAM. The callback still
+completed `GCFIXC` with marker `0x55` and checkpoint `0x02002e0f`. The completed
+record matched the independent v7 trial byte for byte; the other active
+Archive records and signed images were preserved. Home and the Apps list
+passed (`.build/v7-gc-reset-autoresume-j0v5iscu/summary.json`). The compacted
+input came from `validate_resident_gc_final_gc.py --expected-hook GCFIXD`,
+which also passed Home and Apps list checks.
+
+This is automatic **native** continuation in the emulator. The archived Python
+`DYRUN` script still has no demonstrated boot-time invocation, and this result
+does not validate the physical calculator or a one-click hardware installer.
