@@ -53,11 +53,37 @@ cases preserved signed images and every active Archive record. Evidence:
 `.build/v7-rebased-home-reset-0lhh_29m/summary.json`.
 
 This establishes the **stage selection and Reset RAM mechanism** on a
-host-patched emulator fixture. A transferable hook containing this decoder,
-the rest of the rebased manifest, and a final runner that coexists with the
-early callback remain to be built and tested. The older manual stage target
-above is valid only when its carrier stays in RAM; an archived carrier must
-use the lower target measured here.
+host-patched emulator fixture. The older manual stage target above is valid
+only when its carrier stays in RAM; an archived carrier must use the lower
+target measured here. The next section tests a transferable early hook.
+
+## Source-built transferable early hook
+
+`tools/validate_v7_transferable_early_hook.py` now builds the modified 12 KiB
+`GCFIXD` data and header as a guarded Archive upgrade from the 14-record
+`GCFIXB` guest source. It packages 34 native writer stages, including the
+header and old-hook retirement. The existing guest installer transferred and
+ran every stage, verified the exact installed record, then opened Home and
+the Apps list with zero resets. The old 4 KiB hook was retired; signed images
+and all prior active Archive record bytes were preserved.
+
+The trial then used guest USB to archive `GD00`. This produced 16 Archive
+records, stage data at `0x00fbce7c`, and free position `0x00fbce50`. After the
+calculator OS Reset RAM path, the source-built first-Home callback ran the
+rebased writer at `0x00fb9e50`: marker `0x55` and 243 changed bytes, all in
+the intended 256-byte block. A separate run changed one valid hex digit in
+the archived stage payload; the decoder returned `0x67` and changed no
+persistent byte. Both runs reached the exact Home screen and preserved the
+signed region and every active Archive record. Evidence:
+`.build/v7-transferable-early-hook-2lbdf853/summary.json`. The installed
+early-hook flash SHA-256 is
+`02aa25420125a02a08f27f2cb6543197058b76c94b1ad008cb71b7b348f35171`.
+
+This proves a **transferable one-stage early-resume prototype in the guest**.
+The bootstrap still requires 34 host-driven Python stages, and the new hook
+uses the 4 KiB slot previously occupied by the final GCFIXC follow-up runner.
+The complete rebased writer sequence, final-runner coexistence, autonomous
+bootstrap, interrupted-stage recovery, and hardware validation remain open.
 
 The physical calculator has already written `GD00`–`GD10` at the original
 target. This rebased layout cannot directly resume or migrate that device;
