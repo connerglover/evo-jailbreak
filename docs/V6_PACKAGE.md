@@ -80,3 +80,28 @@ bound to the two local flash fixtures and still uses a fixed checkpoint for
 the grouped follow-up. A fresh checkout without those user-supplied inputs
 cannot rebuild these exact bytes. It is not the one-click, automatic
 on-calculator installer.
+
+## Hardware gate
+
+The 2026-12-28 physical `GCRES` lines in the research log are historical.
+Before enabling any v6 writer, obtain a fresh device OS and Archive check:
+the v6 `GDNEXT` must report its exact initial stage after checking the four
+OS words, all three App headers, the full active GCFIXB record, the
+14-header chain, free address, and erased target. Cross-check it with an
+independent read-only `GCRES` run. Export and hash every visible archived
+variable again; the prior 13-variable export is not a current backup and
+does not include the hidden GCFIXB hook. Record a fresh Archive inventory and
+payload-hash baseline as well: `GDNEXT` pins the three App headers, old hook,
+chain, and target span, but does not hash every user payload.
+
+The v6 candidate also needs focused interrupted-stage emulator controls at
+the data, header-tail, magic, retirement, transfer, and RAM-clear boundaries.
+In particular, stage 49 activates GCFIXD before stage 50 retires GCFIXB;
+verify cold boot, Reset RAM, and guarded stage-50 continuation in that
+two-active-record state. The older distinct-name candidate passed this
+boundary, but the v6 bytes need their own control.
+Check partial bundle-wrapper transfer and RAM headroom before hardware use.
+Then verify postflight, the live Apps list after GarbageCollect, Reset RAM,
+power cycle, and idle-icon stability as separate physical observations.
+Keep SmartPad closed while USB is attached. A mismatch or ambiguous stage
+result stops installation; it does not authorize repeating a writer.
