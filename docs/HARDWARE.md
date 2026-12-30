@@ -41,6 +41,19 @@ The packaged script SHA-256 was
 The screenshot is an owner-reported physical result; no v7 writer has run on
 hardware.
 
+The two-phase automated COM4 read-only probe then independently reproduced
+both results. `tools/run_resident_v7_usb.py --probe gcres` captured the exact
+three `GCHOOK`, `GCSPACE`, and `GCAPPS` lines above; after deleting only its
+temporary RAM Python program, `--probe gdnext` returned `GDNEXT 64`. The
+controller rechecked the device identity and exported the same 13 visible
+archived variables before each phase. Its SHA-chained event journal is under
+ignored `.build/usb-control/v7-hardware-probe-2026-12-29-a/v7-probe.jsonl`
+with `session_bound`, `gcres_probe_ok`, and `gdnext_probe_ok` events. Both
+temporary RAM Python programs were removed after their respective probes,
+and the RAM Python directory was empty afterward. These checks used serial
+transfer, calculator key navigation, screenshots, and Archive reads; no v7
+flash writer, Reset RAM, or GarbageCollect was invoked.
+
 ## Latest GCFIXB observations
 
 The GCFIXB continuation has now run on the physical TI-84 Evo through COM4.
