@@ -10,6 +10,31 @@ that already has the 12,288-byte resident record installed. Its 41 guarded
 writer stages *create* that record. The first-Home callback cannot recover
 one of those writers until an earlier persistent callback is installed.
 
+## One-stage layout control
+
+The source-generated v7 `GD00` writer is bound to erased target
+`0x00fbd8e8` and the active 4 KiB `GCFIXB` source record. A guest-installed
+12 KiB resident hook occupies that exact target span and retires the 4 KiB
+hook. On disposable emulator flash, transferring and manually running the
+same pinned `GD00` program produced:
+
+| Flash layout | Result | Persistent bytes changed |
+| --- | --- | ---: |
+| Original 4 KiB `GCFIXB`, erased target | `NATIVE 42` | 243, all within the 256-byte GD00 block |
+| Installed 12 KiB resident hook at target | `NATIVE 46` | 0 |
+
+Both runs had zero guest resets and preserved the signed images and all other
+active Archive records. The positive block matched the v7 manifest SHA-256
+`9f92bc367c5637f4f65ac2051eff1ee77750d241dc0a3c555ab70d0d7a88cdec`.
+Reproduce with `python tools/validate_v7_early_hook_gd00_collision.py`;
+evidence is under ignored `.build/v7-early-hook-gd00-collision-*/`.
+
+This is a **manual Python invocation** control, not boot continuation. It
+shows that simply installing the available 12 KiB resident hook first cannot
+run the existing v7 GD00 manifest. An earlier hook requires a new source
+layout and regenerated writer guards, or a way to upgrade the 4 KiB hook
+without occupying this target.
+
 ## Bounded Reset RAM experiment
 
 I tried to reuse the host-relocated `DYSTG12` first-Home fixture in
@@ -38,14 +63,15 @@ the calculator as a package.
 
 ## Next emulator experiment
 
-Build an **earlier transferable resident record** whose first-Home callback
-selects exactly one manifest-bound `GDxx` writer. Start from a guest-installed
-record and transfer that stage through the guest USB client, producing a
-matching flash and RAM state. Then request OS Reset RAM without editing flash
-on the host. Compare the target block, every other active Archive record, and
-signed images before and after. Repeat with one damaged archived stage; it
-must refuse without any persistent flash change. Only this sequence would
-establish stage continuation for the v7 package path.
+Build an **earlier transferable resident record** and regenerate its target
+manifest so the hook and one `GDxx` target do not overlap. Its first-Home
+callback must select exactly that archived stage. Start from a guest-installed
+hook and transfer the stage through the guest USB client, producing a matching
+flash and RAM state. Then request OS Reset RAM without editing flash on the
+host. Compare the target block, every other active Archive record, and signed
+images before and after. Repeat with one damaged archived stage; it must
+refuse without any persistent flash change. Only this sequence would establish
+stage continuation for a revised v7 package path.
 
 This is emulator analysis only. It neither changes the physical installation
 procedure nor authorizes replay of an ambiguous physical writer.
