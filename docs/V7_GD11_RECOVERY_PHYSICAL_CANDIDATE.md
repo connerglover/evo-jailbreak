@@ -18,6 +18,8 @@ writer. It is created before any recovery write and remains after an ambiguous
 result. The original GD11 journal and intent are only read and rechecked on
 every success or failure path. The boundary has kind
 `distinct_GDR11_recovery_boundary_v1`; it does not forge an event into GD11.
+It records the writer start time so a later GD12 gate can validate historical
+probe freshness without expiring a valid recovery certificate.
 
 The future DesktopUsb adapter's screenshots and transport events belong in a
 separate fixed directory,

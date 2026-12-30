@@ -257,6 +257,7 @@ def run_fake_or_reviewed_backend(backend: Backend, *, claim: Path = CLAIM,
                     "device_identity_sha256": offline.IDENTITY,
                     "package_sha256": v7.ZIP_SHA256,
                     "writer_sha256": pins["GDR11v2"],
+                    "writer_started_at": writer_start,
                     "writer_result": asdict(result),
                     "postflight": asdict(post), "GDNEXT": 76,
                     "archive_exports": 13}
