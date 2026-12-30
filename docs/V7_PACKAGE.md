@@ -1,0 +1,70 @@
+# V7 resident SDK candidate
+
+V7 is an **offline emulator candidate**. It combines the v6 eager icon provider
+with the full module gate in GCFIXD. Its transfer order is `EVCKPA`, `EVSB`,
+`EVSC`, `EVSD`, `EVSA`: the checkpoint arrives first, and only the final module
+may activate GCFIXC. The tools here have no calculator transfer mode.
+
+## Local package
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `.build/evo-sdk-release-v7-candidate.zip` | `133ed6d6fb484e1e62044b1662f6b8a3ebac475a33e9c2d75e31342adc93a01f` |
+| GCFIXD Archive data | `752b7af2d02d7df4ba60b04070634c92f6da36ec543b14cc8cff65e143e8e3ec` |
+| GCFIXC Archive data | `d1a4428964db194ace14b734a7013bf5755fdcacb906d594b1c40fc1faf4e48d` |
+| Guarded EVSA `.8py2` | `b4ee0ddb5afad2552eedbbb4463304a49b395deb7cd1599e4ad3f77a3bb32c26` |
+
+The earlier full gate experiment targeted a different GCFIXC data image
+(`ce06b3d8…`). V7 deliberately targets **the v6 eager icon GCFIXC image**
+(`d1a44289…`). `tools/build_resident_v7.py` supplies that v6 bundle to the
+full gate builder. The guest activated record was compared byte for byte with
+the canonical v6 GCFIXC record; the selected cyan and idle blue icons and the
+EvoColor program were then checked on the resulting image.
+
+The ZIP contains 41 guarded stage scripts, five grouped transfer wrappers,
+postflight probes, exact manifests, and their source data. `tools/build_resident_v7.py`
+generates the stage source from pinned v6 fixtures; `tools/materialize_resident_v7.py`
+assembles and checks the local ZIP. These fixture flashes and the ZIP are under
+ignored `.build`, so a fresh checkout needs the pinned emulator fixtures or a
+future source fixture export. The tracked build and verifier scripts alone do
+not regenerate those flash images.
+
+## Rebuild and checks
+
+Run these in `evo-jailbreak`, using the emulator fixtures with the recorded
+SHA-256 values. Paths are local and are never sent to hardware.
+
+```powershell
+python tools/build_resident_v7.py --v6-build .build/resident-v6-eager-candidate-retryall --source-flash .build/resident-gc-final-gc-8sz93dfm/working.flash --installed-d .build/guest-resident-upgrade-jgpf0kie/working.flash --installed-c .build/guest-resident-bundle-lkv9gkad/working.flash --v6-wrappers .build/resident-bundle-usb-v6 --output-dir .build/resident-v7-source-a
+python tools/build_resident_v7.py --verify .build/resident-v7-source-a
+python tools/validate_guest_resident_upgrade.py --source-flash .build/resident-gc-final-gc-8sz93dfm/working.flash --stage-dir .build/resident-v7-source-a/candidate
+python tools/validate_resident_v7_wrappers.py --build-dir .build/resident-v7-source-a --installed-d .build/guest-resident-upgrade-kaawjczu/working.flash
+python tools/materialize_resident_v7.py --build-dir .build/resident-v7-source-a --source-flash .build/resident-gc-final-gc-8sz93dfm/working.flash --installed-d .build/guest-resident-upgrade-kaawjczu/working.flash --installed-c .build/resident-v7-wrappers-zttau9r0/working.flash
+python tools/materialize_resident_v7.py --pack-local .build/evo-sdk-release-v7-candidate.zip
+python tools/validate_resident_v7_package.py
+```
+
+The build and pack commands refuse to replace existing outputs. Choose fresh
+output names for another run, and inspect the result before removing old
+evidence. Two independent v7 source builds produced identical indexes and 56
+artifact hashes. Two deterministic ZIP packs produced the same hash. The
+package validator extracted the ZIP to another directory, verified its stage
+and wrapper manifests there, and rejected a corrupted stage.
+
+## Emulator evidence
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| 41 guarded GCFIXD stages | Installed full gate data; signed images unchanged | `.build/guest-resident-upgrade-kaawjczu/summary.json` |
+| Five USB wrappers, Reset RAM and Apps list after each | No early activation; final EVSA activated canonical GCFIXC | `.build/resident-v7-wrappers-zttau9r0/summary.json` |
+| GarbageCollect | Home, Apps list, active records, signed images preserved | `.build/resident-gc-final-gc-agldw8gg/summary.json` |
+| Icon focus after GC | Cyan selected, blue idle, 1,080 changed pixels; EvoColor opens | `.build/gc-hover-icon-s4vxojtv/summary.json` |
+| Reset RAM after GC | EvoColor and SmartPad registered and opened | `.build/gc-sdk-reset-lg4boflm/summary.json` |
+| ZIP integrity | 63 files, relocation, corruption refusal, v6 baseline unchanged | `.build/resident-v7-package-validation.json` |
+
+All evidence above is from disposable emulator flashes. The physical calculator
+has a different, changing Archive layout and has **not** received this package.
+Before any hardware transfer, its current layout, saved user variables, free
+span, and active record hashes need fresh read-only preflight checks; each
+write stage needs a guarded postflight. The local package intentionally offers
+no hardware mode.
