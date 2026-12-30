@@ -19,7 +19,7 @@ import run_gd11_recovery_physical_candidate as recovery
 ENTRY_PHYSICAL_ENABLED = False
 CONTROLLER = ROOT / "tools/run_gd11_recovery_physical_candidate.py"
 VALIDATOR = ROOT / "tools/validate_gd11_recovery_physical_candidate.py"
-CONTROLLER_SHA256 = "059822756a179906100c2d4527c47e71f39359f940f98d8510ad21a75d96cdbc"
+CONTROLLER_SHA256 = "171f0c08b5b0a0fbdcf7123deec63e4d8c907fafca75170daa709c93c23c3a87"
 VALIDATOR_SHA256 = "41055156e45fe2af03ba233bcef8d15689a1a749ec4922f2bc61a1b5c98a459b"
 ARM_TOKEN = ("GD11-GDR11-v2-ONE-USE-" + CONTROLLER_SHA256[:16] + "-" +
              VALIDATOR_SHA256[:16])
