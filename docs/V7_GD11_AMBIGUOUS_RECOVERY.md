@@ -133,4 +133,21 @@ screenshot SHA-256 is
 in `.build/usb-control/v7-gd11-recovery-gdnext-2026-12-30-a/`. That agrees
 with the separate `GDBLOCK 42` reading and the emulator's erased-target
 control. `GDNEXT` remains in RAM until an independently checked cleanup.
-The 13 visible Archive exports have not yet been compared after this probe.
+At that point, the 13 visible Archive exports had not yet been compared.
+
+The subsequent one-use, read-only USB export check compared all 13 visible
+Archive variables with their pinned backup lengths, SHA-256 hashes, and Evo
+checksums. It printed `GD11_ARCHIVE_BACKUP 13 OK`; its before/after directory
+and device identity checks passed. Evidence is saved in
+`.build/usb-control/v7-gd11-recovery-archive-2026-12-30-a/`. This confirms
+those visible exports at the time of the check, not all hidden flash.
+
+Finally, a separate one-use exact-name RAM cleanup printed
+`GDNEXT_RAM_CLEANUP_OK`. Its before/after full directory check found only the
+`GDNEXT` RAM program removed; the original ambiguous writer journal and
+intent stayed unchanged. The cleanup evidence is saved in
+`.build/usb-control/v7-gd11-recovery-gdnext-cleanup-2026-12-30-a/`.
+
+Physical v7 remains at GD11. No replacement flash writer has been built or
+authorized, and no later stage, Reset RAM, or GarbageCollect was run during
+this recovery sequence.
