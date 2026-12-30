@@ -40,6 +40,7 @@ python tools/build_resident_v7.py --v6-build .build/resident-v6-eager-candidate-
 python tools/build_resident_v7.py --verify .build/resident-v7-source-a
 python tools/validate_guest_resident_upgrade.py --source-flash .build/resident-gc-final-gc-8sz93dfm/working.flash --stage-dir .build/resident-v7-source-a/candidate
 python tools/validate_resident_v7_wrappers.py --build-dir .build/resident-v7-source-a --installed-d .build/guest-resident-upgrade-kaawjczu/working.flash
+python tools/validate_resident_v7_one_reset.py
 python tools/materialize_resident_v7.py --build-dir .build/resident-v7-source-a --source-flash .build/resident-gc-final-gc-8sz93dfm/working.flash --installed-d .build/guest-resident-upgrade-kaawjczu/working.flash --installed-c .build/resident-v7-wrappers-zttau9r0/working.flash
 python tools/materialize_resident_v7.py --pack-local .build/evo-sdk-release-v7-candidate.zip
 python tools/validate_resident_v7_package.py
@@ -58,6 +59,7 @@ and wrapper manifests there, and rejected a corrupted stage.
 | --- | --- | --- |
 | 41 guarded GCFIXD stages | Installed full gate data; signed images unchanged | `.build/guest-resident-upgrade-kaawjczu/summary.json` |
 | Five USB wrappers, Reset RAM and Apps list after each | No early activation; final EVSA activated canonical GCFIXC | `.build/resident-v7-wrappers-zttau9r0/summary.json` |
+| Five wrappers then one guarded deferred Reset RAM | Native callback activated canonical GCFIXC; damaged EVSA and wrong saved state refused | `.build/resident-v7-one-reset-x9u22gwp/summary.json` |
 | GarbageCollect | Home, Apps list, active records, signed images preserved | `.build/resident-gc-final-gc-agldw8gg/summary.json` |
 | Icon focus after GC | Cyan selected, blue idle, 1,080 changed pixels; EvoColor opens | `.build/gc-hover-icon-s4vxojtv/summary.json` |
 | Reset RAM after GC | EvoColor and SmartPad registered and opened | `.build/gc-sdk-reset-lg4boflm/summary.json` |
@@ -65,6 +67,13 @@ and wrapper manifests there, and rejected a corrupted stage.
 
 All evidence above is from disposable emulator flashes. The physical calculator
 has a different, changing Archive layout and has **not** received this package.
+The one-reset validator creates an emulator-only `GCRESET.py` and a manifest
+bound to the verified v7 records. The USB sender's `--state-in` option keeps
+the guest in the post-EVSA state while transferring that Python program; a
+fresh boot at that point would run the resident callback before the reset
+request. The guarded program calls the OS deferred Reset RAM status writer,
+then the resident callback completes at Home. This is a packaged emulator
+flow, not a hardware installer or automatic launch of Python after a reset.
 The current [read-only USB export](HARDWARE.md) matched all 13 visible Archive
 variables. The independent [v7 native gate](V7_READONLY_HARDWARE_GATE.md)
 verified the hidden hook and erased span on the calculator.

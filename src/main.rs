@@ -9,24 +9,23 @@ use evo_image::{Bundle, Layout};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = env::args().collect();
-    if !(args.len() == 6
-        || (args.len() == 7
-            && matches!(
-                args[6].as_str(),
-                "--archive"
-                    | "--app-file"
-                    | "--native-file"
-                    | "--ram-list-file"
-                    | "--app-directory"
-                    | "--app-export"
-                    | "--list-export-from-state"
-                    | "--delete-python"
-                    | "--delete-native"
-                    | "--package-file"
-            )))
-    {
-        return Err("usage: evo-jailbreak BUNDLE FLASH SOURCE CALC_NAME STATE_OUT [--archive|--app-file|--native-file|--ram-list-file|--app-directory|--app-export|--list-export-from-state|--delete-python|--delete-native|--package-file]".into());
-    }
+    let valid_mode = |value: &str| {
+        matches!(value, "--archive" | "--app-file" | "--native-file"
+            | "--ram-list-file" | "--app-directory" | "--app-export"
+            | "--list-export-from-state" | "--delete-python"
+            | "--delete-native" | "--package-file")
+    };
+    let state_in = match args.as_slice() {
+        [_, _, _, _, _, _] => None,
+        [_, _, _, _, _, _, mode] if valid_mode(mode) => None,
+        [_, _, _, _, _, _, flag, path] if flag == "--state-in" => Some(path.as_str()),
+        [_, _, _, _, _, _, mode, flag, path]
+            if valid_mode(mode) && mode != "--list-export-from-state" && flag == "--state-in" =>
+        {
+            Some(path.as_str())
+        }
+        _ => return Err("usage: evo-jailbreak BUNDLE FLASH SOURCE CALC_NAME STATE_OUT [--archive|--app-file|--native-file|--ram-list-file|--app-directory|--app-export|--list-export-from-state|--delete-python|--delete-native|--package-file] [--state-in STATE]".into()),
+    };
     let app_file = args.get(6).is_some_and(|flag| flag == "--app-file");
     let native_file = args.get(6).is_some_and(|flag| flag == "--native-file");
     let ram_list_file = args.get(6).is_some_and(|flag| flag == "--ram-list-file");
@@ -42,7 +41,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let bundle = Bundle::open(Path::new(&args[1]))?;
     let nv = NvState::read_file(Path::new(&args[2]))?;
     let mut machine = Machine::from_nv(nv, &Layout::EVO_7_1)?;
-    if list_export {
+    if let Some(path) = state_in {
+        machine.load_state(&fs::read(path)?)?;
+    } else if list_export {
         machine.load_state(&fs::read(&args[5])?)?;
     }
     let stop = machine.run(500_000_000);
