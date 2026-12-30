@@ -54,3 +54,26 @@ guard never reached the OS routine and made no flash change. Evidence:
 `.build/evop-list-slot-60se3x9a/`. This partial table mutation is rejected
 as a RAM-variable write. A complete path needs an OS-owned temporary object
 and confirmation through the OS directory and normal variable lifecycle.
+
+## Existing small RAM lists
+
+`evo_ram_list_replace3_small()` is an experimental, narrow write helper for an
+**existing RAM list** of exactly three one-token integers from 0 through 99.
+It takes expected and replacement values in normal list order, verifies the
+live OS object, its 11-token body, and every expected token before changing
+the three number tokens in place. It returns `3` on replacement, or refuses a
+missing, different, or malformed list without writing. It neither allocates a
+list nor changes the OS directory. It is specific to OS 7.1.0.4421, and the
+runner's general `write_var` callback remains null.
+
+`python tools/validate_evop_ram_list_inplace.py` ran in a disposable pinned v5
+emulator. It refused an out-of-range value, a missing list, and a list
+containing `[11, 22, 34]`, and
+recognized an already updated list without writing again. It updated an OS
+created RAM `EVLST` from `[11, 22, 33]` to `[44, 55, 66]`. After the App exited,
+the OS directory still listed one `EVLST`; its native USB export matched the
+bytes of a stock OS created `[44, 55, 66]` list. The guest did not reset, and
+Archive and signed images did not change. The validator pins the flash and
+relocated runner hashes. Evidence: ignored `.build/evop-ram-inplace-nkog23hs/`.
+No hardware test has been done. New-variable creation and registration remain
+the blocker for a usable general RAM variable writer.

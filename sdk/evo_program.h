@@ -370,6 +370,48 @@ EVO_INLINE int32_t evo_ram_list_tokens(const char *name, uint16_t *destination,
     return (int32_t)count;
 }
 
+/* Experimental OS 7.1.0.4421 RAM-only compare-and-replace for an existing
+ * three-element list of one-token integers from 0 through 99. Values are in
+ * normal list order; the OS token body stores them in reverse order. This
+ * does not create or register a variable and cannot replace write_var.
+ * A mismatch or malformed object returns UNAVAILABLE without writing.
+ */
+EVO_INLINE int32_t evo_ram_list_replace3_small(const char *name,
+                                                const uint16_t expected[3],
+                                                const uint16_t replacement[3]) {
+    if (!name || !expected || !replacement) return EVO_PROGRAM_BAD_ARGUMENT;
+    for (uint32_t at = 0; at < 3u; ++at)
+        if (expected[at] > 99u || replacement[at] > 99u)
+            return EVO_PROGRAM_BAD_ARGUMENT;
+    uint16_t tokens[11], elements = 0;
+    if (evo_ram_list_tokens(name, tokens, 11u, &elements) != 11 ||
+            elements != 3u) return EVO_PROGRAM_UNAVAILABLE;
+    if (tokens[0] != 0xe5u || tokens[2] != 1u ||
+            tokens[3] != 31u || tokens[5] != 1u ||
+            tokens[6] != 31u || tokens[8] != 1u ||
+            tokens[9] != 31u || tokens[10] != 0xd9u ||
+            tokens[1] != expected[2] || tokens[4] != expected[1] ||
+            tokens[7] != expected[0]) return EVO_PROGRAM_UNAVAILABLE;
+    uint32_t name_length = 0;
+    int32_t slot = evo_ram_object_slot(name, 5u, 0xe836u, 0x611u,
+                                       0x602u, &name_length);
+    if (slot < 0 || (uint32_t)slot < 0x20100004u)
+        return EVO_PROGRAM_UNAVAILABLE;
+    uint32_t body_at = *(volatile uint32_t *)(uintptr_t)((uint32_t)slot - 4u);
+    if (body_at < 0x20100000u || body_at > 0x2017ffe0u ||
+            (body_at & 3u) ||
+            *(volatile uint32_t *)(uintptr_t)body_at != 0x00030102u ||
+            *(volatile uint32_t *)(uintptr_t)(body_at + 4u) != 11u)
+        return EVO_PROGRAM_UNAVAILABLE;
+    volatile uint16_t *live = (volatile uint16_t *)(uintptr_t)(body_at + 8u);
+    for (uint32_t at = 0; at < 11u; ++at)
+        if (live[at] != tokens[at]) return EVO_PROGRAM_UNAVAILABLE;
+    live[1] = replacement[2];
+    live[4] = replacement[1];
+    live[7] = replacement[0];
+    return 3;
+}
+
 /* Bounded, typed RAM variable read for the two OS formats validated so far.
  * Type IDs match the OS variable types: Python script (15) and list (1).
  * Python results are source bytes; list results are the raw little-endian
