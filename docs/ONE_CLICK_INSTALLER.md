@@ -849,3 +849,17 @@ files against their pinned hashes, and keeps the existing package untouched.
 Use `--output-dir <new-directory>` to retain the generated files. The release
 ZIP also includes three local hardware screen references, so this follow-up
 check alone does not reproduce that ZIP from source.
+
+On 2026-12-29, the rebuilt core in `.build/resident-v5-full-rebuild-check/`
+passed `validate_guest_resident_upgrade.py` for all 41 guarded stages. The
+installed flash at `.build/guest-resident-upgrade-03y8cjr9/working.flash` had
+SHA-256 `c1408afec97c2347da0bb55bc7343e327352015132f9f979651a433fae387514`,
+identical to the earlier v5 fixture. Home and Apps list passed; signed images
+were unchanged. `validate_guest_resident_bundle.py` then transferred all five
+grouped records in the emulator. Its final flash at
+`.build/guest-resident-bundle-pbv_yvvb/working.flash` had SHA-256
+`8f1d1b57fda257f94d99776652248e54923816e4599eac7790365e83cdd49354`,
+also identical to the earlier fixture. Rebuilding the three probes and five
+wrappers from these newly produced fixtures matched every pinned file hash.
+This is an offline emulator chain; it is not hardware validation or an
+automatic on-calculator installer.
