@@ -271,12 +271,12 @@ class Controller:
     def manual_stage_zero(self, phase: str,
                           expected_events=PHYSICAL_PROBE_EVENTS) -> dict:
         """Exactly one stage-zero writer, with manual RAM cleanup at boundaries."""
-        if phase not in ("preflight", "write", "postflight"):
+        if phase not in ("gcres", "preflight", "write", "postflight"):
             raise RuntimeError("unknown stage-zero phase")
         self.require_completed_probe(expected_events)
         events = self.journal.events()
-        if phase == "preflight" and any(row["event"] == "stage_zero_writer_started"
-                                         for row in events):
+        if phase in ("gcres", "preflight") and any(
+                row["event"] == "stage_zero_writer_started" for row in events):
             raise RuntimeError("stage-zero writer already started in this journal")
         if phase == "write" and any(row["event"] == "stage_zero_writer_started"
                                      for row in events):
@@ -291,8 +291,28 @@ class Controller:
         stage = self.metadata["by_index"][0]
         program = checked_path(PACKAGE, stage["program"],
                                r"stage-00-data\.py")
+        if phase == "gcres":
+            lines, screen = self.backend.gcres_no_cleanup()
+            if tuple(lines) != EXPECTED_GCRES:
+                raise RuntimeError("fresh stage-zero GCRES layout or erased span differs")
+            self.journal.record("stage_zero_gcres_ok", lines=list(lines),
+                                screenshot=str(screen), sha256=digest(screen.read_bytes()),
+                                at_utc=datetime.now(timezone.utc).timestamp())
+            return {"state": "awaiting_manual_GCRES_cleanup", "next": "preflight",
+                    "flash_writer_used": False}
+        fresh_gcres = next((row for row in reversed(events)
+                            if row["event"] == "stage_zero_gcres_ok"), None)
+        if fresh_gcres is None:
+            raise RuntimeError("stage zero needs a fresh independent GCRES first")
+        gcres_screen = Path(fresh_gcres["screenshot"])
+        if (tuple(fresh_gcres["lines"]) != EXPECTED_GCRES or
+                not gcres_screen.is_file() or
+                digest(gcres_screen.read_bytes()) != fresh_gcres["sha256"] or
+                (phase != "postflight" and not 0 <=
+                 datetime.now(timezone.utc).timestamp() - fresh_gcres["at_utc"] <= 600)):
+            raise RuntimeError("fresh stage-zero GCRES evidence changed or expired")
         if phase == "preflight":
-            status, screen = self.backend.status_no_cleanup()
+            status, screen = self.backend.status_no_cleanup("preflight")
             if status != 64:
                 raise RuntimeError(f"stage-zero preflight needs GDNEXT 64, got {status}")
             self.journal.record("stage_zero_preflight_ok", status=status,
@@ -332,7 +352,7 @@ class Controller:
         writer_screen = Path(result["screenshot"])
         if not writer_screen.is_file() or digest(writer_screen.read_bytes()) != result["sha256"]:
             raise RuntimeError("saved stage-zero result screenshot changed")
-        status, screen = self.backend.status_no_cleanup()
+        status, screen = self.backend.status_no_cleanup("postflight")
         self.journal.record("stage_zero_postflight_observed", status=status,
                             screenshot=str(screen), sha256=digest(screen.read_bytes()))
         if status != 65:
@@ -474,6 +494,9 @@ class DesktopUsb(Usb):
         return self.call("--get-info")
 
     def run_program(self, program: Path, name: str, label: str) -> Path:
+        # A repeated read-only phase must never replace an image named in a
+        # previous durable journal event.
+        label = f"{label}-{uuid.uuid4().hex}"
         if self.ram_python_names():
             raise RuntimeError("RAM Python directory is not empty; inspect before retrying")
         self.record({"event": "before_transfer", "label": label,
@@ -523,9 +546,17 @@ class DesktopUsb(Usb):
         self.cleanup("GDNEXT")
         return value
 
-    def status_no_cleanup(self) -> tuple[int, Path]:
-        path = self.run_program(PACKAGE / "GDNEXT.py", "GDNEXT", "v7-stage0-status")
+    def status_no_cleanup(self, phase: str) -> tuple[int, Path]:
+        if phase not in ("preflight", "postflight"):
+            raise RuntimeError("unknown stage-zero status phase")
+        path = self.run_program(PACKAGE / "GDNEXT.py", "GDNEXT",
+                                f"v7-stage0-{phase}-status")
         return decode(path), path
+
+    def gcres_no_cleanup(self) -> tuple[tuple[str, ...], Path]:
+        path = self.run_program(GCRES, "GCRES", "v7-stage0-fresh-gcres")
+        self.check_gcres_screen(path)
+        return EXPECTED_GCRES, path
 
     def gcres(self) -> tuple[str, ...]:
         path = self.run_program(GCRES, "GCRES", "v7-independent-gcres")
@@ -698,7 +729,7 @@ def main() -> None:
                         help="reserved; general installer is disabled")
     parser.add_argument("--probe", choices=("gcres", "gdnext"),
                         help="run one Archive-read-only probe, leaving its RAM program for manual cleanup")
-    parser.add_argument("--stage-one", choices=("preflight", "write", "postflight"),
+    parser.add_argument("--stage-one", choices=("gcres", "preflight", "write", "postflight"),
                         help="run one supervised stage-zero phase; RAM cleanup is manual")
     parser.add_argument("--port", help="USB serial port, required with --probe")
     parser.add_argument("--journal-dir", type=Path,

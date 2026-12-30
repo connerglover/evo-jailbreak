@@ -171,10 +171,24 @@ def main() -> None:
     expected_events = tuple((row["event"], row["hash"], row["sha256"])
                             for row in probe_events[1:3])
     controller = v7.Controller(fresh, probe_journal, v7.package(), IDENTITY)
+    fresh_gcres = controller.manual_stage_zero("gcres", expected_events)
+    if fresh_gcres["next"] != "preflight" or fresh.ram_name != "GCRES":
+        raise RuntimeError("fresh stage-zero GCRES did not stop for manual cleanup")
+    fresh.cleanup("GCRES")
     preflight = controller.manual_stage_zero("preflight", expected_events)
     if preflight["stage"] != 0 or fresh.ram_name != "GDNEXT":
         raise RuntimeError("guest stage-zero preflight did not leave GDNEXT in RAM")
     fresh.cleanup("GDNEXT")  # Guest bridge models the owner's manual removal.
+    first_preflight = next(row for row in probe_journal.events()
+                           if row["event"] == "stage_zero_preflight_ok")
+    controller.manual_stage_zero("preflight", expected_events)
+    second_preflight = [row for row in probe_journal.events()
+                        if row["event"] == "stage_zero_preflight_ok"][-1]
+    if (first_preflight["screenshot"] == second_preflight["screenshot"] or
+            digest(Path(first_preflight["screenshot"]).read_bytes()) !=
+            first_preflight["sha256"]):
+        raise RuntimeError("repeated preflight overwrote prior screenshot")
+    fresh.cleanup("GDNEXT")
     stage = v7.package()["by_index"][0]
     written = controller.manual_stage_zero("write", expected_events)
     if written["state"] != "awaiting_manual_GD00_cleanup" or fresh.ram_name != "GD00":
@@ -183,6 +197,13 @@ def main() -> None:
     postflight = controller.manual_stage_zero("postflight", expected_events)
     if postflight["GDNEXT"] != 65 or fresh.ram_name != "GDNEXT":
         raise RuntimeError("concrete stage-zero GDNEXT 65 postflight differed")
+    manual_events = probe_journal.events()
+    before = next(row for row in manual_events if row["event"] == "stage_zero_preflight_ok")
+    after = next(row for row in manual_events if row["event"] == "stage_zero_postflight_observed")
+    if (before["screenshot"] == after["screenshot"] or
+            digest(Path(before["screenshot"]).read_bytes()) != before["sha256"] or
+            digest(Path(after["screenshot"]).read_bytes()) != after["sha256"]):
+        raise RuntimeError("preflight screenshot was overwritten by postflight")
     fresh.cleanup("GDNEXT")
     image = fresh.flash.read_bytes()
     lo = 16 + int(stage["target_vma"], 16)
@@ -211,6 +232,8 @@ def main() -> None:
     else:
         raise RuntimeError("stale export was accepted after successful no-write response")
     result = {"fresh_gcres_and_gdnext": True, "guest_file_manager_and_run_keys": True,
+              "stage_zero_fresh_gcres_and_distinct_screenshots": True,
+              "repeated_preflight_kept_prior_capture": True,
               "stage_zero_result_and_gdnext_65": True,
               "gcdpost_and_gccpost_screens": True,
               "ram_cleanup_calls": True, "guest_evckpa_export_verified": True,

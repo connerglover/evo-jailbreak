@@ -128,7 +128,11 @@ class FakeManualUsb(FakeUsb):
     def ram_python_names(self) -> list[str]:
         return [self.ram_name] if self.ram_name else []
 
-    def status_no_cleanup(self) -> tuple[int, Path]:
+    def gcres_no_cleanup(self) -> tuple[tuple[str, ...], Path]:
+        self.ram_name = "GCRES"
+        return tuple(self.gcres_lines), ROOT / ".build/v7-readonly-gate-7auh3r6m/matching-GCRES/result.png"
+
+    def status_no_cleanup(self, phase: str) -> tuple[int, Path]:
         self.ram_name = "GDNEXT"
         return self.status, self.initial_screen if self.status == 64 else self.next_screen
 
@@ -280,8 +284,22 @@ def main() -> None:
         manual = v7.Controller(manual_backend, v7.Journal(output / "manual.jsonl"),
                                metadata, IDENTITY)
         manual_events = seed_probe(manual)
+        occupied_backend = FakeManualUsb(metadata)
+        occupied_backend.gcres_lines = ("GCSPACE 16517352 0",)
+        occupied = v7.Controller(occupied_backend,
+                                 v7.Journal(output / "manual-occupied.jsonl"),
+                                 metadata, IDENTITY)
+        occupied_events = seed_probe(occupied)
+        refusal("fresh occupied target", lambda: occupied.manual_stage_zero(
+            "gcres", occupied_events), "layout or erased span differs")
         manual_backend.ram_name = "GDNEXT"
         refusal("manual RAM busy", lambda: manual.manual_stage_zero(
+            "gcres", manual_events), "RAM Python directory is not empty")
+        manual_backend.ram_name = None
+        refusal("missing fresh GCRES", lambda: manual.manual_stage_zero(
+            "preflight", manual_events), "fresh independent GCRES")
+        assert manual.manual_stage_zero("gcres", manual_events)["next"] == "preflight"
+        refusal("preflight before GCRES cleanup", lambda: manual.manual_stage_zero(
             "preflight", manual_events), "RAM Python directory is not empty")
         manual_backend.ram_name = None
         assert manual.manual_stage_zero("preflight", manual_events)["stage"] == 0
@@ -302,6 +320,8 @@ def main() -> None:
                                   v7.Journal(output / "manual-ambiguous.jsonl"),
                                   metadata, IDENTITY)
         uncertain_events = seed_probe(uncertain)
+        uncertain.manual_stage_zero("gcres", uncertain_events)
+        uncertain_backend.ram_name = None
         uncertain.manual_stage_zero("preflight", uncertain_events)
         uncertain_backend.ram_name = None
         uncertain_backend.fail_stage = 0

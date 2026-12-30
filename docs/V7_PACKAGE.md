@@ -121,7 +121,7 @@ export. A successful USB response that wrote no export file was rejected.
 The guest CLI cannot keep its USB session live across separate commands, so
 that bridge models only the RAM directory deletion call; it exercises the
 adapter's cleanup check. Evidence:
-`.build/v7-desktop-guest-aierq71_/summary.json`.
+`.build/v7-desktop-guest-x84u3gng/summary.json`.
 
 The physical `GCRES`, packaged v7 `GDNEXT 64`, and 13 visible Archive exports
 matched on 2026-12-29 (see [HARDWARE.md](HARDWARE.md)). The probe mode requires
@@ -144,17 +144,23 @@ calculator in the reviewed journal
 `.build/usb-control/v7-hardware-probe-2026-12-29-a/v7-probe.jsonl`.
 
 The prepared `--stage-one` path accepts **only that reviewed journal** and
-pins its two probe events and screenshot hashes. It has three supervised
-invocations: `preflight` runs a fresh `GDNEXT 64` and leaves GDNEXT in RAM;
-`write` requires its screenshot from the last five minutes, an empty RAM
-Python directory, stable identity and all 13 exports, then runs exactly
+pins its two probe events and screenshot hashes. It has four supervised
+invocations: `gcres` confirms the hidden hook
+and erased target span, then leaves GCRES in RAM; `preflight` runs a fresh
+`GDNEXT 64` and leaves GDNEXT in RAM. `write` requires the GCRES screenshot
+from the last ten minutes and the GDNEXT screenshot from the last five,
+an empty RAM Python directory, stable identity and all 13 exports, then runs exactly
 `GD00`; `postflight` runs `GDNEXT 65` after manual removal of GD00. Each phase
 stops with its temporary RAM program in place for manual cleanup. An uncertain
 writer result cannot be retried from that journal; a second writer is refused
 even after a confirmed result. The CLI uses an exclusive lock, a durable
-event journal, and no automatic RAM deletion.
+event journal, a unique screenshot path for every probe invocation, and no
+automatic RAM deletion. The guest trial repeated preflight and verified that
+its first screenshot remained unchanged.
 
 ```powershell
+python tools/run_resident_v7_usb.py --stage-one gcres --port COM4 --journal-dir .build/usb-control/v7-hardware-probe-2026-12-29-a
+# After manually removing only GCRES from RAM:
 python tools/run_resident_v7_usb.py --stage-one preflight --port COM4 --journal-dir .build/usb-control/v7-hardware-probe-2026-12-29-a
 # After manually removing only GDNEXT from RAM, and within five minutes:
 python tools/run_resident_v7_usb.py --stage-one write --port COM4 --journal-dir .build/usb-control/v7-hardware-probe-2026-12-29-a
@@ -162,7 +168,7 @@ python tools/run_resident_v7_usb.py --stage-one write --port COM4 --journal-dir 
 python tools/run_resident_v7_usb.py --stage-one postflight --port COM4 --journal-dir .build/usb-control/v7-hardware-probe-2026-12-29-a
 ```
 
-Fake and disposable guest trials passed the three phases, ambiguous-result
+Fake and disposable guest trials passed the four phases, ambiguous-result
 refusal, pinned journal, and GDNEXT 65 postflight. **No stage-zero writer has
 run on hardware yet.** General installation and later writer stages remain
 disabled until supervised validation of the first stage.
