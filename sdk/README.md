@@ -7,7 +7,7 @@ still an emulator prototype; these files are not a calculator release.
 | --- | --- | --- |
 | Reusable runner | The v5 guest install and grouped follow-up boot a relocated runner; independent Archive carriers survive GarbageCollect and cold boot. | Hardware validation. |
 | ABI and format | Versioned `EVOP/1` container and callback table, CRC, bounds, fixed-RAM linked mode at `0x20173000`, writable globals, and error-to-Home handling. An exact 32 KiB image passed an emulator lifecycle check. | Future compatibility and hardware validation. |
-| Libraries | RGB565 drawing, text, keys, ticks, Archive lookup, opt-in append and replacement, two-slot saved values through 255 bytes, and banked saved values through 1,020 bytes have emulator controls. | General RAM variables, broader OS services, and hardware validation. |
+| Libraries | RGB565 drawing, text, keys, ticks, Archive lookup, bounded typed RAM reads, opt-in append and replacement, and saved values through 1,020 bytes have emulator controls. | RAM writes, broader OS services, and hardware validation. |
 | Lifecycle | Guest USB replaced one EVOP carrier under the same name, launched the new code after GarbageCollect, and restored EvoColor fallback after deletion. Desktop update/remove commands export the old carrier first. | OS App management actions and hardware validation. |
 | Workflow | Project build, inspection, archived `.8py2` packaging, guarded USB send/update/remove, menu packaging, emulator debugging, and a reproducible v5 offline installer ZIP. | Hardware send and debug instructions after controlled device validation. |
 
@@ -377,6 +377,12 @@ buffer is left untouched. Tokens are stored in OS order and require separate
 decoding before treating them as numbers. This read-only helper supports only
 OS 7.1.0.4421 and has emulator evidence only. The general `read_var` and
 `write_var` callbacks remain unavailable.
+
+`evo_ram_read_typed()` combines bounded reads for RAM Python source (type 15)
+and list token bytes (type 1), with an 8 KiB cap and a size-query mode. The
+linked v5 emulator control checked both types and rejected short or unaligned
+buffers without writing them. See [typed RAM reads](../docs/EVOP_RAM_TYPED.md).
+It does not implement the runner's general `read_var` callback or a RAM write.
 
 ## New project
 
