@@ -64,6 +64,9 @@ and wrapper manifests there, and rejected a corrupted stage.
 
 All evidence above is from disposable emulator flashes. The physical calculator
 has a different, changing Archive layout and has **not** received this package.
+The current [read-only USB export](HARDWARE.md) matched all 13 visible Archive
+variables. The independent [v7 native gate](V7_READONLY_HARDWARE_GATE.md)
+must still verify the hidden hook and entire erased span on the calculator.
 Before any hardware transfer, its current layout, saved user variables, free
 span, and active record hashes need fresh read-only preflight checks; each
 write stage needs a guarded postflight. The local package intentionally offers
