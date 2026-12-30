@@ -15,6 +15,7 @@ import subprocess
 import time
 from typing import Protocol
 
+from PIL import Image
 from resident_block_ocr import decode_block
 from resident_status_ocr import decode as decode_status
 from usb_client import ensure_client, serial_python
@@ -26,6 +27,7 @@ PHYSICAL_WRITER_ENABLED = False
 CLAIM = offline.ORIGINAL / "GD11-recovery-one-use-claim.json"
 CERTIFICATE = offline.ORIGINAL / "GD11-recovery-boundary.json"
 RECOVERY_OUTPUT = offline.BASE / "v7-gd11-distinct-recovery-2026-12-30-a"
+EVIDENCE_MARKER_NAME = "GD11-recovery-evidence-claim.json"
 MAX_PROBE_AGE = 90
 PROBE_PATHS = {"GDNEXT": v7.PACKAGE / "GDNEXT.py",
                "GDBK11": v7.ROOT / ".build/v7-next-block-probe-11/GDBK11.py"}
@@ -99,6 +101,8 @@ class Backend(Protocol):
 class PhysicalBackend(v7.DesktopUsb):
     """Future adapter. Constructor and writer are unreachable from this CLI."""
 
+    read_only_get_file_timeout_seconds = 90
+
     def call(self, *args: str) -> str:
         if not args or args[0] != "--screenshot":
             return super().call(*args)
@@ -111,6 +115,16 @@ class PhysicalBackend(v7.DesktopUsb):
         if result.returncode:
             raise RuntimeError(f"USB screenshot failed: {result.stderr.strip()}")
         return result.stdout
+
+    def screenshot(self, path: Path) -> Image.Image:
+        if digest(v7.FILE_MANAGER_REFERENCE.read_bytes()) != v7.REFERENCE_SHA256["file_manager"]:
+            raise RuntimeError("File Manager screenshot reference differs")
+        path.unlink(missing_ok=True)
+        self.call("--screenshot", str(path))  # One call; timeout propagates.
+        if not path.is_file():
+            raise RuntimeError("USB screenshot missing after success")
+        with Image.open(path) as source:
+            return source.convert("RGB")
 
     def identity_sha256(self) -> str:
         return v7.checked_identity(self.info(), offline.IDENTITY)
@@ -182,8 +196,9 @@ def run_fake_or_reviewed_backend(backend: Backend, *, claim: Path = CLAIM,
     if isinstance(backend, PhysicalBackend) and backend.journal_dir.resolve() != RECOVERY_OUTPUT.resolve():
         raise RuntimeError("physical recovery screenshot directory differs")
     pins = offline.verify_static()
-    if claim.exists() or certificate.exists():
-        raise RuntimeError("fixed GD11 recovery claim or boundary exists; do not replay")
+    evidence_marker = evidence_dir / EVIDENCE_MARKER_NAME
+    if claim.exists() or certificate.exists() or evidence_marker.exists():
+        raise RuntimeError("fixed GD11 recovery claim, evidence marker, or boundary exists; do not replay")
     if backend.identity_sha256() != offline.IDENTITY or backend.ram_python_names():
         raise RuntimeError("identity or RAM Python boundary differs")
     if backend.backup_count() != 13:
@@ -207,12 +222,15 @@ def run_fake_or_reviewed_backend(backend: Backend, *, claim: Path = CLAIM,
             checked(value, value.name, expected, evidence_dir, now=clock())
         if backend.ram_python_names() or offline.verify_static() != pins:
             raise RuntimeError("RAM or original GD11 evidence changed before writer")
-        create_once(claim, {"original_journal_sha256": pins["journal"],
-                            "original_intent_sha256": pins["old_intent"],
-                            "device_identity_sha256": offline.IDENTITY,
-                            "package_sha256": v7.ZIP_SHA256,
-                            "writer_sha256": pins["GDR11v2"],
-                            "probes": [asdict(x) for x in observations]})
+        payload = {"original_journal_sha256": pins["journal"],
+                   "original_intent_sha256": pins["old_intent"],
+                   "device_identity_sha256": offline.IDENTITY,
+                   "package_sha256": v7.ZIP_SHA256,
+                   "writer_sha256": pins["GDR11v2"],
+                   "probes": [asdict(x) for x in observations]}
+        create_once(evidence_marker, payload)
+        create_once(claim, {**payload,
+                            "evidence_marker_sha256": digest(evidence_marker.read_bytes())})
         writer_start = clock()
         result = backend.writer(offline.PINNED["GDR11v2"][0])
         checked(result, "GDR11", 42, evidence_dir, now=clock(), after=writer_start)
@@ -234,6 +252,7 @@ def run_fake_or_reviewed_backend(backend: Backend, *, claim: Path = CLAIM,
                     "original_journal_sha256": pins["journal"],
                     "original_intent_sha256": pins["old_intent"],
                     "recovery_claim_sha256": digest(claim.read_bytes()),
+                    "recovery_evidence_marker_sha256": digest(evidence_marker.read_bytes()),
                     "recovery_evidence_dir": str(evidence_dir.resolve()),
                     "device_identity_sha256": offline.IDENTITY,
                     "package_sha256": v7.ZIP_SHA256,

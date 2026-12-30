@@ -100,6 +100,8 @@ def main() -> None:
                 raise RuntimeError("90-second screenshot adapter returned wrong result")
         if calls != [90]:
             raise RuntimeError("screenshot adapter did not use only 90-second timeout")
+        if adapter.read_only_get_file_timeout_seconds != 90:
+            raise RuntimeError("Archive export timeout is not 90 seconds")
         with patch.object(candidate, "serial_python", return_value="python"), \
              patch.object(candidate, "ensure_client", return_value=base / "client.py"), \
              patch.object(candidate.subprocess, "run",
@@ -110,6 +112,30 @@ def main() -> None:
                 pass
             else:
                 raise RuntimeError("screenshot timeout was swallowed or retried")
+        screenshot_path = base / "one-screen.png"
+        screenshot_calls = []
+        def screenshot_success(*args):
+            screenshot_calls.append(args)
+            shutil.copyfile(STATUS75, Path(args[1]))
+            return ""
+        with patch.object(adapter, "call", side_effect=screenshot_success):
+            image = adapter.screenshot(screenshot_path)
+        if image.size != (320, 240) or len(screenshot_calls) != 1:
+            raise RuntimeError("screenshot method made multiple calls or returned wrong image")
+        screenshot_path.write_bytes(b"stale image")
+        screenshot_calls.clear()
+        def screenshot_timeout(*args):
+            screenshot_calls.append(args)
+            raise subprocess.TimeoutExpired("mock", 90)
+        with patch.object(adapter, "call", side_effect=screenshot_timeout):
+            try:
+                adapter.screenshot(screenshot_path)
+            except subprocess.TimeoutExpired:
+                pass
+            else:
+                raise RuntimeError("screenshot method retried a timeout")
+        if screenshot_path.exists() or len(screenshot_calls) != 1:
+            raise RuntimeError("screenshot timeout reused a stale image or retried")
         try:
             candidate.run_fake_or_reviewed_backend(Fake(base))
         except RuntimeError as exc:
@@ -131,12 +157,16 @@ def main() -> None:
         boundary = candidate.run_fake_or_reviewed_backend(fake, claim=claim,
                                                             certificate=cert,
                                                             evidence_dir=evidence)
+        marker = evidence / candidate.EVIDENCE_MARKER_NAME
         if (fake.writes != 1 or boundary["GDNEXT"] != 76 or not claim.is_file() or
+                not marker.is_file() or
                 not cert.is_file() or boundary["recovery_claim_sha256"] !=
                 candidate.digest(claim.read_bytes())):
             raise RuntimeError("fake recovery boundary differed")
-        # A deleted local result does not erase the globally fixed claim.
+        # Deleting the global claim and result still leaves the independent
+        # evidence-directory marker as a second one-use barrier.
         cert.unlink()
+        claim.unlink()
         try:
             candidate.run_fake_or_reviewed_backend(fake, claim=claim,
                                                     certificate=cert,
@@ -145,7 +175,7 @@ def main() -> None:
             if "do not replay" not in str(exc) or fake.writes != 1:
                 raise
         else:
-            raise RuntimeError("fixed claim allowed replay")
+            raise RuntimeError("fixed evidence marker allowed replay")
         for label, options, expected_writes in (("occupied", {"safety": 43}, 0),
                                                  ("backup", {"stale_backup": True}, 0),
                                                  ("stale", {"stale_probe": True}, 0),
@@ -162,15 +192,17 @@ def main() -> None:
                     raise RuntimeError(f"{label} writer count differs")
                 if label == "ambiguous" and not claim.is_file():
                     raise RuntimeError("ambiguous writer lost fixed claim")
+                if label == "ambiguous" and not (evidence / candidate.EVIDENCE_MARKER_NAME).is_file():
+                    raise RuntimeError("ambiguous writer lost independent marker")
             else:
                 raise RuntimeError(f"{label} was accepted")
         result = {"fake_success": True, "physical_claim_disabled": True,
-                  "fixed_claim_replay_refused": True,
+                  "deleted_claim_replay_refused_by_independent_marker": True,
                   "occupied_backup_stale_screen_and_missing_run_refused": True,
                   "ambiguous_writer_kept_claim": True,
                   "boundary_is_distinct_from_original_GD11_journal": True,
                   "recovery_screens_in_separate_directory": True,
-                  "ninety_second_screenshot_timeout_and_failure_path": True,
+                  "ninety_second_export_and_single_screenshot_timeout": True,
                   "physical_usb_used": False, "physical_writer_enabled": False}
         print(json.dumps(result, indent=2))
 

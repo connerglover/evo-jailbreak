@@ -8,7 +8,11 @@ The fixed one-use claim path is
 `.build/usb-control/v7-hardware-probe-2026-12-29-a/GD11-recovery-one-use-claim.json`.
 The distinct GD12-consumable boundary path is adjacent as
 `GD11-recovery-boundary.json`. Both use exclusive creation, file fsync, and
-containing-directory flush. The claim binds the pinned original ambiguous
+containing-directory flush. An independent one-use marker at
+`.build/usb-control/v7-gd11-distinct-recovery-2026-12-30-a/GD11-recovery-evidence-claim.json`
+is created first and bound by SHA-256 into the global claim and boundary.
+Deleting the global claim alone therefore does not permit replay. The claim
+binds the pinned original ambiguous
 GD11 journal and writer intent, device identity, v7 package, and GDR11 v2
 writer. It is created before any recovery write and remains after an ambiguous
 result. The original GD11 journal and intent are only read and rechecked on
@@ -25,12 +29,14 @@ named RAM probe after its result and verifies RAM is empty before proceeding.
 After the backup, it rechecks identity, screenshot integrity, and probe age.
 The writer result must be `NATIVE 42`; postflight must be a new `GDNEXT 76`
 capture after the writer, followed by another 13-export comparison. The
-adapter gives screenshots a 90-second timeout; a timeout propagates and does
-not retry the writer.
+adapter gives Archive exports and screenshots a 90-second timeout. Its
+`screenshot()` method removes any stale image, calls `--screenshot` exactly
+once, and propagates a timeout without retry.
 
 `python tools/validate_gd11_recovery_physical_candidate.py` uses only fake
 screens and an injected backend. It passed success, fixed-claim replay,
 occupied target, changed backup, stale or altered screen, missing `before_run`,
-ambiguous writer, and screenshot-timeout controls. It never opens COM4 or
+ambiguous writer, deleted-claim replay, and screenshot-timeout controls. It
+never opens COM4 or
 modifies the original physical journal or intent. This is a candidate for
 review, not authorization to enable its physical writer.
