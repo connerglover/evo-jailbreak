@@ -5,14 +5,14 @@ still an emulator prototype; these files are not a calculator release.
 
 | SDK foundation | Current emulator result | Remaining work |
 | --- | --- | --- |
-| Reusable runner | The v5 guest install and grouped follow-up boot a relocated runner; independent Archive carriers survive GarbageCollect and cold boot. | Hardware validation. |
+| Reusable runner | The source-built v7 guest install and grouped follow-up boot a relocated runner; independent Archive carriers survive GarbageCollect and cold boot. | Hardware validation of v7. |
 | ABI and format | Versioned `EVOP/1` container and callback table, CRC, bounds, fixed-RAM linked mode at `0x20173000`, writable globals, and error-to-Home handling. An exact 32 KiB image passed an emulator lifecycle check. | Future compatibility and hardware validation. |
-| Libraries | RGB565 drawing, text, keys, ticks, Archive lookup, bounded typed RAM reads, opt-in append and replacement, and saved values through 1,020 bytes have emulator controls. | RAM writes, broader OS services, and hardware validation. |
+| Libraries | RGB565 drawing, text, keys, ticks, Archive lookup, bounded typed RAM reads, opt-in append and replacement, and saved values through 1,020 bytes have emulator controls. | General RAM writes need a safe App lifecycle; broader OS services and hardware validation remain. |
 | Lifecycle | Guest USB replaced one EVOP carrier under the same name, launched the new code after GarbageCollect, and restored EvoColor fallback after deletion. Desktop update/remove commands export the old carrier first; backup restore has fake USB controls. | OS App management actions and hardware validation. |
-| Workflow | Project build, inspection, archived `.8py2` packaging, guarded USB send/update/remove/restore, menu packaging, emulator debugging, and a reproducible v5 offline installer ZIP. | Hardware send and debug instructions after controlled device validation. |
+| Workflow | Project build, inspection, archived `.8py2` packaging, guarded USB send/update/remove/restore, menu packaging, emulator debugging, and a reproducible v7 offline installer ZIP. | Hardware send and debug instructions after controlled device validation. |
 
 The desktop USB installer checks and resumes guarded GCFIXD stages, then
-transfers archived GCFIXC modules. Its v5 package passed 41 guest stages,
+transfers archived GCFIXC modules. Its v7 package passed 41 guest stages,
 four refusal controls, status boundaries, five wrapper transfers, compact
 postflights, and EVOP save/GC checks. An on-calculator installer that
 resumes itself after Reset RAM remains a separate prototype; see
@@ -20,8 +20,10 @@ resumes itself after Reset RAM remains a separate prototype; see
 
 A guarded emulator trial can [clone an existing RAM list](../docs/EVOP_RAM_CREATE.md)
 through the OS assignment routine, and a separate helper can update an
-existing three-number list. General `write_var` remains unavailable until
-caller-supplied values can be constructed and registered safely.
+existing three-number list. Creating a new named list reaches the directory
+but breaks later App key delivery in the current callback path; see
+[the lifecycle control](../docs/EVOP_RAM_LIFECYCLE.md). General `write_var`
+remains unavailable until that lifecycle is safe.
 
 ## Goal workflow
 
