@@ -14,7 +14,7 @@
 </div>
 
 > [!IMPORTANT]
-> This is layout-specific research. The installed GCFIXB hook passed one physical GarbageCollect, Apps-list check, RAM reset, and power cycle. The EVOP SDK runner and full v7 installation have emulator evidence only; v7's first eight data blocks passed guarded hardware checks. Supply your own TI firmware; none is distributed here.
+> This is layout-specific research. The installed GCFIXB hook passed one physical GarbageCollect, Apps-list check, RAM reset, and power cycle. The EVOP SDK runner and full v7 installation have emulator evidence only; v7's first nine data blocks passed guarded hardware checks. Supply your own TI firmware; none is distributed here.
 
 ## ✨ Features
 
