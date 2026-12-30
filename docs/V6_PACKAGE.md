@@ -77,7 +77,7 @@ with one changed stage byte; evidence is
 
 | Check | Result | Ignored evidence |
 | --- | --- | --- |
-| 41-stage guest GCFIXD install | Exact record, normal Home and Apps list, signed images unchanged; repaired-stage replay produced the identical final flash | `.build/guest-resident-upgrade-jj4_3oou/`, `.build/guest-resident-upgrade-1wkpp905/` |
+| 41-stage guest GCFIXD install | Exact record, normal Home and Apps list, signed images unchanged; all retry-safe stages produced the identical final flash | `.build/guest-resident-upgrade-jgpf0kie/summary.json` |
 | Guest grouped follow-up | Four modules and checkpoint transferred; GCFIXC active, GCFIXD retired, zero resets | `.build/guest-resident-bundle-lkv9gkad/` |
 | OS GarbageCollect | Active records and signed images preserved; Apps list before and after | `.build/resident-gc-final-gc-iuoiwdom/` |
 | OS Reset RAM after GC | Runner and SmartPad registered; EvoColor and SmartPad opened | `.build/gc-sdk-reset-rffl0dn2/` |
@@ -93,6 +93,9 @@ The full 41-stage guest replay with the repaired stage 49 passed again under
 `.build/guest-resident-upgrade-1wkpp905/`. Its final flash SHA-256 is
 `a99b5bfb0c9bc8fe219666deac7c0805aceb5dbc34892ca184aa28a6ccb52f98`,
 byte-for-byte identical to the earlier guest fixture.
+The full replay with retry-safe data, header-tail, magic, and retirement
+stages also passed under `.build/guest-resident-upgrade-jgpf0kie/` and produced
+that same flash SHA-256.
 
 The completed post-GarbageCollect flash also passed selected, idle, and
 reselected icon checks: exactly 1,080 accent pixels changed and returned,
