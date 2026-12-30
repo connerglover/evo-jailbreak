@@ -45,12 +45,82 @@ def invoke(output: Path, label: str, script: Path, *args: str) -> dict:
         raise RuntimeError(f"{label} did not emit a JSON result") from exc
 
 
+def finalize(output: Path, source: bytes, old_header: int,
+             pause_after: int, next_index: int, stage_count: int) -> dict:
+    """Recheck saved subprocess evidence without repeating a guest write."""
+    def saved(label: str) -> dict:
+        return parse_report((output / f"{label}.stdout.txt").read_text(
+            encoding="utf-8"))
+
+    wrong = bytearray(source)
+    wrong[16 + old_header + 4] = 0
+    if ((output / "wrong-layout.flash").read_bytes() != bytes(wrong) or
+            "source flash differs from stage package" not in
+            (output / "wrong-layout.stderr.txt").read_text(encoding="utf-8")):
+        raise RuntimeError("saved wrong-layout refusal differs")
+    guards, paused, resumed, continued = (saved(label) for label in
+                                          ("guest-guards", "paused", "resumed",
+                                           "one-reset"))
+    if (set(guards["cases"]) != {"occupied_target", "old_hook_changed",
+                                    "data_out_of_order", "retire_before_data"} or
+            any(case["guest_resets"] or case["flash_changes"]
+                for case in guards["cases"].values())):
+        raise RuntimeError("saved guest guard results differ")
+    partial = Path(paused["output"]) / "working.flash"
+    installed = Path(resumed["output"]) / "working.flash"
+    if (paused.get("stopped_after") != pause_after or
+            not paused.get("old_hook_active") or not partial.is_file() or
+            not resumed.get("resumed_after_reset") or
+            not resumed.get("guest_installed_record_matches_package") or
+            not resumed.get("home_ok") or not resumed.get("apps_list_ok") or
+            digest(installed.read_bytes()) != REFERENCE_D_SHA256):
+        raise RuntimeError("saved stage pause/resume result differs")
+    required = ("single_deferred_reset_requested",
+                "damaged_EVSA_refused_without_reset_or_flash_write",
+                "mismatched_state_refused_without_flash_write",
+                "GCFIXC_matches_independent_reference",
+                "prior_active_records_and_signed_images_preserved",
+                "home_and_apps_list_passed")
+    if (not all(continued.get(key) is True for key in required) or
+            continued.get("resident_callback_marker") != "0x55" or
+            continued.get("checkpoint_tag") != "0x02002e0f"):
+        raise RuntimeError("saved one-reset continuation differs")
+    for result, key in ((guards, "output"), (paused, "output"),
+                        (resumed, "output"), (continued, "evidence_dir")):
+        summary = Path(result[key]) / "summary.json"
+        if (not summary.is_file() or
+                json.loads(summary.read_text(encoding="utf-8")) != result):
+            raise RuntimeError(f"subprocess summary differs: {summary}")
+    result = {
+        "source_active_records": 14,
+        "stage_count": stage_count,
+        "paused_after_stage": pause_after,
+        "resumed_at_stage": next_index,
+        "partial_flash_sha256": digest(partial.read_bytes()),
+        "installed_GCFIXD_sha256": digest(installed.read_bytes()),
+        "wrong_layout_host_preflight_refused": True,
+        "four_guest_layout_controls_refused_without_writes": True,
+        "one_deferred_OS_reset_completed_GCFIXC": True,
+        "final_GCFIXC_checkpoint_tag": continued["checkpoint_tag"],
+        "stage_evidence": [paused["output"], resumed["output"]],
+        "guard_evidence": guards["output"],
+        "continuation_evidence": continued["evidence_dir"],
+        "scope": "one host command on disposable emulator; not autonomous calculator install",
+        "evidence_dir": str(output),
+    }
+    (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n",
+                                          encoding="utf-8")
+    return result
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-flash", type=Path, default=SOURCE)
     parser.add_argument("--build-dir", type=Path, default=BUILD)
     parser.add_argument("--pause-after", type=int, default=2,
                         help="checked data stage where the host run stops and resumes")
+    parser.add_argument("--finalize-from", type=Path,
+                        help="verify completed saved emulator evidence without guest writes")
     args = parser.parse_args()
     source_path, build = args.source_flash.resolve(), args.build_dir.resolve()
     verify_build(build)
@@ -70,6 +140,13 @@ def main() -> None:
     next_index = indices[indices.index(args.pause_after) + 1]
     if manifest["stages"][indices.index(next_index)]["label"] != "data":
         raise RuntimeError("pause boundary must precede a guarded data stage")
+    if args.finalize_from is not None:
+        output = args.finalize_from.resolve()
+        if not output.is_relative_to((ROOT / ".build").resolve()):
+            raise RuntimeError("saved evidence must be in this repository's .build")
+        print(json.dumps(finalize(output, source, old[0].header,
+                                  args.pause_after, next_index, len(indices)), indent=2))
+        return
     output = Path(tempfile.mkdtemp(prefix="resident-v7-end-to-end-", dir=ROOT / ".build"))
 
     # Wrong-layout host preflight must reject before a writer is transferred.
@@ -104,7 +181,6 @@ def main() -> None:
     if (paused.get("stopped_after") != args.pause_after or
             not paused.get("old_hook_active") or not partial.is_file()):
         raise RuntimeError("stage-boundary pause did not produce a resumable flash")
-    partial_sha256 = digest(partial.read_bytes())
     print(f"paused after stage {args.pause_after}; old hook active", flush=True)
 
     resumed = invoke(output, "resumed", STAGE, "--source-flash", str(source_path),
@@ -130,25 +206,8 @@ def main() -> None:
             continued.get("resident_callback_marker") != "0x55" or
             continued.get("checkpoint_tag") != "0x02002e0f"):
         raise RuntimeError("one-reset continuation did not complete v7")
-    result = {
-        "source_active_records": 14,
-        "stage_count": len(indices),
-        "paused_after_stage": args.pause_after,
-        "resumed_at_stage": next_index,
-        "partial_flash_sha256": partial_sha256,
-        "installed_GCFIXD_sha256": digest(installed.read_bytes()),
-        "wrong_layout_host_preflight_refused": True,
-        "four_guest_layout_controls_refused_without_writes": True,
-        "one_deferred_OS_reset_completed_GCFIXC": True,
-        "final_GCFIXC_checkpoint_tag": continued["checkpoint_tag"],
-        "stage_evidence": [paused["output"], resumed["output"]],
-        "guard_evidence": guards["output"],
-        "continuation_evidence": continued["evidence_dir"],
-        "scope": "one host command on disposable emulator; not autonomous calculator install",
-        "evidence_dir": str(output),
-    }
-    (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n",
-                                          encoding="utf-8")
+    result = finalize(output, source, old[0].header,
+                      args.pause_after, next_index, len(indices))
     print(json.dumps(result, indent=2))
 
 
