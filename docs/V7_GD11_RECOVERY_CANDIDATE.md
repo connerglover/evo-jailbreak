@@ -37,11 +37,20 @@ fixture is not a live power-loss test. None of these tests used COM4.
 
 ## Physical gate
 
-No recovery writer has been sent to hardware. A physical controller must
-bind one durable recovery intent to this device and the original ambiguous
-evidence, verify fresh `GDNEXT 75` and independent `GDBK11 42` screenshots,
-check all 13 exports, recheck identity and probe age after the exports, and
-permit exactly one `GDR11` write. Any transfer or run ambiguity must stop it
-without replay. Postflight needs `GDNEXT 76`, matching exports, and a reviewable
-result screen before GD12 can begin. The offline fake controller draft is not
-a physical installation path.
+No recovery writer has been sent to hardware. The reviewed, armed one-use
+entry binds a durable recovery intent to this device and the original
+ambiguous evidence. It requires fresh `GDNEXT 75` and independent `GDBK11 42`
+screenshots, checks all 13 exports, and rechecks identity and probe age after
+the exports before one `GDR11` write. Any transfer or run ambiguity stops it
+without replay. Postflight requires `GDNEXT 76`, matching exports, and a
+reviewable result screen before GD12 can begin. The physical attempt remains
+pending a passive COM4 preflight; see
+[the entry guide](V7_GD11_USB_ENTRY_CANDIDATE.md).
+
+The later offline GD12 gate now consumes a distinct GDR11 certificate without
+editing the original ambiguous journal. A disposable emulator continuation
+returned `GDNEXT 76`, `GDBLOCK 42` for GD12, `NATIVE 42` from the packaged
+GD12 writer, and `GDNEXT 77`. Only the GD12 target changed in persistent
+flash; an occupied-target control returned `NATIVE 45` without a persistent
+write. See `tools/validate_gd12_continuation_guest.py`. GD12 has not run on
+the calculator.
