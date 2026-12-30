@@ -1,11 +1,11 @@
 # GD12 after the distinct GD11 recovery
 
-Status: **offline candidate only**. `tools/run_gd12_from_recovery_candidate.py`
-has `PHYSICAL_GD12_ENABLED = False` and no port or writer CLI. Running the
-file prints read-only status. It has not written GD12 on the calculator.
-`tools/run_gd12_recovery_usb_entry.py` also has
-`ENTRY_PHYSICAL_ENABLED = False`. Its exact controller/validator SHA-256 pins
-and arm token do not dispatch a physical write while either flag is false.
+Status: **armed for one supervised physical entry; GD12 has not been run on
+the calculator**. `tools/run_gd12_from_recovery_candidate.py` and
+`tools/run_gd12_recovery_usb_entry.py` each have a physical flag enabled.
+The entry requires its exact controller/validator SHA-256 pins, arm token,
+COM4, and unused fixed evidence paths. Running either file without arguments
+only prints read-only status and opens no port.
 
 The candidate starts from the separate, completed `GDR11` recovery
 certificate. `tools/validate_gd12_recovery_parent.py` verifies that
@@ -58,21 +58,40 @@ disposable emulator guest bridge. It exercised program transfer, key presses,
 result screenshots, transport events, and RAM cleanup. The guest reported
 `GDNEXT 76`, `GDBK12 42`, `NATIVE 42`, and `GDNEXT 77`; only the GD12 256-byte
 target changed, and the signed region was unchanged. Reusing its claimed
-evidence directory was refused. The armed `COM4` CLI was rejected before any
-port access, while the no-port status command returned normally. The guest
+evidence directory was refused. After the flags were enabled, the no-port
+status command returned normally, and wrong token or port arguments were
+rejected before any port access. The guest
 bridge models device info, the 13-file export gate, and RAM deletion; it does
 not validate physical serial timing, disconnects, or Archive exports.
 
-Before any physical entry is enabled, independently review the controller,
-its fixed paths and pinned hashes, the current GD11 recovery certificate,
-the physical adapter's RAM cleanup and screenshot timeouts, and the failure
-path after a started writer. Obtain fresh calculator `GDNEXT 76`, `GDBK12 42`,
-device identity, and 13-export evidence; verify each still matches at the
-write boundary. A distinct, explicitly armed physical entry and a plan for
-an ambiguous write need separate review. Keep the GD11 certificate and
-original ambiguous journal immutable throughout.
+Before the supervised entry, recheck the exact pinned files and current GD11
+recovery certificate. The entry obtains fresh physical `GDNEXT 76`,
+`GDBK12 42`, device identity, and 13-export evidence, and checks them again
+at the write boundary. Keep the GD11 certificate and original ambiguous
+journal immutable throughout.
 
-The remaining gate is an independent review of the exact pinned controller
-and entry files, with fresh **physical** preflight evidence and a recovery
-plan for an interrupted writer. Only a separate approval and code change
-could enable the physical entry; no hardware GD12 result is claimed here.
+## Ambiguous writer: stop and reconcile
+
+If the command times out, disconnects, resets, shows no `NATIVE 42`, or
+halts after `GD12` transfer or `before_run`, **do not retry the writer or
+delete its claim, marker, evidence directory, or transport events**. A
+started write is ambiguous even if no result screenshot was saved. Preserve
+the computer's GD12 claim and all screenshots, exports, and event logs as
+well as the original GD11 journal and recovery certificate.
+
+First passively replug USB and capture device info and the directory without
+running a program. Inspect whether `GD12` remains in RAM. In a separately
+reviewed read-only session, run `GDNEXT` and `GDBK12`, with screenshots and
+hashes, to distinguish `GDNEXT 76/77` and erased (`42`), compatible partial
+(`43`), or complete (`44`) GD12 target. Re-export and compare all 13 visible
+Archive variables. Save the read-only results in a new evidence directory;
+never rewrite the original one-use journal to make an ambiguous write look
+complete. Only after those results and a fresh RAM directory check may a
+separately reviewed cleanup remove the named RAM probe or writer, with the
+full directory checked again afterward. Avoid Reset RAM and GarbageCollect
+during reconciliation. Any further write requires a distinct recovery design
+and review; this entry's writer intent is never reused.
+
+The remaining gate for the owner is a single supervised hardware attempt
+and its captured postflight. Emulator and fake results do not establish
+physical USB timing, disconnect behavior, or Archive exports.

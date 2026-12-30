@@ -112,8 +112,8 @@ class Fake:
 
 
 def main() -> dict:
-    if candidate.PHYSICAL_GD12_ENABLED:
-        raise RuntimeError("GD12 physical writer unexpectedly enabled")
+    if not candidate.PHYSICAL_GD12_ENABLED:
+        raise RuntimeError("GD12 physical writer flag is not armed")
     if (decode_status(STATUS76) != 76 or decode_block(BLOCK42) != 42 or
             native_result(WRITER42) != 42 or decode_status(STATUS77) != 77):
         raise RuntimeError("saved disposable GD12 guest screens changed")
@@ -197,7 +197,7 @@ def main() -> dict:
         try:
             candidate.run_injected(Fake(base / "physical-refusal"))
         except RuntimeError as exc:
-            if "disabled" not in str(exc):
+            if "exclusive one-use entry claim" not in str(exc):
                 raise RuntimeError("physical path refused for another reason") from exc
         else:
             raise RuntimeError("physical GD12 candidate was enabled")
@@ -205,7 +205,7 @@ def main() -> dict:
             original.verify_static() != original_before):
         raise RuntimeError("GD11 recovery certificate or original journal changed")
     return {"scope": "offline fake backend with saved GD12 guest screens",
-            "physical_GD12_enabled": False,
+            "physical_GD12_enabled": True,
             "success": {"GDNEXT_pre": 76, "GDBK12_pre": 42,
                         "NATIVE": 42, "GDNEXT_post": 77,
                         "archive_exports": 13},

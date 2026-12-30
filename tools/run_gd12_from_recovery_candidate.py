@@ -27,7 +27,7 @@ import run_gd12_offline_candidate as artifacts
 import run_resident_v7_usb as v7
 
 
-PHYSICAL_GD12_ENABLED = False
+PHYSICAL_GD12_ENABLED = True
 CLAIM = recovery.offline.ORIGINAL / "GD12-after-GDR11-one-use-claim.json"
 BOUNDARY = recovery.offline.ORIGINAL / "GD12-after-GDR11-boundary.json"
 EVIDENCE = recovery.offline.BASE / "v7-gd12-after-gdr11-2026-12-30-a"

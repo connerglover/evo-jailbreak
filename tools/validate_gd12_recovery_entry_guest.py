@@ -57,8 +57,8 @@ def forbidden_serial(*_args, **_kwargs):
 
 
 def main() -> dict:
-    if entry.ENTRY_PHYSICAL_ENABLED or candidate.PHYSICAL_GD12_ENABLED:
-        raise RuntimeError("physical GD12 entry unexpectedly enabled")
+    if not entry.ENTRY_PHYSICAL_ENABLED or not candidate.PHYSICAL_GD12_ENABLED:
+        raise RuntimeError("physical GD12 entry flags are not armed")
     if digest(SOURCE.read_bytes()) != SOURCE_SHA256_GD11:
         raise RuntimeError("post-GDR11 guest flash source differs")
     before_parent = (candidate.digest(candidate.recovery.CERTIFICATE),
@@ -129,19 +129,28 @@ def main() -> dict:
                ("--list-files", "--keys", "--key", "--screenshot", "--delete-file")):
         raise RuntimeError("guest did not exercise USB/key/screen/cleanup path")
     try:
-        entry.main(["--port", "COM4", "--arm-token", entry.ARM_TOKEN])
-    except SystemExit as exc:
-        if exc.code != 2:
-            raise RuntimeError("disabled CLI returned wrong exit") from exc
+        entry.main(["--port", "COM4", "--arm-token", "WRONG-TOKEN"])
+    except RuntimeError as exc:
+        if "exact reviewed GD12 arm token" not in str(exc):
+            raise RuntimeError("wrong-token CLI refused for another reason") from exc
     else:
-        raise RuntimeError("disabled CLI accepted armed COM4 arguments")
+        raise RuntimeError("enabled CLI accepted the wrong arm token")
+    try:
+        entry.main(["--port", "WRONG-PORT", "--arm-token", entry.ARM_TOKEN])
+    except RuntimeError as exc:
+        if "physical port, path, or adapter differs" not in str(exc):
+            raise RuntimeError("wrong-port CLI refused for another reason") from exc
+    else:
+        raise RuntimeError("enabled CLI accepted an unreviewed port")
     status_output = io.StringIO()
     with redirect_stdout(status_output), redirect_stderr(io.StringIO()):
         entry.main([])
-    if json.loads(status_output.getvalue()).get("physical_entry_enabled") is not False:
-        raise RuntimeError("no-port status misreported physical gate")
+    status = json.loads(status_output.getvalue())
+    if (status.get("physical_entry_enabled") is not True or
+            status.get("physical_writer_enabled") is not True):
+        raise RuntimeError("enabled no-port status misreported physical gate")
     summary = {"scope": "disposable guest through concrete GD12 adapter; no COM4",
-               "entry": "one-use guest path; physical CLI rejected armed COM4",
+               "entry": "one-use guest path; no-port status and wrong-token/port refused",
                "GDNEXT_before": 76, "GDBK12_before": 42,
                "NATIVE": 42, "GDNEXT_after": 77,
                "persistent_delta": "exactly GD12 256-byte block",

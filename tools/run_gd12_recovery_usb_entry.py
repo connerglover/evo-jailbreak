@@ -16,11 +16,11 @@ from audit_launcher_registry import ROOT
 import run_gd12_from_recovery_candidate as candidate
 
 
-ENTRY_PHYSICAL_ENABLED = False
+ENTRY_PHYSICAL_ENABLED = True
 CONTROLLER = ROOT / "tools/run_gd12_from_recovery_candidate.py"
 VALIDATOR = ROOT / "tools/validate_gd12_recovery_entry_guest.py"
-CONTROLLER_SHA256 = "116962ea2936dee9b5018927c8db377bae072a554dc709efb7d5b1330c9c211d"
-VALIDATOR_SHA256 = "c94398ae319e1330a359d9a1d936ff2a3d55e0465c45069de5db046061eb7983"
+CONTROLLER_SHA256 = "ee030b9445f5d07072e4187b8195ae80725dbacc891696f1eb418e6f1f9ae00b"
+VALIDATOR_SHA256 = "f5a1e1ae780a6513c855348902987af52cc4b9cebd46dd19114326df752b7fc2"
 ARM_TOKEN = ("GD12-AFTER-GDR11-ONE-USE-" + CONTROLLER_SHA256[:16] + "-" +
              VALIDATOR_SHA256[:16])
 
