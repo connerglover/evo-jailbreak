@@ -134,7 +134,7 @@ class BackupDesktop(v7.DesktopUsb):
         if args == ("--list-files",):
             archive = [f"  {name} type={item['type']} size={item['size']} ARC"
                        for name, item in sorted(self.expected.items())]
-            archive.extend(f"  {name} type=15 size={self.wrappers[name]['archive_length']} ARC"
+            archive.extend(f"  {name} type=15 size={self.wrappers[name]['archive_length'] - 8} ARC"
                            for name in self.extra)
             return "\n".join(archive) + "\n"
         if len(args) == 4 and args[0] == "--get-file":
@@ -302,7 +302,7 @@ def main() -> None:
             v7.ZIP = original_zip
         disabled = subprocess.run([sys.executable, str(ROOT / "tools/run_resident_v7_usb.py"),
                                    "--install"], cwd=ROOT, capture_output=True, text=True)
-        if disabled.returncode == 0 or "physical USB mode disabled" not in disabled.stderr:
+        if disabled.returncode == 0 or "physical writer mode remains disabled" not in disabled.stderr:
             raise RuntimeError("physical write mode was reachable")
         stage_guest = json.loads(GUEST_STAGES.read_text())
         wrapper_guest = json.loads(GUEST_WRAPPERS.read_text())

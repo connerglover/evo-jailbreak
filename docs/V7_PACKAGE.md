@@ -75,7 +75,9 @@ no hardware mode.
 ## Staged USB controller
 
 `python tools/run_resident_v7_usb.py` verifies the local ZIP and files offline.
-`--install` and `--probe` stop before a serial port is opened. The controller
+`--install` stops before a serial port is opened. The only available physical
+mode is the two-step Archive-read-only `--probe`; it transfers a temporary
+Python script to RAM, not Archive. The controller
 pins the exact v7 ZIP, 41 stage hashes, five wrapper hashes, OS version, and
 the SHA-256 of the reviewed device identity. It requires both the independent
 `GCRES` clean-layout display and `GDNEXT 64` at the start. It checks identity
@@ -118,10 +120,24 @@ export. A successful USB response that wrote no export file was rejected.
 The guest CLI cannot keep its USB session live across separate commands, so
 that bridge models only the RAM directory deletion call; it exercises the
 adapter's cleanup check. Evidence:
-`.build/v7-desktop-guest-vqfeknwg/summary.json`.
+`.build/v7-desktop-guest-tuyav57k/summary.json`.
 
-The physical `GCRES` result and 13 visible Archive exports matched on
-2026-12-29 (see [HARDWARE.md](HARDWARE.md)). The packaged **v7 `GDNEXT` result
-on the current calculator is still pending**. The controller stays disabled
-until that result, the saved export baseline, and the current free span are
-reviewed together. Its desktop adapter has not executed a physical write.
+The physical `GCRES`, packaged v7 `GDNEXT 64`, and 13 visible Archive exports
+matched on 2026-12-29 (see [HARDWARE.md](HARDWARE.md)). The probe mode requires
+the reviewed device identity and exports again. It runs **GCRES only** on a
+new journal directory, leaves the `GCRES` RAM variable for manual removal,
+then runs **GDNEXT only** from the same journal after the RAM Python directory
+is empty. A changed screenshot, occupied directory, device mismatch, or RAM
+clear stops the probe. The owner must manually remove the temporary RAM
+variable between phases; the controller does not auto-delete it.
+
+```powershell
+python tools/run_resident_v7_usb.py --probe gcres --port COM4 --journal-dir .build/usb-control/v7-probe-new
+# After manually removing only GCRES from RAM:
+python tools/run_resident_v7_usb.py --probe gdnext --port COM4 --journal-dir .build/usb-control/v7-probe-new
+```
+
+The concrete guest test exercised this two-step probe and refused the second
+phase while `GCRES` remained in RAM. Physical writer mode stays disabled;
+its desktop adapter has not executed a physical write. The physical RAM
+cleanup and one-stage writer path still need supervised validation.

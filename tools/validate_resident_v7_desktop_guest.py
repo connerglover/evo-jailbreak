@@ -18,6 +18,7 @@ from archive_checkpoint_scan import entries
 from audit_launcher_registry import ROOT, audit
 from usb_client import load_client
 from validate_archive_wrap import run
+from validate_resident_v7_controller import INFO, IDENTITY
 import run_resident_v7_usb as v7
 
 
@@ -48,6 +49,16 @@ class GuestDesktop(v7.DesktopUsb):
         self.operations: list[str] = []
         self.skip_next_export_write = False
         self.client = load_client()
+
+    def info(self) -> str:
+        # The bridge exercises guest USB/key paths but does not emulate serial
+        # system-info formatting or the owner's 13 archived baseline exports.
+        return INFO
+
+    def verify_visible_backup(self, extra: tuple[str, ...], manifest: dict) -> bool:
+        if extra:
+            raise RuntimeError("read-only guest probe expected no wrapper prefix")
+        return True
 
     def guest_run(self, script: str) -> None:
         if self.state is None:
@@ -138,8 +149,22 @@ def main() -> None:
     fresh_dir = output / "fresh"
     fresh_dir.mkdir()
     fresh = GuestDesktop(fresh_dir, SOURCE)
-    if fresh.gcres() != v7.EXPECTED_GCRES or fresh.gdnext() != 64:
+    probe_journal = v7.Journal(fresh_dir / "probe.jsonl")
+    gcres = v7.read_only_probe(fresh, probe_journal, "gcres", IDENTITY)
+    if gcres["result"] != list(v7.EXPECTED_GCRES):
         raise RuntimeError("concrete read-only gate differs")
+    try:
+        v7.read_only_probe(fresh, probe_journal, "gdnext", IDENTITY)
+    except RuntimeError as exc:
+        if "RAM Python directory is not empty" not in str(exc):
+            raise
+    else:
+        raise RuntimeError("second probe ran before RAM cleanup")
+    fresh.cleanup("GCRES")
+    gdnext = v7.read_only_probe(fresh, probe_journal, "gdnext", IDENTITY)
+    if gdnext["result"] != 64:
+        raise RuntimeError("concrete GDNEXT result differs")
+    fresh.cleanup("GDNEXT")
     if fresh.ram_name is not None or fresh.flash.read_bytes()[PERSISTENT] != fresh.source[PERSISTENT]:
         raise RuntimeError("read-only gate did not clean RAM name or changed flash")
     stage = v7.package()["by_index"][0]

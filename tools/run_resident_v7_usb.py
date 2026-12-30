@@ -409,16 +409,19 @@ class DesktopUsb(Usb):
         return value
 
     def gcres(self) -> tuple[str, ...]:
+        path = self.run_program(GCRES, "GCRES", "v7-independent-gcres")
+        self.check_gcres_screen(path)
+        self.cleanup("GCRES")
+        return EXPECTED_GCRES
+
+    def check_gcres_screen(self, path: Path) -> None:
         if digest(GCRES_REFERENCE.read_bytes()) != GCRES_REFERENCE_SHA256:
             raise RuntimeError("GCRES clean-layout screenshot reference differs")
-        path = self.run_program(GCRES, "GCRES", "v7-independent-gcres")
         with Image.open(path) as source, Image.open(GCRES_REFERENCE) as expected:
             actual_mask = text_mask(source.convert("RGB"), (5, 100, 315, 190))
             expected_mask = text_mask(expected.convert("RGB"), (5, 100, 315, 190))
         if actual_mask != expected_mask:
             raise RuntimeError(f"GCRES display differs from clean layout: {path}")
-        self.cleanup("GCRES")
-        return EXPECTED_GCRES
 
     def stage(self, index: int, path: Path) -> str:
         name = f"GD{index:02d}"
@@ -464,7 +467,9 @@ class DesktopUsb(Usb):
                    if place == "ARC"}
         wanted = {(name, item["type"], item["size"])
                   for name, item in expected.items()}
-        wanted.update((name, 15, wrapper_rows[name]["archive_length"])
+        # Archive record lengths include the eight-byte Python object prefix;
+        # the USB directory reports the source payload size instead.
+        wanted.update((name, 15, wrapper_rows[name]["archive_length"] - 8)
                       for name in extra)
         if visible != wanted:
             raise RuntimeError("visible Archive directory differs from backup and wrapper prefix")
@@ -524,19 +529,76 @@ class DesktopUsb(Usb):
         self.call("--send-file", str(path), "archive")
 
 
+def read_only_probe(usb: DesktopUsb, journal: Journal, phase: str,
+                    expected_identity: str = DEVICE_IDENTITY_SHA256) -> dict:
+    """One physical read-only probe; leave its RAM variable for manual cleanup."""
+    if phase not in ("gcres", "gdnext"):
+        raise RuntimeError("unknown v7 read-only phase")
+    journal.bind(expected_identity)
+    fingerprint = checked_identity(usb.info(), expected_identity)
+    usb.verify_visible_backup((), json.loads((BUNDLE / "manifest.json").read_text()))
+    if usb.ram_python_names():
+        raise RuntimeError("RAM Python directory is not empty; remove probe manually")
+    if phase == "gcres":
+        if journal.has("gcres_probe_ok"):
+            raise RuntimeError("GCRES already recorded in this journal")
+        result = usb.run_program(GCRES, "GCRES", "v7-readonly-gcres")
+        usb.check_gcres_screen(result)
+        value = list(EXPECTED_GCRES)
+        journal.record("gcres_probe_ok", identity=fingerprint,
+                       screenshot=str(result), sha256=digest(result.read_bytes()))
+    else:
+        if not journal.has("gcres_probe_ok") or journal.has("gdnext_probe_ok"):
+            raise RuntimeError("GDNEXT requires one prior clean GCRES in this journal")
+        earlier = next(row for row in journal.events()
+                       if row["event"] == "gcres_probe_ok")
+        prior = Path(earlier["screenshot"])
+        if not prior.is_file() or digest(prior.read_bytes()) != earlier["sha256"]:
+            raise RuntimeError("saved GCRES screenshot differs")
+        result = usb.run_program(PACKAGE / "GDNEXT.py", "GDNEXT", "v7-readonly-gdnext")
+        value = decode(result)
+        if value != 64:
+            raise RuntimeError(f"current v7 layout is not at initial stage: GDNEXT {value}")
+        journal.record("gdnext_probe_ok", identity=fingerprint, value=value,
+                       screenshot=str(result), sha256=digest(result.read_bytes()))
+    return {"mode": "read-only v7 probe", "phase": phase, "result": value,
+            "journal": str(journal.path), "RAM_program_left_for_manual_cleanup": True,
+            "flash_writer_used": False}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--install", action="store_true",
                         help="reserved; physical writes are disabled")
-    parser.add_argument("--probe", action="store_true",
-                        help="reserved; physical USB is disabled pending current gate review")
+    parser.add_argument("--probe", choices=("gcres", "gdnext"),
+                        help="run one Archive-read-only probe, leaving its RAM program for manual cleanup")
+    parser.add_argument("--port", help="USB serial port, required with --probe")
+    parser.add_argument("--journal-dir", type=Path,
+                        help="new directory for GCRES; same directory for subsequent GDNEXT")
     args = parser.parse_args()
-    if args.install or args.probe:
-        parser.error("v7 physical USB mode disabled pending GDNEXT and backup review")
+    if args.install:
+        parser.error("v7 physical writer mode remains disabled")
     metadata = package()
+    if args.probe:
+        if not args.port or not args.journal_dir:
+            parser.error("--probe requires --port and --journal-dir")
+        directory = args.journal_dir.resolve()
+        if args.probe == "gcres":
+            if directory.exists():
+                parser.error("GCRES needs a new journal directory")
+            directory.mkdir(parents=True)
+        elif not directory.is_dir():
+            parser.error("GDNEXT needs the existing GCRES journal directory")
+        usb = DesktopUsb(args.port, directory)
+        journal = Journal(directory / "v7-probe.jsonl")
+        print(json.dumps(read_only_probe(usb, journal, args.probe), indent=2))
+        return
+    if args.port or args.journal_dir:
+        parser.error("--port and --journal-dir require --probe")
     print(json.dumps({"mode": "offline verified package", "stages": len(metadata["indices"]),
                       "wrappers": list(ORDER), "zip_sha256": ZIP_SHA256,
-                      "physical_usb_enabled": False}, indent=2))
+                      "physical_writer_enabled": False,
+                      "read_only_probe_available": True}, indent=2))
 
 
 if __name__ == "__main__":
