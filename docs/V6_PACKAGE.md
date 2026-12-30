@@ -119,6 +119,9 @@ on-calculator installer.
 
 ## Hardware gate
 
+Use the [physical trial review sequence](V6_HARDWARE_TRIAL.md) after the
+current-device preflight is available. Hardware modes remain disabled.
+
 The 2026-12-28 physical `GCRES` lines in the research log are historical.
 Before enabling any v6 writer, obtain a fresh device OS and Archive check:
 the [visible Archive USB preflight](V6_READONLY_PREFLIGHT.md) must export and
