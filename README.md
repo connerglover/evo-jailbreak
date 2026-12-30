@@ -14,7 +14,7 @@
 </div>
 
 > [!IMPORTANT]
-> This is layout-specific research, not a general installer. The current GC fix is staged on one calculator, but its post-install Apps-list and GarbageCollect behavior still needs hardware testing. Supply your own TI firmware; none is distributed here.
+> This is layout-specific research. The installed GCFIXB hook passed one physical GarbageCollect, Apps-list check, RAM reset, and power cycle. The newer EVOP SDK runner and v5 installer have emulator evidence only. Supply your own TI firmware; none is distributed here.
 
 ## ✨ Features
 
@@ -22,7 +22,7 @@
 | --- | --- |
 | Native Thumb entry from the Python app | `NATIVE 42` reported on hardware; instruction trace in the emulator. |
 | Unsigned EvoColor and SmartPad launch from Archive | Both survived RAM resets and ordinary power cycles on the owner's calculator. The boot hook registers them after secure boot; it does not change TI signature verification. |
-| Custom 64 × 64 RGB565 Home icon | Cyan diamond appeared on hardware; selected cyan and idle blue states tested in the emulator. |
+| Custom 64 × 64 RGB565 Home icon | Cyan diamond appeared on hardware; selected cyan and idle blue were sampled on the device after GarbageCollect. |
 | Archive preservation checks | Read-only hardware exports matched ten saved user variables and six App payloads after the icon upgrade. |
 | EVOP program runner | Emulator prototype supports archived programs, updates, removal, and guest GarbageCollect. Hardware validation remains open. |
 

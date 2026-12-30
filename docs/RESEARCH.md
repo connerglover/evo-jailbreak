@@ -714,4 +714,31 @@ reset (`.build/evop-size-collision-6igd257q/`). A bounded two-slot save
 example then wrote, read, survived cold boot and two guest GarbageCollect
 passes, settled a staged two-active interruption, and updated again
 (`tools/validate_evop_save.py`, `.build/evop-save-rnhtr1kc/`). These are emulator
-results; no relocated-runner installer or physical SDK test exists yet.
+results from a host-patched fixture. The staged upgrade is described below.
+
+The measured post-GarbageCollect 4 KiB GCFIXB fixture was used to build a
+guarded 41-stage GCFIXD v5 package with the EVOP runner at `0x20173000`.
+All stages completed through guest USB/Python, the installed record matched
+the package, Home and the Apps list opened, and signed images stayed unchanged
+(`.build/guest-resident-upgrade-3u2nfau0/`). Four invalid-layout controls
+refused without flash writes (`.build/guest-resident-guards-xisztla_/`). The
+read-only progress probe distinguished ten stage boundaries, and the compact
+postflight distinguished installed, preinstall, and damaged records.
+The grouped follow-up installed GCFIXC after five guest Archive transfers;
+the five archived USB wrappers reproduced that result. On the final GCFIXC
+fixture, two saved-byte updates, two GarbageCollect passes, cold boots, and
+the OS directory check passed (`.build/evop-save-222nogqh/`). A local 56-file
+v5 ZIP is reproducible and rejected a damaged stage ZIP and altered screen
+reference (`tools/validate_evo_sdk_release.py`). All are emulator or offline
+results; hardware v5 installation remains untested.
+
+On the final post-GarbageCollect emulator fixture, the custom EvoColor icon
+changed from cyan when selected to blue when idle (1,080 changed icon pixels),
+then returned to cyan on reselection. The idle pixel stayed blue across 15
+live RAM samples from 10 through 500 ms, with no guest resets
+(`.build/gc-hover-icon-e5s6yxcr/`, `.build/gc-live-hover-jzrivnmt/`).
+The final GCFIXC fixture also passed an OS Reset RAM check with EvoColor and
+SmartPad opening, and a later GarbageCollect check preserved all 19 active
+Archive records while Home and the Apps list opened before and after it
+(`.build/gc-sdk-reset-iqcdpmhb/`, `.build/resident-gc-final-gc-h93hjir2/`).
+These checks do not substitute for a v5 hardware installation test.

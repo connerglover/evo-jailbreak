@@ -801,3 +801,9 @@ The status producer is now traced: `0x00118724` sets the high bit on its `r0` st
 On both the current post-GC installed-hook fixture and the emulator `GCFIXA` fixture, the same Python request reached the cleared screen but then entered the secure exception reboot path (`AIRCR.SYSRESETREQ`, one guest reset). The issue already occurs when the menu requests Reset RAM on the installed-hook fixture. The secure UART report for that menu path identifies a HardFault in nonsecure handler mode with stacked `PC = 0` after the RAM range containing the relocated vector table was cleared. A trial that restored VTOR to the OS flash table (`0x00100400`) before the Python request still rebooted; VTOR remained `0x00100400` immediately before clearing, and the new secure UART report identified a SecureFault at nonsecure `PC = 0x2009abb8`, the stack-copied GCBOOT entry, after the clear. This narrows the problem to more than the vector table alone. A robust one-click installer needs a checkpoint and a boot path that handles the post-clear state cleanly; do not use the VTOR-only trial on hardware.
 
 These observations come from disposable emulator flash copies under `.build/reset-handler-*` and `.build/deferred-reset-*`; none is a hardware trace or a production reset hook.
+
+The newer v5 desktop package installs the relocated EVOP runner and its
+GCFIXC follow-up in guarded stages. It passed a full guest install, grouped
+Archive transfers, postflight checks, and a reproducible offline release
+check. It remains a desktop controller: it does not yet invoke Reset RAM or
+resume itself on the calculator. No v5 stage has run on hardware.

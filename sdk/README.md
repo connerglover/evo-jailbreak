@@ -5,15 +5,16 @@ still an emulator prototype; these files are not a calculator release.
 
 | SDK foundation | Current emulator result | Remaining work |
 | --- | --- | --- |
-| Reusable runner | Guest-installed runner launches independent Archive carriers after GarbageCollect, cold boots, and Reset RAM. The v4 guest-installed runner keeps `EVOMENU` as the default after a later carrier transfer. | Hardware validation. |
-| ABI and format | Versioned `EVOP/1` container and callback table, CRC, bounds, fixed-RAM linked mode with writable globals, and error-to-Home handling. | Future compatibility and larger programs. |
-| Libraries | RGB565 rectangles, transparent sprites, bounded 3×5 bitmap text, key tokens, ticks, read-only Archive lookup and enumeration, narrow RAM readers, and opt-in Archive append and two-name replacement helpers have emulator controls. | General RAM variables, a complete mutable-save format, and broader OS services. |
+| Reusable runner | The v5 guest install and grouped follow-up boot a relocated runner; independent Archive carriers survive GarbageCollect and cold boot. | Hardware validation. |
+| ABI and format | Versioned `EVOP/1` container and callback table, CRC, bounds, fixed-RAM linked mode at `0x20173000`, writable globals, and error-to-Home handling. | Future compatibility and full-size program validation. |
+| Libraries | RGB565 drawing, text, keys, ticks, Archive lookup, opt-in append and replacement, and bounded two-slot saved bytes have emulator controls. | General RAM variables, larger saved values, and broader OS services. |
 | Lifecycle | Guest USB replaced one EVOP carrier under the same name, launched the new code after GarbageCollect, and restored EvoColor fallback after deletion. Desktop update/remove commands export the old carrier first. | OS App management actions and hardware validation. |
-| Workflow | Project template, single or multi-file linked build, inspection, archived `.8py2` packaging, guarded USB send/update/remove, menu packaging, emulator send/launch, screenshot, and entry breakpoint. | Hardware send and debug instructions after controlled device validation. |
+| Workflow | Project build, inspection, archived `.8py2` packaging, guarded USB send/update/remove, menu packaging, emulator debugging, and a reproducible v5 offline installer ZIP. | Hardware send and debug instructions after controlled device validation. |
 
 The desktop USB installer checks and resumes guarded GCFIXD stages, then
-transfers archived GCFIXC modules. Its v4 package passed guest installation,
-wrapper transfer, and postflight controls. An on-calculator installer that
+transfers archived GCFIXC modules. Its v5 package passed 41 guest stages,
+four refusal controls, status boundaries, five wrapper transfers, compact
+postflights, and EVOP save/GC checks. An on-calculator installer that
 resumes itself after Reset RAM remains a separate prototype; see
 [the installer status](../docs/ONE_CLICK_INSTALLER.md).
 
@@ -22,16 +23,16 @@ and verifies its SHA-256; it rejects altered cached bytes. USB transfer needs
 `pyserial==3.5` in the SDK Python environment or the local USB virtual
 environment. The staged hardware installer also needs Pillow for screenshot
 guards. Offline build and emulator commands do not need serial access. The
-v4 installer stage files are generated under ignored `.build` and remain
+v5 installer stage files are generated under ignored `.build` and remain
 bound to the measured source fixture; a fresh checkout cannot install that
 hardware upgrade from source alone yet.
 
 To preserve the measured installer files locally, run
 `python tools/package_evo_sdk_release.py`. It creates
-`.build/evo-sdk-release-v4.zip` with 56 stage, wrapper, probe, manifest, and
+`.build/evo-sdk-release-v5.zip` with 56 stage, wrapper, probe, manifest, and
 screen-reference files. `python tools/validate_evo_sdk_release.py` checks a
 clean extraction and a repeat build; `python tools/package_evo_sdk_release.py
---verify .build/evo-sdk-release-v4.zip` checks its SHA-256 index. Extract the
+--verify .build/evo-sdk-release-v5.zip` checks its SHA-256 index. Extract the
 zip into the root of a checkout containing these tools before an offline
 installer check. The zip omits OS images, flash fixtures, user backups, and
 the USB client. It has not been transferred to a calculator.
