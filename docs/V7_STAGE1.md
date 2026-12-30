@@ -1,9 +1,9 @@
 # V7 GD01 continuation candidate
 
 `GD00` is the only v7 writer run on the physical calculator. Its physical
-postflight was `GDNEXT 65`. This document describes the **offline-validated**
-next step; physical GD01 remains disabled in
-`tools/run_resident_v7_stage1_usb.py` pending independent review.
+postflight was `GDNEXT 65`. The next stage passed offline validation and an
+independent review of its read-only target gate and replay controls. The
+supervised GD01 path is enabled, but has not run on physical hardware.
 
 The stage-one command is separate from the stage-zero CLI. It binds to the
 exact 14-event physical GD00 journal chain ending in

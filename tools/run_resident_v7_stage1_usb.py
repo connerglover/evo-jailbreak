@@ -18,7 +18,7 @@ from resident_gd01_safety_ocr import decode_safety
 import run_resident_v7_usb as v7
 
 
-PHYSICAL_STAGE_ONE_ENABLED = False
+PHYSICAL_STAGE_ONE_ENABLED = True
 GD01_SAFETY_PROGRAM = v7.ROOT / ".build/v7-gd01-safety/GD1SAFE.py"
 GD01_SAFETY_SHA256 = "a916fceeda650a05202490bd504f40875a4175e80f425c9f30b89ffb0e581400"
 STAGE_ZERO_LAST_HASH = "c10943ccf437735dce683d1b767f135758b64fd7f827556f185dc3db0d580e2d"
@@ -262,7 +262,7 @@ def main() -> None:
     print(json.dumps({"mode": "offline stage-one package check",
                       "GD01_sha256": metadata["by_index"][1]["program_sha256"],
                       "parent_journal_hash": STAGE_ZERO_LAST_HASH,
-                      "physical_stage_one_enabled": False}, indent=2))
+                      "physical_stage_one_enabled": PHYSICAL_STAGE_ONE_ENABLED}, indent=2))
 
 
 if __name__ == "__main__":
