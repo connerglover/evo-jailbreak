@@ -32,3 +32,23 @@ needs either a safe generator for those fixtures or a layout-independent
 builder that derives guarded stages from a fresh device preflight. The
 current v7 package is tied to this measured layout and remains an emulator
 candidate; rebuilding it does not validate a physical installation.
+
+`python tools/validate_v7_seed_provenance.py` provisions a fresh stock emulator
+flash from the authorized local OS bundle and compares it with both pinned
+seeds. Signed images match, but stock Archive has **zero** records while the
+v7 source has **14** active records and 251,915 Archive bytes different from
+stock. The source includes seven 33,609-byte images, two Python modules, an
+AppVar, three exploit App records, and a 4 KiB `GCFIXB` hook. The donor has
+41 active Archive records. Evidence: ignored
+`.build/v7-seed-provenance-uhpxyiyp/summary.json`.
+
+The checked-in `tools/build_physical_export_fixture.py` reveals the missing
+inputs precisely: it guest-transfers ten exported device files from ignored
+`.build/hardware-archive-export-2026-12-28`, checks ignored inventory and
+payload-hash results, then copies six exploit records from ignored
+`.build/stacked-original-app-ptty5jpt/working.flash`. None of those measured
+exports, inventory files, seed flashes, or donor flash is tracked. Thus the
+stock OS bundle and current tracked code cannot reconstruct the same source
+or donor bytes on a fresh checkout. The seed replay above is useful for a
+local owner-held fixture set, but a public reproducible release must remove
+this dependence or accept user-supplied measured inputs.
