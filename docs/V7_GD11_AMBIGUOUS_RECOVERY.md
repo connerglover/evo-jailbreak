@@ -88,3 +88,15 @@ Its embedded source matches the packaged stage-11 source after line-ending
 normalization. The passive screenshot, device info, and directory are saved
 in the same ignored folder. No key press, RAM deletion, target probe, Reset
 RAM, GarbageCollect, or later installer stage was used in this observation.
+
+The exported RAM program was subsequently removed by a separate one-use
+RAM-only cleanup. The first cleanup invocation refused before mutation
+because a copied hash constant was incomplete; its recovery directory had
+not been created. The corrected pinned hash and all seven saved artifact
+hashes passed an offline check. The one-use command then printed
+`GD11_RAM_CLEANUP_OK`, and a separate directory query showed no RAM Python
+program. Its result and before/after directories are in
+`.build/usb-control/v7-gd11-ram-cleanup-2026-12-30-a/`. A passive screenshot
+afterward matched the earlier blank Home workspace. The original GD11 writer
+journal and one-use intent were unchanged. This removes a RAM transfer
+artifact; it does not establish whether the GD11 flash target is erased.
