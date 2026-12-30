@@ -120,6 +120,26 @@ following read-only directory query could not configure the port and returned
 `PermissionError(13, 'A device attached to the system is not functioning')`.
 The calculator USB connection must recover before another preflight.
 
+COM4 later answered read-only device info and directory queries with an empty
+RAM Python directory. The reviewed GD02 preflight was retried once with a
+90-second timeout limited to read-only `--get-file` exports. It returned
+`GDNEXT 66`; the independent `GDBK02` probe returned `GDBLOCK 42`, confirming
+the prior data prefix and erased GD02 target. Each temporary RAM Python
+program was removed before the next phase. The single GD02 writer returned
+`NATIVE 42`; separate postflight returned `GDNEXT 67`, rechecked all 13
+visible archived exports, and left no temporary RAM Python program. No Reset
+RAM, GarbageCollect, or GD03 stage ran. The GD02 writer-intent file remains.
+The 12-event journal is under ignored
+`.build/usb-control/v7-hardware-probe-2026-12-29-a/v7-GD02.jsonl` and ends
+with hash `fbf97cb1609a0639f37b2951abdb1e5c290124ba015547f768967f341718c3a5`.
+Saved result screenshot SHA-256 values are
+`af58d1836cb9f6f7a3cb0f0ac004ef99363f7354cf10a91ba884799b0805d512`
+for `GDBLOCK 42`, `2b5f35498e8614c9990a112dc4c03201da4c9cd2499b122b5b5076452debc986`
+for `NATIVE 42`, and
+`ecbc11b82212384cccf31bbd694111f64d689846739c1172e1b03cb0406d2a50`
+for `GDNEXT 67`. This confirms only the third 256-byte v7 data block on
+hardware; later stages still need separate guards and validation.
+
 ## Latest GCFIXB observations
 
 The GCFIXB continuation has now run on the physical TI-84 Evo through COM4.
