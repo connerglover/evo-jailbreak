@@ -7,7 +7,7 @@ still an emulator prototype; these files are not a calculator release.
 | --- | --- | --- |
 | Reusable runner | The source-built v7 guest install and grouped follow-up boot a relocated runner; independent Archive carriers survive GarbageCollect and cold boot. | Hardware validation of v7. |
 | ABI and format | Versioned `EVOP/1` container and callback table, CRC, bounds, fixed-RAM linked mode at `0x20173000`, writable globals, and error-to-Home handling. An exact 32 KiB image passed an emulator lifecycle check. | Future compatibility and hardware validation. |
-| Libraries | RGB565 drawing, text, keys, ticks, Archive lookup, bounded typed RAM reads, opt-in append and replacement, and saved values through 1,020 bytes have emulator controls. | General RAM writes need a safe App lifecycle; broader OS services and hardware validation remain. |
+| Libraries | RGB565 drawing, text, keys, ticks, Archive lookup, bounded typed RAM reads, opt-in bounded integer-list creation, append and replacement, and saved values through 1,020 bytes have emulator controls. | General RAM variable writes, broader OS services, and hardware validation remain. |
 | Lifecycle | Guest USB replaced one EVOP carrier under the same name, launched the new code after GarbageCollect, and restored EvoColor fallback after deletion. Desktop update/remove commands export the old carrier first; backup restore has fake USB controls. | OS App management actions and hardware validation. |
 | Workflow | Project build, inspection, archived `.8py2` packaging, guarded USB send/update/remove/restore, menu packaging, emulator debugging, and a reproducible v7 offline installer ZIP. | Hardware send and debug instructions after controlled device validation. |
 
@@ -18,12 +18,14 @@ postflights, and EVOP save/GC checks. An on-calculator installer that
 resumes itself after Reset RAM remains a separate prototype; see
 [the installer status](../docs/ONE_CLICK_INSTALLER.md).
 
-A guarded emulator trial can [clone an existing RAM list](../docs/EVOP_RAM_CREATE.md)
-through the OS assignment routine, and a separate helper can update an
-existing three-number list. Creating a new named list reaches the directory
-but breaks later App key delivery in the current callback path; see
-[the lifecycle control](../docs/EVOP_RAM_LIFECYCLE.md). General `write_var`
-remains unavailable until that lifecycle is safe.
+An opt-in [bounded integer-list helper](../docs/EVOP_RAM_CREATE.md) creates a
+new named RAM list on OS 7.1.0.4421. In the disposable emulator, creation on
+an Up callback followed by `EVO_PROGRAM_EXIT` in that same callback preserved
+Home exit, relaunch, native export, GarbageCollect, and recreation after Reset
+RAM. Continuing the callback after creation left a stale key event in the
+earlier control; see [the lifecycle tests](../docs/EVOP_RAM_LIFECYCLE.md).
+Other variable types and calculator hardware are untested. The general
+`write_var` callback remains null.
 
 ## Goal workflow
 
@@ -349,7 +351,7 @@ the synthetic fixture's `APPIMG` before and after emulator GarbageCollect;
 The runner owns its code and API RAM;
 programs may write their linked globals and framebuffer, but must not write
 outside those regions. Globals are retained between events only until the tile
-closes. No heap, general C library, or OS service ABI is promised yet.
+closes. No general heap, general C library, or OS service ABI is promised yet.
 
 The linked `archive_stream.c` example read the 1,536-byte `APPIMG` record
 through a four-byte buffer, checked its type, end-of-record and error results,
@@ -404,6 +406,30 @@ and list token bytes (type 1), with an 8 KiB cap and a size-query mode. The
 linked v5 emulator control checked both types and rejected short or unaligned
 buffers without writing them. See [typed RAM reads](../docs/EVOP_RAM_TYPED.md).
 It does not implement the runner's general `read_var` callback or a RAM write.
+
+### Opt-in RAM integer lists
+
+`evo_ram_create_small_int_list(name, values, length)` creates a named RAM list
+with 1–8 integer elements from 0 through 999. Names must be exactly five
+uppercase letters. It returns the element count when it creates the list, `0`
+when the identical list already exists, or a negative value for invalid input
+or a refused OS layout or name collision. The narrower
+`evo_ram_create_list3_small()` handles three values from 0 through 99. Both
+helpers are pinned to OS 7.1.0.4421 and are separate from the null
+`write_var` ABI callback.
+
+In the emulator-tested lifecycle, an App invokes creation from an Up callback
+and returns `EVO_PROGRAM_EXIT` **in that same callback when creation succeeds**.
+A second launch finds the existing list, receives Up and `Y=` normally, and
+returns Home. The list's native USB export matched a stock-created list;
+GarbageCollect preserved it, while Reset RAM removed it and the App recreated
+it on the next launch. The public helper's independent two-element test is
+`tools/validate_evop_ram_list_unbroken.py`; the three-element trial and
+GC/Reset RAM continuation are `tools/validate_evop_ram_create_exit.py` and
+`tools/validate_evop_ram_create_gc_reset.py`. See
+[the lifecycle evidence](../docs/EVOP_RAM_LIFECYCLE.md). These tests used only
+disposable emulator flash. Other list shapes, variable types, and hardware
+behavior are untested.
 
 ## New project
 

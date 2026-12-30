@@ -279,8 +279,8 @@ The runner found a carrier below a guest-transferred 143 KiB Archive variable
 of an older valid one (`.build/evop-corrupt-hyyfk8p3/`), and a negative program
 return went Home without resetting. This is a single
 shared App tile and a version-1 image without runtime relocations, not an
-OS-managed App installation route. RAM variable access and writes are still
-unavailable.
+OS-managed App installation route. RAM variable access and writes were not
+available at this stage.
 
 The guarded six-stage runner was reinstalled through guest USB and its
 lifecycle test completed two guest GarbageCollect cycles. After each, the
@@ -309,8 +309,8 @@ EOF and invalid arguments, and drew green on the v4 guest-installed runner
 before and after guest GarbageCollect. The older complete-copy helper still
 worked on the compacted image. Evidence:
 `.build/evop-emulate-nirc0nzb/`, `.build/evop-emulate-iywtp1pa/`, and
-`.build/evop-emulate-u05yd7do/`. RAM variable access and writes remain
-unavailable; this does not establish a general OS variable service.
+`.build/evop-emulate-u05yd7do/`. RAM variable access and writes were still
+unavailable at this stage; this did not establish a general OS variable service.
 An EVOP Archive enumeration helper now returns active, ASCII-representable
 record names, OS type IDs, and raw lengths. An emulator program found active
 `APPIMG`, `MULTIAPP`, and `GCFIXC` while skipping retired `GCFIXD`; it drew
@@ -363,8 +363,23 @@ unchanged. Evidence: `tools/probe_ram_list_store_trace.py`,
 `tools/probe_ram_list_source_trace.py`,
 `.build/ram-list-store-trace-n00t3zii/`,
 `tools/probe_evop_ram_store.py`, `.build/evop-ram-store-kv_h0rmd/`.
-The direct call is rejected as an SDK write route; a safe variable-write API
-still needs its own OS task/lifecycle validation.
+The direct old-slot call is rejected as an SDK write route; it did not use the
+later OS-owned temporary allocation and bounded helper.
+The opt-in `evo_ram_create_small_int_list` helper now creates 1–8 element,
+0–999 integer RAM lists with five-letter uppercase names on pinned OS
+7.1.0.4421 emulator fixtures. A program that creates its list on Up and
+returns `EVO_PROGRAM_EXIT` in that same callback returned Home, relaunched,
+received Up and `Y=`, and returned Home again. Independent tests exercised
+two- and three-element lists, stock-matching native USB exports, guest
+GarbageCollect, and recreation after OS Reset RAM. Continuing after assignment
+retained a stale key event in an older control. Evidence:
+`tools/validate_evop_ram_list_unbroken.py`,
+`tools/validate_evop_ram_create_gc_reset.py`,
+[RAM lifecycle](EVOP_RAM_LIFECYCLE.md), and ignored
+`.build/evop-ram-unbroken-3_ubhppw/summary.json` and
+`.build/evop-ram-create-gc-reset-hqnrmngw/summary.json`.
+The general `write_var` callback remains null; other variable types and
+calculator hardware have not been tested.
 An EVOP program then tested the lower-level Archive write service on a
 disposable v4 runner image (`tools/probe_evop_archive_write.py`,
 `.build/evop-archive-write-7vk_iagb/`). It scanned the active header chain,
