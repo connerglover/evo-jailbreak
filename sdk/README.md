@@ -67,6 +67,11 @@ SHA-pinned emulator flash inputs. V6 hardware probe, install, and transfer
 modes are disabled until the current calculator layout and backups are
 rechecked; no v6 stage has run on hardware.
 
+The [v7 emulator candidate](../docs/V7_PACKAGE.md) adds a full-module gate
+and checkpoint-first transfer order. Guest Reset RAM after each of its five
+wrapper transfers waited until the final module before activating the runner.
+Its package, GC, Apps-list, and icon checks passed; it has no hardware mode.
+
 The current custom icon's selected and idle colors, and the two-PNG palette
 builder, are described in [the icon guide](../docs/ICONS.md). The runner shares EvoColor's Home tile;
 it does not create a new tile or icon for each transferred carrier.
