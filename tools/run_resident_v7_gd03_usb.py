@@ -1,4 +1,4 @@
-"""Reviewed-parent GD03 candidate; physical writer remains disabled.
+"""Reviewed-parent GD03 candidate with one guarded physical writer.
 
 Each phase is separate and leaves one RAM Python program for manual removal.
 The shared BlockController owns the single-use writer intent and read-only
@@ -19,7 +19,7 @@ import run_resident_v7_next_guest as continuation
 import run_resident_v7_usb as v7
 
 
-PHYSICAL_GD03_WRITER_ENABLED = False
+PHYSICAL_GD03_WRITER_ENABLED = True
 DIRECTORY = v7.PHYSICAL_PROBE_DIR
 PARENT_HASH = "fbf97cb1609a0639f37b2951abdb1e5c290124ba015547f768967f341718c3a5"
 INTENT_SHA256 = "8fa219b3f4085a46f2c66bc5387511a26ef784af47a0e87de44ff7208ce9a4ad"
