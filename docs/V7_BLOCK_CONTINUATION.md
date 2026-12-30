@@ -48,3 +48,15 @@ journal was recreated. Evidence is under ignored
 Only GD02 and GD03 were exercised through the controller. Other packaged data
 stages still need focused guest validation before physical use; header and
 retirement stages are outside this controller.
+
+The follow-up guard audit now checks the preceding journal's package and
+device binding, exact prior stage program hash, single writer result, and
+saved `NATIVE 42` screen before accepting its boundary. The supplied block
+probe is independently rebuilt from the pinned v7 bytes at controller
+construction and compared byte for byte, including target address and full
+prefix fingerprint. Ten internally rehashed or forged negative controls were
+refused; see ignored `.build/v7-next-guards-g7bikryc/summary.json`.
+
+Before any physical GD02+ path, restrict and pin the actual parent hardware
+journal location/hash, and exercise later data indices on disposable guests.
+This controller still has no physical mode.

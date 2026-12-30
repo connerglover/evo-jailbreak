@@ -12,7 +12,11 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import tempfile
 
+from PIL import Image
+
+from build_resident_v7_block_probe import build as build_probe
 from resident_block_ocr import decode_block
 from resident_status_ocr import decode as decode_status
 import run_resident_v7_usb as v7
@@ -44,29 +48,70 @@ class BlockController:
         self.intent = journal.path.with_name(f"GD{index:02d}-writer-intent.json")
         probe_path = Path(probe.get("program", ""))
         if (probe.get("stage") != index or
+                probe.get("target_vma") != stage["target_vma"] or
                 probe.get("target_sha256") != stage["content_sha256"] or
                 not probe_path.is_file() or
+                not probe_path.resolve().is_relative_to((v7.ROOT / ".build").resolve()) or
                 digest(probe_path.read_bytes()) != probe.get("program_sha256")):
             raise RuntimeError("source-generated block probe differs")
+        # The supplied manifest and file can agree with each other while both
+        # point at a different address or payload. Rebuild from the pinned v7
+        # package in a fresh disposable directory before trusting either.
+        with tempfile.TemporaryDirectory(prefix="v7-block-recheck-",
+                                         dir=v7.ROOT / ".build") as scratch:
+            regenerated = build_probe(index, Path(scratch) / "generated")
+            if any(probe.get(key) != regenerated[key] for key in
+                   ("stage", "program_sha256", "target_vma",
+                    "target_sha256", "prefix_sha256", "native_bytes")) or \
+                    probe_path.read_bytes() != Path(regenerated["program"]).read_bytes():
+                raise RuntimeError("block probe differs from independently regenerated v7 bytes")
         self.probe_path = probe_path
 
     def require_parent(self) -> None:
         rows = self.parent.events()
         if not rows or rows[-1].get("hash") != self.parent_hash:
             raise RuntimeError("previous stage journal hash differs")
+        if (rows[0].get("event") != "session_bound" or
+                rows[0].get("package_sha256") != v7.ZIP_SHA256 or
+                rows[0].get("device_identity_sha256") != self.identity):
+            raise RuntimeError("previous stage journal package or device differs")
         boundary_event = ("stage_one_boundary_ok" if self.previous == 1
                           else "block_boundary_ok")
         observed_event = ("stage_one_postflight_observed" if self.previous == 1
                           else "block_postflight_observed")
+        start_event = ("stage_one_writer_started" if self.previous == 1
+                       else "block_writer_started")
+        result_event = ("stage_one_writer_result" if self.previous == 1
+                        else "block_writer_result")
         boundary = rows[-1]
-        observed = next((row for row in reversed(rows)
-                         if row.get("event") == observed_event), None)
+        starts = [row for row in rows if row.get("event") == start_event]
+        results = [row for row in rows if row.get("event") == result_event]
+        observations = [row for row in rows if row.get("event") == observed_event]
         expected = 64 + self.index
         if (boundary.get("event") != boundary_event or
                 boundary.get("index") != self.previous or
-                boundary.get("gdnext") != expected or observed is None or
-                observed.get("status") != expected):
+                boundary.get("gdnext") != expected or
+                len(starts) != 1 or len(results) != 1 or len(observations) != 1 or
+                not starts[0]["seq"] < results[0]["seq"] <
+                observations[0]["seq"] < boundary["seq"] or
+                starts[0].get("index") != self.previous or
+                starts[0].get("program_sha256") !=
+                self.metadata["by_index"][self.previous]["program_sha256"] or
+                results[0].get("result") != "NATIVE 42" or
+                observations[0].get("status") != expected):
             raise RuntimeError("previous stage boundary does not lead to this stage")
+        result_screen = Path(results[0].get("screenshot", ""))
+        if (not result_screen.is_file() or
+                result_screen.resolve().parent != self.parent.path.resolve().parent or
+                digest(result_screen.read_bytes()) != results[0].get("sha256") or
+                digest(v7.NATIVE42_REFERENCE.read_bytes()) !=
+                v7.REFERENCE_SHA256["native42"]):
+            raise RuntimeError("previous stage writer result screenshot differs")
+        with Image.open(result_screen) as actual, Image.open(v7.NATIVE42_REFERENCE) as reference:
+            if v7.text_mask(actual.convert("RGB"), (0, 100, 120, 112)) != \
+                    v7.text_mask(reference.convert("RGB"), (0, 100, 120, 112)):
+                raise RuntimeError("previous stage writer did not display NATIVE 42")
+        observed = observations[0]
         screen = Path(observed.get("screenshot", ""))
         if (not screen.is_file() or
                 screen.resolve().parent != self.parent.path.resolve().parent or
