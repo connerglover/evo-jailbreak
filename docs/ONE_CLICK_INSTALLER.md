@@ -821,3 +821,20 @@ checkpoint returned `NATIVE 47`, each without a reset or flash change
 `.build/resident-reset-request-h6nnmpw3/`). This is a final reset building
 block, not automatic boot-time continuation or a hardware-safe reset API. The
 generated `GCRESET.py` stays outside the v5 release package.
+
+## Rebuild the pinned v5 stages
+
+Run `python tools/rebuild_resident_v5.py --source <post-GC-flash> --base-dir
+<resident-upgrade-postgc-candidate>` from this repository. The tool checks the
+measured source and base-package hashes before generating anything, rebuilds
+the 41 GCFIXD stages in a temporary directory, compares their combined bytes
+and the record bytes with the pinned v5 values, then removes the temporary
+directory. Pass `--output-dir <new-directory>` to keep the generated files.
+It never writes to the calculator or replaces the existing v5 package.
+
+The 4 KiB-to-12 KiB base package is still an ignored local input. Rebuilding
+that older base from the current source produces different bytes, so a fresh
+checkout cannot recreate the exact v5 release from the two flash images alone.
+The next package version needs a fully pinned base-generation path before the
+release can be regenerated from source. This does not change the emulator or
+hardware validation status of the existing v5 package.
