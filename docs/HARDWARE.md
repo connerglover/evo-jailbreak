@@ -85,13 +85,24 @@ screenshot hashes, exactly one `GD00` transfer/run, and seven successful
 13-variable backup checks. It found no ambiguous or reset event and no
 remaining stage lock.
 
-The reviewed GD01 continuation is prepared but has **not** run on hardware.
-Its next physical phases require fresh read-only `GDNEXT 65` and `GD1SAFE 42`
-results, with removal of only each temporary RAM Python program between
-phases. `GD1SAFE` checks that GD00 is complete and GD01's target block is
-erased. Any other result stops before the writer. The separate
-`tools/run_resident_v7_stage1_usb.py` command permits only GD01; later data
-stages remain emulator-only. COM4 was absent on the next connection check.
+After COM4 returned, the reviewed GD01 continuation ran in four supervised
+phases. Fresh read-only `GDNEXT` returned `65`; fresh read-only `GD1SAFE`
+returned `42`, confirming GD00 and an erased GD01 target. Each temporary RAM
+Python program was removed and the directory confirmed empty before the next
+phase. The single GD01 writer returned `NATIVE 42`; separate read-only
+postflight returned `GDNEXT 66`. All 13 visible archived exports matched the
+reviewed backup around the write. The final temporary `GDNEXT` program was
+removed. No Reset RAM, GarbageCollect, or GD02 stage ran. The 12-event
+SHA-chained journal is under ignored
+`.build/usb-control/v7-hardware-probe-2026-12-29-a/v7-stage1.jsonl`; its final
+hash is `e84a0299ab1c01aa8a89b6aaaa183f602fff8062387bfecea55ebb30c6494644`.
+Its saved screenshots have SHA-256
+`1317bc0c8c7b61db19c57395d7cd4bfe84ff2bf6bd154cf01d5114d782dd3d03`
+for `GD1SAFE 42`, `acedff06c6f9685a6f18ef0b602e2d9d372248ac2538a317822126e31e2a3a45`
+for `NATIVE 42`, and
+`94a58cabdc6f72af53f9a40b30b9aafaf47d61d51d36c6f807b677a1e3503365`
+for `GDNEXT 66`. A writer-intent file remains beside the parent journal and
+prevents GD01 replay in this checkout. Later data stages remain emulator-only.
 
 ## Latest GCFIXB observations
 
