@@ -40,6 +40,10 @@ to its separate hardware evidence.
 
 ## Focused guest result
 
+The later two-pass backup gate verifies all 13 visible exports immediately
+before each writer and once after postflight. Read-only status and target
+probes still check device identity and an empty RAM Python directory.
+
 The two-stage run at `.build/v7-guest-batch-reserve-h85rsxrp/summary.json`
 completed: `GD02` produced `GDNEXT 67`, and `GD03` produced `GDNEXT 68`.
 The batch verified 13 exact USB exports after each stage, five local Archive

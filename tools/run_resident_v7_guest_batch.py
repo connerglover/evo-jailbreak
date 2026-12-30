@@ -180,7 +180,7 @@ def run_batch(output: Path, through: int = 3) -> dict:
                 before[begin + 256:PERSISTENT.stop]):
             raise RuntimeError(f"GD{index:02d} changed bytes outside its block")
         exports = guest.export_visible_13(folder / "exports", source_exports)
-        if len(exports) != 13 or guest.backup_checks < 5:
+        if len(exports) != 13 or guest.backup_checks != 2:
             raise RuntimeError("stage missed a visible backup check")
         parent = controller.journal.path
         parent_hash = controller.journal.events()[-1]["hash"]

@@ -167,16 +167,16 @@ class BlockController:
         if phase == "postflight" and any(
                 row["event"] == "block_boundary_ok" for row in rows):
             raise RuntimeError("block postflight already completed")
+        if phase == "postflight" and any(
+                row["event"] == "block_postflight_observed" for row in rows):
+            raise RuntimeError("block postflight already observed; manual review required")
         v7.checked_identity(self.backend.info(), self.identity)
-        if not self.backend.verify_visible_backup((), self.metadata["wrappers"]):
-            raise RuntimeError("13 visible Archive exports differ")
         if self.backend.ram_python_names():
             raise RuntimeError("RAM Python directory is not empty; clean manually")
         if not rows:
             self.journal.bind(self.identity)
             self.journal.record("block_parent_bound", stage=self.index,
                                 parent_hash=self.parent_hash)
-        self.journal.record("block_backup_checked", phase=phase, count=13)
         now = datetime.now(timezone.utc).timestamp()
         if phase == "preflight":
             status, screen = self.backend.status_no_cleanup(self.index, "preflight")
@@ -215,6 +215,20 @@ class BlockController:
                 raise RuntimeError("block writer read-only evidence is stale or changed")
             program = v7.checked_path(v7.PACKAGE, self.stage["program"],
                                       r"stage-\d\d-data\.py")
+            # This is the only full backup pass before the flash writer. A
+            # failed, partial, or timed-out export stops before durable intent.
+            if not self.backend.verify_visible_backup((), self.metadata["wrappers"]):
+                raise RuntimeError("13 visible Archive exports differ before block write")
+            self.journal.record("block_backup_checked", phase="write", count=13)
+            # USB exports can take minutes. Evidence that was fresh before
+            # the export must still be fresh at the actual write boundary.
+            after_backup = datetime.now(timezone.utc).timestamp()
+            if (not 0 <= after_backup - preflight["at_utc"] <= 300 or
+                    not 0 <= after_backup - safety["at_utc"] <= 300):
+                raise RuntimeError("block writer read-only evidence expired during backup")
+            v7.checked_identity(self.backend.info(), self.identity)
+            if self.backend.ram_python_names():
+                raise RuntimeError("RAM Python directory changed during backup")
             self.claim_intent()
             self.journal.record("block_writer_started", index=self.index,
                                 program_sha256=self.stage["program_sha256"])
@@ -245,6 +259,7 @@ class BlockController:
             raise RuntimeError(f"stage {self.index} postflight needs GDNEXT {64+self.next}")
         if not self.backend.verify_visible_backup((), self.metadata["wrappers"]):
             raise RuntimeError("13 visible Archive exports differ after block write")
+        self.journal.record("block_backup_checked", phase="postflight", count=13)
         self.journal.record("block_boundary_ok", index=self.index,
                             gdnext=status)
         return {"stage": self.index, "next_stage": self.next,
