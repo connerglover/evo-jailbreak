@@ -27,6 +27,10 @@ earlier control; see [the lifecycle tests](../docs/EVOP_RAM_LIFECYCLE.md).
 Other variable types and calculator hardware are untested. The general
 `write_var` callback remains null.
 
+The separate [RAM list update helper](../docs/EVOP_RAM_LIST_REPLACE.md)
+changes 1–8 existing integer values without allocating a new object. Its
+expected-value and fixed-shape guards passed disposable emulator controls.
+
 ## Goal workflow
 
 For the remaining GC, icon, and SDK work, use parallel agents for independent
