@@ -84,16 +84,22 @@ def build(project: Path, *, linked: bool = False) -> dict:
                                             ROOT / "sdk/evo_archive_replace.c"),
                            "archive_save": (ROOT / "sdk/evo_archive_write.c",
                                             ROOT / "sdk/evo_archive_replace.c",
-                                            ROOT / "sdk/evo_save.c")}
+                                            ROOT / "sdk/evo_save.c"),
+                           "archive_blob_save": (ROOT / "sdk/evo_archive_write.c",
+                                                 ROOT / "sdk/evo_archive_replace.c",
+                                                 ROOT / "sdk/evo_save.c",
+                                                 ROOT / "sdk/evo_save_blob.c")}
     if (not isinstance(libraries, list) or
             any(not isinstance(item, str) or item not in available_libraries
                 for item in libraries) or len(set(libraries)) != len(libraries)):
         raise ValueError("unknown or duplicate EVOP library")
-    if len(sources) + sum(len(available_libraries[item]) for item in libraries) > 32:
+    library_sources = list(dict.fromkeys(path for item in libraries
+                                         for path in available_libraries[item]))
+    if len(sources) + len(library_sources) > 32:
         raise ValueError("linked EVOP needs at most 32 source and library files")
     if (len(sources) > 1 or libraries) and not linked:
         raise ValueError("multi-file EVOP projects require --linked")
-    sources.extend(path for item in libraries for path in available_libraries[item])
+    sources.extend(library_sources)
     output = project / "build"
     info = build_program(sources if len(sources) > 1 else sources[0],
                          output / f"{name}.evop", output / f"{name}.py",

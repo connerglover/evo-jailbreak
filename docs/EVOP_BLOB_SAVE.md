@@ -11,6 +11,10 @@ Link `evo_save_blob.c`, `evo_save.c`, `evo_archive_write.c`, and
 `evo_archive_replace.c` with the EVOP program. Include `evo_save_blob.h` and
 `evo_save.h` for the result values.
 
+For an `evo_sdk.py` project, add `"archive_blob_save"` to the
+`libraries` array in `evo_project.json` and build with `--linked`. The SDK
+includes the four files once, even when another Archive library is selected.
+
 ```c
 uint8_t value[1020];
 int32_t size = evo_save_blob_read("NOTES", value, sizeof(value));
