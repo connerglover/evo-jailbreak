@@ -74,3 +74,17 @@ the prior ambiguous command replayable under the current one-use policy.
 No automatic recovery writer is defined. The target probe and decision tree
 cannot prove unchanged signed-image flash on hardware; emulator preservation
 evidence must remain labeled separately.
+
+## Physical passive recovery observation
+
+COM4 later opened without a writer retry. Device info reported the same
+product, ID, and OS 7.1.0.4421. The directory contained `GD11` as the only
+RAM Python program (`type=15`, size 3,808), alongside the previously visible
+archived variables. Two passive screenshots showed the same blank Home
+workspace apart from the cursor blink. The `GD11` RAM export was saved at
+`.build/usb-control/v7-gd11-passive-recovery-2026-12-30-a/GD11-ram-export.8py2`
+(SHA-256 `aa0a873104ab8cc4da01fe8946c79425160cbc54683caa8dd1e42d75f6a4cf04`).
+Its embedded source matches the packaged stage-11 source after line-ending
+normalization. The passive screenshot, device info, and directory are saved
+in the same ignored folder. No key press, RAM deletion, target probe, Reset
+RAM, GarbageCollect, or later installer stage was used in this observation.
