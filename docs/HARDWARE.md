@@ -54,6 +54,12 @@ and the RAM Python directory was empty afterward. These checks used serial
 transfer, calculator key navigation, screenshots, and Archive reads; no v7
 flash writer, Reset RAM, or GarbageCollect was invoked.
 
+The later supervised v7 stage-zero attempt stopped at the first device-info
+query because Windows no longer exposed COM4 (`FileNotFoundError` opening the
+port). No probe transfer or writer ran. The physical probe journal still had
+only its three original events and its process lock had been released. The
+stage-zero preflight must start again when USB is available.
+
 ## Latest GCFIXB observations
 
 The GCFIXB continuation has now run on the physical TI-84 Evo through COM4.
