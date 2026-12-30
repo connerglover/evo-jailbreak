@@ -1,8 +1,8 @@
-"""Reviewed-parent GD02 USB candidate; the physical writer is disabled.
+"""Reviewed-parent GD02 USB candidate with one guarded physical writer.
 
 Read-only preflight and safety phases leave one RAM Python program for manual
-removal. The write phase remains blocked in the CLI and adapter until an
-independent review explicitly enables it. No later stage is accepted.
+removal. The write phase requires fresh status and safety screens after an
+independent review enabled this stage only. No later stage is accepted.
 """
 
 from __future__ import annotations
