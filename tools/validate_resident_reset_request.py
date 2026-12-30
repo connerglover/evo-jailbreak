@@ -13,7 +13,8 @@ import cbor2
 
 from archive_checkpoint_scan import entries
 from audit_launcher_registry import ROOT, audit
-from build_resident_reset_request import build
+from build_resident_reset_request import DEFAULT_BUNDLE, DEFAULT_PACKAGE, build
+from build_resident_v7 import verify as verify_v7_build
 from validate_archive_wrap import KEYS, run
 
 
@@ -47,7 +48,27 @@ def run_case(output: Path, label: str, flash: Path, state: Path,
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--installed-flash", type=Path, default=DEFAULT_FLASH)
+    parser.add_argument("--package", type=Path, default=DEFAULT_PACKAGE)
+    parser.add_argument("--v7-build-dir", type=Path,
+                        help="verify the source-built v7 package and use its GCFIXC bytes")
     args = parser.parse_args()
+    package = args.package.resolve()
+    if args.v7_build_dir is not None:
+        build_dir = args.v7_build_dir.resolve()
+        verify_v7_build(build_dir)
+        expected = (build_dir / "candidate/bundle").resolve()
+        if package != expected:
+            parser.error("--package must name the verified v7 candidate/bundle")
+        v7_manifest = json.loads((build_dir / "wrappers/manifest.json").read_text(
+            encoding="utf-8"))
+        checkpoint_manifest = json.loads((DEFAULT_BUNDLE / "manifest.json").read_text(
+            encoding="utf-8"))
+        v7_checkpoint = next(item for item in v7_manifest["records"]
+                             if item["name"] == "EVCKPA")
+        pinned_checkpoint = next(item for item in checkpoint_manifest["records"]
+                                 if item["name"] == "EVCKPA")
+        if v7_checkpoint["wrapper_sha256"] != pinned_checkpoint["wrapper_sha256"]:
+            raise RuntimeError("v7 checkpoint wrapper differs from pinned bundle")
     bundle = ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2"
     sender = ROOT.parent / "ti84evo-emu/target/release/evo-jailbreak.exe"
     cli = ROOT.parent / "ti84evo-emu/target/release/evo-cli.exe"
@@ -55,7 +76,7 @@ def main() -> None:
     output = Path(tempfile.mkdtemp(prefix="resident-reset-request-",
                                     dir=ROOT / ".build"))
     program = output / "GCRESET.py"
-    built = build(program, args.installed_flash)
+    built = build(program, args.installed_flash, package)
     flash = output / "working.flash"
     shutil.copyfile(args.installed_flash, flash)
     before = flash.read_bytes()
@@ -111,6 +132,8 @@ def main() -> None:
                     str(output))
     recovery = json.loads(recovered)
     summary = {"program_sha256": built["program_sha256"],
+               "package": str(package),
+               "v7_build_verified": args.v7_build_dir is not None,
                "success_screen_sha256": success_sha,
                "system_resets_during_request": 1,
                "negative_controls": controls,

@@ -1,4 +1,4 @@
-"""Build a guarded, emulator-only deferred Reset RAM request for GCFIXC."""
+"""Build a package-bound, emulator-only deferred Reset RAM request for GCFIXC."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ def build(output: Path, fixture: Path = DEFAULT_FIXTURE,
     checkpoint_data, checkpoint_header = record(flash, "EVCKPA")
     if (hook_data != (package / "GCFIXC.data.bin").read_bytes() or
             hook_header != (package / "GCFIXC.header.bin").read_bytes()):
-        raise RuntimeError("GCFIXC differs from the validated v5 package")
+        raise RuntimeError("GCFIXC differs from the selected package")
     manifest = json.loads((bundle / "manifest.json").read_text(encoding="utf-8"))
     checkpoint = next(item for item in manifest["records"]
                       if item["name"] == "EVCKPA")
@@ -53,7 +53,7 @@ def build(output: Path, fixture: Path = DEFAULT_FIXTURE,
             checkpoint["archive_data_sha256"] or
             hashlib.sha256(checkpoint_header).hexdigest() !=
             checkpoint["archive_header_sha256"]):
-        raise RuntimeError("checkpoint differs from the validated v5 bundle")
+        raise RuntimeError("checkpoint differs from the selected bundle")
     source = (ROOT / "payload/archive_resident_reset_request.c.in").read_text(
         encoding="utf-8")
     for old, new in {

@@ -913,6 +913,19 @@ checkpoint returned `NATIVE 47`, each without a reset or flash change
 block, not automatic boot-time continuation or a hardware-safe reset API. The
 generated `GCRESET.py` stays outside the v5 release package.
 
+The same deferred OS status entry, Thumb `0x00118725` with `r0 = 12`, now has a
+separate v7 package control. `validate_resident_reset_request.py` verifies the
+source-built v7 bundle, derives the exact GCFIXC and checkpoint fingerprints,
+then runs a native Python payload on the completed v7 emulator image. The
+intact image requested one Reset RAM; after boot, Home, EvoColor, SmartPad, and
+the Apps list worked, with checkpoint `0x02002e0f` and unchanged Archive and
+signed images. Damaging either the active GCFIXC record or EVCKPA checkpoint
+made the payload refuse without a reset or flash write. Evidence:
+`.build/resident-reset-request-ovg7b9cl/result.json`. The prior v5 generated
+program still matches SHA-256 `61506c949897bcc2ac512b155978fb4bb80a4de1ba3223e15434bc6fa1876a19`.
+This validates a guarded reset request **after** installation on disposable
+emulator flash. It does not make the v7 installation one click on hardware.
+
 ## Rebuild the pinned v5 stages
 
 Run `python tools/rebuild_resident_v5.py --source <post-GC-flash> --donor
