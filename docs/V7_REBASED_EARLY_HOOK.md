@@ -109,3 +109,23 @@ The physical calculator has already written `GD00`–`GD10` at the original
 target. This rebased layout cannot directly resume or migrate that device;
 it is an emulator-only design experiment and does not change the guarded
 physical GD11 recovery procedure.
+
+## EVOP carrier and early decoder coexistence
+
+`tools/validate_v7_early_hook_evop_coexist.py` reused the saved guest image
+after its first-Home `GD00` run. It transferred an archived `COLTOG` EVOP
+carrier, then cold-booted and launched it. The blue/cyan screen appeared,
+`Up` changed it to red/yellow, and `Y=` returned to the exact Home screen.
+The selected cyan versus idle muted-blue EvoColor icon changed exactly 1,080
+pixels and restored on reselection. The same launch, key, exit, and focus
+checks passed after OS GarbageCollect. The Apps list opened on both sides of
+GC; all active Archive payload hashes, including the carrier and original
+user records, and the signed-image bytes were preserved. Evidence:
+`.build/v7-early-evop-coexist-evbz65kc/summary.json`.
+
+This confirms that the existing EVOP runtime prefix in the source-built
+12 KiB `GCFIXD` record coexists with the early `GD00` decoder. The decoder
+occupies the slot previously used by the *GCFIXC follow-up installer runner*.
+That final runner was not exercised here; a complete autonomous v7 sequence
+still needs both functions housed together. This result is emulator-only and
+does not migrate the current physical installation.
