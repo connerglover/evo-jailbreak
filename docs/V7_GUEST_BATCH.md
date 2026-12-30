@@ -29,6 +29,10 @@ deletion of its temporary RAM Python program between phases. This is an
 emulator sequencing test; it does not establish a safe RAM threshold or an
 unattended hardware installer.
 
+The pinned post-`GD01` flash and parent journal currently live in ignored
+`.build/` evidence. Recreate them with the earlier v7 guest stage-one control
+before running this script from a fresh checkout.
+
 The pinned guest fixture's `EzDcSave` bytes differ from the physical device's
 saved export. Guest export preservation is therefore measured against the
 same guest's starting flash. The physical 13-file backup gate remains bound
