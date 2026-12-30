@@ -66,6 +66,9 @@ def checked_transport_events(path: Path, observations: list[dict]) -> None:
     if not path.is_file():
         raise RuntimeError("recovery transport event log is missing")
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    if (sum(row.get("event") == "before_run" for row in rows) != len(observations) or
+            sum(row.get("event") == "result_captured" for row in rows) != len(observations)):
+        raise RuntimeError("recovery transport contains an extra or missing run/result")
     last = -1
     labels: set[str] = set()
     for item in observations:
@@ -253,6 +256,8 @@ def self_test() -> dict:
                      tamper_claim: bool = False,
                      tamper_preflight: bool = False,
                      tamper_events: bool = False,
+                     extra_run: bool = False,
+                     extra_result: bool = False,
                      remove_marker: bool = False) -> None:
             cert.write_text(json.dumps(good if changed is None else changed),
                             encoding="utf-8")
@@ -276,6 +281,11 @@ def self_test() -> dict:
                                           if not (row.get("event") == "before_run" and
                                                   row.get("label") == "block42")),
                                   encoding="utf-8")
+            if extra_run or extra_result:
+                extra = ({"event": "before_run", "label": "replay"} if extra_run else
+                         {"event": "result_captured", "label": "replay",
+                          "screenshot": str(writer), "sha256": sha(writer)})
+                events.write_bytes(saved_events + (json.dumps(extra) + "\n").encode())
             try:
                 validate(cert, claim, now=clock, fake_fixture=True)
             except (RuntimeError, ValueError):
@@ -293,7 +303,7 @@ def self_test() -> dict:
                     claim.write_bytes(saved)
                 if tamper_preflight:
                     shutil.copyfile(PREFLIGHT_BLOCK_SCREEN, block)
-                if tamper_events:
+                if tamper_events or extra_run or extra_result:
                     events.write_bytes(saved_events)
                 if remove_marker:
                     marker.write_bytes(saved_marker)
@@ -314,6 +324,8 @@ def self_test() -> dict:
         rejected("postflight screen", tamper_post=True)
         rejected("preflight screen", tamper_preflight=True)
         rejected("transport events", tamper_events=True)
+        rejected("extra recovery run", extra_run=True)
+        rejected("extra recovery result", extra_result=True)
         rejected("wrong evidence directory", {**good,
                  "recovery_evidence_dir": str(folder.parent.resolve())})
         rejected("wrong writer", {**good, "writer_sha256": "0" * 64})
@@ -321,7 +333,7 @@ def self_test() -> dict:
     return {"fake_boundary_accepted": True,
             "historical_boundary_accepted_later": True,
             "wrong_device_package_old_evidence_refused": True,
-            "missing_marker_claim_stale_at_write_tampered_screens_events_refused": True,
+            "missing_marker_claim_stale_at_write_tampered_screens_events_replays_refused": True,
             "scope": "offline fake certificate only"}
 
 
