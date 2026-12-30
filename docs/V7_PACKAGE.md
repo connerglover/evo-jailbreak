@@ -60,7 +60,7 @@ and wrapper manifests there, and rejected a corrupted stage.
 | 41 guarded GCFIXD stages | Installed full gate data; signed images unchanged | `.build/guest-resident-upgrade-kaawjczu/summary.json` |
 | Five USB wrappers, Reset RAM and Apps list after each | No early activation; final EVSA activated canonical GCFIXC | `.build/resident-v7-wrappers-zttau9r0/summary.json` |
 | Five wrappers then one guarded deferred Reset RAM | Native callback activated canonical GCFIXC; damaged EVSA and wrong saved state refused | `.build/resident-v7-one-reset-x9u22gwp/summary.json` |
-| Reviewed 14-record source through stage pause/resume and one-reset continuation | 41 stages reached the pinned GCFIXD hash; four guest layout guards and wrong-layout host preflight refused; GCFIXC completed | `.build/resident-v7-end-to-end-mdirvipg/summary.json` |
+| Reviewed 14-record source through stage pause/resume and one-reset continuation | 41 stages reached the pinned GCFIXD hash; four guest layout guards and wrong-layout host preflight refused; GCFIXC completed | `.build/resident-v7-end-to-end-hxv2lpp6/summary.json` |
 | GarbageCollect | Home, Apps list, active records, signed images preserved | `.build/resident-gc-final-gc-agldw8gg/summary.json` |
 | Icon focus after GC | Cyan selected, blue idle, 1,080 changed pixels; EvoColor opens | `.build/gc-hover-icon-s4vxojtv/summary.json` |
 | Reset RAM after GC | EvoColor and SmartPad registered and opened | `.build/gc-sdk-reset-lg4boflm/summary.json` |
@@ -81,11 +81,13 @@ GCFIXD installation to that one-reset continuation from the reviewed 14-record
 emulator image. It stops at stage 2, verifies the old hook is active, resumes at
 stage 3, and requires the complete GCFIXD flash hash to match the independent
 v7 install. It also runs wrong-layout host preflight and four guest refusal
-controls. The first full guest run completed every stage and reset check, but
-the top-level result parser rejected progress lines before the final JSON. The
-parser is fixed; `--finalize-from .build/resident-v7-end-to-end-mdirvipg`
-rechecked all saved subprocess summaries without repeating a flash write. A
-direct full replay of the corrected top-level command is still pending.
+controls. A direct full replay of the corrected command exited successfully,
+and `--finalize-from .build/resident-v7-end-to-end-hxv2lpp6` independently
+rechecked its saved subprocess summaries without repeating a flash write. The
+first trial's host result parser had rejected progress lines before the final
+JSON; that parsing issue is fixed and its saved guest results also passed
+read-only finalization. These tests exercise host automation in the emulator,
+not an autonomous calculator installer.
 The current [read-only USB export](HARDWARE.md) matched all 13 visible Archive
 variables. The independent [v7 native gate](V7_READONLY_HARDWARE_GATE.md)
 verified the hidden hook and erased span on the calculator.
