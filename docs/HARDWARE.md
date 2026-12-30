@@ -158,6 +158,26 @@ read-only device-info query could not configure COM4 and returned the same
 device-not-functioning `PermissionError` as the earlier timeout. A fresh
 preflight will be required after USB recovers; the old status is not reused.
 
+After USB recovery and review of the two-pass backup gate, GD03 completed
+on the physical calculator in separate guarded phases. Fresh read-only
+preflight returned `GDNEXT 67`, and the independent target probe returned
+`GDBLOCK 42`. Each temporary RAM Python program was removed before the next
+phase. The single GD03 writer returned `NATIVE 42`; read-only postflight
+returned `GDNEXT 68`. The 13 visible archived variables matched the saved
+backup before the write and after postflight. The final `GDNEXT` RAM program
+was removed, leaving the RAM Python directory empty. The SHA-chained journal
+is `.build/usb-control/v7-hardware-probe-2026-12-29-a/v7-GD03.jsonl`, ending
+at `f8bc7fdf57dc572132926be19699c6dac7883c72580197e22d65138d459ad6ca`.
+The writer-intent file remains to prevent replay. This confirms the fourth
+256-byte GCFIXD data block only; no Reset RAM, GarbageCollect, or later v7
+stage was run.
+
+An independent read-only audit verified the 12-event GD03 journal, its GD02
+parent link, all five saved screenshot hashes, exactly one writer transfer/run,
+and the retained intent. The fresh preflight and safety screens were 82 and
+51 seconds old at the writer, within the five-minute gates. It found no
+ambiguous event or remaining stage lock.
+
 ## Latest GCFIXB observations
 
 The GCFIXB continuation has now run on the physical TI-84 Evo through COM4.
