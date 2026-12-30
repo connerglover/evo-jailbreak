@@ -370,6 +370,46 @@ EVO_INLINE int32_t evo_ram_list_tokens(const char *name, uint16_t *destination,
     return (int32_t)count;
 }
 
+/* Bounded, typed RAM variable read for the two OS formats validated so far.
+ * Type IDs match the OS variable types: Python script (15) and list (1).
+ * Python results are source bytes; list results are the raw little-endian
+ * expression-token stream, including its E5/D9 delimiters. The list length
+ * is in bytes, unlike evo_ram_list_tokens() which counts uint16_t tokens.
+ * A null destination with zero capacity queries the length. A list output
+ * buffer must be halfword aligned. Missing or archived variables return
+ * UNAVAILABLE. No OS write route is implied by this read-only helper.
+ */
+#define EVO_RAM_VAR_PYTHON 15u
+#define EVO_RAM_VAR_LIST 1u
+#define EVO_RAM_VAR_MAX_BYTES 8192u
+
+EVO_INLINE int32_t evo_ram_read_typed(const char *name, uint32_t type_id,
+                                     void *destination, uint32_t capacity) {
+    if (!destination && capacity) return EVO_PROGRAM_BAD_ARGUMENT;
+    if (type_id == EVO_RAM_VAR_PYTHON) {
+        int32_t length = evo_ram_python_source(name, 0, 0);
+        if (length < 0) return length;
+        if ((uint32_t)length > EVO_RAM_VAR_MAX_BYTES)
+            return EVO_PROGRAM_UNAVAILABLE;
+        if (!destination && !capacity) return length;
+        if ((uint32_t)length > capacity) return EVO_PROGRAM_BAD_ARGUMENT;
+        return evo_ram_python_source(name, destination, capacity);
+    }
+    if (type_id == EVO_RAM_VAR_LIST) {
+        int32_t tokens = evo_ram_list_tokens(name, 0, 0, 0);
+        if (tokens < 0) return tokens;
+        uint32_t bytes = (uint32_t)tokens * 2u;
+        if (bytes > EVO_RAM_VAR_MAX_BYTES) return EVO_PROGRAM_UNAVAILABLE;
+        if (!destination && !capacity) return (int32_t)bytes;
+        if ((uintptr_t)destination & 1u || bytes > capacity)
+            return EVO_PROGRAM_BAD_ARGUMENT;
+        int32_t copied = evo_ram_list_tokens(name, (uint16_t *)destination,
+                                             capacity / 2u, 0);
+        return copied < 0 ? copied : copied * 2;
+    }
+    return EVO_PROGRAM_BAD_ARGUMENT;
+}
+
 EVO_INLINE void evo_fill_rect(const evo_program_api_v1 *api,
                                  uint16_t x, uint16_t y, uint16_t width,
                                  uint16_t height, uint16_t color) {
