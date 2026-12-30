@@ -121,6 +121,8 @@ on-calculator installer.
 
 The 2026-12-28 physical `GCRES` lines in the research log are historical.
 Before enabling any v6 writer, obtain a fresh device OS and Archive check:
+the [visible Archive USB preflight](V6_READONLY_PREFLIGHT.md) must export and
+match all 13 pinned variables without transferring a calculator program;
 the v6 `GDNEXT` must report its exact initial stage after checking the four
 OS words, all three App headers, the full active GCFIXB record, the
 14-header chain, free address, and erased target. Cross-check it with an
