@@ -22,15 +22,21 @@ The controller now requires `preflight` (`GDNEXT 65`), manual RAM program
 cleanup, `safety` (`GD1SAFE 42`), another manual cleanup, then `write`. The
 write phase rechecks both screenshots and their hashes, OCR results, session
 identity, visible Archive backups, and the five-minute time window before it
-creates a durable writer-intent file beside the GD00 parent journal. The
-intent file is created exclusively and fsynced **before** the GD01 writer
-call. Recreating only the stage-one journal cannot erase that parent marker
-or replay an ambiguous writer. An intent file is never removed automatically.
+creates a writer-intent file beside the GD00 parent journal. The intent file
+is created exclusively and its contents are fsynced **before** the GD01 writer
+call. The containing directory is not fsynced, so durability across sudden
+host power loss is not proven. Recreating only the stage-one journal cannot
+erase that parent marker or replay an ambiguous writer. An intent file is
+never removed automatically.
 
-`python tools/validate_resident_v7_gd01_safety.py` exercised all five
-supported block states in disposable emulator flash; each probe left Archive
-and signed images byte-identical. Evidence:
-`.build/v7-gd01-safety-jxdwgaki/summary.json`.
+`python tools/validate_resident_v7_gd01_safety.py` exercised the block states
+and an OS-word mismatch control in disposable emulator flash. That control
+compiles a test-only probe expecting the wrong OS word; it leaves the signed
+firmware intact so the guest can boot. Each probe left Archive and signed
+images byte-identical. Evidence:
+`.build/v7-gd01-safety-ezu8m1zs/summary.json`. Directly changing the signed
+OS word in the source flash prevented USB transfer (`Remote("BZ")`), so that
+variant did not exercise the probe.
 
 `python tools/validate_resident_v7_stage1_usb.py` then exercised the concrete
 guest USB and Python-screen path, observed `GDNEXT 65`, `GD1SAFE 42`, GD01

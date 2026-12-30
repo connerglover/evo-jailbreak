@@ -25,7 +25,11 @@ def digest(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-def build() -> dict:
+def build(*, output: Path = OUTPUT,
+          os_word_expected: int = 0x8010f8d0) -> dict:
+    if (not 0 <= os_word_expected <= 0xffffffff or
+            not output.resolve().is_relative_to((ROOT / ".build").resolve())):
+        raise RuntimeError("GD1SAFE build target or OS expectation is unsafe")
     stages = json.loads((PACKAGE / "manifest.json").read_text(encoding="utf-8"))
     data = (PACKAGE / "GCFIXD.data.bin").read_bytes()
     if len(data) != 12288 or digest(data) != stages["target_data_sha256"]:
@@ -38,7 +42,7 @@ def build() -> dict:
             digest(data[:256]) != first["content_sha256"] or
             digest(data[256:512]) != second["content_sha256"]):
         raise RuntimeError("first two v7 block metadata entries differ")
-    OUTPUT.mkdir(parents=True, exist_ok=True)
+    output.mkdir(parents=True, exist_ok=True)
     words = struct.unpack("<64I", data[256:512])
     c = ["#include <stdint.h>",
          "#include <stddef.h>",
@@ -53,7 +57,7 @@ def build() -> dict:
          "  (void)self; (void)nargs; (void)nkw;",
          "  if (*(volatile const uint32_t *)0x00382504u != 0xf0002500u ||",
          "      *(volatile const uint32_t *)0x00384a5cu != 0xb08db5f0u ||",
-         "      *(volatile const uint32_t *)0x003af12cu != 0x8010f8d0u ||",
+         f"      *(volatile const uint32_t *)0x003af12cu != 0x{os_word_expected:08x}u ||",
          "      *(volatile const uint32_t *)0x00674350u != 0x96f3b83du) return TAG(47);",
          f"  if (fnv(0x{start:08x}u,256u) != 0x{fnv1a(data[:256]):08x}u)",
          "    return TAG(45);",
@@ -72,21 +76,22 @@ def build() -> dict:
         "  if (erased) return TAG(42);",
         "  return complete ? TAG(44) : TAG(43);",
         "}", ""))
-    source = OUTPUT / "GD1SAFE.c"
+    source = output / "GD1SAFE.c"
     source.write_text("\n".join(c), encoding="utf-8")
-    native, _ = compile_payload(source, OUTPUT / "native")
+    native, _ = compile_payload(source, output / "native")
     template = (ROOT / "loader/template.py").read_text(encoding="utf-8")
     if template.count("print('NATIVE', entry())") != 1:
         raise RuntimeError("native loader result line changed")
-    program = OUTPUT / "GD1SAFE.py"
+    program = output / "GD1SAFE.py"
     program.write_text(template.replace("__PAYLOAD_BYTES__", bytes_literal(native))
                        .replace("print('NATIVE', entry())",
                                 "print('GD1SAFE', entry())"), encoding="utf-8")
     result = {"program": str(program), "program_sha256": digest(program.read_bytes()),
-              "native_bytes": len(native), "GD00_sha256": digest(data[:256]),
+              "native_bytes": len(native), "OS_word_expectation": f"0x{os_word_expected:08x}",
+              "GD00_sha256": digest(data[:256]),
               "GD01_sha256": digest(data[256:512]),
               "scope": "read-only research probe; no hardware package change"}
-    (OUTPUT / "manifest.json").write_text(json.dumps(result, indent=2) + "\n",
+    (output / "manifest.json").write_text(json.dumps(result, indent=2) + "\n",
                                           encoding="utf-8")
     return result
 

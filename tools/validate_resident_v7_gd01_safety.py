@@ -39,9 +39,16 @@ def main() -> None:
     cli = ROOT.parent / "ti84evo-emu/target/release/evo-cli.exe"
     audit(bundle)
     output = Path(tempfile.mkdtemp(prefix="v7-gd01-safety-", dir=ROOT / ".build"))
+    if int.from_bytes(source[16 + 0x003af12c:16 + 0x003af130], "little") != 0x8010f8d0:
+        raise RuntimeError("pinned source OS guard word differs")
+    wrong_word = build(output=output / "wrong-OS-expectation",
+                       os_word_expected=0x8010f8d1)
+    if wrong_word["program_sha256"] == built["program_sha256"]:
+        raise RuntimeError("wrong OS expectation did not change probe")
     cases = {}
     for name, expected in (("erased", 42), ("partial", 43), ("complete", 44),
-                           ("bad-GD00", 45), ("incompatible", 46)):
+                           ("bad-GD00", 45), ("incompatible", 46),
+                           ("OS-word-mismatch", 47)):
         image = bytearray(source)
         if name == "partial":
             image[second] = data[256]
@@ -56,8 +63,9 @@ def main() -> None:
         flash = case / "working.flash"
         flash.write_bytes(image)
         sent = case / "sent.state"
+        probe = wrong_word if name == "OS-word-mismatch" else built
         run(case / "send.txt", str(sender), str(bundle), str(flash),
-            built["program"], "GD1SAFE", str(sent))
+            probe["program"], "GD1SAFE", str(sent))
         if flash.read_bytes()[PERSISTENT] != bytes(image)[PERSISTENT]:
             raise RuntimeError(f"{name} transfer wrote Archive or signed images")
         screen = case / "result.png"
@@ -71,7 +79,8 @@ def main() -> None:
             raise RuntimeError(f"{name} read-only GD01 probe differed")
         cases[name] = {"status": status, "screen_sha256": digest(screen.read_bytes())}
         print(f"{name}: {status}", flush=True)
-    result = {"probe": built, "cases": cases, "signed_and_archive_unchanged": True,
+    result = {"probe": built, "wrong_OS_expectation_probe": wrong_word,
+              "cases": cases, "signed_and_archive_unchanged": True,
               "scope": "disposable emulator only; no COM4 or physical writer",
               "evidence_dir": str(output)}
     (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n",
