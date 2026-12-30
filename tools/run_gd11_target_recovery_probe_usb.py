@@ -21,6 +21,7 @@ PROBE = ROOT / ".build/v7-gd11-target-state-probe/GD11ST.py"
 JOURNAL_SHA = "0a2ab22b5258930adc6de8fee9ab3df6684fc6a84930fab658b6dc8ecdafd4fd"
 INTENT_SHA = "41a8588bb0ba644b670de2d08107ece160864c35f01533ffee8c6144db779efe"
 PROBE_SHA = "bfa05240669307b5d3702fd8abfaa073f23112e0d691cf9503a80f0be5d2313b"
+CLEANUP_BOUNDARY_SHA = "f5ea2879f01c44371604f509a9b6d08cf3b764e747249fc4afe926c7e7ddd7a2"
 
 
 def sha(path: Path) -> str:
@@ -32,8 +33,12 @@ def main() -> None:
         raise RuntimeError("GD11 target probe already claimed; do not retry")
     if sha(ORIGINAL / "v7-GD11.jsonl") != JOURNAL_SHA or sha(ORIGINAL / "GD11-writer-intent.json") != INTENT_SHA:
         raise RuntimeError("original ambiguous GD11 evidence changed")
-    if not (CLEANUP / "boundary-ok.json").is_file():
-        raise RuntimeError("GD11 RAM cleanup boundary missing")
+    if sha(CLEANUP / "boundary-ok.json") != CLEANUP_BOUNDARY_SHA:
+        raise RuntimeError("GD11 RAM cleanup boundary changed")
+    passive = parse_directory((BASE / "v7-gd11-passive-recovery-2026-12-30-a/directory.txt").read_text(encoding="utf-8"))
+    cleaned = parse_directory((CLEANUP / "after-directory.txt").read_text(encoding="utf-8"))
+    if passive.count(("GD11", 15, 3808, "RAM")) != 1 or cleaned != tuple(row for row in passive if row != ("GD11", 15, 3808, "RAM")):
+        raise RuntimeError("GD11 RAM cleanup directory relationship changed")
     if sha(PROBE) != PROBE_SHA:
         raise RuntimeError("GD11 target probe changed")
 
@@ -44,8 +49,7 @@ def main() -> None:
     before = parse_directory(before_text)
     if any(kind == 15 and location == "RAM" for _, kind, _, location in before):
         raise RuntimeError("RAM Python directory must be empty before GD11ST")
-    previous = parse_directory((CLEANUP / "after-directory.txt").read_text(encoding="utf-8"))
-    if before != previous:
+    if before != cleaned:
         raise RuntimeError("device directory changed after GD11 RAM cleanup")
 
     OUTPUT.mkdir(parents=True, exist_ok=False)
