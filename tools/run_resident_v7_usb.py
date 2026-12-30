@@ -1,14 +1,16 @@
-"""Offline-verified v7 staged USB controller; physical writes are disabled.
+"""Offline-verified v7 controller with one gated physical stage-zero path.
 
 The Controller accepts a transport with the same small interface as DesktopUsb,
 which lets fake and guest-backed tests exercise the complete state machine.
-Neither CLI mode opens a serial port. A future hardware enablement must review
-the current read-only GCRES/GDNEXT result and visible Archive backup first.
+General installation and later writer stages are disabled. Stage zero uses
+the reviewed physical GCRES/GDNEXT journal and manual RAM cleanup boundaries.
 """
 
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
@@ -42,6 +44,13 @@ GCRES_SHA256 = "eae66e42977b73047b1b0ddd847658a82c59e169d9044fb6d5281175804b6fca
 GDNEXT_SHA256 = "ff9411e85be32e8c2d5734bcaa563d704c6cd9a1f3fad5342569a74be4b20126"
 GCRES_REFERENCE_SHA256 = "810169589469b015cb543777b9c61f5cc5d4291043e8848a8a374b0ba5d45491"
 DEVICE_IDENTITY_SHA256 = "d36949b2d1cc503bf7a8eaaccd600ae26402c6b793cf28fef50f101e0e5e7d4c"
+PHYSICAL_PROBE_DIR = ROOT / ".build/usb-control/v7-hardware-probe-2026-12-29-a"
+PHYSICAL_PROBE_EVENTS = (
+    ("gcres_probe_ok", "2a627ce222215dc07bc7cc936134a9af4a150a7f174b98ae77401ffa6ac42d31",
+     "36034698cc598df6fc7bb89453f25a24edbdb3ae2841170dadba7d816642e183"),
+    ("gdnext_probe_ok", "e9686e0963f162c23ae3d277bba2a645158ec999e869f4f696a406e38f8343dc",
+     "662a15c9835ba75c830446d6401c52699e1062f634af0801150bffdad49ced47"),
+)
 ORDER = ("EVCKPA", "EVSB", "EVSC", "EVSD", "EVSA")
 EXPORTS = {
     # Guest USB normalizes the token name with one trailing zero token. These
@@ -194,6 +203,24 @@ class Journal:
         return pending
 
 
+@contextmanager
+def stage_lock(directory: Path):
+    """Leave a lock on process loss so an uncertain writer cannot be replayed."""
+    path = directory / "v7-stage.lock"
+    try:
+        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError as exc:
+        raise RuntimeError("v7 stage lock exists; inspect prior invocation") from exc
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+            stream.write(f"pid={os.getpid()}\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        yield
+    finally:
+        path.unlink(missing_ok=True)
+
+
 class Controller:
     def __init__(self, backend, journal: Journal, metadata: dict,
                  expected_identity: str = DEVICE_IDENTITY_SHA256):
@@ -226,6 +253,94 @@ class Controller:
         if not self.backend.verify_visible_backup(extra, self.metadata["wrappers"]):
             raise RuntimeError("visible Archive backup differs from reviewed exports")
         self.journal.record("visible_backup_checked", extra=list(extra))
+
+    def require_completed_probe(self, expected_events=PHYSICAL_PROBE_EVENTS) -> None:
+        events = self.journal.events()
+        if len(events) < 3 or events[0]["event"] != "session_bound":
+            raise RuntimeError("stage zero needs the completed physical probe journal")
+        for row, (event, event_hash, screen_hash) in zip(events[1:3], expected_events):
+            path = Path(row.get("screenshot", ""))
+            if (row.get("event") != event or row.get("hash") != event_hash or
+                    row.get("sha256") != screen_hash or
+                    row.get("identity") != self.expected_identity or
+                    not path.is_file() or digest(path.read_bytes()) != screen_hash):
+                raise RuntimeError("reviewed physical probe event or screenshot differs")
+        if events[2].get("value") != 64 or decode(Path(events[2]["screenshot"])) != 64:
+            raise RuntimeError("reviewed physical GDNEXT is not 64")
+
+    def manual_stage_zero(self, phase: str,
+                          expected_events=PHYSICAL_PROBE_EVENTS) -> dict:
+        """Exactly one stage-zero writer, with manual RAM cleanup at boundaries."""
+        if phase not in ("preflight", "write", "postflight"):
+            raise RuntimeError("unknown stage-zero phase")
+        self.require_completed_probe(expected_events)
+        events = self.journal.events()
+        if phase == "preflight" and any(row["event"] == "stage_zero_writer_started"
+                                         for row in events):
+            raise RuntimeError("stage-zero writer already started in this journal")
+        if phase == "write" and any(row["event"] == "stage_zero_writer_started"
+                                     for row in events):
+            raise RuntimeError("stage-zero writer cannot be retried")
+        if phase == "postflight" and any(row["event"] == "stage_zero_boundary_ok"
+                                          for row in events):
+            raise RuntimeError("stage-zero postflight already completed")
+        checked_identity(self.backend.info(), self.expected_identity)
+        self.check_backup(())
+        if self.backend.ram_python_names():
+            raise RuntimeError("RAM Python directory is not empty; remove only the prior probe")
+        stage = self.metadata["by_index"][0]
+        program = checked_path(PACKAGE, stage["program"],
+                               r"stage-00-data\.py")
+        if phase == "preflight":
+            status, screen = self.backend.status_no_cleanup()
+            if status != 64:
+                raise RuntimeError(f"stage-zero preflight needs GDNEXT 64, got {status}")
+            self.journal.record("stage_zero_preflight_ok", status=status,
+                                screenshot=str(screen), sha256=digest(screen.read_bytes()),
+                                at_utc=datetime.now(timezone.utc).timestamp())
+            return {"state": "awaiting_manual_GDNEXT_cleanup", "next": "write",
+                    "stage": 0, "flash_writer_used": False}
+        latest = next((row for row in reversed(events)
+                       if row["event"] == "stage_zero_preflight_ok"), None)
+        if latest is None:
+            raise RuntimeError("stage-zero write needs a fresh GDNEXT preflight")
+        prior = Path(latest["screenshot"])
+        if (latest.get("status") != 64 or not prior.is_file() or
+                digest(prior.read_bytes()) != latest["sha256"] or decode(prior) != 64):
+            raise RuntimeError("stage-zero preflight screenshot changed")
+        if phase == "write":
+            age = datetime.now(timezone.utc).timestamp() - latest["at_utc"]
+            if not 0 <= age <= 300:
+                raise RuntimeError("stage-zero preflight is older than five minutes")
+            self.journal.record("stage_zero_writer_started", index=0,
+                                program_sha256=stage["program_sha256"])
+            try:
+                result, screen = self.backend.stage_no_cleanup(0, program)
+            except Exception as exc:
+                self.journal.record("stage_zero_writer_ambiguous", error=str(exc))
+                raise RuntimeError("stage-zero result ambiguous; do not retry writer") from exc
+            if result != "NATIVE 42":
+                raise RuntimeError("stage-zero result differed from NATIVE 42")
+            self.journal.record("stage_zero_writer_result", result=result,
+                                screenshot=str(screen), sha256=digest(screen.read_bytes()))
+            return {"state": "awaiting_manual_GD00_cleanup", "next": "postflight",
+                    "stage": 0, "flash_writer_used": True}
+        result = next((row for row in reversed(events)
+                       if row["event"] == "stage_zero_writer_result"), None)
+        if result is None:
+            raise RuntimeError("stage-zero postflight requires confirmed NATIVE 42 result")
+        writer_screen = Path(result["screenshot"])
+        if not writer_screen.is_file() or digest(writer_screen.read_bytes()) != result["sha256"]:
+            raise RuntimeError("saved stage-zero result screenshot changed")
+        status, screen = self.backend.status_no_cleanup()
+        self.journal.record("stage_zero_postflight_observed", status=status,
+                            screenshot=str(screen), sha256=digest(screen.read_bytes()))
+        if status != 65:
+            raise RuntimeError(f"stage-zero postflight needs GDNEXT 65, got {status}")
+        self.check_backup(())
+        self.journal.record("stage_zero_boundary_ok", index=0, gdnext=65)
+        return {"state": "stage_zero_complete", "stage": 0,
+                "GDNEXT": 65, "RAM_program_left_for_manual_cleanup": True}
 
     def stages(self, *, fresh: bool, limit: int = 1) -> int:
         if limit != 1:
@@ -408,6 +523,10 @@ class DesktopUsb(Usb):
         self.cleanup("GDNEXT")
         return value
 
+    def status_no_cleanup(self) -> tuple[int, Path]:
+        path = self.run_program(PACKAGE / "GDNEXT.py", "GDNEXT", "v7-stage0-status")
+        return decode(path), path
+
     def gcres(self) -> tuple[str, ...]:
         path = self.run_program(GCRES, "GCRES", "v7-independent-gcres")
         self.check_gcres_screen(path)
@@ -429,6 +548,13 @@ class DesktopUsb(Usb):
         self.native42(result)
         self.cleanup(name)
         return "NATIVE 42"
+
+    def stage_no_cleanup(self, index: int, path: Path) -> tuple[str, Path]:
+        if index != 0:
+            raise RuntimeError("physical CLI permits stage zero only")
+        result = self.run_program(path, "GD00", "v7-stage-zero")
+        self.native42(result)
+        return "NATIVE 42", result
 
     def gcdpost(self) -> bool:
         result = self.run_program(PACKAGE / "GCDPOST.py", "GCDPOST", "v7-gcdpost")
@@ -569,16 +695,34 @@ def read_only_probe(usb: DesktopUsb, journal: Journal, phase: str,
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--install", action="store_true",
-                        help="reserved; physical writes are disabled")
+                        help="reserved; general installer is disabled")
     parser.add_argument("--probe", choices=("gcres", "gdnext"),
                         help="run one Archive-read-only probe, leaving its RAM program for manual cleanup")
+    parser.add_argument("--stage-one", choices=("preflight", "write", "postflight"),
+                        help="run one supervised stage-zero phase; RAM cleanup is manual")
     parser.add_argument("--port", help="USB serial port, required with --probe")
     parser.add_argument("--journal-dir", type=Path,
                         help="new directory for GCRES; same directory for subsequent GDNEXT")
     args = parser.parse_args()
     if args.install:
-        parser.error("v7 physical writer mode remains disabled")
+        parser.error("v7 general installer remains disabled; stage zero only")
+    if args.probe and args.stage_one:
+        parser.error("choose one read-only probe or stage-zero phase")
     metadata = package()
+    if args.stage_one:
+        if not args.port or not args.journal_dir:
+            parser.error("--stage-one requires --port and the completed probe --journal-dir")
+        directory = args.journal_dir.resolve()
+        if directory != PHYSICAL_PROBE_DIR.resolve() or not directory.is_dir():
+            parser.error("stage zero requires the reviewed physical probe journal directory")
+        if not (directory / "v7-probe.jsonl").is_file():
+            parser.error("reviewed physical probe journal is missing")
+        with stage_lock(directory):
+            usb = DesktopUsb(args.port, directory)
+            journal = Journal(directory / "v7-probe.jsonl")
+            controller = Controller(usb, journal, metadata)
+            print(json.dumps(controller.manual_stage_zero(args.stage_one), indent=2))
+        return
     if args.probe:
         if not args.port or not args.journal_dir:
             parser.error("--probe requires --port and --journal-dir")
@@ -597,7 +741,8 @@ def main() -> None:
         parser.error("--port and --journal-dir require --probe")
     print(json.dumps({"mode": "offline verified package", "stages": len(metadata["indices"]),
                       "wrappers": list(ORDER), "zip_sha256": ZIP_SHA256,
-                      "physical_writer_enabled": False,
+                      "general_install_enabled": False,
+                      "stage_zero_enabled": True,
                       "read_only_probe_available": True}, indent=2))
 
 

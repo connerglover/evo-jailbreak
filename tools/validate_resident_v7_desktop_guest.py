@@ -167,9 +167,23 @@ def main() -> None:
     fresh.cleanup("GDNEXT")
     if fresh.ram_name is not None or fresh.flash.read_bytes()[PERSISTENT] != fresh.source[PERSISTENT]:
         raise RuntimeError("read-only gate did not clean RAM name or changed flash")
+    probe_events = probe_journal.events()
+    expected_events = tuple((row["event"], row["hash"], row["sha256"])
+                            for row in probe_events[1:3])
+    controller = v7.Controller(fresh, probe_journal, v7.package(), IDENTITY)
+    preflight = controller.manual_stage_zero("preflight", expected_events)
+    if preflight["stage"] != 0 or fresh.ram_name != "GDNEXT":
+        raise RuntimeError("guest stage-zero preflight did not leave GDNEXT in RAM")
+    fresh.cleanup("GDNEXT")  # Guest bridge models the owner's manual removal.
     stage = v7.package()["by_index"][0]
-    if fresh.stage(0, v7.PACKAGE / "stage-00-data.py") != "NATIVE 42" or fresh.gdnext() != 65:
-        raise RuntimeError("concrete first stage or postflight differs")
+    written = controller.manual_stage_zero("write", expected_events)
+    if written["state"] != "awaiting_manual_GD00_cleanup" or fresh.ram_name != "GD00":
+        raise RuntimeError("guest stage-zero writer did not stop after one stage")
+    fresh.cleanup("GD00")
+    postflight = controller.manual_stage_zero("postflight", expected_events)
+    if postflight["GDNEXT"] != 65 or fresh.ram_name != "GDNEXT":
+        raise RuntimeError("concrete stage-zero GDNEXT 65 postflight differed")
+    fresh.cleanup("GDNEXT")
     image = fresh.flash.read_bytes()
     lo = 16 + int(stage["target_vma"], 16)
     if (digest(image[lo:lo + stage["bytes"]]) != stage["content_sha256"] or

@@ -3,7 +3,8 @@
 V7 is an **offline emulator candidate**. It combines the v6 eager icon provider
 with the full module gate in GCFIXD. Its transfer order is `EVCKPA`, `EVSB`,
 `EVSC`, `EVSD`, `EVSA`: the checkpoint arrives first, and only the final module
-may activate GCFIXC. The tools here have no calculator transfer mode.
+may activate GCFIXC. General installation is still disabled; a stage-zero-only
+physical CLI is prepared for a supervised trial.
 
 ## Local package
 
@@ -66,18 +67,18 @@ All evidence above is from disposable emulator flashes. The physical calculator
 has a different, changing Archive layout and has **not** received this package.
 The current [read-only USB export](HARDWARE.md) matched all 13 visible Archive
 variables. The independent [v7 native gate](V7_READONLY_HARDWARE_GATE.md)
-must still verify the hidden hook and entire erased span on the calculator.
+verified the hidden hook and erased span on the calculator.
 Before any hardware transfer, its current layout, saved user variables, free
 span, and active record hashes need fresh read-only preflight checks; each
-write stage needs a guarded postflight. The local package intentionally offers
-no hardware mode.
+write stage needs a guarded postflight. Only stage zero has a gated physical
+writer path at present.
 
 ## Staged USB controller
 
 `python tools/run_resident_v7_usb.py` verifies the local ZIP and files offline.
-`--install` stops before a serial port is opened. The only available physical
-mode is the two-step Archive-read-only `--probe`; it transfers a temporary
-Python script to RAM, not Archive. The controller
+`--install` stops before a serial port is opened. The two-step Archive-read-only
+`--probe` transfers a temporary Python script to RAM. The separate
+`--stage-one` path permits only stage zero. The controller
 pins the exact v7 ZIP, 41 stage hashes, five wrapper hashes, OS version, and
 the SHA-256 of the reviewed device identity. It requires both the independent
 `GCRES` clean-layout display and `GDNEXT 64` at the start. It checks identity
@@ -120,7 +121,7 @@ export. A successful USB response that wrote no export file was rejected.
 The guest CLI cannot keep its USB session live across separate commands, so
 that bridge models only the RAM directory deletion call; it exercises the
 adapter's cleanup check. Evidence:
-`.build/v7-desktop-guest-tuyav57k/summary.json`.
+`.build/v7-desktop-guest-aierq71_/summary.json`.
 
 The physical `GCRES`, packaged v7 `GDNEXT 64`, and 13 visible Archive exports
 matched on 2026-12-29 (see [HARDWARE.md](HARDWARE.md)). The probe mode requires
@@ -138,6 +139,30 @@ python tools/run_resident_v7_usb.py --probe gdnext --port COM4 --journal-dir .bu
 ```
 
 The concrete guest test exercised this two-step probe and refused the second
-phase while `GCRES` remained in RAM. Physical writer mode stays disabled;
-its desktop adapter has not executed a physical write. The physical RAM
-cleanup and one-stage writer path still need supervised validation.
+phase while `GCRES` remained in RAM. Both phases also passed on the physical
+calculator in the reviewed journal
+`.build/usb-control/v7-hardware-probe-2026-12-29-a/v7-probe.jsonl`.
+
+The prepared `--stage-one` path accepts **only that reviewed journal** and
+pins its two probe events and screenshot hashes. It has three supervised
+invocations: `preflight` runs a fresh `GDNEXT 64` and leaves GDNEXT in RAM;
+`write` requires its screenshot from the last five minutes, an empty RAM
+Python directory, stable identity and all 13 exports, then runs exactly
+`GD00`; `postflight` runs `GDNEXT 65` after manual removal of GD00. Each phase
+stops with its temporary RAM program in place for manual cleanup. An uncertain
+writer result cannot be retried from that journal; a second writer is refused
+even after a confirmed result. The CLI uses an exclusive lock, a durable
+event journal, and no automatic RAM deletion.
+
+```powershell
+python tools/run_resident_v7_usb.py --stage-one preflight --port COM4 --journal-dir .build/usb-control/v7-hardware-probe-2026-12-29-a
+# After manually removing only GDNEXT from RAM, and within five minutes:
+python tools/run_resident_v7_usb.py --stage-one write --port COM4 --journal-dir .build/usb-control/v7-hardware-probe-2026-12-29-a
+# After manually removing only GD00 from RAM:
+python tools/run_resident_v7_usb.py --stage-one postflight --port COM4 --journal-dir .build/usb-control/v7-hardware-probe-2026-12-29-a
+```
+
+Fake and disposable guest trials passed the three phases, ambiguous-result
+refusal, pinned journal, and GDNEXT 65 postflight. **No stage-zero writer has
+run on hardware yet.** General installation and later writer stages remain
+disabled until supervised validation of the first stage.

@@ -118,6 +118,41 @@ class FakeUsb:
         return raw == wrapper.read_bytes() and digest(raw) == item["wrapper_sha256"]
 
 
+class FakeManualUsb(FakeUsb):
+    def __init__(self, metadata: dict):
+        super().__init__(metadata)
+        self.ram_name: str | None = None
+        self.initial_screen = ROOT / ".build/v7-readonly-gate-7auh3r6m/matching-GDNEXT/result.png"
+        self.next_screen = ROOT / ".build/v7-desktop-guest-tuyav57k/fresh/v7-status-result.png"
+
+    def ram_python_names(self) -> list[str]:
+        return [self.ram_name] if self.ram_name else []
+
+    def status_no_cleanup(self) -> tuple[int, Path]:
+        self.ram_name = "GDNEXT"
+        return self.status, self.initial_screen if self.status == 64 else self.next_screen
+
+    def stage_no_cleanup(self, index: int, path: Path) -> tuple[str, Path]:
+        if self.fail_stage == index:
+            self.fail_stage = None
+            raise TimeoutError("uncertain manual stage transfer")
+        result = self.stage(index, path)
+        self.ram_name = "GD00"
+        return result, v7.NATIVE42_REFERENCE
+
+
+def seed_probe(controller: v7.Controller) -> tuple:
+    journal = controller.journal
+    gcres = ROOT / ".build/v7-readonly-gate-7auh3r6m/matching-GCRES/result.png"
+    gdnext = ROOT / ".build/v7-readonly-gate-7auh3r6m/matching-GDNEXT/result.png"
+    journal.record("gcres_probe_ok", identity=controller.expected_identity,
+                   screenshot=str(gcres), sha256=digest(gcres.read_bytes()))
+    journal.record("gdnext_probe_ok", identity=controller.expected_identity,
+                   value=64, screenshot=str(gdnext), sha256=digest(gdnext.read_bytes()))
+    return tuple((row["event"], row["hash"], row["sha256"])
+                 for row in journal.events()[1:3])
+
+
 class BackupDesktop(v7.DesktopUsb):
     """Exercise the real baseline exporter with copied reviewed files."""
 
@@ -161,6 +196,10 @@ def refusal(label: str, callback, expected: str) -> None:
 
 def main() -> None:
     metadata = v7.package()
+    pinned = v7.Controller(FakeUsb(metadata),
+                           v7.Journal(v7.PHYSICAL_PROBE_DIR / "v7-probe.jsonl"),
+                           metadata)
+    pinned.require_completed_probe()
     with tempfile.TemporaryDirectory(prefix="v7-controller-test-", dir=ROOT / ".build") as tmp:
         output = Path(tmp)
         fake = FakeUsb(metadata)
@@ -237,6 +276,63 @@ def main() -> None:
         concrete_backup.skip_export = True
         refusal("stale baseline export", lambda: concrete_backup.verify_visible_backup(
             ("EVCKPA",), metadata["wrappers"]), "was not written")
+        manual_backend = FakeManualUsb(metadata)
+        manual = v7.Controller(manual_backend, v7.Journal(output / "manual.jsonl"),
+                               metadata, IDENTITY)
+        manual_events = seed_probe(manual)
+        manual_backend.ram_name = "GDNEXT"
+        refusal("manual RAM busy", lambda: manual.manual_stage_zero(
+            "preflight", manual_events), "RAM Python directory is not empty")
+        manual_backend.ram_name = None
+        assert manual.manual_stage_zero("preflight", manual_events)["stage"] == 0
+        refusal("writer before manual cleanup", lambda: manual.manual_stage_zero(
+            "write", manual_events), "RAM Python directory is not empty")
+        manual_backend.ram_name = None
+        assert manual.manual_stage_zero("write", manual_events)["flash_writer_used"]
+        refusal("second writer", lambda: manual.manual_stage_zero(
+            "write", manual_events), "cannot be retried")
+        refusal("postflight before manual cleanup", lambda: manual.manual_stage_zero(
+            "postflight", manual_events), "RAM Python directory is not empty")
+        manual_backend.ram_name = None
+        assert manual.manual_stage_zero("postflight", manual_events)["GDNEXT"] == 65
+        refusal("postflight again", lambda: manual.manual_stage_zero(
+            "postflight", manual_events), "already completed")
+        uncertain_backend = FakeManualUsb(metadata)
+        uncertain = v7.Controller(uncertain_backend,
+                                  v7.Journal(output / "manual-ambiguous.jsonl"),
+                                  metadata, IDENTITY)
+        uncertain_events = seed_probe(uncertain)
+        uncertain.manual_stage_zero("preflight", uncertain_events)
+        uncertain_backend.ram_name = None
+        uncertain_backend.fail_stage = 0
+        refusal("ambiguous manual writer", lambda: uncertain.manual_stage_zero(
+            "write", uncertain_events), "do not retry writer")
+        refusal("ambiguous manual writer retry", lambda: uncertain.manual_stage_zero(
+            "write", uncertain_events), "cannot be retried")
+        wrong_probe = v7.Controller(FakeManualUsb(metadata),
+                                    v7.Journal(output / "manual-wrong-probe.jsonl"),
+                                    metadata, IDENTITY)
+        wrong_events = seed_probe(wrong_probe)
+        altered = list(wrong_events)
+        altered[1] = (altered[1][0], "0" * 64, altered[1][2])
+        refusal("changed completed probe", lambda: wrong_probe.manual_stage_zero(
+            "preflight", tuple(altered)), "probe event or screenshot differs")
+        wrong_directory = subprocess.run(
+            [sys.executable, str(ROOT / "tools/run_resident_v7_usb.py"),
+             "--stage-one", "preflight", "--port", "FAKE-NO-PORT",
+             "--journal-dir", str(output / "not-reviewed")],
+            cwd=ROOT, capture_output=True, text=True)
+        if (wrong_directory.returncode == 0 or
+                "reviewed physical probe journal directory" not in wrong_directory.stderr):
+            raise RuntimeError("unreviewed stage-zero CLI directory was accepted")
+        lock_dir = output / "lock"
+        lock_dir.mkdir()
+        def second_lock() -> None:
+            with v7.stage_lock(lock_dir):
+                pass
+        with v7.stage_lock(lock_dir):
+            refusal("concurrent writer", second_lock,
+                    "stage lock exists")
         drifted = FakeUsb(metadata)
         drifted.drift_after_info = 2
         refusal("identity drift before writer", lambda: v7.Controller(
@@ -302,7 +398,7 @@ def main() -> None:
             v7.ZIP = original_zip
         disabled = subprocess.run([sys.executable, str(ROOT / "tools/run_resident_v7_usb.py"),
                                    "--install"], cwd=ROOT, capture_output=True, text=True)
-        if disabled.returncode == 0 or "physical writer mode remains disabled" not in disabled.stderr:
+        if disabled.returncode == 0 or "general installer remains disabled" not in disabled.stderr:
             raise RuntimeError("physical write mode was reachable")
         stage_guest = json.loads(GUEST_STAGES.read_text())
         wrapper_guest = json.loads(GUEST_WRAPPERS.read_text())
@@ -328,8 +424,11 @@ def main() -> None:
                   "ambiguous_wrapper_export_resume": True,
                   "absent_or_changed_wrapper_refused": True,
                   "supervised_reset_then_gccpost_required": True,
+                  "stage_zero_manual_phases_and_ambiguous_refusal": True,
+                  "physical_probe_journal_prefix_verified_read_only": True,
                   "guest_stage_wrapper_gc_icon_evidence_checked": True,
-                  "physical_write_mode_disabled": True,
+                  "general_install_mode_disabled": True,
+                  "stage_zero_mode_gated": True,
                   "scope": "offline and fake transport plus pinned disposable guest evidence"}
         evidence = ROOT / ".build/resident-v7-controller-validation.json"
         evidence.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
