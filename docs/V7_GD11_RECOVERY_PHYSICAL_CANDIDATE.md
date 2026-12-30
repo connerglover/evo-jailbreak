@@ -2,7 +2,9 @@
 
 `tools/run_gd11_recovery_physical_candidate.py` has no direct port or write
 CLI. Its reviewed writer flag is enabled for the guarded one-use entry in
-`tools/run_gd11_recovery_usb_entry.py`. No physical recovery writer has run.
+`tools/run_gd11_recovery_usb_entry.py`. The distinct one-use writer has now
+completed; see [the physical result](V7_GD11_PHYSICAL_RESULT.md). Its claim
+and boundary must remain in place.
 
 The fixed one-use claim path is
 `.build/usb-control/v7-hardware-probe-2026-12-29-a/GD11-recovery-one-use-claim.json`.

@@ -14,7 +14,7 @@
 </div>
 
 > [!IMPORTANT]
-> This is layout-specific research. The installed GCFIXB hook passed physical GarbageCollect, Apps-list, RAM-reset, and power-cycle checks. The EVOP SDK runner remains emulator-tested. The v7 hardware install stopped at GD11 after eleven guarded blocks; its recovery writer is emulator-tested only. Supply your own TI firmware.
+> This is layout-specific research. The installed GCFIXB hook passed physical GarbageCollect, Apps-list, RAM-reset, and power-cycle checks. The EVOP SDK runner remains emulator-tested. A guarded physical GD11 recovery reached `GDNEXT 76`; GD12 remains unrun. Supply your own TI firmware.
 
 ## ✨ Features
 
@@ -42,7 +42,7 @@ The emulator requires your own OS bundle at `info/os-archives/TI84Evo_Bundle_7.1
 | --- | --- |
 | [Exploit](docs/EXPLOIT.md) | Entry path and layout checks |
 | [Hardware log](docs/HARDWARE.md) | Device results, Archive preservation, and current GC trial |
-| [GD11 recovery](docs/V7_GD11_RECOVERY_CANDIDATE.md) | Current v7 stop, emulator controls, and hardware gates |
+| [GD11 recovery](docs/V7_GD11_PHYSICAL_RESULT.md) | Physical result, one-use boundary, and GD12 gate |
 | [Icons](docs/ICONS.md) | PNG format, native-looking design, and focus colors |
 | [SDK](sdk/README.md) | EVOP ABI, build steps, and emulator limits |
 | [Research status](docs/RESEARCH.md) | Confirmed behavior and open work |
