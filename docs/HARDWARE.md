@@ -1,5 +1,22 @@
 # TI-84 Evo hardware observations
 
+## Current read-only USB preflight
+
+On 2026-12-29 (America/Chicago), the calculator reappeared as COM4 with
+`USB\\VID_0451&PID_E018`. `tools/preflight_resident_v6_usb.py --read-device`
+reported product 23 and OS 7.1.0.4421. It exported the 13 visible archived
+variables into ignored `.build/usb-control/v6-readonly-fh4j1fgu/device/`.
+All 13 wrappers matched the pinned pre-GC baseline byte for byte, totaling
+255,989 bytes; identity and directory entries remained stable before and
+after export. Its `summary.json` records the per-file SHA-256 values and only
+a hash of the device identity. The command used `--get-info`, `--list-files`,
+and `--get-file` only. No calculator program, key press, reset, or flash writer
+was used during this check.
+
+This is a current backup of the **visible** Archive variables. The hidden
+GCFIXB record, full Archive chain, and erased v7 target span were not read by
+this USB command, so the v7 hardware writer gate remains closed.
+
 ## Latest GCFIXB observations
 
 The GCFIXB continuation has now run on the physical TI-84 Evo through COM4.
