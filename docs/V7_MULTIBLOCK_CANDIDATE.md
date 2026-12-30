@@ -1,12 +1,12 @@
 # Bounded v7 data-block continuation
 
 `tools/run_resident_v7_multiblock_usb.py` is an offline candidate for a
-supervised continuation after the audited physical `GD05` boundary
-(`GDNEXT 70`). It pins the saved GD04 and GD05 journals, writer intents,
+supervised continuation after the audited physical `GD07` boundary
+(`GDNEXT 72`). It pins the saved GD04 through GD07 journals, writer intents,
 screenshots, parent chain, package, and device identity before planning
-`GD06` onward.
-The current physical GD05 boundary hash is
-`d10865257849542e9712e96b75a0dbf0c5d9357dcd62e02e568f692393aae0ec`.
+`GD08` onward.
+The current physical GD07 boundary hash is
+`ac489b7dde2738752938ecb87256f7a430fa4057f71d0b003dea91e83b756c48`.
 The command-line `--port` path refuses before opening USB. Physical writes
 remain disabled.
 
@@ -28,7 +28,7 @@ controller boundaries; that grouped physical path has not been run.
 
 ```powershell
 python tools/run_resident_v7_multiblock_usb.py
-python tools/run_resident_v7_multiblock_usb.py --guest-output .build/v7-multiblock-example --guest-through 6
+python tools/run_resident_v7_multiblock_usb.py --guest-output .build/v7-multiblock-example --guest-through 8
 ```
 
 The guest fixture and the reviewed physical evidence live under ignored
@@ -37,14 +37,20 @@ works from a fresh checkout. Guest export preservation uses the guest's
 own initial 13-variable USB exports. The physical backup gate remains tied
 to the separate saved hardware exports.
 
-The guest replay starts at `GD05` from a post-GD04 fixture, exercising the
-transition to `GD06`. The current physical plan starts at `GD06`. A run is
-capped at four blocks. It does not
-resume an interrupted batch automatically or install header stages. A
-future physical mode needs a separately reviewed start boundary, RAM cleanup
-behavior on the device, and a recovery procedure for incomplete journals.
+The guest replay starts at `GD07` from a post-GD06 fixture. The current
+physical plan starts at `GD08`. A run is capped at four blocks. It does
+not resume an interrupted batch automatically or install header stages. A
+future physical mode needs RAM cleanup behavior on the device and a recovery
+procedure for incomplete journals.
 
-The focused disposable run in
+The GD07-to-GD08 disposable replay in
+`.build/v7-multiblock-guest-gd07-gd08/summary.json` reached `GDNEXT 72` and
+`GDNEXT 73`. Both stages retained one writer intent, passed two 13-record
+backup gates, and matched all 13 USB exports after each block. Eight exact-name
+RAM cleanup boundaries were confirmed. The final guest flash SHA-256 was
+`262bcb028ce87d65207171c10d039446e9015d987e794f305a6407ee67bf244a`.
+
+The earlier focused disposable run in
 `.build/v7-multiblock-guest-gd05-gd06/summary.json` completed GD05 and GD06
 with `GDNEXT 70` and `GDNEXT 71`, respectively. All 13 visible guest USB
 exports matched the preinstall guest baseline after each block. Each stage
@@ -56,3 +62,32 @@ The controls at `.build/v7-multiblock-controls-js87nbot/summary.json`
 refused a changed physical-parent hash and a physical port, refused RAM
 cleanup with the wrong program name, and simulated an uncertain GD05 writer.
 That failure retained its one-use intent and stopped before GD06.
+
+The newer controls at `.build/v7-multiblock-controls-p308lu5m/summary.json`
+replayed an uncertain GD07 writer. Its intent remained, GD08 did not start,
+and physical USB was not opened.
+
+## Read-only RAM cleanup trial
+
+`tools/run_resident_v7_cleanup_trial_usb.py` is a separate, read-only-only
+trial pinned to the audited physical GD07 journal. It transfers and runs the
+packaged `GDNEXT.py`, requires `GDNEXT 72`, and deletes only the exact RAM
+Python name `GDNEXT`. It checks the complete device directory and identity
+before and after deletion, saves the screenshot and a one-use journal, and
+refuses to reuse the journal directory. It contains no data-block writer path.
+The physical trial has not yet run; the guest/fake controls are in
+`tools/validate_resident_v7_cleanup_trial_guest.py`.
+The disposable guest trial in `.build/v7-cleanup-trial-wthot1xn/summary.json`
+read `GDNEXT 72`, removed only its RAM program, and left the persistent and
+signed flash ranges unchanged. Fake controls refused a wrong RAM name, an
+extra RAM entry, and a repeated trial directory before deletion or replay.
+
+```powershell
+python tools/run_resident_v7_cleanup_trial_usb.py
+# Supervised physical read-only trial, after the owner/reviewer approves it:
+python tools/run_resident_v7_cleanup_trial_usb.py --trial-cleanup --port COM4 --journal-dir .build/usb-control/v7-cleanup-trial-unique
+```
+
+If transfer, screen capture, status, or deletion is ambiguous, the command
+stops and leaves its journal and any RAM program for review. It does not
+retry a transfer or deletion.
