@@ -80,6 +80,11 @@ for `GDNEXT 65`. This establishes only the first 256-byte v7 data stage on
 hardware; the remaining stages and final resident App behavior still require
 separate validation.
 
+An independent read-only audit verified all 14 journal events and six saved
+screenshot hashes, exactly one `GD00` transfer/run, and seven successful
+13-variable backup checks. It found no ambiguous or reset event and no
+remaining stage lock.
+
 ## Latest GCFIXB observations
 
 The GCFIXB continuation has now run on the physical TI-84 Evo through COM4.
