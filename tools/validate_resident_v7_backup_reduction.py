@@ -37,7 +37,8 @@ def expect_failure(action, message: str) -> None:
 
 class Backend:
     def __init__(self, output: Path, screenshots: dict[str, Path],
-                 backup_outcomes: list[bool | Exception], *, expire: bool = False):
+                 backup_outcomes: list[bool | Exception], *, expire: bool = False,
+                 corrupt_screen: str | None = None):
         self.output = output
         self.screenshots = screenshots
         self.backup_outcomes = backup_outcomes
@@ -46,6 +47,7 @@ class Backend:
         self.identity_checks = 0
         self.ram_checks = 0
         self.expire = expire
+        self.corrupt_screen = corrupt_screen
 
     def info(self) -> str:
         self.identity_checks += 1
@@ -70,6 +72,8 @@ class Backend:
                 def now(tz):
                     return RealDateTime.now(tz) + timedelta(seconds=301)
             next_guest.datetime = ExpiredClock
+        if self.corrupt_screen and self.backups == 1:
+            (self.output / f"{self.corrupt_screen}.png").write_bytes(b"changed during export")
         return outcome
 
     def screenshot(self, name: str) -> Path:
@@ -94,9 +98,11 @@ class Backend:
 
 def run_case(output: Path, metadata: dict, probe: dict,
              screens: dict[str, Path], outcomes: list[bool | Exception],
-             failure: str | None, *, expire: bool = False) -> tuple[Backend, next_guest.BlockController]:
+             failure: str | None, *, expire: bool = False,
+             corrupt_screen: str | None = None) -> tuple[Backend, next_guest.BlockController]:
     output.mkdir()
-    backend = Backend(output, screens, outcomes, expire=expire)
+    backend = Backend(output, screens, outcomes, expire=expire,
+                      corrupt_screen=corrupt_screen)
     controller = next_guest.BlockController(2, backend,
         v7.Journal(output / "GD02.jsonl"), v7.Journal(PARENT), PARENT_HASH,
         metadata, probe, identity=IDENTITY)
@@ -105,11 +111,13 @@ def run_case(output: Path, metadata: dict, probe: dict,
     if (backend.backups != 0 or backend.writers != 0 or
             backend.identity_checks != 2 or backend.ram_checks != 2):
         raise RuntimeError("read-only phases lost identity/RAM gates or used a writer")
-    if failure in ("partial", "changed", "expired"):
+    if failure in ("partial", "changed", "expired", "tampered"):
         try:
             expect_failure(lambda: controller.phase("write"),
                            "partial" if failure == "partial" else
                            "expired during backup" if failure == "expired" else
+                           "saved block boundary screenshot differs" if
+                           failure == "tampered" else
                            "exports differ before block write")
         finally:
             next_guest.datetime = RealDateTime
@@ -160,6 +168,12 @@ def main() -> dict:
                           [False], "changed")
     expired, _ = run_case(output / "expired", metadata, probe, screens,
                           [True], "expired", expire=True)
+    tampered_preflight, _ = run_case(output / "tampered-preflight", metadata,
+                          probe, screens, [True], "tampered",
+                          corrupt_screen="preflight")
+    tampered_safety, _ = run_case(output / "tampered-safety", metadata,
+                          probe, screens, [True], "tampered",
+                          corrupt_screen="safety")
     postwrite, _ = run_case(output / "postwrite", metadata, probe, screens,
                             [True, False], "postwrite")
     success, _ = run_case(output / "success", metadata, probe, screens,
@@ -167,6 +181,8 @@ def main() -> dict:
     summary = {"partial_backup_writer_calls": partial.writers,
                "changed_backup_writer_calls": changed.writers,
                "expired_backup_writer_calls": expired.writers,
+               "tampered_preflight_writer_calls": tampered_preflight.writers,
+               "tampered_safety_writer_calls": tampered_safety.writers,
                "postwrite_mismatch_writer_calls": postwrite.writers,
                "postwrite_mismatch_boundary_accepted": False,
                "successful_full_backup_passes": success.backups,

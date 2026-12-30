@@ -42,7 +42,9 @@ to its separate hardware evidence.
 
 The later two-pass backup gate verifies all 13 visible exports immediately
 before each writer and once after postflight. Read-only status and target
-probes still check device identity and an empty RAM Python directory.
+probes still check device identity and an empty RAM Python directory. After
+the prewrite export, the controller rechecks the five-minute gate and both
+saved probe screenshots before it creates the writer intent.
 
 The two-stage run at `.build/v7-guest-batch-reserve-h85rsxrp/summary.json`
 completed: `GD02` produced `GDNEXT 67`, and `GD03` produced `GDNEXT 68`.

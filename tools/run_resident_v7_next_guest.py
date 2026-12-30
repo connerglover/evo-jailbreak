@@ -226,6 +226,10 @@ class BlockController:
             if (not 0 <= after_backup - preflight["at_utc"] <= 300 or
                     not 0 <= after_backup - safety["at_utc"] <= 300):
                 raise RuntimeError("block writer read-only evidence expired during backup")
+            # A slow USB export gives local screenshots time to be replaced.
+            # Revalidate their hashes and decoded values at the write boundary.
+            self.checked_screen(preflight, 64 + self.index)
+            self.checked_screen(safety, 42)
             v7.checked_identity(self.backend.info(), self.identity)
             if self.backend.ram_python_names():
                 raise RuntimeError("RAM Python directory changed during backup")
