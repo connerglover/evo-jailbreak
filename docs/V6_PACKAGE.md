@@ -74,7 +74,7 @@ with one changed stage byte; evidence is
 
 | Check | Result | Ignored evidence |
 | --- | --- | --- |
-| 41-stage guest GCFIXD install | Exact record, normal Home and Apps list, signed images unchanged | `.build/guest-resident-upgrade-jj4_3oou/` |
+| 41-stage guest GCFIXD install | Exact record, normal Home and Apps list, signed images unchanged; repaired-stage replay produced the identical final flash | `.build/guest-resident-upgrade-jj4_3oou/`, `.build/guest-resident-upgrade-1wkpp905/` |
 | Guest grouped follow-up | Four modules and checkpoint transferred; GCFIXC active, GCFIXD retired, zero resets | `.build/guest-resident-bundle-lkv9gkad/` |
 | OS GarbageCollect | Active records and signed images preserved; Apps list before and after | `.build/resident-gc-final-gc-iuoiwdom/` |
 | OS Reset RAM after GC | Runner and SmartPad registered; EvoColor and SmartPad opened | `.build/gc-sdk-reset-rffl0dn2/` |
@@ -85,6 +85,10 @@ with one changed stage byte; evidence is
 An invalid `33ffffff` magic prefix returned `NATIVE 45` and left Archive
 unchanged. Repeating stage 49 with the complete magic returned `NATIVE 42`
 without changing Archive. Both guest runs are under `.build/v6-commit-window/`.
+The full 41-stage guest replay with the repaired stage 49 passed again under
+`.build/guest-resident-upgrade-1wkpp905/`. Its final flash SHA-256 is
+`a99b5bfb0c9bc8fe219666deac7c0805aceb5dbc34892ca184aa28a6ccb52f98`,
+byte-for-byte identical to the earlier guest fixture.
 
 The completed post-GarbageCollect flash also passed selected, idle, and
 reselected icon checks: exactly 1,080 accent pixels changed and returned,
