@@ -1,6 +1,6 @@
 # TI-84 Evo hardware observations
 
-## Current read-only USB preflight
+## Current v7 USB validation
 
 On 2026-12-29 (America/Chicago), the calculator reappeared as COM4 with
 `USB\\VID_0451&PID_E018`. `tools/preflight_resident_v6_usb.py --read-device`
@@ -38,8 +38,8 @@ initial stage. Its physical screenshot is saved under ignored
 `227f6d228ffd7d4dff9c0fb16ffd2d25fde56e231106d01a275a581a9ce42adfa`).
 The packaged script SHA-256 was
 `ff9411e85be32e8c2d5734bcaa563d704c6cd9a1f3fad5342569a74be4b20126`.
-The screenshot is an owner-reported physical result; no v7 writer has run on
-hardware.
+The screenshot is an owner-reported physical result; no v7 writer had run at
+that point.
 
 The two-phase automated COM4 read-only probe then independently reproduced
 both results. `tools/run_resident_v7_usb.py --probe gcres` captured the exact
@@ -59,6 +59,26 @@ query because Windows no longer exposed COM4 (`FileNotFoundError` opening the
 port). No probe transfer or writer ran. The physical probe journal still had
 only its three original events and its process lock had been released. The
 stage-zero preflight must start again when USB is available.
+
+After USB returned as COM4, the guarded four-phase stage-zero trial completed.
+Fresh `GCRES` matched the active hook, all three App headers, and the full
+erased v7 target; fresh `GDNEXT` returned `64`. Each temporary RAM Python
+program was removed and the RAM Python directory confirmed empty before the
+next phase. `GD00` then returned `NATIVE 42`, and the separate read-only
+postflight returned `GDNEXT 65`. All 13 visible archived exports matched the
+reviewed backup around the write. The final `GDNEXT` RAM program was removed;
+no Reset RAM, GarbageCollect, or later v7 stage was run. The SHA-chained
+physical journal above contains `stage_zero_gcres_ok`,
+`stage_zero_preflight_ok`, `stage_zero_writer_started`,
+`stage_zero_writer_result`, `stage_zero_postflight_observed`, and
+`stage_zero_boundary_ok`. Its independent result screenshots have SHA-256
+`1127cb02893483996832a44fd58d28419249bb8a8d0e914dc6956af0a9225945`
+for fresh `GCRES`, `4c7837be33282306b18247876b9fd80abe29d8c1419f2c8289234c4e3ff5ad`
+for `NATIVE 42`, and
+`af974d056765e367cf07fe5ee3c7140ff42b6aeabc76ce1feaaea09e1147943d`
+for `GDNEXT 65`. This establishes only the first 256-byte v7 data stage on
+hardware; the remaining stages and final resident App behavior still require
+separate validation.
 
 ## Latest GCFIXB observations
 
