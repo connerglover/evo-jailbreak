@@ -742,3 +742,11 @@ SmartPad opening, and a later GarbageCollect check preserved all 19 active
 Archive records while Home and the Apps list opened before and after it
 (`.build/gc-sdk-reset-iqcdpmhb/`, `.build/resident-gc-final-gc-h93hjir2/`).
 These checks do not substitute for a v5 hardware installation test.
+
+An exact 32,768-byte linked EVOP image then ran on that post-GC fixture.
+Its final BSS byte started zero, retained a written value on the next
+callback, and reset on relaunch. The program exited to Home, launched again
+after cold boot and GarbageCollect, and left signed images unchanged. The
+builder refused a larger image (`tools/validate_evop_max_image.py`,
+`.build/evop-max-image-lzas7rqh/`). This validates the declared image limit
+in the emulator; it does not establish hardware performance at that size.

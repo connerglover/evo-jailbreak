@@ -6,7 +6,7 @@ still an emulator prototype; these files are not a calculator release.
 | SDK foundation | Current emulator result | Remaining work |
 | --- | --- | --- |
 | Reusable runner | The v5 guest install and grouped follow-up boot a relocated runner; independent Archive carriers survive GarbageCollect and cold boot. | Hardware validation. |
-| ABI and format | Versioned `EVOP/1` container and callback table, CRC, bounds, fixed-RAM linked mode at `0x20173000`, writable globals, and error-to-Home handling. | Future compatibility and full-size program validation. |
+| ABI and format | Versioned `EVOP/1` container and callback table, CRC, bounds, fixed-RAM linked mode at `0x20173000`, writable globals, and error-to-Home handling. An exact 32 KiB image passed an emulator lifecycle check. | Future compatibility and hardware validation. |
 | Libraries | RGB565 drawing, text, keys, ticks, Archive lookup, opt-in append and replacement, and bounded two-slot saved bytes have emulator controls. | General RAM variables, larger saved values, and broader OS services. |
 | Lifecycle | Guest USB replaced one EVOP carrier under the same name, launched the new code after GarbageCollect, and restored EvoColor fallback after deletion. Desktop update/remove commands export the old carrier first. | OS App management actions and hardware validation. |
 | Workflow | Project build, inspection, archived `.8py2` packaging, guarded USB send/update/remove, menu packaging, emulator debugging, and a reproducible v5 offline installer ZIP. | Hardware send and debug instructions after controlled device validation. |
@@ -121,9 +121,10 @@ The older `0x20170040` execution slot overlapped resident recovery code at
 `0x20171000`. A 4,708-byte no-write program reset on `Y=` there. The relocated
 `0x20173000` runner exited both 3,108-byte and 4,708-byte controls without a
 reset (`tools/probe_evop_size_collision.py`). The new slot and runner were
-tested on a host-patched disposable resident fixture; the migration of an
-existing calculator installation has not been built or tested. Rebuild EVOP
-carriers for this slot before testing them with the relocated runner.
+first tested on a host-patched disposable resident fixture. A guarded v5
+upgrade later installed the relocated runner through guest USB/Python and
+passed emulator postflight checks. No v5 upgrade has run on hardware. Rebuild
+EVOP carriers for this slot before testing them with the relocated runner.
 
 ```powershell
 python tools/build_evo_program.py sdk/examples/archive_linked.c --linked --output .build/archive_linked.evop --transfer-script .build/ARLINK.py
@@ -138,6 +139,12 @@ successive Up keys, then cyan again after relaunch in the emulator. There is
 still no C runtime initialization, constructor support, heap, or thread-local
 storage. `tools/validate_evop_linker.py` also checks rejection of an orphan
 allocatable section and an image whose BSS pushes it beyond 32 KiB.
+`tools/validate_evop_max_image.py --installed-flash <post-GC flash>` built an
+exact 32,768-byte image and refused an oversized one. On the installed-hook
+emulator fixture, the maximum image launched, retained its last BSS byte
+across callbacks, exited to Home, relaunched after cold boot, and relaunched
+after GarbageCollect with signed images unchanged
+(`.build/evop-max-image-lzas7rqh/`). This is emulator evidence only.
 Linked builds now include weak freestanding implementations of `memcpy`,
 `memmove`, `memset`, `memcmp`, and `strlen` from `sdk/evo_runtime.c`. A project
 can override them with its own definitions. The guest `runtime_memory.c`
