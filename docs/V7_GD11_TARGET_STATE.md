@@ -1,9 +1,10 @@
 # GD11 read-only target-state candidate
 
 The physical GD11 attempt ended at a selected-screen timeout before the USB
-journal recorded `before_run`. Its one-use writer intent remains present. This
-does not establish the hidden flash state. This candidate is for independent
-review and has **not** been transferred to the calculator.
+journal recorded `before_run`. Its one-use writer intent remains present. A
+subsequent one-use read-only physical run returned `GDBLOCK 42`; see
+[the recovery record](V7_GD11_AMBIGUOUS_RECOVERY.md). No GD11 writer retry
+occurred.
 
 `tools/build_resident_v7_gd11_state_probe.py` generates `GD11ST.py` from the
 pinned v7 package's exact GD11 256-byte data block. The generated native code

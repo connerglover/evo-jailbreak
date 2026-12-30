@@ -4,8 +4,8 @@ GD11 is **not confirmed installed**. The physical command stopped while
 capturing the selected-program screenshot. The lower USB log has
 `before_transfer` for `stage-11-data.py` and no `before_run` for that label.
 The controller records `before_run` before sending its Run key, so it did not
-send that key in this invocation. The hidden flash target has not yet been
-measured. The one-use GD11 writer intent remains; no writer retry or later
+send that key in this invocation. The hidden flash target was later measured
+by the read-only GD11ST probe. The one-use GD11 writer intent remains; no writer retry or later
 physical stage is authorized by this document.
 
 The current physical GD11 journal ends at `block_writer_ambiguous`, hash
@@ -35,7 +35,7 @@ transfer. Those checks do not establish the current target state.
    `bfa05240669307b5d3702fd8abfaa073f23112e0d691cf9503a80f0be5d2313b`.
    [Its separate probe guide](V7_GD11_TARGET_STATE.md) records disposable
    emulator trials for erased, compatible partial, complete, and incompatible
-   targets; no physical GD11 target reading has occurred.
+   targets. The physical result is recorded below.
    The existing `GDBK11` also checks the preceding blocks and can return
    `45` for a prefix mismatch before classifying GD11.
 4. Pair any target result with a fresh `GDNEXT` and 13-variable export check.
@@ -100,3 +100,22 @@ program. Its result and before/after directories are in
 afterward matched the earlier blank Home workspace. The original GD11 writer
 journal and one-use intent were unchanged. This removes a RAM transfer
 artifact; it does not establish whether the GD11 flash target is erased.
+
+## Physical read-only target result
+
+The separately reviewed, one-use `GD11ST` transfer and run returned
+`GDBLOCK 42`. The saved screenshot at
+`.build/usb-control/v7-gd11-target-recovery-2026-12-30-a/` visibly shows that
+line; its SHA-256 is
+`49936f9b5ef23d887516aa5614216dc37cf9d1563708bdf605c4ee81bc7d4f57`.
+The result record and screenshot hash agree. The generated probe's four OS
+word checks passed, and its comparison found all 256 bytes of the GD11 target
+erased at probe time. It did not write flash. The original ambiguous journal
+and one-use writer intent remain unchanged.
+
+This reading does not establish that the original writer never ran, that other
+flash bytes are unchanged, or that the broader v7 stage state is valid. The
+probe left `GD11ST` in RAM. Preserve its result, then remove exactly that RAM
+program only after confirming it is the sole RAM Python entry. A fresh
+`GDNEXT` and matching 13-variable export check are still required before any
+new recovery design. The original GD11 writer remains non-replayable.
