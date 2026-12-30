@@ -74,6 +74,11 @@ with one changed stage byte; evidence is
 | Icon focus | 1,080 cyan/blue accent pixels changed and restored; EvoColor opened | `.build/gc-hover-icon-4rzc7ba7/` |
 | Read-only probes | GDNEXT distinguished ten stage boundaries; GCDPOST and GCCPOST rejected preinstall/damaged records | `.build/resident-upgrade-status-mg2285g1/`, `.build/resident-bundle-postflight-mfz5wel4/`, `.build/resident-bundle-postflight-qmwe6bwu/` |
 
+The completed post-GarbageCollect flash also passed selected, idle, and
+reselected icon checks: exactly 1,080 accent pixels changed and returned,
+EvoColor opened, and Archive stayed unchanged during the UI run
+(`.build/gc-hover-icon-kjecth1p/`).
+
 No v6 stage has run on hardware. A fresh read-only device layout and backup
 review are required before generating a physical package. This candidate is
 bound to the two local flash fixtures and still uses a fixed checkpoint for
