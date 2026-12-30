@@ -316,6 +316,14 @@ Archive or signed images (`tools/validate_dynamic_gc_pre_reset_resume.py`,
 `.build/dynamic-gc-pre-reset-y068di8k/`). That RAM edit is a synthetic branch
 test, not an observed interruption after a flash commit.
 
+A separate self-provisioning replay paused after data stage 11. The staged
+checkpoint and first 12 blocks stayed in Archive, a damaged next-block copy
+refused without a flash change, and a fresh RAM launcher completed the other
+blocks and requested one Reset RAM. Its final Archive and signed-image region
+matched the uninterrupted guarded run byte for byte
+(`.build/dynamic-gc-one-reset-08931wzk/`). This is manual launcher resume
+on disposable emulator flash; it does not imply boot-time auto-launch.
+
 The archived launcher still does not start automatically after Reset RAM. The
 guest's Python File Manager did not list archived installer scripts after cold
 boot, and the existing first-Home recovery experiments restored a controller
