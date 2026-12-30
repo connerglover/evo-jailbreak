@@ -15,7 +15,24 @@ was used during this check.
 
 This is a current backup of the **visible** Archive variables. The hidden
 GCFIXB record, full Archive chain, and erased v7 target span were not read by
-this USB command, so the v7 hardware writer gate remains closed.
+this USB command.
+
+The owner then transferred the independent read-only `deliver/GCRES.py` and
+reported a screenshot with these wrapped lines:
+
+```text
+GCHOOK 42 14 16521492 4096 0x3b3f6da3
+GCSPACE 16517352 1
+GCAPPS 16531896 16530316 16526176
+```
+
+The lines match the clean 14-record emulator control, including the active
+GCFIXB fingerprint, the full erased 12,332-byte v7 target span, and the three
+App header positions. The screenshot is saved under ignored
+`.build/hardware-v7-readonly-gate/GCRES.png` (SHA-256
+`9770560ac772d1d67007f1d6b98310f467211b5ba4c3a06e43cdaa0ea5e63ce6`).
+This is an owner-reported physical read-only result; packaged v7 `GDNEXT`
+has not yet run, and no v7 writer has run on hardware.
 
 ## Latest GCFIXB observations
 
