@@ -18,6 +18,11 @@ postflights, and EVOP save/GC checks. An on-calculator installer that
 resumes itself after Reset RAM remains a separate prototype; see
 [the installer status](../docs/ONE_CLICK_INSTALLER.md).
 
+A guarded emulator trial can [clone an existing RAM list](../docs/EVOP_RAM_CREATE.md)
+through the OS assignment routine, and a separate helper can update an
+existing three-number list. General `write_var` remains unavailable until
+caller-supplied values can be constructed and registered safely.
+
 ## Goal workflow
 
 For the remaining GC, icon, and SDK work, use parallel agents for independent
