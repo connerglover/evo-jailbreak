@@ -7,7 +7,7 @@ from pathlib import Path
 import tempfile
 
 from audit_launcher_registry import ROOT
-from evo_sdk import build, init, package, remove, update
+from evo_sdk import build, init, package, remove, restore, update
 from package_resident_bundle_transfer import archived_wrapper, load_client
 
 
@@ -114,10 +114,58 @@ def main() -> None:
             FakeUsb.last.wrapper is not None or
             Path(removed["backup"]).read_bytes() != new_bytes):
         raise RuntimeError("removal did not retain a verified backup")
+    saved = Path(removed["backup"])
+    FakeUsb.last = None
+    if (restore(saved, "SDKPKG", "FAKE", usb_factory=FakeUsb)["mode"] !=
+            "offline backup verification" or FakeUsb.last):
+        raise RuntimeError("offline restore opened USB")
+    FakeUsb.initial_wrapper = None
+    restored = restore(saved, "SDKPKG", "FAKE", transfer=True,
+                       usb_factory=FakeUsb)
+    if (restored["mode"] != "restored and exported" or
+            restored["previous_backup"] is not None or
+            FakeUsb.last.wrapper != new_bytes or FakeUsb.last.writes != 1):
+        raise RuntimeError("removed carrier was not restored")
+    FakeUsb.initial_wrapper = old_bytes
+    restored = restore(saved, "SDKPKG", "FAKE", transfer=True,
+                       usb_factory=FakeUsb)
+    if (restored["mode"] != "restored and exported" or
+            Path(restored["previous_backup"]).read_bytes() != old_bytes or
+            FakeUsb.last.wrapper != new_bytes):
+        raise RuntimeError("restore did not preserve and replace current carrier")
+    FakeUsb.initial_wrapper = new_bytes
+    unchanged = restore(saved, "SDKPKG", "FAKE", transfer=True,
+                        usb_factory=FakeUsb)
+    if unchanged["mode"] != "already restored" or FakeUsb.last.writes:
+        raise RuntimeError("identical restore wrote Archive")
+    invalid = output / "damaged.8py2"
+    invalid.write_bytes(new_bytes[:-1] + bytes((new_bytes[-1] ^ 1,)))
+    FakeUsb.last = None
+    for backup_file, expected_name in ((invalid, "SDKPKG"), (saved, "WRONG")):
+        try:
+            restore(backup_file, expected_name, "FAKE", transfer=True,
+                    usb_factory=FakeUsb)
+        except RuntimeError:
+            pass
+        else:
+            raise RuntimeError("invalid restore backup was accepted")
+    if FakeUsb.last is not None:
+        raise RuntimeError("invalid backup opened USB")
+    FakeUsb.mode = "uncertain-transfer"
+    FakeUsb.initial_wrapper = old_bytes
+    try:
+        restore(saved, "SDKPKG", "FAKE", transfer=True, usb_factory=FakeUsb)
+    except RuntimeError:
+        pass
+    else:
+        raise RuntimeError("uncertain restore was accepted")
+    if FakeUsb.last.writes != 1 or FakeUsb.last.wrapper != old_bytes:
+        raise RuntimeError("uncertain restore was retried or old data changed")
     result = {"offline_no_usb": True, "prewrite_guards": True,
               "idempotent_update": True, "replacement_backup_and_export": True,
               "uncertain_transfer_not_retried": True,
               "remove_backed_up_and_verified": True,
+              "restore_backup_and_export": True,
               "scope": "fake USB; no calculator connection"}
     (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))

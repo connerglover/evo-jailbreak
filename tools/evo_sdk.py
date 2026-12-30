@@ -334,6 +334,50 @@ def remove(project: Path, port: str, *, delete: bool = False,
             "backup": str(backup), "journal": str(journal)}
 
 
+def restore(backup: Path, name: str, port: str, *, transfer: bool = False,
+            usb_factory=Usb) -> dict:
+    """Restore one verified EVOP Archive export, preserving a current carrier."""
+    require_carrier_name(name)
+    client = load_client()
+    raw = backup.read_bytes()
+    validated_carrier_data(client, name, raw, outgoing=True)
+    info = {"file": str(backup), "calculator_variable_name": name,
+            "sha256": hashlib.sha256(raw).hexdigest()}
+    if not transfer:
+        return {**info, "mode": "offline backup verification"}
+    CONTROL.mkdir(parents=True, exist_ok=True)
+    journal = Path(tempfile.mkdtemp(prefix="evop-restore-", dir=CONTROL))
+    usb = usb_factory(port, journal)
+    if "pkg-version: 7.1.0.4421" not in usb.call("--get-info"):
+        raise RuntimeError("connected calculator OS differs")
+    present = archived_carrier_count(usb, name)
+    previous_backup = None
+    previous = None
+    if present:
+        previous_backup, previous = export_carrier(usb, name, client)
+    snapshot, expected = outgoing_snapshot(info, journal, client)
+    if previous == expected:
+        return {**info, "mode": "already restored", "journal": str(journal),
+                "previous_backup": str(previous_backup)}
+    usb.record({"event": "before_archive_restore", "name": name,
+                "snapshot": str(snapshot), "previous_backup":
+                str(previous_backup) if previous_backup else None})
+    try:
+        usb.call("--send-file", str(snapshot), "archive")
+        usb.record({"event": "archive_restore_returned", "name": name})
+        if archived_carrier_count(usb, name) != 1:
+            raise RuntimeError(f"{name} did not become one archived variable")
+        _, actual = export_carrier(usb, name, client, "after")
+        if actual != expected:
+            raise RuntimeError(f"{name} restored copy differs")
+    except Exception as exc:
+        raise RuntimeError(
+            f"{name} restore may be partial; inspect source {backup} and journal {journal}: {exc}"
+        ) from exc
+    return {**info, "mode": "restored and exported", "journal": str(journal),
+            "previous_backup": str(previous_backup) if previous_backup else None}
+
+
 def emulate(project: Path, *, installed_flash: Path | None = None,
             break_entry: bool = False, keys: str | None = None) -> dict:
     name = name_from_project(project)
@@ -390,6 +434,13 @@ def main() -> None:
     remove_cmd.add_argument("--port", default=os.environ.get("EVO_USB_SERIAL", "COM4"))
     remove_cmd.add_argument("--delete", action="store_true",
                             help="delete the existing archived carrier")
+    restore_cmd = commands.add_parser("restore", help="verify or restore an EVOP backup")
+    restore_cmd.add_argument("backup", type=Path)
+    restore_cmd.add_argument("--name", required=True,
+                             help="expected calculator variable name")
+    restore_cmd.add_argument("--port", default=os.environ.get("EVO_USB_SERIAL", "COM4"))
+    restore_cmd.add_argument("--transfer", action="store_true",
+                             help="send the verified backup to Archive and verify by export")
     inspect = commands.add_parser("inspect", help="check an EVOP container")
     inspect.add_argument("container", type=Path)
     simulate = commands.add_parser("emulate", help="send and launch a built project in the emulator")
@@ -424,6 +475,9 @@ def main() -> None:
             result = update(args.project.resolve(), args.port, transfer=args.transfer)
         elif args.command == "remove":
             result = remove(args.project.resolve(), args.port, delete=args.delete)
+        elif args.command == "restore":
+            result = restore(args.backup.resolve(), args.name, args.port,
+                             transfer=args.transfer)
         elif args.command == "inspect":
             code = unpack(args.container.read_bytes())
             result = {"format": "EVOP/1", "code_bytes": len(code)}

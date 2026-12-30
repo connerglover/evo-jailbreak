@@ -8,8 +8,8 @@ still an emulator prototype; these files are not a calculator release.
 | Reusable runner | The v5 guest install and grouped follow-up boot a relocated runner; independent Archive carriers survive GarbageCollect and cold boot. | Hardware validation. |
 | ABI and format | Versioned `EVOP/1` container and callback table, CRC, bounds, fixed-RAM linked mode at `0x20173000`, writable globals, and error-to-Home handling. An exact 32 KiB image passed an emulator lifecycle check. | Future compatibility and hardware validation. |
 | Libraries | RGB565 drawing, text, keys, ticks, Archive lookup, bounded typed RAM reads, opt-in append and replacement, and saved values through 1,020 bytes have emulator controls. | RAM writes, broader OS services, and hardware validation. |
-| Lifecycle | Guest USB replaced one EVOP carrier under the same name, launched the new code after GarbageCollect, and restored EvoColor fallback after deletion. Desktop update/remove commands export the old carrier first. | OS App management actions and hardware validation. |
-| Workflow | Project build, inspection, archived `.8py2` packaging, guarded USB send/update/remove, menu packaging, emulator debugging, and a reproducible v5 offline installer ZIP. | Hardware send and debug instructions after controlled device validation. |
+| Lifecycle | Guest USB replaced one EVOP carrier under the same name, launched the new code after GarbageCollect, and restored EvoColor fallback after deletion. Desktop update/remove commands export the old carrier first; backup restore has fake USB controls. | OS App management actions and hardware validation. |
+| Workflow | Project build, inspection, archived `.8py2` packaging, guarded USB send/update/remove/restore, menu packaging, emulator debugging, and a reproducible v5 offline installer ZIP. | Hardware send and debug instructions after controlled device validation. |
 
 The desktop USB installer checks and resumes guarded GCFIXD stages, then
 transfers archived GCFIXC modules. Its v5 package passed 41 guest stages,
@@ -413,7 +413,8 @@ stored source with the package. A fake USB control verified the wrong-OS and
 duplicate guards without connecting a calculator
 (`tools/validate_evop_send.py`). Real-device send remains untested.
 
-`update <project>` and `remove <project>` also inspect offline by default.
+`update <project>`, `remove <project>`, and `restore <backup> --name NAME`
+also inspect offline by default.
 Use `update <project> --transfer --port COM4` to replace a same-name EVOP
 carrier, or `remove <project> --delete --port COM4` to delete it. Both require
 one archived type-15 variable, export and validate its existing EVOP contents,
@@ -426,6 +427,19 @@ GarbageCollect passed in disposable emulator images
 `.build/resident-gc-final-gc-bwul7tzg/`). The desktop guards passed a fake
 USB control (`tools/validate_evop_lifecycle_usb.py`). No update or delete
 command has run on the physical calculator.
+
+After a removal or a valid replacement, the journal's `NAME-before.8py2`
+can be restored with `restore <backup.8py2> --name NAME --transfer --port COM4`.
+The command checks the backup's checksum, EVOP body, variable name, and OS;
+if a valid carrier already exists, it exports that carrier before replacing
+it. It exports and compares the restored carrier afterward. An identical
+restore makes no Archive write. A malformed current carrier or uncertain
+transfer stops for inspection. Fake USB controls cover these guards; restore
+has not run on hardware. A guest USB restore of the saved carrier after
+deletion reopened the prior program in disposable emulator flash
+(`tools/validate_evop_update_remove.py`, `.build/evop-lifecycle-ewwsx4zm/`).
+That guest control verifies the Archive and runner behavior; the desktop
+restore command itself has fake USB validation only.
 
 ## Emulator check
 

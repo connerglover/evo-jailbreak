@@ -80,9 +80,21 @@ def main() -> None:
                       "down down down down enter wait=300")
     if fallback.getpixel((10, 10)) != (0, 0, 165):
         raise RuntimeError("removed carrier did not restore EvoColor fallback")
+    run(output / "restore.txt", str(sender), str(bundle), str(flash),
+        str(wrapper), NAME, str(output / "restore.state"), "--native-file")
+    restored_flash = flash.read_bytes()
+    if (record_statuses(restored_flash) != [0, 0, 255] or
+            restored_flash[16 + 0x380000:16 + 0x680000] != original_signed):
+        raise RuntimeError("restored carrier changed hooks or signed images")
+    restored_home = boot(output, "home-restored", cli, bundle, flash)
+    restored = launch(output, "open-restored", cli, bundle, flash,
+                      restored_home, "down down down down enter wait=300")
+    if restored.getpixel((10, 10)) != (0, 255, 0):
+        raise RuntimeError("restored carrier did not reopen the saved program")
     result = {"output": str(output), "same_name_statuses": [0, 0],
               "first_and_updated_colors": colors,
               "fallback_after_remove": True,
+              "guest_restored_after_remove": True,
               "hook_and_signed_images_unchanged": True,
               "scope": "guest USB on disposable emulator flash"}
     (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n")
