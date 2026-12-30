@@ -9,6 +9,7 @@ from pathlib import Path
 
 from audit_launcher_registry import ROOT
 from preflight_resident_v6_usb import parse_directory
+import run_resident_v7_usb as v7
 from usb_client import UsbTransport
 
 
@@ -19,6 +20,11 @@ ORIGINAL = BASE / "v7-hardware-probe-2026-12-29-a"
 SCRIPT = ROOT / ".build/resident-distinct-postgc-candidate-v7/stage-11-data.py"
 EXPECTED_JOURNAL_SHA = "0a2ab22b5258930adc6de8fee9ab3df6684fc6a84930fab658b6dc8ecdafd4fd"
 EXPECTED_INTENT_SHA = "41a8588bb0ba644b670de2d08107ece160864c35f01533ffee8c6144db779efe"
+EXPECTED_SCRIPT_SHA = "4880db21a8f53a1e42061ae0651be7af285348331dfa3b60131881289ddd329e"
+EXPECTED_RAM_EXPORT_SHA = "aa0a873104ab8cc4da01fe89425160cbc54683caa8dd1e42d75f6a4cf04"
+EXPECTED_PASSIVE_INFO_SHA = "1f788b0fd48e93a2a5e2b456415632a11119321bbec70fdc73530b037926515c"
+EXPECTED_PASSIVE_DIRECTORY_SHA = "dc2d47c394d81c7d678e1c014c0f6432fd872d8fa43c0b9206f71f1c80012f5d"
+EXPECTED_PASSIVE_SCREEN_SHA = "b33b1f0f81d8bc0462ef0cb0e19ee77a6e584b054f198d04638c269176071a72"
 
 
 def sha(path: Path) -> str:
@@ -38,10 +44,17 @@ def main() -> None:
         raise RuntimeError("ambiguous GD11 journal changed")
     if sha(ORIGINAL / "GD11-writer-intent.json") != EXPECTED_INTENT_SHA:
         raise RuntimeError("one-use GD11 writer intent changed")
+    if sha(SCRIPT) != EXPECTED_SCRIPT_SHA:
+        raise RuntimeError("packaged GD11 script changed")
     source = SCRIPT.read_bytes().replace(b"\r\n", b"\n")
-    exported = (PASSIVE / "GD11-ram-export.8py2").read_bytes()
-    if exported.count(source) != 1:
+    ram_export = PASSIVE / "GD11-ram-export.8py2"
+    if sha(ram_export) != EXPECTED_RAM_EXPORT_SHA:
+        raise RuntimeError("saved GD11 RAM export changed")
+    exported = ram_export.read_bytes()
+    if len(exported) != 3886 or exported[96:-4] != source:
         raise RuntimeError("saved GD11 RAM program differs from packaged source")
+    if sha(PASSIVE / "device-info.txt") != EXPECTED_PASSIVE_INFO_SHA or sha(PASSIVE / "directory.txt") != EXPECTED_PASSIVE_DIRECTORY_SHA or sha(PASSIVE / "passive-screen-01.png") != EXPECTED_PASSIVE_SCREEN_SHA:
+        raise RuntimeError("saved passive device evidence changed")
     saved = parse_directory((PASSIVE / "directory.txt").read_text(encoding="utf-8"))
     expected_entry = ("GD11", 15, 3808, "RAM")
     if saved.count(expected_entry) != 1:
@@ -51,8 +64,7 @@ def main() -> None:
 
     transport = UsbTransport("COM4", RECOVERY)
     info = transport.call("--get-info")
-    if "pkg-version: 7.1.0.4421" not in info or "id: 3510710" not in info:
-        raise RuntimeError("device identity changed")
+    v7.checked_identity(info)
     before_text = transport.call("--list-files")
     before = parse_directory(before_text)
     if before != saved:
@@ -67,7 +79,7 @@ def main() -> None:
         "action": "delete exactly GD11 type 15 from RAM once",
         "journal_sha256": EXPECTED_JOURNAL_SHA,
         "writer_intent_sha256": EXPECTED_INTENT_SHA,
-        "ram_export_sha256": sha(PASSIVE / "GD11-ram-export.8py2"),
+        "ram_export_sha256": EXPECTED_RAM_EXPORT_SHA,
         "before_directory_sha256": sha(RECOVERY / "before-directory.txt"),
     }
     marker = RECOVERY / "ram-cleanup-intent.json"
@@ -86,8 +98,7 @@ def main() -> None:
         save_once(RECOVERY / "after-info.txt", after_info)
         save_once(RECOVERY / "after-directory.txt", after_text)
         after = parse_directory(after_text)
-        if "pkg-version: 7.1.0.4421" not in after_info or "id: 3510710" not in after_info:
-            raise RuntimeError("device identity changed after RAM cleanup")
+        v7.checked_identity(after_info)
         if after != tuple(r for r in before if r != expected_entry):
             raise RuntimeError("post-cleanup directory differs beyond GD11")
         if sha(ORIGINAL / "v7-GD11.jsonl") != EXPECTED_JOURNAL_SHA or sha(ORIGINAL / "GD11-writer-intent.json") != EXPECTED_INTENT_SHA:
