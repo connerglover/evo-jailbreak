@@ -16,10 +16,10 @@ from audit_launcher_registry import ROOT
 import run_gd11_recovery_physical_candidate as recovery
 
 
-ENTRY_PHYSICAL_ENABLED = False
+ENTRY_PHYSICAL_ENABLED = True
 CONTROLLER = ROOT / "tools/run_gd11_recovery_physical_candidate.py"
 VALIDATOR = ROOT / "tools/validate_gd11_recovery_physical_candidate.py"
-CONTROLLER_SHA256 = "171f0c08b5b0a0fbdcf7123deec63e4d8c907fafca75170daa709c93c23c3a87"
+CONTROLLER_SHA256 = "9e18b6180c8bb45c6d06635857317eb13eddf007bc32db554506713bb52dcbf8"
 VALIDATOR_SHA256 = "41055156e45fe2af03ba233bcef8d15689a1a749ec4922f2bc61a1b5c98a459b"
 ARM_TOKEN = ("GD11-GDR11-v2-ONE-USE-" + CONTROLLER_SHA256[:16] + "-" +
              VALIDATOR_SHA256[:16])

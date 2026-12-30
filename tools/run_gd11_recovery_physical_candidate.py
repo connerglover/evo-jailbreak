@@ -23,7 +23,7 @@ import run_gd11_recovery_candidate as offline
 import run_resident_v7_usb as v7
 
 
-PHYSICAL_WRITER_ENABLED = False
+PHYSICAL_WRITER_ENABLED = True
 CLAIM = offline.ORIGINAL / "GD11-recovery-one-use-claim.json"
 CERTIFICATE = offline.ORIGINAL / "GD11-recovery-boundary.json"
 RECOVERY_OUTPUT = offline.BASE / "v7-gd11-distinct-recovery-2026-12-30-a"
