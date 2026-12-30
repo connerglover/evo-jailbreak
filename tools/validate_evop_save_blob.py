@@ -71,13 +71,14 @@ def reset_ram(output: Path, cli: Path, bundle: Path, flash: Path) -> Path:
     return output / "reset-home.state"
 
 
-def launch_after_reset(output: Path, cli: Path, bundle: Path,
-                       flash: Path, state: Path) -> Image.Image:
-    screen = output / "reset-open.png"
-    report = run(output / "reset-open.txt", str(cli), "run", str(bundle),
+def launch_after_reset(output: Path, label: str, cli: Path, bundle: Path,
+                       flash: Path, state: Path, keys: str) -> Image.Image:
+    screen = output / f"{label}.png"
+    report = run(output / f"{label}.txt", str(cli), "run", str(bundle),
                  "--flash-file", str(flash), "--load-state", str(state),
-                 "--keys", "down down down down enter wait=300",
-                 "--max-cycles", "400000000", "--screenshot", str(screen))
+                 "--keys", keys, "--max-cycles", "400000000",
+                 "--save-state", str(output / f"{label}.state"),
+                 "--screenshot", str(screen))
     if "resets: 1 " not in report:
         raise RuntimeError("post-Reset RAM launch caused another guest reset")
     return Image.open(screen).convert("RGB")
@@ -138,6 +139,31 @@ def main() -> None:
             corrupt_after[SIGNED] != corrupt[SIGNED]):
         raise RuntimeError("corrupt blob read changed Archive or signed images")
 
+    # Keep the EVS1 record valid while changing the blob root format marker.
+    # An unknown version must fail closed without changing Archive on read.
+    version_flash = output / "unknown-version.flash"
+    unknown = bytearray(first)
+    version_data, version_header, _ = expected_record(
+        "BLBMA", 1, b"EVB2" + root(0, FIRST)[4:])
+    root_entry = next(entry for entry in entries(unknown)
+                      if entry.name == "BLBMA" and entry.status == 255)
+    if (len(version_data) != root_entry.length or
+            unknown[16 + root_entry.header:16 + root_entry.header + 44] !=
+            version_header):
+        raise RuntimeError("unknown-version root shape changed")
+    unknown[16 + root_entry.data:16 + root_entry.header] = version_data
+    version_flash.write_bytes(unknown)
+    version_home = boot(output, "unknown-version-home", cli, bundle,
+                        version_flash)
+    expect_color(launch(output, "unknown-version-open", cli, bundle,
+                        version_flash, version_home,
+                        "down down down down enter wait=300"),
+                 (255, 0, 0), "unsupported blob format version")
+    version_after = version_flash.read_bytes()
+    if (version_after[ARCHIVE] != unknown[ARCHIVE] or
+            version_after[SIGNED] != unknown[SIGNED]):
+        raise RuntimeError("unsupported-version read changed flash")
+
     # Model interruption after the first inactive-bank chunk but before the
     # root publication. A cold boot must still select the complete old bank;
     # the next guest write must finish the same new bank without conflict.
@@ -196,15 +222,33 @@ def main() -> None:
     if after[SIGNED] != signed:
         raise RuntimeError("blob save changed signed images")
     reset_home = reset_ram(output, cli, bundle, flash)
-    expect_color(launch_after_reset(output, cli, bundle, flash, reset_home),
+    expect_color(launch_after_reset(output, "reset-open", cli, bundle, flash,
+                                    reset_home,
+                                    "down down down down enter wait=300"),
                  (255, 255, 0), "post-Reset RAM short bank")
+    expect_color(launch_after_reset(output, "empty-update", cli, bundle,
+                                    flash, output / "reset-open.state",
+                                    "up wait=300"),
+                 (0, 0, 255), "zero-byte boundary update")
+    check(flash.read_bytes(), "BLBMB", 4, root(1, b""))
+    expect_color(launch_after_reset(output, "boundary-update", cli, bundle,
+                                    flash, output / "empty-update.state",
+                                    "up wait=300"),
+                 (255, 0, 255), "256-byte boundary update")
+    boundary = bytes((index ^ 0x22) & 255 for index in range(256))
+    final = flash.read_bytes()
+    check(final, "BLBMA", 5, root(0, boundary))
+    check(final, "BLBAAA", 3, boundary[:255])
+    check(final, "BLBABA", 3, boundary[255:])
     if flash.read_bytes()[SIGNED] != signed:
         raise RuntimeError("post-Reset RAM launch changed signed images")
     summary = {"saved_bytes": MAX_BYTES, "bank_switches": 2,
                "shorter_update_bytes": len(SHORT),
+               "zero_and_256_byte_boundaries_after_reset_ram": True,
                "interrupted_inactive_bank_preserved_old_value": True,
                "interrupted_inactive_bank_resumed": True,
                "corrupt_chunk_refused_without_flash_change": True,
+               "unknown_root_version_refused_without_flash_change": True,
                "cold_boot_post_gc_and_reset_ram_reads": True,
                "sdk_project_library": "archive_blob_save",
                "signed_images_unchanged": True,

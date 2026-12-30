@@ -23,8 +23,9 @@ four library files once, even when another Archive library is selected. The
 build produces `build/BLBAPP.py`, an Archive carrier for the installed EVOP
 runner. On launch, the example creates a 1,020-byte value and displays green;
 Up replaces it and displays cyan, Down writes a 513-byte value and displays
-yellow. Red indicates a read or integrity error. This is a validation fixture,
-not a general data editor.
+yellow. From yellow, Up writes an empty value (blue); Up again crosses the
+single-chunk boundary with 256 bytes (magenta). Red indicates a read or
+integrity error. This is a validation fixture, not a general data editor.
 
 ```c
 uint8_t value[1020];
@@ -37,20 +38,38 @@ count or a negative `evo_save_result`. Calling it with a null destination and
 zero capacity queries the size while validating all chunks and the CRC32. A
 short buffer or corrupt value is rejected without changing the destination.
 `write` returns `EVO_SAVE_WRITTEN`, `EVO_SAVE_UNCHANGED`, or a negative result.
+The accepted length is 0–1,020 bytes, inclusive. Passing a longer value, a
+null pointer with a nonzero length, or an invalid base name returns
+`EVO_SAVE_INVALID` before an Archive write.
 
-Each blob has two banks of four 255-byte chunks. The root record stores the
-selected bank, length, and CRC32. Updating a value writes and verifies the
-inactive bank, then publishes the root. A stopped chunk write leaves the
-previous bank selected. A shorter update can leave unused old chunks in its
-bank; the root length excludes them. The API does not yet reclaim those unused
-records or provide concurrent access from multiple callbacks.
+## Format and recovery
+
+Format v1 uses two banks of four 255-byte chunks. The base name gains a bank
+letter (`A` or `B`) and a chunk letter (`A`–`D`); the root is named with `M`.
+Each item is stored through the guarded `EVS1` 255-byte save API. The 11-byte
+root payload is `EVB1`, one bank byte (0 or 1), a little-endian 16-bit length,
+and a little-endian CRC32 of the assembled value. Each chunk also has its own
+EVS1 CRC32. The public header fixes these v1 sizes and version. An unknown
+root version, missing chunk, wrong length, or CRC mismatch returns
+`EVO_SAVE_CONFLICT`; a read does not repair or rewrite the value.
+
+An update writes and verifies the inactive bank before publishing the root.
+If a chunk write stops before root publication, the previous bank remains
+selected; retrying the same value can complete the inactive bank. If root
+publication itself fails, inspect the result before trying another write. The
+underlying EVS1 two-slot save handles a partially completed root replacement,
+but this library has no separate repair command. A shorter update can leave
+unused old chunks in its bank; the root length excludes them. This API does
+not reclaim those records or provide concurrent access from multiple callbacks.
+It is specifically an EVOP App save helper, not a general variable writer.
 
 `python tools/validate_evop_save_blob.py` builds that SDK project and exercises
 a 1,020-byte write, cold boot, bank switch, GarbageCollect, OS Reset RAM,
-513-byte update, an interrupted
+513-byte update, empty and 256-byte boundary updates, an interrupted
 inactive-bank chunk, and a changed chunk whose own record checksum remains
-valid. The emulator accepted the interrupted retry, preserved the old value
-until root publication, rejected the corrupt blob, and left signed images
-unchanged. The project requires an installed runner fixture; running the SDK
+valid. It also checks an unknown root version with a valid underlying EVS1
+checksum. The emulator accepted the interrupted retry, preserved the old value
+until root publication, rejected the corrupt blob and unknown version, and
+left signed images unchanged. The project requires an installed runner fixture; running the SDK
 build alone does not install the boot hook. No hardware claim follows from
 these tests.

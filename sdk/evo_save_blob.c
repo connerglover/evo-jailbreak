@@ -4,12 +4,13 @@
 
 #include <stdint.h>
 
-#define CHUNK_BYTES EVO_SAVE_MAX_BYTES
-#define CHUNKS 4u
-#define ROOT_BYTES 11u
+#define CHUNK_BYTES EVO_SAVE_BLOB_CHUNK_BYTES
+#define CHUNKS EVO_SAVE_BLOB_CHUNKS_PER_BANK
+#define ROOT_BYTES EVO_SAVE_BLOB_ROOT_BYTES
 
-#if EVO_SAVE_BLOB_MAX_BYTES != CHUNKS * CHUNK_BYTES
-#error Blob size must match four underlying save chunks
+#if CHUNK_BYTES != EVO_SAVE_MAX_BYTES || EVO_SAVE_BLOB_BANKS != 2u || \
+        EVO_SAVE_BLOB_FORMAT_VERSION != 1u || ROOT_BYTES != 11u
+#error Blob format v1 must match the underlying save records
 #endif
 
 /* Shared scratch keeps a failed read from partly changing its destination.
@@ -71,7 +72,9 @@ static int32_t read_root(const char *base, uint32_t base_bytes,
     int32_t size = evo_save_read(root_name, root, ROOT_BYTES);
     if (size < 0) return size;
     if (size != (int32_t)ROOT_BYTES || root[0] != 'E' || root[1] != 'V' ||
-            root[2] != 'B' || root[3] != '1' || root[4] > 1u ||
+            root[2] != 'B' ||
+            root[3] != (uint8_t)('0' + EVO_SAVE_BLOB_FORMAT_VERSION) ||
+            root[4] >= EVO_SAVE_BLOB_BANKS ||
             ((uint32_t)root[5] | ((uint32_t)root[6] << 8)) >
                 EVO_SAVE_BLOB_MAX_BYTES)
         return EVO_SAVE_CONFLICT;
@@ -152,7 +155,8 @@ int32_t evo_save_blob_write(const char *base, const void *data,
             if (check[at] != bytes[chunk * CHUNK_BYTES + at])
                 return EVO_SAVE_FLASH_ERROR;
     }
-    root[0] = 'E'; root[1] = 'V'; root[2] = 'B'; root[3] = '1';
+    root[0] = 'E'; root[1] = 'V'; root[2] = 'B';
+    root[3] = (uint8_t)('0' + EVO_SAVE_BLOB_FORMAT_VERSION);
     root[4] = bank;
     root[5] = (uint8_t)length;
     root[6] = (uint8_t)(length >> 8);
