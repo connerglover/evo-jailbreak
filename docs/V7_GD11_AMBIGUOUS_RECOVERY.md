@@ -119,3 +119,10 @@ probe left `GD11ST` in RAM. Preserve its result, then remove exactly that RAM
 program only after confirming it is the sole RAM Python entry. A fresh
 `GDNEXT` and matching 13-variable export check are still required before any
 new recovery design. The original GD11 writer remains non-replayable.
+
+The one-use exact-name RAM cleanup subsequently printed
+`GD11ST_RAM_CLEANUP_OK`. Its before/after full directory check found only the
+`GD11ST` RAM entry removed, and its result is saved in
+`.build/usb-control/v7-gd11st-ram-cleanup-2026-12-30-a/`. The original
+ambiguous writer journal and intent still match their pinned hashes. This is
+RAM housekeeping only; it does not advance the v7 installation.
