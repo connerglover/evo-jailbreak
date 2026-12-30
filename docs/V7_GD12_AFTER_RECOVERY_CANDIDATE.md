@@ -3,6 +3,9 @@
 Status: **offline candidate only**. `tools/run_gd12_from_recovery_candidate.py`
 has `PHYSICAL_GD12_ENABLED = False` and no port or writer CLI. Running the
 file prints read-only status. It has not written GD12 on the calculator.
+`tools/run_gd12_recovery_usb_entry.py` also has
+`ENTRY_PHYSICAL_ENABLED = False`. Its exact controller/validator SHA-256 pins
+and arm token do not dispatch a physical write while either flag is false.
 
 The candidate starts from the separate, completed `GDR11` recovery
 certificate. `tools/validate_gd12_recovery_parent.py` verifies that
@@ -49,6 +52,17 @@ claim. The separate disposable guest execution in
 flash delta and unchanged signed region. These are emulator and fake-backend
 results; they do not establish the physical USB timing or Archive state.
 
+`python tools/validate_gd12_recovery_entry_guest.py` additionally ran the
+fixed one-use entry and concrete `PhysicalBackend` methods through a
+disposable emulator guest bridge. It exercised program transfer, key presses,
+result screenshots, transport events, and RAM cleanup. The guest reported
+`GDNEXT 76`, `GDBK12 42`, `NATIVE 42`, and `GDNEXT 77`; only the GD12 256-byte
+target changed, and the signed region was unchanged. Reusing its claimed
+evidence directory was refused. The armed `COM4` CLI was rejected before any
+port access, while the no-port status command returned normally. The guest
+bridge models device info, the 13-file export gate, and RAM deletion; it does
+not validate physical serial timing, disconnects, or Archive exports.
+
 Before any physical entry is enabled, independently review the controller,
 its fixed paths and pinned hashes, the current GD11 recovery certificate,
 the physical adapter's RAM cleanup and screenshot timeouts, and the failure
@@ -57,3 +71,8 @@ device identity, and 13-export evidence; verify each still matches at the
 write boundary. A distinct, explicitly armed physical entry and a plan for
 an ambiguous write need separate review. Keep the GD11 certificate and
 original ambiguous journal immutable throughout.
+
+The remaining gate is an independent review of the exact pinned controller
+and entry files, with fresh **physical** preflight evidence and a recovery
+plan for an interrupted writer. Only a separate approval and code change
+could enable the physical entry; no hardware GD12 result is claimed here.

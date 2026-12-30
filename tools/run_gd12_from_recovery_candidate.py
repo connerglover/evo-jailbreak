@@ -112,11 +112,24 @@ def run_injected(backend, *, claim: Path = CLAIM, boundary: Path = BOUNDARY,
                  parent_certificate: Path = recovery.CERTIFICATE,
                  parent_claim: Path = recovery.CLAIM,
                  parent_evidence: Path = recovery.RECOVERY_OUTPUT,
-                 fake_fixture: bool = False, clock=time.time) -> dict:
+                 fake_fixture: bool = False, testing_guest: bool = False,
+                 entry_claimed_evidence: bool = False, clock=time.time) -> dict:
     """Inject a disposable backend; physical dispatch is intentionally blocked."""
-    if not fake_fixture:
+    if testing_guest:
+        if (fake_fixture or not entry_claimed_evidence or
+                not isinstance(backend, PhysicalBackend) or
+                backend.port != "GUEST-ONLY" or
+                evidence.resolve().is_relative_to(original.BASE.resolve()) or
+                not evidence.resolve().is_relative_to((ROOT / ".build").resolve()) or
+                parent_certificate != recovery.CERTIFICATE or
+                parent_claim != recovery.CLAIM or
+                parent_evidence != recovery.RECOVERY_OUTPUT):
+            raise RuntimeError("integrated GD12 guest path differs")
+    elif not fake_fixture:
         if not PHYSICAL_GD12_ENABLED:
             raise RuntimeError("physical GD12 continuation remains disabled")
+        if not entry_claimed_evidence:
+            raise RuntimeError("physical GD12 needs an exclusive one-use entry claim")
         if not isinstance(backend, PhysicalBackend) or backend.port != "COM4":
             raise RuntimeError("GD12 physical backend or port differs")
         if (claim != CLAIM or boundary != BOUNDARY or evidence != EVIDENCE or
@@ -125,6 +138,7 @@ def run_injected(backend, *, claim: Path = CLAIM, boundary: Path = BOUNDARY,
                 parent_evidence != recovery.RECOVERY_OUTPUT):
             raise RuntimeError("physical GD12 evidence paths differ")
     elif (isinstance(backend, PhysicalBackend) or
+          entry_claimed_evidence or
           getattr(backend, "port", None) is not None or
           claim.resolve() == CLAIM.resolve() or boundary.resolve() == BOUNDARY.resolve() or
           evidence.resolve() == EVIDENCE.resolve() or
@@ -136,12 +150,20 @@ def run_injected(backend, *, claim: Path = CLAIM, boundary: Path = BOUNDARY,
                              fake_evidence_dir=parent_evidence if fake_fixture else None)
     parent_sha = parent["parent_certificate_sha256"]
     original_pins = original.verify_static()
-    if claim.exists() or boundary.exists() or evidence.exists():
+    if (claim.exists() or boundary.exists() or
+            (evidence.exists() and not entry_claimed_evidence)):
         raise RuntimeError("GD12 claim, boundary, or evidence exists; never replay")
+    if testing_guest and (not evidence.is_dir() or
+                          {p.name for p in evidence.iterdir()} != {"working.flash"}):
+        raise RuntimeError("integrated guest evidence was not freshly claimed")
+    if entry_claimed_evidence and not testing_guest and (
+            not evidence.is_dir() or any(evidence.iterdir())):
+        raise RuntimeError("GD12 entry evidence was not freshly claimed")
     if backend.identity_sha256() != parent["device_identity_sha256"] or backend.ram_python_names():
         raise RuntimeError("GD12 identity or RAM Python boundary differs")
-    evidence.mkdir(parents=True, exist_ok=False)
-    recovery.sync_directory(evidence.parent)
+    if not entry_claimed_evidence:
+        evidence.mkdir(parents=True, exist_ok=False)
+        recovery.sync_directory(evidence.parent)
     marker = evidence / MARKER
     try:
         if backend.backup_count() != 13:
