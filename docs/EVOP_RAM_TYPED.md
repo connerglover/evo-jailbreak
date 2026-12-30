@@ -30,7 +30,7 @@ The attempted OS list-assignment call at `0x0044ba50` reset a disposable
 emulator guest before returning. A paired, pinned diagnostic now compares
 the same entry from stock Python `store_list` and from the old-slot EVOP App
 (`tools/validate_evop_ram_write_context.py`,
-`.build/evop-ram-write-context-m7lnkmm1/`). Stock arrived from
+`.build/evop-ram-write-context-nze81gkx/`). Stock arrived from
 `LR=0x0044c0ef`, created the live list, and returned without a reset. EVOP
 arrived from `LR=0x2017016b`, then entered a SecureFault at
 `PC=0x00100e60`, `SFAR=0x2345545a`, and reset. Both trials left Archive and
@@ -39,3 +39,18 @@ entry, so the differing incoming third argument alone does not explain the
 failure. The caller or object lifecycle difference is unresolved. A safe OS
 task handoff and lifecycle controls are needed before exposing `write_var`;
 this diagnostic is not a calculator-side writer.
+
+The first divergent OS branch is now identified. At `0x0038ce58`, stock
+Python's source slot is an anonymous list body and classifies as `r9=6`.
+The first EVOP trial passed the named list's metadata slot instead and
+classified as `r9=99`, taking the error path. A guarded second EVOP trial
+passed the adjacent body slot (`metadata slot - 4`) only when the source list
+was live and the target name was absent. It classified as `6`, returned with
+zero resets, and left an `EVSAV` list-shaped object in the live table beside
+`EVLST`. The OS USB directory still listed only `EVLST`; it did not expose
+`EVSAV`. The App's immediate result screen was red. With no source list, the
+guard never reached the OS routine and made no flash change. Evidence:
+`tools/probe_evop_ram_list_assign_slot.py`,
+`.build/evop-list-slot-60se3x9a/`. This partial table mutation is rejected
+as a RAM-variable write. A complete path needs an OS-owned temporary object
+and confirmation through the OS directory and normal variable lifecycle.

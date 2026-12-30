@@ -60,6 +60,15 @@ def main() -> None:
             stock_regs["lr"] != "0x0044c0ef" or
             stock_regs["r1"] != "0x2017d110"):
         raise RuntimeError("stock caller did not reach the measured assignment")
+    stock_class = output / "stock-class.state"
+    class_report = run(output / "stock-class.txt", str(cli), "run", str(bundle),
+                       "--flash-file", str(stock), "--load-state", str(stock_break),
+                       "--break", "0x0038ce58", "--max-cycles", "500000",
+                       "--save-state", str(stock_class))
+    stock_type = read_saved(cli, bundle, stock, stock_class)["registers"]["r9"]
+    if "stop: breakpoint pc=0x0038ce58" not in class_report or \
+            stock_type != "0x00000006":
+        raise RuntimeError("stock source did not classify as a list")
     completed = output / "stock-complete.state"
     stock_result = run(output / "stock-complete.txt", str(cli), "run", str(bundle),
                        "--flash-file", str(stock), "--load-state", str(stock_break),
@@ -90,6 +99,15 @@ def main() -> None:
             evop_regs["lr"] != "0x2017016b" or
             evop_regs["r1"] != "0x2017d0ec"):
         raise RuntimeError("EVOP caller did not reach the measured assignment")
+    evop_class = output / "evop-class.state"
+    class_report = run(output / "evop-class.txt", str(cli), "run", str(bundle),
+                       "--flash-file", str(evop), "--load-state", str(evop_break),
+                       "--break", "0x0038ce58", "--max-cycles", "500000",
+                       "--save-state", str(evop_class))
+    evop_type = read_saved(cli, bundle, evop, evop_class)["registers"]["r9"]
+    if "stop: breakpoint pc=0x0038ce58" not in class_report or \
+            evop_type != "0x00000063":
+        raise RuntimeError("named metadata slot was not rejected by the OS classifier")
     fault = run(output / "evop-fault.txt", str(cli), "run", str(bundle),
                 "--flash-file", str(evop), "--load-state", str(evop_break),
                 "--trace-range", "0x0044ba50..0x0044ba70", "--uart",
@@ -103,9 +121,11 @@ def main() -> None:
     summary = {
         "stock": {"lr": stock_regs["lr"], "r0": stock_regs["r0"],
                   "r1": stock_regs["r1"], "r2": stock_regs["r2"],
+                  "source_type_classifier": stock_type,
                   "reset": False, "live_list_created": True},
         "evop": {"lr": evop_regs["lr"], "r0": evop_regs["r0"],
                  "r1": evop_regs["r1"], "r2": evop_regs["r2"],
+                 "source_type_classifier": evop_type,
                  "secure_fault_pc": "0x00100e60", "sfar": "0x2345545a",
                  "reset": True},
         "third_argument_overwritten_at_entry": True,
