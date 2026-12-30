@@ -14,15 +14,31 @@ from audit_launcher_registry import ROOT, audit
 from archive_checkpoint_scan import entries
 from probe_launcher_capacity import read_ram
 from probe_resident_full_module_gate import (
-    COMPLETE, ORDER, PACKAGE, SOURCE, build_guarded, digest, record,
+    BUNDLE, COMPLETE, ORDER, PACKAGE, SOURCE, build_guarded, digest, record,
 )
 from validate_archive_chain import host_chain
-from validate_archive_wrap import run
+from validate_archive_wrap import HOME_SHA256, run
 from validate_resident_gated_order import reset_ram, record_bytes
 
 
 def mark(image: bytes, name: str):
     return [item for item in entries(image) if item.name == name]
+
+
+def cold_boot(output: Path, label: str, flash: Path, bundle: Path,
+              cli: Path) -> Path:
+    before = flash.read_bytes()
+    state = output / f"cold-{label}.state"
+    screen = output / f"cold-{label}.png"
+    report = run(output / f"cold-{label}.txt", str(cli), "run", str(bundle),
+                 "--flash-file", str(flash), "--keys", "wait=300",
+                 "--max-cycles", "3000000000", "--save-state", str(state),
+                 "--screenshot", str(screen))
+    if "resets: 0 " not in report or digest(screen.read_bytes()) != HOME_SHA256:
+        raise RuntimeError(f"cold Home changed after {label}")
+    if flash.read_bytes()[16 + 0x380000:16 + 0x1000000] != before[16 + 0x380000:16 + 0x1000000]:
+        raise RuntimeError(f"cold Home wrote flash after {label}")
+    return state
 
 
 def main() -> None:
@@ -80,6 +96,11 @@ def main() -> None:
                 mark(after, "GCFIXC")):
                 raise RuntimeError(f"early callback wrote flash after {name}")
             if name == "EVSD":
+                cold_state = cold_boot(output, "before-EVSA", flash, bundle, cli)
+                cold_ram = read_ram(cli, bundle, flash, cold_state,
+                                    {"marker": (0x2014065c, 4)})
+                if int.from_bytes(cold_ram["marker"], "little") != 0x5f:
+                    raise RuntimeError("cold boot staged before EVSA")
                 pre_final = bytes(after)
         else:
             active = mark(after, "GCFIXC")
@@ -96,6 +117,8 @@ def main() -> None:
                              "GCFIXC_active": name == "EVSA"})
     if pre_final is None:
         raise RuntimeError("pre-final fixture was not captured")
+    positive_final = flash.read_bytes()
+    (output / "pre-final.flash").write_bytes(pre_final)
     rejected = []
     for scenario in ("damaged_EVSB", "occupied_target"):
         branch = output / f"{scenario}.flash"
@@ -129,8 +152,58 @@ def main() -> None:
             raise RuntimeError(f"{scenario} did not refuse before writing flash")
         rejected.append({"scenario": scenario, "callback_marker": f"0x{marker:02x}",
                          "archive_and_signed_flash_unchanged": True})
+    final_free = host_chain(pre_final)[2] - ((build["gated_evsa_record_length"] + 3) & ~3) - 44
+    expected_data = (BUNDLE / "GCFIXC.data.bin").read_bytes()
+    partial = bytearray(pre_final)
+    target = 16 + final_free - 6144
+    if partial[target:target + 256] != b"\xff" * 256:
+        raise RuntimeError("interrupted block target not erased")
+    partial[target:target + 128] = expected_data[:128]
+    partial_flash = output / "partial-block.flash"
+    partial_flash.write_bytes(partial)
+    partial_sent = output / "send-EVSA-partial.state"
+    run(output / "send-EVSA-partial.txt", str(sender), str(bundle),
+        str(partial_flash), str(gated_wrapper), "EVSA", str(partial_sent),
+        "--native-file")
+    resumed, partial_home = reset_ram(output, "partial-block", partial_flash,
+                                      partial_sent, bundle, cli)
+    resumed_marker = read_ram(cli, bundle, partial_flash, partial_home,
+                              {"marker": (0x2014065c, 4)})
+    active = mark(resumed, "GCFIXC")
+    if (int.from_bytes(resumed_marker["marker"], "little") != 0x55 or
+        len(active) != 1 or record_bytes(resumed, active[0]) != expected_app or
+        resumed[16 + 0x380000:16 + 0x1000000] !=
+            positive_final[16 + 0x380000:16 + 0x1000000] or
+        resumed[16 + 0x380000:16 + 0x680000] != source[16 + 0x380000:16 + 0x680000]):
+        raise RuntimeError("interrupted first block did not resume")
+    cold_flash = output / "cold-activation.flash"
+    cold_flash.write_bytes(pre_final)
+    cold_sent = output / "send-EVSA-cold.state"
+    run(output / "send-EVSA-cold.txt", str(sender), str(bundle),
+        str(cold_flash), str(gated_wrapper), "EVSA", str(cold_sent), "--native-file")
+    # A fresh process models a cold power cycle after the last module transfer.
+    cold_before = cold_flash.read_bytes()
+    cold_state = output / "cold-activation.state"
+    cold_screen = output / "cold-activation.png"
+    cold_report = run(output / "cold-activation.txt", str(cli), "run", str(bundle),
+                      "--flash-file", str(cold_flash), "--keys", "wait=300",
+                      "--max-cycles", "3000000000", "--save-state", str(cold_state),
+                      "--screenshot", str(cold_screen))
+    cold_after = cold_flash.read_bytes()
+    cold_active = mark(cold_after, "GCFIXC")
+    if ("resets: 0 " not in cold_report or
+        digest(cold_screen.read_bytes()) != HOME_SHA256 or
+        len(cold_active) != 1 or record_bytes(cold_after, cold_active[0]) != expected_app or
+        cold_after[16 + 0x380000:16 + 0x1000000] !=
+            positive_final[16 + 0x380000:16 + 0x1000000] or
+        cold_after[16 + 0x380000:16 + 0x680000] != source[16 + 0x380000:16 + 0x680000] or
+        cold_before[16 + 0x380000:16 + 0x680000] != source[16 + 0x380000:16 + 0x680000]):
+        raise RuntimeError("cold activation after EVSA did not complete GCFIXC")
     result = {**build, "transfer_order": list(ORDER), "observations": observations,
               "rejected_controls": rejected,
+              "interrupted_first_block_resumed": True,
+              "cold_boot_before_EVSA_preserved_archive": True,
+              "cold_boot_after_EVSA_activated_canonical_GCFIXC": True,
               "canonical_GCFIXC_record": True, "signed_images_unchanged": True,
               "scope": "host-patched disposable emulator fixture only",
               "evidence_dir": str(output)}
