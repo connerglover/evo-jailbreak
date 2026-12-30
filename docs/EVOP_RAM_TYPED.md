@@ -82,6 +82,8 @@ list creation on launch. When creation ran from an Up callback, a later `Y=`
 reached EVOP with a stale Up token and still did not return Home. The two write
 paths have different demonstrated lifecycles.
 No hardware test has been done. A separate [emulator trial](EVOP_RAM_CREATE.md)
-now establishes a narrow list clone path through the OS outer assignment
-routine. The general writer still needs an OS-owned source object constructed
-from arbitrary data.
+now establishes a bounded OS-owned list creation path. Creating the list on
+an Up callback and exiting in that same callback preserved later App key
+handling, native export, GarbageCollect, and recreation after Reset RAM in the
+disposable emulator. This result covers small integer lists only. The general
+`write_var` callback remains null.

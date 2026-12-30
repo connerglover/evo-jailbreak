@@ -124,8 +124,26 @@ wrong-size list target were refused. There was no guest reset or protected
 flash change in the run. Evidence: ignored
 `.build/evop-ram-create-general-73k3z9v9/`.
 
-These checks occurred while the App remained active. The `Y=` key did not
-reach the EVOP callback after the OS outer assignment in the pinned key-path
-test. App exit, relaunch, Reset RAM, GarbageCollect, and hardware behavior
-remain unverified for this creation route. The general `write_var` callback
-remains null.
+These original checks occurred while the App remained active. Assigning on
+launch and returning `CONTINUE` disrupted later key delivery in the pinned
+key-path test. That sequence is not a usable write pattern.
+
+## Exiting after creation
+
+`python tools/validate_evop_ram_list_unbroken.py` independently compiled an
+EVOP carrier using `evo_ram_create_small_int_list()` to create RAM list
+`EVVAL` with `[7, 8]`. It called the helper on an Up callback and returned
+`EVO_PROGRAM_EXIT` in that same callback when creation succeeded. This trial
+used **no emulator breakpoints**. The first exit reached Home; a second launch
+received Up, found the identical list, and exited with `Y=`. The OS directory
+listed one `EVVAL`, and its native USB export matched the stock two-element
+list byte for byte.
+
+Guest GarbageCollect completed. The list remained directory-visible with the
+same export, and the App launched, received Up, and exited normally afterward.
+The OS Reset RAM command then removed the RAM list, as expected. The App
+remained installed and recreated the same list on the next launch. Signed
+images and active Archive payload hashes were preserved. Evidence: ignored
+`.build/evop-ram-unbroken-3_ubhppw/summary.json`. These results are from a
+disposable OS 7.1.0.4421 emulator only. Other variable formats and calculator
+hardware remain untested; the general `write_var` callback remains null.
