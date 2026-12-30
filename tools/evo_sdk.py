@@ -142,6 +142,57 @@ def package_carrier(name: str, built: Path) -> dict:
             "hardware_transfer": "not performed"}
 
 
+def validated_carrier_data(client: object, name: str, raw: bytes,
+                           *, outgoing: bool = False) -> bytes:
+    """Check a USB wrapper and the EVOP Python variable it contains."""
+    if len(raw) < 3 or client.evo_checksum(raw[:-2]) != int.from_bytes(raw[-2:], "big"):
+        raise RuntimeError("EVOP wrapper has a bad checksum")
+    parsed = client.cbor_loads(raw[:-2])
+    if not isinstance(parsed, dict):
+        raise RuntimeError("EVOP wrapper is not a map")
+    metadata, data = parsed.get("metaData"), parsed.get("data")
+    if (not isinstance(metadata, dict) or metadata.get("type") != 15 or
+            metadata.get("name") != client.token_encode_name(name) or
+            (outgoing and metadata.get("flags") != 1) or
+            not isinstance(data, bytes) or len(data) < 18 + len(name) or
+            data[8] != len(name)):
+        raise RuntimeError("variable is not an archived EVOP Python carrier")
+    start = 17 + len(name)
+    source_length = int.from_bytes(data[13 + len(name):15 + len(name)], "little")
+    if start + source_length + 1 != len(data) or data[-1] != 0:
+        raise RuntimeError("EVOP Python variable length differs")
+    try:
+        source = data[start:start + source_length].decode("ascii")
+        parse_transfer_source(source)
+    except (UnicodeError, ValueError) as exc:
+        raise RuntimeError("variable is not a valid EVOP carrier") from exc
+    if client.build_appvar(name, source) != data:
+        raise RuntimeError("EVOP Python variable body differs")
+    return data
+
+
+def outgoing_snapshot(info: dict, journal: Path, client: object) -> tuple[Path, bytes]:
+    """Pin exactly the bytes that USB will send before the first write."""
+    name = info["calculator_variable_name"]
+    require_carrier_name(name)
+    raw = Path(info["file"]).read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    if digest != info["sha256"]:
+        raise RuntimeError("outgoing EVOP wrapper changed after packaging")
+    data = validated_carrier_data(client, name, raw, outgoing=True)
+    snapshot = journal / f"{name}-outgoing.8py2"
+    snapshot.write_bytes(raw)
+    if hashlib.sha256(snapshot.read_bytes()).hexdigest() != digest:
+        raise RuntimeError("outgoing EVOP journal snapshot differs")
+    return snapshot, data
+
+
+def require_carrier_name(name: str) -> None:
+    if (not isinstance(name, str) or not 1 <= len(name) <= 8 or
+            any(letter not in "ABCDEFGHIJKLMNOPQRSTUVWXYZ" for letter in name)):
+        raise RuntimeError("invalid EVOP variable name")
+
+
 def send(project: Path, port: str, *, transfer: bool = False,
          usb_factory=Usb) -> dict:
     return send_info(package(project), port, transfer=transfer,
@@ -152,33 +203,26 @@ def send_info(info: dict, port: str, *, transfer: bool = False,
               usb_factory=Usb) -> dict:
     if not transfer:
         return {**info, "mode": "offline package verification"}
+    CONTROL.mkdir(parents=True, exist_ok=True)
     journal = Path(tempfile.mkdtemp(prefix="evop-send-", dir=CONTROL))
     usb = usb_factory(port, journal)
     name = info["calculator_variable_name"]
     if "pkg-version: 7.1.0.4421" not in usb.call("--get-info"):
         raise RuntimeError("connected calculator OS differs")
-    listing = usb.call("--list-files")
-    if any(re.match(rf"^\s*{name}\s+type=", line) for line in listing.splitlines()):
+    if archived_carrier_count(usb, name):
         raise RuntimeError(f"{name} already exists; remove or rename it before sending")
-    wrapper = Path(info["file"])
+    client = load_client()
+    wrapper, expected = outgoing_snapshot(info, journal, client)
     usb.record({"event": "before_archive_transfer", "name": name,
-                "wrapper_sha256": info["sha256"]})
+                "wrapper_sha256": info["sha256"], "snapshot": str(wrapper)})
     usb.call("--send-file", str(wrapper), "archive")
     usb.record({"event": "archive_transfer_returned", "name": name})
-    if not re.search(rf"(?m)^\s*{name}\s+type=\s*15\s+size=\s*\d+\s+ARC\s*$",
-                     usb.call("--list-files")):
-        raise RuntimeError(f"{name} is missing from the Archive directory")
+    if archived_carrier_count(usb, name) != 1:
+        raise RuntimeError(f"{name} is not one archived Python carrier")
     exported = journal / f"{name}-export.8py2"
     usb.call("--get-file", name, "15", str(exported))
-    client = load_client()
     raw = exported.read_bytes()
-    if client.evo_checksum(raw[:-2]) != int.from_bytes(raw[-2:], "big"):
-        raise RuntimeError("exported EVOP wrapper checksum differs")
-    actual = client.cbor_loads(raw[:-2])
-    expected = client.cbor_loads(wrapper.read_bytes()[:-2])
-    if (actual["metaData"].get("type") != 15 or
-            actual["metaData"].get("name") != expected["metaData"].get("name") or
-            actual.get("data") != expected.get("data")):
+    if validated_carrier_data(client, name, raw) != expected:
         raise RuntimeError("exported EVOP carrier differs from the package")
     usb.record({"event": "archive_export_verified", "name": name,
                 "sha256": hashlib.sha256(raw).hexdigest()})
@@ -186,6 +230,7 @@ def send_info(info: dict, port: str, *, transfer: bool = False,
 
 
 def archived_carrier_count(usb: Usb, name: str) -> int:
+    require_carrier_name(name)
     matches = []
     for line in usb.call("--list-files").splitlines():
         match = re.fullmatch(
@@ -205,26 +250,7 @@ def export_carrier(usb: Usb, name: str, client: object,
     backup = usb.journal_dir / f"{name}-{label}.8py2"
     usb.call("--get-file", name, "15", str(backup))
     raw = backup.read_bytes()
-    if len(raw) < 3 or client.evo_checksum(raw[:-2]) != int.from_bytes(raw[-2:], "big"):
-        raise RuntimeError("existing carrier export has a bad checksum")
-    parsed = client.cbor_loads(raw[:-2])
-    metadata, data = parsed.get("metaData", {}), parsed.get("data")
-    if (metadata.get("type") != 15 or
-            metadata.get("name") != client.token_encode_name(name) or
-            not isinstance(data, bytes) or len(data) < 18 + len(name) or
-            data[8] != len(name)):
-        raise RuntimeError("existing variable is not an EVOP Python carrier")
-    start = 17 + len(name)
-    source_length = int.from_bytes(data[13 + len(name):15 + len(name)], "little")
-    if start + source_length + 1 != len(data) or data[-1] != 0:
-        raise RuntimeError("existing Python variable length differs")
-    try:
-        source = data[start:start + source_length].decode("ascii")
-        parse_transfer_source(source)
-    except (UnicodeError, ValueError) as exc:
-        raise RuntimeError("existing variable is not a valid EVOP carrier") from exc
-    if client.build_appvar(name, source) != data:
-        raise RuntimeError("existing Python variable body differs")
+    data = validated_carrier_data(client, name, raw)
     usb.record({"event": "existing_carrier_backed_up", "name": name,
                 "file": str(backup), "sha256": hashlib.sha256(raw).hexdigest()})
     return backup, data
@@ -240,6 +266,7 @@ def update_info(info: dict, port: str, *, transfer: bool = False,
                 usb_factory=Usb) -> dict:
     if not transfer:
         return {**info, "mode": "offline update package verification"}
+    CONTROL.mkdir(parents=True, exist_ok=True)
     journal = Path(tempfile.mkdtemp(prefix="evop-update-", dir=CONTROL))
     usb = usb_factory(port, journal)
     name = info["calculator_variable_name"]
@@ -249,13 +276,13 @@ def update_info(info: dict, port: str, *, transfer: bool = False,
         raise RuntimeError(f"{name} is not one archived Python carrier")
     client = load_client()
     backup, previous = export_carrier(usb, name, client)
-    wrapper = Path(info["file"])
-    expected = client.cbor_loads(wrapper.read_bytes()[:-2])["data"]
+    wrapper, expected = outgoing_snapshot(info, journal, client)
     if previous == expected:
         return {**info, "mode": "already installed", "backup": str(backup),
                 "journal": str(journal)}
     usb.record({"event": "before_archive_replace", "name": name,
-                "new_wrapper_sha256": info["sha256"]})
+                "new_wrapper_sha256": info["sha256"],
+                "snapshot": str(wrapper)})
     try:
         usb.call("--send-file", str(wrapper), "archive")
         usb.record({"event": "archive_replace_returned", "name": name})
