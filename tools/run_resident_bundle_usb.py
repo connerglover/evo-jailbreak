@@ -34,6 +34,12 @@ PACKAGES = {
         "manifest": "5084bfd6c8aba7cffd28e2a66dbbd310f828df292f3ec0685fc3df6e5633a0f0",
         "postflight": "22e28fe7a46f4039565c91dec7db10b1b103211431527df893480af4d1337ef0",
     },
+    "resident-bundle-usb-v6": {
+        "stage": "resident-distinct-postgc-candidate-v6",
+        "manifest": "fcf7411f26a302bc03ee58f2c54d5959ee2b4716f4b7b84a2259c08058020fda",
+        "postflight": "a45701809db8b13d03e9bffb0ef8d320c2986eb3b8146222aef07a3fbdccf989",
+        "hardware_enabled": False,
+    },
 }
 ORDER = ["EVSA", "EVSB", "EVSC", "EVSD", "EVCKPA"]
 
@@ -167,6 +173,9 @@ def main() -> None:
                         help="write five Archive variables after GCFIXD preflight")
     args = parser.parse_args()
     manifest, client = check_package(args.package)
+    if args.transfer and not package_profile(args.package).get(
+            "hardware_enabled", True):
+        parser.error("v6 hardware use awaits a fresh device preflight and backup review")
     if not args.transfer:
         print(json.dumps({"mode": "offline package verification",
                           "order": manifest["transfer_order"]}, indent=2))

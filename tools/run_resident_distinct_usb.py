@@ -43,6 +43,16 @@ PACKAGES = {
                        "previous_slot_sha256":
                        "60a17d81cbeb74493ae0417f5e76295a45edca1c1bc832aae56ea04818df82a0"},
     },
+    "resident-distinct-postgc-candidate-v6": {
+        "manifest": "86d77dc15cf1e2b0419c656be2c8bddfbc7617fbcef4ee4ad24179afacb46a9c",
+        "data": "df2cf617ef33ed36441798b5027422dc090c3582a8fdf556f4cda4c9f01ab7cb",
+        "status": "3469bf78a5b98ba8924932824cf7ac5626f8428ee4b953de8f1d17b7ea602598",
+        "postflight": "73025fa8c0197eedd7f156b1aebc8302908ed869888b27f345dda8a622594fd1",
+        "relocation": {"runner_bytes": 736, "exec_ram": "0x20173000",
+                       "previous_slot_sha256":
+                       "60a17d81cbeb74493ae0417f5e76295a45edca1c1bc832aae56ea04818df82a0"},
+        "hardware_enabled": False,
+    },
 }
 FILE_MANAGER_REFERENCE = CONTROL / "before-gb1a.png"
 NATIVE42_REFERENCE = CONTROL / "after-gb1a.png"
@@ -253,6 +263,9 @@ def main() -> None:
     if args.max_stages is not None and not args.install:
         parser.error("--max-stages requires --install")
     manifest, by_index, order = load_package(args.package)
+    if (args.install or args.probe) and not package_profile(args.package).get(
+            "hardware_enabled", True):
+        parser.error("v6 hardware use awaits a fresh device preflight and backup review")
     if not args.install and not args.probe:
         print(json.dumps({"package": str(args.package), "stages": len(order),
                           "first": order[0], "last": order[-1],

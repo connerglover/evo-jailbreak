@@ -1,0 +1,82 @@
+# v6 local SDK installer candidate
+
+This is a source-generated, **local** candidate for OS 7.1.0.4421. It adds
+per-draw selected/idle icon recoloring to the v5 relocated EVOP runner. The
+measured v5 package remains unchanged.
+
+## Rebuild inputs
+
+The builder requires two ignored, user-supplied emulator flash inputs:
+
+| Input | Measured SHA-256 | Local example |
+| --- | --- | --- |
+| Post-GC 4 KiB GCFIXB source | `1e176a068dbcacd6e1b1117587823f5301b70b671ae38123df328cdac7c6c7eb` | `.build/resident-gc-final-gc-8sz93dfm/working.flash` |
+| 12 KiB GCFIXB donor | `27e621f9c9bc13bf1b1ad10242deb49a15fa0a9a0cb182973bbfed93f3df7a73` | `.build/two-stage-gc-restart-ezbusdwh/compacted.flash` |
+
+The donor's 172-byte icon provider must match the checked-in legacy assembly.
+The builder changes only those bytes to the new per-draw provider before
+regenerating the base and 41 GCFIXD stages. It also checks that GCFIXD and the
+four-module GCFIXC follow-up contain the new provider. The generated stage
+scripts encode bytes from the owner's OS and measured Archive; they remain in
+ignored `.build` and are not committed or published.
+
+```powershell
+python tools/rebuild_resident_v6.py --source .build/resident-gc-final-gc-8sz93dfm/working.flash --donor .build/two-stage-gc-restart-ezbusdwh/compacted.flash --output-dir .build/resident-v6-eager-candidate-final
+python tools/rebuild_resident_v6.py --verify .build/resident-v6-eager-candidate-final
+```
+
+The checked build has 49 indexed record and stage artifacts. Two independent
+builds matched the GCFIXD data/header, GCFIXC data/header, and all 41 stage
+program hashes. The GCFIXD data SHA-256 is
+`df2cf617ef33ed36441798b5027422dc090c3582a8fdf556f4cda4c9f01ab7cb`;
+the eager provider SHA-256 is
+`ef2870981d1f0cc5e3cf424c28d31816d64bfb7f5705ae2f5d1f8ab60ed737cb`.
+The grouped GCFIXC data SHA-256 is
+`d1a4428964db194ace14b734a7013bf5755fdcacb906d594b1c40fc1faf4e48d`.
+
+The disposable guest-install sequence used:
+
+```powershell
+python tools/validate_guest_resident_upgrade.py --source-flash .build/resident-gc-final-gc-8sz93dfm/working.flash --stage-dir .build/resident-v6-eager-candidate-final/candidate
+python tools/validate_guest_resident_bundle.py .build/guest-resident-upgrade-jj4_3oou/working.flash .build/resident-v6-eager-candidate-final/candidate/bundle
+```
+
+After the two guest emulator installs produce GCFIXD and GCFIXC flash images,
+materialize the fixed local stage and wrapper directories, then verify the
+offline package:
+
+```powershell
+python tools/materialize_resident_v6.py --build-dir .build/resident-v6-eager-candidate-final --source-flash .build/resident-gc-final-gc-8sz93dfm/working.flash --installed-d .build/guest-resident-upgrade-jj4_3oou/working.flash --installed-c .build/guest-resident-bundle-lkv9gkad/working.flash
+python tools/materialize_resident_v6.py --verify-local
+python tools/materialize_resident_v6.py --pack-local .build/evo-sdk-release-v6-candidate.zip
+python tools/materialize_resident_v6.py --verify-zip .build/evo-sdk-release-v6-candidate.zip
+```
+
+The local ZIP has 61 indexed files and SHA-256
+`816ac3be5fb9ed46391750759aa6decd8e6a341919433c4a5c1f86ee0c17505c`.
+It contains guarded stage scripts, GDNEXT/GCDPOST/GCCPOST read-only probes,
+and archived EVSA–EVSD/EVCKPA wrappers. The guarded USB controllers accept
+v6 for **offline package verification only**. Their `--probe`, `--install`,
+and `--transfer` modes reject v6 before opening a serial port.
+`python tools/validate_resident_v6_package.py` checked an extraction in a
+different directory, compared the two independent builds, and rejected a ZIP
+with one changed stage byte; evidence is
+`.build/resident-v6-package-validation.json`.
+
+## Emulator evidence
+
+| Check | Result | Ignored evidence |
+| --- | --- | --- |
+| 41-stage guest GCFIXD install | Exact record, normal Home and Apps list, signed images unchanged | `.build/guest-resident-upgrade-jj4_3oou/` |
+| Guest grouped follow-up | Four modules and checkpoint transferred; GCFIXC active, GCFIXD retired, zero resets | `.build/guest-resident-bundle-lkv9gkad/` |
+| OS GarbageCollect | Active records and signed images preserved; Apps list before and after | `.build/resident-gc-final-gc-iuoiwdom/` |
+| OS Reset RAM after GC | Runner and SmartPad registered; EvoColor and SmartPad opened | `.build/gc-sdk-reset-rffl0dn2/` |
+| Icon focus | 1,080 cyan/blue accent pixels changed and restored; EvoColor opened | `.build/gc-hover-icon-4rzc7ba7/` |
+| Read-only probes | GDNEXT distinguished ten stage boundaries; GCDPOST and GCCPOST rejected preinstall/damaged records | `.build/resident-upgrade-status-mg2285g1/`, `.build/resident-bundle-postflight-mfz5wel4/`, `.build/resident-bundle-postflight-qmwe6bwu/` |
+
+No v6 stage has run on hardware. A fresh read-only device layout and backup
+review are required before generating a physical package. This candidate is
+bound to the two local flash fixtures and still uses a fixed checkpoint for
+the grouped follow-up. A fresh checkout without those user-supplied inputs
+cannot rebuild these exact bytes. It is not the one-click, automatic
+on-calculator installer.

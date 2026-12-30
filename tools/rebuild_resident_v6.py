@@ -1,0 +1,168 @@
+"""Build an eager-icon resident SDK upgrade from pinned local flash inputs.
+
+This produces guarded emulator stages, not a calculator installation package.
+The original source and donor flashes stay untouched.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+from archive_checkpoint_scan import entries
+from audit_launcher_registry import ROOT
+from build import compile_payload
+from build_resident_distinct_upgrade import build as build_distinct
+from build_resident_upgrade import build as build_base
+
+
+SOURCE_SHA256 = "1e176a068dbcacd6e1b1117587823f5301b70b671ae38123df328cdac7c6c7eb"
+DONOR_SHA256 = "27e621f9c9bc13bf1b1ad10242deb49a15fa0a9a0cb182973bbfed93f3df7a73"
+PROVIDER_OFFSET = 1360
+DEFINES = ("EVO_GC_RUNNER=1", "EVO_HOVER_CORNER=0x182d",
+           "EVO_HOVER_SELECTED=0x07ff", "EVO_HOVER_IDLE=0x035a",
+           "EVO_HOVER_PALETTE_OFFSET=12")
+
+
+def digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def build(source_path: Path, donor_path: Path, output: Path) -> dict:
+    if output.exists():
+        raise RuntimeError(f"output already exists: {output}")
+    source, donor = source_path.read_bytes(), donor_path.read_bytes()
+    if digest(source) != SOURCE_SHA256 or digest(donor) != DONOR_SHA256:
+        raise RuntimeError("input flash differs from the measured source or donor")
+    output.mkdir(parents=True)
+    provider = ROOT / "payload/archive_gc_icon_provider.S"
+    legacy, _ = compile_payload(provider, output / "legacy-provider",
+                                DEFINES + ("EVO_HOVER_THROTTLED=1",))
+    eager, _ = compile_payload(provider, output / "eager-provider", DEFINES)
+    hooks = [entry for entry in entries(donor)
+             if entry.name == "GCFIXB" and entry.status == 255 and
+             entry.length == 12288]
+    if len(hooks) != 1 or len(legacy) != len(eager) or len(eager) > 224:
+        raise RuntimeError("donor resident provider layout changed")
+    at = 16 + hooks[0].data + PROVIDER_OFFSET
+    if donor[at:at + len(legacy)] != legacy:
+        raise RuntimeError("donor's icon provider differs from legacy source")
+    revised = bytearray(donor)
+    revised[at:at + len(eager)] = eager
+    if (revised[:at] != donor[:at] or
+            revised[at + len(eager):] != donor[at + len(legacy):] or
+            revised[16 + 0x380000:16 + 0x680000] !=
+            donor[16 + 0x380000:16 + 0x680000]):
+        raise RuntimeError("donor patch touched more than the icon provider")
+    patched = output / "eager-donor.flash"
+    patched.write_bytes(revised)
+    base_dir = output / "base"
+    build_base(source_path, patched, base_dir, legacy_runner=True)
+    stage_dir = output / "candidate"
+    candidate = build_distinct(source_path, base_dir, stage_dir,
+                               relocate_evop=True)
+    target = (stage_dir / "GCFIXD.data.bin").read_bytes()
+    if (candidate["source_flash_sha256"] != SOURCE_SHA256 or
+            candidate["target_name"] != "GCFIXD" or
+            target[PROVIDER_OFFSET:PROVIDER_OFFSET + len(eager)] != eager or
+            len(candidate["stages"]) != 41):
+        raise RuntimeError("v6 candidate lacks the eager provider or stage sequence")
+    grouped_data = (stage_dir / "bundle/GCFIXC.data.bin").read_bytes()
+    grouped = json.loads((stage_dir / "bundle/manifest.json").read_text(
+        encoding="utf-8"))
+    if (grouped_data.find(eager) != 5760 or
+            [item["name"] for item in grouped["modules"]] !=
+            ["EVSA", "EVSB", "EVSC", "EVSD"]):
+        raise RuntimeError("v6 grouped follow-up lacks the eager provider")
+    artifacts = {}
+    for path in (stage_dir / "GCFIXD.data.bin",
+                 stage_dir / "GCFIXD.header.bin",
+                 stage_dir / "bundle/GCFIXC.data.bin",
+                 stage_dir / "bundle/GCFIXC.header.bin"):
+        artifacts[path.relative_to(stage_dir).as_posix()] = digest(path.read_bytes())
+    for stage in candidate["stages"]:
+        path = Path(stage["program"])
+        if digest(path.read_bytes()) != stage["program_sha256"]:
+            raise RuntimeError(f"stage {stage['index']} differs from manifest")
+        artifacts[path.relative_to(stage_dir).as_posix()] = digest(path.read_bytes())
+    for module in grouped["modules"]:
+        path = Path(module["file"])
+        if digest(path.read_bytes()) != module["program_sha256"]:
+            raise RuntimeError(f"grouped module {module['name']} differs")
+        artifacts[path.relative_to(stage_dir).as_posix()] = digest(path.read_bytes())
+    result = {"format": "evo-resident-v6-emulator-candidate",
+              "source_flash_sha256": SOURCE_SHA256,
+              "donor_flash_sha256": DONOR_SHA256,
+              "provider_source_sha256": digest(provider.read_bytes()),
+              "legacy_provider_sha256": digest(legacy),
+              "eager_provider_sha256": digest(eager),
+              "patched_donor_sha256": digest(revised),
+              "base_record_sha256": digest((base_dir / "GCFIXB.data.bin").read_bytes()),
+              "target_record_sha256": digest(target),
+              "target_header_sha256": digest((stage_dir / "GCFIXD.header.bin").read_bytes()),
+              "grouped_record_sha256": digest(grouped_data),
+              "stage_count": len(candidate["stages"]),
+              "artifacts": artifacts,
+              "scope": "disposable emulator candidate; hardware preflight required"}
+    (output / "v6-index.json").write_text(json.dumps(result, indent=2) + "\n",
+                                           encoding="utf-8")
+    return result
+
+
+def verify(output: Path) -> dict:
+    index = json.loads((output / "v6-index.json").read_text(encoding="utf-8"))
+    files = index.get("artifacts")
+    if (index.get("format") != "evo-resident-v6-emulator-candidate" or
+            index.get("source_flash_sha256") != SOURCE_SHA256 or
+            index.get("donor_flash_sha256") != DONOR_SHA256 or
+            index.get("provider_source_sha256") !=
+            digest((ROOT / "payload/archive_gc_icon_provider.S").read_bytes()) or
+            index.get("stage_count") != 41 or not isinstance(files, dict) or
+            len(files) != 49):
+        raise RuntimeError("v6 candidate index or source differs")
+    for name, expected in files.items():
+        parts = Path(name).parts
+        if (not parts or Path(name).is_absolute() or ".." in parts or
+                not name.endswith((".bin", ".py")) or
+                digest((output / "candidate" / name).read_bytes()) != expected):
+            raise RuntimeError(f"v6 artifact differs: {name}")
+    stage = json.loads((output / "candidate/manifest.json").read_text(
+        encoding="utf-8"))
+    grouped = json.loads((output / "candidate/bundle/manifest.json").read_text(
+        encoding="utf-8"))
+    if (stage.get("target_name") != "GCFIXD" or
+            stage.get("target_data_sha256") != index["target_record_sha256"] or
+            grouped.get("new_data_sha256") != index["grouped_record_sha256"] or
+            {f"bundle/{item['name']}.py": item["program_sha256"]
+             for item in grouped["modules"]} !=
+            {key: value for key, value in files.items()
+             if key.startswith("bundle/") and key.endswith(".py")}):
+        raise RuntimeError("v6 stage or grouped manifest differs")
+    return {"artifact_count": len(files), "stage_count": 41,
+            "eager_provider_sha256": index["eager_provider_sha256"],
+            "scope": index["scope"]}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", type=Path)
+    parser.add_argument("--donor", type=Path)
+    parser.add_argument("--output-dir", type=Path)
+    parser.add_argument("--verify", type=Path)
+    args = parser.parse_args()
+    if args.verify:
+        if args.source or args.donor or args.output_dir:
+            parser.error("--verify takes no build inputs")
+        result = verify(args.verify.resolve())
+    else:
+        if not args.source or not args.donor or not args.output_dir:
+            parser.error("build needs --source, --donor, and --output-dir")
+        result = build(args.source.resolve(), args.donor.resolve(),
+                       args.output_dir.resolve())
+    print(json.dumps(result, indent=2))
+
+
+if __name__ == "__main__":
+    main()
