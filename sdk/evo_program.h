@@ -52,14 +52,20 @@ EVO_INLINE uint32_t evo_ticks(const evo_program_api_v1 *api) {
 
 EVO_INLINE int32_t evo_read_var(const evo_program_api_v1 *api,
                                    const char *name, void *data, uint32_t capacity) {
-    return api && api->read_var ? api->read_var(name, data, capacity)
-                                : EVO_PROGRAM_UNAVAILABLE;
+    if (!api || api->magic != EVO_PROGRAM_API_MAGIC ||
+            api->size < offsetof(evo_program_api_v1, read_var) +
+                        sizeof(api->read_var) || !api->read_var)
+        return EVO_PROGRAM_UNAVAILABLE;
+    return api->read_var(name, data, capacity);
 }
 
 EVO_INLINE int32_t evo_write_var(const evo_program_api_v1 *api,
                                     const char *name, const void *data, uint32_t size) {
-    return api && api->write_var ? api->write_var(name, data, size)
-                                 : EVO_PROGRAM_UNAVAILABLE;
+    if (!api || api->magic != EVO_PROGRAM_API_MAGIC ||
+            api->size < offsetof(evo_program_api_v1, write_var) +
+                        sizeof(api->write_var) || !api->write_var)
+        return EVO_PROGRAM_UNAVAILABLE;
+    return api->write_var(name, data, size);
 }
 
 /* Internal read-only Archive lookup for OS 7.1.0.4421. Pointers returned by
