@@ -21,13 +21,17 @@ scripts encode bytes from the owner's OS and measured Archive; they remain in
 ignored `.build` and are not committed or published.
 
 ```powershell
-python tools/rebuild_resident_v6.py --source .build/resident-gc-final-gc-8sz93dfm/working.flash --donor .build/two-stage-gc-restart-ezbusdwh/compacted.flash --output-dir .build/resident-v6-eager-candidate-final
-python tools/rebuild_resident_v6.py --verify .build/resident-v6-eager-candidate-final
+python tools/rebuild_resident_v6.py --source .build/resident-gc-final-gc-8sz93dfm/working.flash --donor .build/two-stage-gc-restart-ezbusdwh/compacted.flash --output-dir .build/resident-v6-eager-candidate-resumable
+python tools/rebuild_resident_v6.py --verify .build/resident-v6-eager-candidate-resumable
 ```
 
 The checked build has 49 indexed record and stage artifacts. Two independent
 builds matched the GCFIXD data/header, GCFIXC data/header, and all 41 stage
-program hashes. The GCFIXD data SHA-256 is
+program hashes. The second build is under
+`.build/resident-v6-eager-candidate-resumable-b/`. Stage 49 now resumes an
+exact one-, two-, or three-byte prefix of the Archive magic word; its script
+SHA-256 is `372bf6e5a783a3679b69f9918c296efd7c63644faf1c1f3515055704f3526ad6`.
+The GCFIXD data SHA-256 is
 `df2cf617ef33ed36441798b5027422dc090c3582a8fdf556f4cda4c9f01ab7cb`;
 the eager provider SHA-256 is
 `ef2870981d1f0cc5e3cf424c28d31816d64bfb7f5705ae2f5d1f8ab60ed737cb`.
@@ -37,8 +41,8 @@ The grouped GCFIXC data SHA-256 is
 The disposable guest-install sequence used:
 
 ```powershell
-python tools/validate_guest_resident_upgrade.py --source-flash .build/resident-gc-final-gc-8sz93dfm/working.flash --stage-dir .build/resident-v6-eager-candidate-final/candidate
-python tools/validate_guest_resident_bundle.py .build/guest-resident-upgrade-jj4_3oou/working.flash .build/resident-v6-eager-candidate-final/candidate/bundle
+python tools/validate_guest_resident_upgrade.py --source-flash .build/resident-gc-final-gc-8sz93dfm/working.flash --stage-dir .build/resident-v6-eager-candidate-resumable/candidate
+python tools/validate_guest_resident_bundle.py .build/guest-resident-upgrade-jj4_3oou/working.flash .build/resident-v6-eager-candidate-resumable/candidate/bundle
 ```
 
 After the two guest emulator installs produce GCFIXD and GCFIXC flash images,
@@ -46,14 +50,17 @@ materialize the fixed local stage and wrapper directories, then verify the
 offline package:
 
 ```powershell
-python tools/materialize_resident_v6.py --build-dir .build/resident-v6-eager-candidate-final --source-flash .build/resident-gc-final-gc-8sz93dfm/working.flash --installed-d .build/guest-resident-upgrade-jj4_3oou/working.flash --installed-c .build/guest-resident-bundle-lkv9gkad/working.flash
+python tools/materialize_resident_v6.py --build-dir .build/resident-v6-eager-candidate-resumable --source-flash .build/resident-gc-final-gc-8sz93dfm/working.flash --installed-d .build/guest-resident-upgrade-jj4_3oou/working.flash --installed-c .build/guest-resident-bundle-lkv9gkad/working.flash
 python tools/materialize_resident_v6.py --verify-local
 python tools/materialize_resident_v6.py --pack-local .build/evo-sdk-release-v6-candidate.zip
 python tools/materialize_resident_v6.py --verify-zip .build/evo-sdk-release-v6-candidate.zip
 ```
 
 The local ZIP has 61 indexed files and SHA-256
-`816ac3be5fb9ed46391750759aa6decd8e6a341919433c4a5c1f86ee0c17505c`.
+`26473101922f505bdb3380e3ab88cd81767d5cc661d09838eb07693417550f61`.
+It supersedes the earlier local v6 ZIP, which contained a stage 49 that could
+not resume an interrupted magic word. The earlier ignored artifacts are saved
+locally with a `-pre-magic-repair` suffix.
 It contains guarded stage scripts, GDNEXT/GCDPOST/GCCPOST read-only probes,
 and archived EVSA–EVSD/EVCKPA wrappers. The guarded USB controllers accept
 v6 for **offline package verification only**. Their `--probe`, `--install`,
@@ -73,6 +80,11 @@ with one changed stage byte; evidence is
 | OS Reset RAM after GC | Runner and SmartPad registered; EvoColor and SmartPad opened | `.build/gc-sdk-reset-rffl0dn2/` |
 | Icon focus | 1,080 cyan/blue accent pixels changed and restored; EvoColor opened | `.build/gc-hover-icon-4rzc7ba7/` |
 | Read-only probes | GDNEXT distinguished ten stage boundaries; GCDPOST and GCCPOST rejected preinstall/damaged records | `.build/resident-upgrade-status-mg2285g1/`, `.build/resident-bundle-postflight-mfz5wel4/`, `.build/resident-bundle-postflight-qmwe6bwu/` |
+| Interrupted commit | Erased, one-, two-, three-byte magic prefixes and both active hooks each survived OS Reset RAM and App opening; the repaired stage 49 completed every prefix; guarded stage 50 retired the old hook from the reset image | `.build/resident-v6-commit-window-bfksefc8/summary.json` |
+
+An invalid `33ffffff` magic prefix returned `NATIVE 45` and left Archive
+unchanged. Repeating stage 49 with the complete magic returned `NATIVE 42`
+without changing Archive. Both guest runs are under `.build/v6-commit-window/`.
 
 The completed post-GarbageCollect flash also passed selected, idle, and
 reselected icon checks: exactly 1,080 accent pixels changed and returned,
@@ -106,12 +118,12 @@ does not include the hidden GCFIXB hook. Record a fresh Archive inventory and
 payload-hash baseline as well: `GDNEXT` pins the three App headers, old hook,
 chain, and target span, but does not hash every user payload.
 
-The v6 candidate also needs focused interrupted-stage emulator controls at
-the data, header-tail, magic, retirement, transfer, and RAM-clear boundaries.
-In particular, stage 49 activates GCFIXD before stage 50 retires GCFIXB;
-verify cold boot, Reset RAM, and guarded stage-50 continuation in that
-two-active-record state. The older distinct-name candidate passed this
-boundary, but the v6 bytes need their own control.
+The v6 candidate passed the magic commit boundary with all five prefix states,
+including the two-active-hook image. Each state cold booted and survived OS
+Reset RAM; EvoColor and SmartPad opened. The repaired stage 49 completed each
+incomplete prefix and stage 50 retired the old hook from the reset image.
+Its separate data, header-tail, retirement, transfer, and RAM-clear
+interruption boundaries still need focused emulator controls.
 Check partial bundle-wrapper transfer and RAM headroom before hardware use.
 Then verify postflight, the live Apps list after GarbageCollect, Reset RAM,
 power cycle, and idle-icon stability as separate physical observations.

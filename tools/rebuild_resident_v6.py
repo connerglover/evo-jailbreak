@@ -16,6 +16,8 @@ from audit_launcher_registry import ROOT
 from build import compile_payload
 from build_resident_distinct_upgrade import build as build_distinct
 from build_resident_upgrade import build as build_base
+from build_segmented_app_installer import fnv1a
+from validate_archive_wrap import run
 
 
 SOURCE_SHA256 = "1e176a068dbcacd6e1b1117587823f5301b70b671ae38123df328cdac7c6c7eb"
@@ -28,6 +30,83 @@ DEFINES = ("EVO_GC_RUNNER=1", "EVO_HOVER_CORNER=0x182d",
 
 def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def repairable_magic_stage(stage_dir: Path, candidate: dict) -> None:
+    """Make v6's final magic word resumable after an exact byte prefix.
+
+    The generic stage hashes an erased magic word and rejects any interrupted
+    write. This v6-only variant hashes the data and header tail separately,
+    then accepts only the three exact magic prefixes or a wholly erased word.
+    """
+    stage = next(item for item in candidate["stages"] if item["index"] == 49)
+    source = stage_dir / "stage-49-header-magic.S"
+    program = stage_dir / "stage-49-header-magic.py"
+    assembly = source.read_text(encoding="utf-8")
+    data = (stage_dir / "GCFIXD.data.bin").read_bytes()
+    header = (stage_dir / "GCFIXD.header.bin").read_bytes()
+    start, address = candidate["target_data_vma"], candidate["target_header_vma"]
+    expected = (
+        f"    ldr r0,=0x{start:08x}\n"
+        "    ldr r1,=12332\n"
+        "    ldr r2,=0x811c9dc5\n"
+        "    ldr r3,=0x01000193\n"
+        "fingerprint_next:\n"
+        "    ldrb r12,[r0],#1\n"
+        "    eor r2,r2,r12\n"
+        "    muls r2,r3\n"
+        "    subs r1,#1\n"
+        "    bne fingerprint_next\n"
+        f"    ldr r1,=0x{fnv1a(data + b'\xff' * 4 + header[4:]):08x}\n"
+        "    cmp r2,r1\n"
+        "    bne wrong_layout\n"
+    )
+    checks = ""
+    for index, (where, contents) in enumerate(((start, data), (address + 4, header[4:]))):
+        checks += (
+            f"    ldr r0,=0x{where:08x}\n"
+            f"    ldr r1,={len(contents)}\n"
+            "    ldr r2,=0x811c9dc5\n"
+            "    ldr r3,=0x01000193\n"
+            f"magic_fingerprint_{index}:\n"
+            "    ldrb r12,[r0],#1\n"
+            "    eor r2,r2,r12\n"
+            "    muls r2,r3\n"
+            "    subs r1,#1\n"
+            f"    bne magic_fingerprint_{index}\n"
+            f"    ldr r1,=0x{fnv1a(contents):08x}\n"
+            "    cmp r2,r1\n"
+            "    bne wrong_layout\n"
+        )
+    if assembly.count(expected) != 1:
+        raise RuntimeError("v6 magic stage preflight template changed")
+    assembly = assembly.replace(expected, checks)
+    old_check = (
+        "    ldr r3,=0xffffffff\n"
+        "check_next:\n"
+        "    ldr r12,[r0],#4\n"
+        "    cmp r12,r3\n"
+        "    bne partial_occupied\n"
+        "    subs r2,#4\n"
+        "    bne check_next\n"
+    )
+    prefixes = [int.from_bytes(header[:count] + b"\xff" * (4 - count), "little")
+                for count in range(4)]
+    new_check = "    ldr r12,[r0]\n" + "".join(
+        f"    ldr r3,=0x{value:08x}\n"
+        "    cmp r12,r3\n"
+        "    beq magic_prefix_ok\n"
+        for value in prefixes
+    ) + "    b partial_occupied\nmagic_prefix_ok:\n"
+    if assembly.count(old_check) != 1:
+        raise RuntimeError("v6 magic stage write guard template changed")
+    assembly = assembly.replace(old_check, new_check)
+    source.write_text(assembly, encoding="utf-8")
+    run(stage_dir / "stage-49-resumable-build.txt", "python",
+        str(ROOT / "tools/build.py"), str(source), "--output", str(program))
+    stage["program_sha256"] = digest(program.read_bytes())
+    (stage_dir / "manifest.json").write_text(
+        json.dumps(candidate, indent=2) + "\n", encoding="utf-8")
 
 
 def build(source_path: Path, donor_path: Path, output: Path) -> dict:
@@ -63,6 +142,7 @@ def build(source_path: Path, donor_path: Path, output: Path) -> dict:
     stage_dir = output / "candidate"
     candidate = build_distinct(source_path, base_dir, stage_dir,
                                relocate_evop=True)
+    repairable_magic_stage(stage_dir, candidate)
     target = (stage_dir / "GCFIXD.data.bin").read_bytes()
     if (candidate["source_flash_sha256"] != SOURCE_SHA256 or
             candidate["target_name"] != "GCFIXD" or
