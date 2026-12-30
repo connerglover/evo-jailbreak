@@ -55,8 +55,8 @@ def forbidden_serial(*_args, **_kwargs):
 
 
 def main() -> dict:
-    if entry.ENTRY_PHYSICAL_ENABLED or entry.PHYSICAL_WRITER_ENABLED:
-        raise RuntimeError("GD13 physical flags are unexpectedly enabled")
+    if not entry.ENTRY_PHYSICAL_ENABLED or not entry.PHYSICAL_WRITER_ENABLED:
+        raise RuntimeError("reviewed GD13 physical flags are not armed")
     source = SOURCE.read_bytes()
     if digest(source) != SOURCE_SHA256:
         raise RuntimeError("post-GD12 guest source changed")
@@ -148,15 +148,25 @@ def main() -> dict:
     with redirect_stdout(status_output), redirect_stderr(io.StringIO()):
         entry.main([])
     status = json.loads(status_output.getvalue())
-    if status.get("physical_entry_enabled") or status.get("physical_writer_enabled"):
-        raise RuntimeError("GD13 no-port status misreported the disabled gate")
-    try:
-        entry.main(["--port", "COM4", "--arm-token", entry.ARM_TOKEN])
-    except SystemExit as exc:
-        if exc.code != 2:
-            raise RuntimeError("disabled GD13 CLI exited with unexpected status") from exc
-    else:
-        raise RuntimeError("disabled GD13 CLI reached physical backend")
+    if (status.get("physical_entry_enabled") is not True or
+            status.get("physical_writer_enabled") is not True):
+        raise RuntimeError("GD13 no-port status misreported the armed gate")
+    with (patch.object(recovery, "serial_python", forbidden_serial),
+          patch.object(recovery, "ensure_client", forbidden_serial)):
+        try:
+            entry.main(["--port", "COM4", "--arm-token", "WRONG-TOKEN"])
+        except RuntimeError as exc:
+            if "exact reviewed GD13 arm token" not in str(exc):
+                raise RuntimeError("wrong-token CLI refused for another reason") from exc
+        else:
+            raise RuntimeError("wrong-token CLI reached physical backend")
+        try:
+            entry.main(["--port", "WRONG-PORT", "--arm-token", entry.ARM_TOKEN])
+        except RuntimeError as exc:
+            if "physical entry and writer remain disabled" not in str(exc):
+                raise RuntimeError("wrong-port CLI refused for another reason") from exc
+        else:
+            raise RuntimeError("wrong-port CLI reached physical backend")
     if (entry.digest(entry.offline.GD12_BOUNDARY) != parent_before or
             original.verify_static() != original_before or
             (entry.OUTPUT.exists(), entry.ENTRY_LOCK.exists()) != fixed_before):
@@ -167,9 +177,9 @@ def main() -> dict:
                "NATIVE": 42, "GDNEXT_postflight": 78,
                "backup_exports": 13, "persistent_delta": "exactly GD13 256-byte block",
                "signed_region_unchanged": True,
-               "disabled_no_port_wrong_token_stale_wrong_status_replay_refused": True,
+               "armed_no_port_wrong_token_port_stale_wrong_status_replay_refused": True,
                "ambiguous_writer_claim_retained": True,
-               "physical_writer_enabled": False,
+               "physical_writer_enabled": True,
                "guest_limits": ["identity and 13 exports use pinned guest fixture",
                                 "RAM deletion is modeled by guest bridge",
                                 "physical serial timing and disconnects are untested"],

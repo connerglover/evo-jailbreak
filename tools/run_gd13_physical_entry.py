@@ -1,7 +1,7 @@
-"""Disabled one-use GD13 physical entry after the audited GD12 boundary.
+"""One-use GD13 physical entry after the audited GD12 boundary.
 
 No port is opened by default. The injected guest path exercises this exact
-protocol without a serial device; a physical writer needs independent review.
+protocol without a serial device. Physical use requires the reviewed token.
 """
 
 from __future__ import annotations
@@ -22,12 +22,14 @@ import run_resident_v7_usb as v7
 
 
 STAGE = 13
-PHYSICAL_WRITER_ENABLED = False
-ENTRY_PHYSICAL_ENABLED = False
+PHYSICAL_WRITER_ENABLED = True
+ENTRY_PHYSICAL_ENABLED = True
 CONTROLLER = ROOT / "tools/run_v7_after_gd12_offline.py"
 CONTROLLER_SHA256 = "bf13ca2f675e36b43dff5bd5a7f622e6a47f19af56d9c67285611a3ddf5ce4ef"
 VALIDATOR = ROOT / "tools/validate_v7_after_gd12_offline.py"
 VALIDATOR_SHA256 = "a2b12f454e8ab17ad996abfd66c7840d2cee84394492b9fd7771a4f417cb4685"
+ENTRY_VALIDATOR = ROOT / "tools/validate_gd13_physical_entry_guest.py"
+ENTRY_VALIDATOR_SHA256 = "57a213677eaa33557d07bfa54d1116f6dc462cc8c8d6fd5483b1102b8190c0a9"
 GD12_BOUNDARY_SHA256 = "55f3d4a94f7dcae6860443856be7d5e40f5f809afd9dbf7e689674a04782be39"
 OUTPUT = offline.stage_output(STAGE)
 EVIDENCE = OUTPUT / "evidence"
@@ -35,16 +37,26 @@ CLAIM = OUTPUT / "claim.json"
 BOUNDARY = OUTPUT / "boundary.json"
 ENTRY_LOCK = original.BASE / "GD13-after-GD12-one-use-entry-lock.json"
 ARM_TOKEN = ("GD13-AFTER-GD12-ONE-USE-" + CONTROLLER_SHA256[:16] + "-" +
-             VALIDATOR_SHA256[:16])
+             VALIDATOR_SHA256[:16] + "-" + ENTRY_VALIDATOR_SHA256[:16])
 
 
 def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def verify_gate() -> tuple[dict, dict]:
-    if digest(CONTROLLER) != CONTROLLER_SHA256 or digest(VALIDATOR) != VALIDATOR_SHA256:
+def source_digest(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def checked_program_pins() -> None:
+    if (source_digest(CONTROLLER) != CONTROLLER_SHA256 or
+            source_digest(VALIDATOR) != VALIDATOR_SHA256 or
+            source_digest(ENTRY_VALIDATOR) != ENTRY_VALIDATOR_SHA256):
         raise RuntimeError("reviewed GD13 offline controller or validator differs")
+
+
+def verify_gate() -> tuple[dict, dict]:
+    checked_program_pins()
     parent = offline.reviewed_parent(STAGE)
     package = offline.artifacts(STAGE)
     if (parent["sha256"] != GD12_BOUNDARY_SHA256 or
@@ -55,7 +67,7 @@ def verify_gate() -> tuple[dict, dict]:
 
 
 class PhysicalStageBackend(offline.StageBackend):
-    """The adapter is concrete, but its writer stays disabled by default."""
+    """Concrete GD13 adapter with an exact stage and artifact gate."""
 
     def __init__(self, port: str, evidence: Path):
         super().__init__(port, evidence, STAGE, offline.artifacts(STAGE))
@@ -121,6 +133,7 @@ def run_injected(backend, *, output: Path = OUTPUT, evidence: Path = EVIDENCE,
                 (original.GDNEXT_PROGRAM, package["probe_sha256"])):
             offline._fresh(value, name, expected, program, evidence, now=clock())
         checked_transport_events(evidence / "events.jsonl", [asdict(x) for x in observations])
+        checked_program_pins()
         if (backend.ram_python_names() or offline.reviewed_parent(STAGE)["sha256"] !=
                 parent["sha256"] or original.verify_static() != original_pin):
             raise RuntimeError("GD12 parent or original evidence changed before writer")
@@ -155,6 +168,7 @@ def run_injected(backend, *, output: Path = OUTPUT, evidence: Path = EVIDENCE,
             raise RuntimeError("GD13 postflight backup, identity, or parent differs")
         checked_transport_events(evidence / "events.jsonl",
                                  [asdict(x) for x in [*observations, result, post]])
+        checked_program_pins()
         completed = {**payload, "kind": "v7_data_after_GD12_boundary_v1",
                      "evidence_marker_sha256": digest(marker), "claim_sha256": digest(claim),
                      "writer_started_at": started, "writer_result": asdict(result),
@@ -214,6 +228,7 @@ def main(argv: list[str] | None = None) -> None:
         print(json.dumps({"physical_entry_enabled": ENTRY_PHYSICAL_ENABLED,
                           "physical_writer_enabled": PHYSICAL_WRITER_ENABLED,
                           "GD12_boundary_sha256": GD12_BOUNDARY_SHA256,
+                          "entry_validator_sha256": ENTRY_VALIDATOR_SHA256,
                           "fixed_GD13_output_exists": OUTPUT.exists(),
                           "fixed_GD13_entry_lock_exists": ENTRY_LOCK.exists(),
                           "scope": "read-only status; no port opened"}, indent=2))
