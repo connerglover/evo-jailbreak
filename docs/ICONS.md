@@ -19,15 +19,40 @@ tested OS, and the current installer is tied to a particular Archive layout.
 ## A native-looking design
 
 The stock Home icons seen on the tested OS use a simple centered symbol, a
-small color palette, and generous space around the edges. A useful starting
-point is a pale rounded-square background with a blue or green symbol that
-remains legible at 64 × 64. Keep fine lines at least two pixels wide and check
-the icon at the calculator's actual display size. Use your own artwork rather
-than copying a TI App icon.
+small color palette, and generous space around the edges. To make original
+art that fits that grid:
+
+1. Create a 64 × 64 RGB PNG. Keep the main shape inside roughly the central
+   48 × 48 pixels, with an uncluttered border around it.
+2. Use one recognizable silhouette, a pale tile or dark contrasting field,
+   and a few flat colors. Keep important strokes at least two pixels wide.
+3. Make two copies with identical pixels except for one accent color. Use a
+   brighter accent for the selected icon and a quieter one for idle. Keep the
+   top-left corner color identical in both files.
+4. Inspect the pair, then view each PNG at 64 × 64 and on a 320 × 240 mock
+   Home screen. The RGB565 conversion can merge colors that looked distinct
+   in the editor.
+
+Use your own artwork rather than copying a TI App icon. These are visual
+guidelines from the tested Home grid, not a rule enforced by the OS.
 
 The EvoColor example uses a dark navy tile, a cyan diamond, and a yellow
 center. Its PNG-equivalent colors are RGB565 `0x182d`, `0x07ff`, and
 `0xffe0`. The source is `example_icon()` in `tools/home_icon.py`.
+
+Generate editable selected and idle PNGs for that example, then validate the
+pair before building an App record:
+
+```powershell
+python tools/home_icon.py --example-pair .build/icon-art
+python tools/home_icon.py --inspect-pair .build/icon-art/selected.png .build/icon-art/idle.png
+```
+
+The example has 1,080 accent pixels. `--inspect-pair` rejects a changed shape,
+more than one color change, a changed corner, or colors that merge when mapped
+to RGB565. Edit both PNGs together and run the inspection again after each
+change. `--png selected.png --output selected.bin` can also encode one asset
+without building a flash image.
 
 ## Selected and idle states
 
