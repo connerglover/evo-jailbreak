@@ -157,3 +157,26 @@ That requires a separate guest fixture with the grouped EVSA-EVSD/EVCKPA
 modules and no conflicting GD00 target. The 45-stage bootstrap remains
 host-driven. The physical GD00-GD10 installation uses another layout and is
 outside this experiment.
+
+## Follow-up activation control
+
+`tools/validate_v7_dual_runner_followup.py` reused the saved 15-record
+guest-installed dual hook. All four grouped EVSA-EVSD modules embed the old
+hook-prefix fingerprint, so the control rebuilt them for `0xf40d49f0` and
+rebuilt the follow-up runner's module metadata. It patched only that runner
+in a disposable copy of the installed record, then transferred EVSA-EVSD
+and EVCKPA through the emulator guest. The first Home callback installed
+the 6 KiB GCFIXC record, retired GCFIXD, reached the exact Home screen, and
+returned marker `0x55`. The checkpoint and runner RAM checks passed. The
+signed images and all prior active user Archive records matched the source.
+With a damaged EVSA payload, the callback returned `0x67`, left the GCFIXC
+target erased, and reached Home without a reset. Evidence:
+`.build/v7-dual-followup-wkz_rxu_/summary.json`.
+
+This is a **host-patched runner control**, because the saved installed hook
+still holds the pre-rebind runner. A transferable dual record must include
+the rebound module table at build time and be guest-installed again. The
+control used the base EVSA module: a damaged later module can leave earlier
+data blocks written before refusal. Rebuilding the gated EVSA preflight
+against all rebound module fingerprints remains necessary for a no-write
+later-module refusal guarantee. Neither path is a physical install.
