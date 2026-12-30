@@ -21,7 +21,9 @@ FIXTURE_MANIFEST = hashlib.sha256(b"evo-jailbreak checkpoint fixture").digest()
 def build(output: Path, *, name: str = "EVCKPA",
           manifest_sha256: bytes = FIXTURE_MANIFEST,
           next_stage: int = 7, sequence: int = 23,
-          stop_after: str | None = None) -> tuple[int, str]:
+          stop_after: str | None = None,
+          module_only: bool = False,
+          require_gcfixb: bool = False) -> tuple[int, str]:
     if stop_after not in (None, "data", "tail"):
         raise ValueError("stop_after must be data, tail, or None")
     data, header = record(name, manifest_sha256, next_stage, sequence)
@@ -42,16 +44,19 @@ def build(output: Path, *, name: str = "EVCKPA",
                                        assignments("header", header)),
                       encoding="utf-8")
     defines = (("EVO_STOP_AFTER_DATA=1",) if stop_after == "data" else
-               ("EVO_STOP_AFTER_TAIL=1",) if stop_after == "tail" else ())
+               ("EVO_STOP_AFTER_TAIL=1",) if stop_after == "tail" else ()) + \
+              (("EVO_REQUIRE_GCFIXB=1",) if require_gcfixb else ())
     payload, _ = compile_payload(source, output.parent / f"native-{output.stem}-{stop_after or 'full'}",
                                  defines)
     loader = (ROOT / "loader/template.py").read_text(encoding="utf-8")
     if loader.count("    print('NATIVE', entry())") != 1:
         raise RuntimeError("loader output line changed")
+    program = ("PAYLOAD = " + bytes_literal(payload) + "\n" if module_only else
+               loader.replace("__PAYLOAD_BYTES__", bytes_literal(payload))
+                     .replace("    print('NATIVE', entry())",
+                              "    print('CHECKPOINT', entry())"))
     output.write_text("# Emulator-only checkpoint append trial; never use on hardware.\n" +
-                      loader.replace("__PAYLOAD_BYTES__", bytes_literal(payload))
-                            .replace("    print('NATIVE', entry())",
-                                     "    print('CHECKPOINT', entry())"),
+                      program,
                       encoding="utf-8")
     return len(payload), hashlib.sha256(output.read_bytes()).hexdigest()
 
@@ -64,8 +69,12 @@ if __name__ == "__main__":
     parser.add_argument("--next-stage", type=int, default=7)
     parser.add_argument("--sequence", type=int, default=23)
     parser.add_argument("--stop-after", choices=("data", "tail"))
+    parser.add_argument("--module-only", action="store_true")
+    parser.add_argument("--require-gcfixb", action="store_true")
     args = parser.parse_args()
     print(build(args.output.resolve(), name=args.name,
                 manifest_sha256=bytes.fromhex(args.manifest_sha256),
                 next_stage=args.next_stage, sequence=args.sequence,
-                stop_after=args.stop_after))
+                stop_after=args.stop_after,
+                module_only=args.module_only,
+                require_gcfixb=args.require_gcfixb))

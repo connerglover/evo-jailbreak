@@ -84,7 +84,11 @@ uint32_t evo_entry(void *self, uint32_t nargs, uint32_t nkw) {
         if (old_status != 0u ||
                 fnv(new_header - NEW_LENGTH, NEW_LENGTH) != DATA_FNV)
             return TAG(45);
+#ifdef EVO_DISTINGUISH_COMPLETE
+        return TAG(43);
+#else
         return TAG(42);
+#endif
     }
     if (cursor < ARCHIVE_FLOOR + NEW_LENGTH + 44u ||
             fnv(cursor - NEW_LENGTH, NEW_LENGTH) != DATA_FNV)

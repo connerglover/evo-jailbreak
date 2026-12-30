@@ -16,18 +16,20 @@ import tempfile
 
 import cbor2
 
-from archive_checkpoint_scan import select
+from archive_checkpoint_scan import entries, python_source, select
 from audit_launcher_registry import ROOT, audit
 from build import bytes_literal, compile_payload
-from build_checkpoint_append_probe import FIXTURE_MANIFEST
+from build_checkpoint_append_probe import FIXTURE_MANIFEST, build as build_checkpoint
 from build_dynamic_gc_finalize import build as build_finalizer
 from build_dynamic_gc_stage import build as build_data_stage
 from build_gc_boot_record import build as build_record
 from build_segmented_app_installer import fnv1a
 from probe_current_icon_gc import records
 from probe_deferred_ram_reset import SOURCE as RESET_SOURCE
-from probe_dynamic_gc_bootstrap import CONTROL_RESUMABLE, resumable_launcher_source
+from probe_dynamic_gc_bootstrap import (CONTROL_RESUMABLE, resumable_launcher_source,
+                                        self_provision_control)
 from probe_launcher_capacity import read_ram
+from install_checkpoint import record as checkpoint_record
 from validate_archive_chain import host_chain
 from validate_archive_wrap import HOME_SHA256, KEYS, run
 from validate_layout_app_installer import RAM_CLEARED_SHA256
@@ -37,6 +39,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pause-after", type=int, default=-1,
                         help="stop after this data stage, then relaunch from Archive")
+    parser.add_argument("--self-provision", action="store_true",
+                        help="append EVCKPA from an archived module in the same run")
+    parser.add_argument("--modules-flash", type=Path,
+                        help="resume from verified flash with 24 data modules, optionally reset and finalizer")
     args = parser.parse_args()
     if args.pause_after < -1 or args.pause_after >= 24:
         parser.error("--pause-after must be -1 or an index from 0 through 23")
@@ -45,11 +51,22 @@ def main() -> None:
     sender = ROOT.parent / "ti84evo-emu/target/release/evo-jailbreak.exe"
     audit(bundle)
     output = Path(tempfile.mkdtemp(prefix="dynamic-gc-one-reset-", dir=ROOT / ".build"))
-    source = ROOT / ".build/checkpoint-gcfixb-cbohux91/working.flash"
+    source = args.modules_flash or (ROOT / ".build/gc-fix14-tcng4mv1/working.flash"
+              if args.self_provision else
+              ROOT / ".build/checkpoint-gcfixb-cbohux91/working.flash")
     flash = output / "working.flash"
     shutil.copyfile(source, flash)
-    if host_chain(flash.read_bytes())[:2] != (17, 15):
-        raise RuntimeError("source is not the clean checkpointed GCFIXB fixture")
+    source_chain = host_chain(flash.read_bytes())[:2]
+    data_chain = (40, 38) if args.self_provision else (41, 39)
+    extras_pretransferred = bool(args.modules_flash and
+                                 source_chain == (data_chain[0] + 2,
+                                                  data_chain[1] + 2))
+    valid_chains = ({data_chain, (data_chain[0] + 2, data_chain[1] + 2)}
+                    if args.modules_flash else
+                    {(16, 14) if args.self_provision else (17, 15)})
+    if source_chain not in valid_chains or \
+            (select(flash.read_bytes(), FIXTURE_MANIFEST) is not None) == args.self_provision:
+        raise RuntimeError("source checkpoint state differs from requested trial")
     expected_data, _, _ = build_record(output / "record-build", runner=True,
                                        restore_15=True,
                                        checkpoint_manifest=FIXTURE_MANIFEST)
@@ -60,9 +77,18 @@ def main() -> None:
         module = output / f"{name}.py"
         build_data_stage(module, block, module_only=True,
                          record_data=expected_data)
-        run(output / f"{name}-send.txt", str(sender), str(bundle), str(flash),
-            str(module), name, str(output / f"{name}-sent.state"), "--archive")
-    if host_chain(flash.read_bytes())[:2] != (41, 39):
+        if args.modules_flash:
+            current = flash.read_bytes()
+            matches = [e for e in entries(current)
+                       if e.name == name and e.status == 255 and e.type_id == 17]
+            if len(matches) != 1 or python_source(current, matches[0]) != module.read_bytes():
+                raise RuntimeError(f"resumed data module {name} differs")
+        else:
+            run(output / f"{name}-send.txt", str(sender), str(bundle), str(flash),
+                str(module), name, str(output / f"{name}-sent.state"), "--archive")
+    expected_data_chain = ((data_chain[0] + 2, data_chain[1] + 2)
+                           if extras_pretransferred else data_chain)
+    if host_chain(flash.read_bytes())[:2] != expected_data_chain:
         raise RuntimeError("24 data module transfers did not extend Archive")
 
     reset_source = output / "reset.S"
@@ -72,22 +98,50 @@ def main() -> None:
     reset_module.write_text(
         "# Emulator-only deferred RAM-clear request.\nPAYLOAD = " +
         bytes_literal(reset_payload) + "\n", encoding="ascii")
-    run(output / "reset-send.txt", str(sender), str(bundle), str(flash),
-        str(reset_module), "DYRESET", str(output / "reset-sent.state"), "--archive")
+    if extras_pretransferred:
+        current = flash.read_bytes()
+        matches = [e for e in entries(current)
+                   if e.name == "DYRESET" and e.status == 255 and e.type_id == 17]
+        if len(matches) != 1 or python_source(current, matches[0]) != reset_module.read_bytes():
+            raise RuntimeError("resumed reset module differs")
+    else:
+        run(output / "reset-send.txt", str(sender), str(bundle), str(flash),
+            str(reset_module), "DYRESET", str(output / "reset-sent.state"), "--archive")
     finalizer = output / "DYFIN.py"
-    final_info = build_finalizer(finalizer, module_only=True)
-    run(output / "finalizer-send.txt", str(sender), str(bundle), str(flash),
-        str(finalizer), "DYFIN", str(output / "finalizer-sent.state"), "--archive")
+    final_info = build_finalizer(finalizer, module_only=True,
+                                 distinguish_complete=args.self_provision)
+    if extras_pretransferred:
+        current = flash.read_bytes()
+        matches = [e for e in entries(current)
+                   if e.name == "DYFIN" and e.status == 255 and e.type_id == 17]
+        if len(matches) != 1 or python_source(current, matches[0]) != finalizer.read_bytes():
+            raise RuntimeError("resumed finalizer module differs")
+    else:
+        run(output / "finalizer-send.txt", str(sender), str(bundle), str(flash),
+            str(finalizer), "DYFIN", str(output / "finalizer-sent.state"), "--archive")
+    if args.self_provision:
+        checkpoint_module = output / "DYCKP.py"
+        build_checkpoint(checkpoint_module, module_only=True,
+                         require_gcfixb=True)
+        run(output / "checkpoint-send.txt", str(sender), str(bundle),
+            str(flash), str(checkpoint_module), "DYCKP",
+            str(output / "checkpoint-sent.state"), "--archive")
     controller = output / "DYCTRL.py"
-    controller.write_text(CONTROL_RESUMABLE, encoding="ascii")
+    controller.write_text(self_provision_control() if args.self_provision else
+                          CONTROL_RESUMABLE, encoding="ascii")
     run(output / "controller-send.txt", str(sender), str(bundle), str(flash),
         str(controller), "DYCTRL", str(output / "controller-sent.state"), "--archive")
     before = flash.read_bytes()
     chain = host_chain(before)
     if chain[:2] != (44, 42):
         raise RuntimeError(f"archived module chain changed: {chain}")
-    header, start = chain[2], chain[2] - 6144
-    if before[16 + start:16 + header + 44] != b"\xff" * (6144 + 44):
+    checkpoint_data, checkpoint_header = checkpoint_record(
+        "EVCKPA", FIXTURE_MANIFEST, 7, 23)
+    checkpoint_span = len(checkpoint_data) + len(checkpoint_header)
+    header = chain[2] - (checkpoint_span if args.self_provision else 0)
+    start = header - 6144
+    if before[16 + start:16 + chain[2] + 44] != \
+            b"\xff" * (chain[2] + 44 - start):
         raise RuntimeError("one-run target occupied")
     old_header = records(before)["GCFIXB"]["header"]
     launcher = output / "DYRUN.py"
@@ -110,15 +164,20 @@ def main() -> None:
                             "--screenshot", str(paused_screen))
         paused = flash.read_bytes()
         written = (args.pause_after + 1) * 256
+        preserved_at = chain[2] + 44 if args.self_provision else header + 44
         if ("resets: 0 " not in paused_report or
                 paused[16 + start:16 + start + written] != expected_data[:written] or
                 paused[16 + start + written:16 + header + 44] !=
                 b"\xff" * (6144 + 44 - written) or
+                (args.self_provision and
+                 paused[16 + chain[2] - len(checkpoint_data):
+                        16 + chain[2] + 44] !=
+                 checkpoint_data + checkpoint_header) or
                 paused[16 + old_header + 4] != 255 or
                 before[16 + 0x380000:16 + start] !=
                 paused[16 + 0x380000:16 + start] or
-                before[16 + header + 44:16 + 0x1000000] !=
-                paused[16 + header + 44:16 + 0x1000000]):
+                before[16 + preserved_at:16 + 0x1000000] !=
+                paused[16 + preserved_at:16 + 0x1000000]):
             raise RuntimeError("deliberate interruption changed unexpected flash")
         (output / "paused.flash").write_bytes(paused)
         resume_launcher = output / "DYRESUME.py"
@@ -162,18 +221,24 @@ def main() -> None:
     struct.pack_into("<8H", meta, 28,
                      *(0xE800 + ord(ch) - ord("A") for ch in "GCFIXC"), 0, 0)
     chosen = select(after, FIXTURE_MANIFEST)
+    preserved_at = chain[2] + 44 if args.self_provision else header + 44
     if ("resets: 1 " not in report or
             hashlib.sha256(screen.read_bytes()).hexdigest() != RAM_CLEARED_SHA256 or
             after[16 + start:16 + header] != data or
             after[16 + header:16 + header + 44] != meta or
+            (args.self_provision and
+             after[16 + chain[2] - len(checkpoint_data):
+                   16 + chain[2] + 44] !=
+             checkpoint_data + checkpoint_header) or
             after[16 + old_header + 4] != 0 or
             before[16 + 0x380000:16 + start] !=
             after[16 + 0x380000:16 + start] or
-            before[16 + header + 44:16 + old_header + 4] !=
-            after[16 + header + 44:16 + old_header + 4] or
+            before[16 + preserved_at:16 + old_header + 4] !=
+            after[16 + preserved_at:16 + old_header + 4] or
             before[16 + old_header + 5:16 + 0x1000000] !=
             after[16 + old_header + 5:16 + 0x1000000] or
-            host_chain(after) != (45, 42, start - 44) or
+            host_chain(after) != (45 + int(args.self_provision),
+                                  42 + int(args.self_provision), start - 44) or
             fnv1a(after[16 + start:16 + header + 44]) !=
             int(final_info["record_fnv"], 16) or
             chosen is None or (chosen.next_stage, chosen.sequence) != (7, 23)):
@@ -187,9 +252,9 @@ def main() -> None:
     run(output / "directory.txt", str(cli), "run", str(bundle),
         "--flash-file", str(flash), "--load-state", str(state),
         "--usb-get", "hh01/inf/res?name=directory", "--usb-out", str(directory))
-    entries = cbor2.loads(directory.read_bytes())["data"]
+    directory_entries = cbor2.loads(directory.read_bytes())["data"]
     if any(item.get("dispName") in (b"DYRUN", b"DYRESUME")
-           for item in entries):
+           for item in directory_entries):
         raise RuntimeError("RAM launcher survived Reset RAM")
     home = output / "home.png"
     home_report = run(output / "home.txt", str(cli), "run", str(bundle),
@@ -199,7 +264,8 @@ def main() -> None:
     if ("resets: 1 " not in home_report or
             hashlib.sha256(home.read_bytes()).hexdigest() != HOME_SHA256):
         raise RuntimeError("one-run reset did not return to Home")
-    summary = {"archived_modules": 27,
+    summary = {"archived_modules": 28 if args.self_provision else 27,
+               "checkpoint_provisioned_in_launcher": args.self_provision,
                "ram_launcher_bytes": launcher.stat().st_size,
                "interrupted_after_stage": args.pause_after,
                "damaged_resume_refused_without_flash_change":
@@ -209,7 +275,7 @@ def main() -> None:
                "checkpoint_tag_after_reset": f"0x{tag:08x}",
                "launcher_removed_from_ram": True,
                "record_fnv": final_info["record_fnv"],
-               "scope": "disposable emulator fixture with preinstalled checkpoint; no hardware installer",
+               "scope": "disposable emulator fixture; no hardware installer or automatic boot relaunch",
                "installed_flash": str(flash), "evidence_dir": str(output)}
     (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n",
                                           encoding="utf-8")

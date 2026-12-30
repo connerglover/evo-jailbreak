@@ -117,6 +117,37 @@ def run(entry, view, write32, stop_after=-1):
 """
 
 
+def self_provision_control() -> str:
+    """Append the checkpoint through an archived module before the data pass."""
+    first = "    module = __import__('DYFIN')"
+    preflight = """    checkpoint_module = __import__('DYCKP')
+    checkpoint_payload = bytearray(checkpoint_module.PAYLOAD)
+    write32(view, 12, id(checkpoint_payload))
+    checkpoint_result = entry()
+    if checkpoint_result != 42 and checkpoint_result != 43:
+        print('STOP', 'checkpoint', checkpoint_result)
+        return
+"""
+    after_swap = "    write32(view, 12, id(payload))\n    result = entry()"
+    cleanup = """    write32(view, 12, id(payload))
+    del sys.modules['DYCKP']
+    checkpoint_module = None
+    checkpoint_payload = None
+    gc.collect()
+    result = entry()"""
+    incomplete = "    if result != 42 and result != 45:"
+    if (CONTROL_RESUMABLE.count(first) != 2 or
+            CONTROL_RESUMABLE.count(after_swap) != 1 or
+            CONTROL_RESUMABLE.count(incomplete) != 1):
+        raise RuntimeError("resumable controller layout changed")
+    return (CONTROL_RESUMABLE.replace(first, preflight + first, 1)
+            .replace(after_swap, cleanup, 1)
+            .replace(incomplete,
+                     "    if result == 43:\n"
+                     "        print('ALREADY', 25)\n"
+                     "        return\n" + incomplete, 1))
+
+
 def launcher_source() -> str:
     loader = (ROOT / "loader/template.py").read_text(encoding="utf-8")
     if loader.count("    print('NATIVE', entry())") != 1:

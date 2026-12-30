@@ -14,6 +14,18 @@
 #define FLASH_WRITE ((uint32_t (*)(uint32_t, const void *, uint32_t))0x001038a9u)
 #define TAG(number) (((number) << 1) | 1u)
 
+#ifdef EVO_REQUIRE_GCFIXB
+static inline __attribute__((always_inline))
+uint32_t fnv(uint32_t address, uint32_t length) {
+    uint32_t value = 0x811c9dc5u;
+    for (uint32_t at = 0; at < length; ++at) {
+        value ^= *(volatile uint8_t *)(uintptr_t)(address + at);
+        value *= 0x01000193u;
+    }
+    return value;
+}
+#endif
+
 uint32_t evo_entry(void *self, uint32_t nargs, uint32_t nkw) {
     (void)self;
     (void)nargs;
@@ -26,6 +38,11 @@ uint32_t evo_entry(void *self, uint32_t nargs, uint32_t nkw) {
         return TAG(44);
     uint32_t cursor = ARCHIVE_TOP;
     uint32_t found = 0;
+#ifdef EVO_REQUIRE_GCFIXB
+    uint32_t old_count = 0, old_valid = 0;
+    uint32_t app_count[3] = {0, 0, 0};
+    uint32_t app_valid[3] = {0, 0, 0};
+#endif
     for (uint32_t index = 0; index <= 64u; ++index) {
         volatile uint32_t *record = (volatile uint32_t *)(uintptr_t)cursor;
         uint32_t magic = record[0];
@@ -36,6 +53,33 @@ uint32_t evo_entry(void *self, uint32_t nargs, uint32_t nkw) {
         if ((status != 0u && status != 255u) || !length ||
                 length > 0x980000u || length > cursor - ARCHIVE_FLOOR)
             return TAG(46);
+#ifdef EVO_REQUIRE_GCFIXB
+        if (record[7] == 0xe802e806u && record[8] == 0xe808e805u &&
+                record[9] == 0xe801e817u && record[10] == 0u) {
+            ++old_count;
+            if (status == 255u && length == 4096u &&
+                    fnv(cursor - length, length + 44u) == 0x3b3f6da3u)
+                ++old_valid;
+        }
+        if (record[7] == 0xe80fe800u && record[8] == 0xe808e80fu &&
+                record[9] == 0xe806e80cu && record[10] == 0u) {
+            ++app_count[0];
+            if (status == 255u && fnv(cursor, 44u) == 0x751e1795u)
+                ++app_valid[0];
+        }
+        if (record[7] == 0xe815e804u && record[8] == 0xe800e802u &&
+                record[9] == 0xe80fe80fu && record[10] == 0u) {
+            ++app_count[1];
+            if (status == 255u && fnv(cursor, 44u) == 0xa71ae4eau)
+                ++app_valid[1];
+        }
+        if (record[7] == 0xe802e808u && record[8] == 0xe800e80eu &&
+                record[9] == 0xe80fe80fu && record[10] == 0u) {
+            ++app_count[2];
+            if (status == 255u && fnv(cursor, 44u) == 0x1c2bb585u)
+                ++app_valid[2];
+        }
+#endif
         if (status == 255u && record[7] == header[7] &&
                 record[8] == header[8] && record[9] == header[9] &&
                 record[10] == header[10]) {
@@ -54,6 +98,20 @@ uint32_t evo_entry(void *self, uint32_t nargs, uint32_t nkw) {
         cursor -= padded + 44u;
     }
     if (found) return TAG(43);
+#ifdef EVO_REQUIRE_GCFIXB
+    if (old_count != 1u || old_valid != 1u ||
+            app_count[0] != 1u || app_valid[0] != 1u ||
+            app_count[1] != 1u || app_valid[1] != 1u ||
+            app_count[2] != 1u || app_valid[2] != 1u ||
+            cursor < ARCHIVE_FLOOR + RECORD_SPAN + 6144u)
+        return TAG(45);
+    /* The later GCFIXC record must fit beneath the checkpoint and remain
+     * erased, including its 44-byte header. A partial checkpoint is allowed
+     * above this reserved region so the writer can resume it. */
+    for (uint32_t at = cursor - RECORD_SPAN - 6144u;
+         at < cursor - DATA_BYTES; ++at)
+        if (*(volatile uint8_t *)(uintptr_t)at != 255u) return TAG(45);
+#endif
     if (cursor < ARCHIVE_FLOOR + RECORD_SPAN ||
             *(volatile uint32_t *)(uintptr_t)cursor != 0xffffffffu)
         return TAG(46);

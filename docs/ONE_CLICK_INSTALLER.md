@@ -12,7 +12,7 @@ This is part of the active SDK goal. It is a design target, not a calculator-rea
 
 ## Remaining work
 
-- Provision a manifest-bound checkpoint from a clean physical layout before the GCFIXC upgrade. The one-run emulator control starts with one already installed.
+- Bind the checkpoint manifest to the shipped package and guard a package for the physical calculator's current layout. The self-provisioning emulator control uses a static fixture manifest.
 - Make the boot hook restore **and launch** the archived installer after a Reset RAM that interrupts installation. A host-patched emulator hook now restores the controller automatically at first Home, but it does not execute the controller or provide a transferable package.
 - Cover interruptions at every data and commit write boundary, and confirm that module cleanup keeps enough free RAM across the full sequence.
 - Build a package guarded for the calculator's current OS and Archive contents. Verify its preflight and backups before any hardware installation.
@@ -234,11 +234,27 @@ one-run output passed guest GarbageCollect, cold boot, both Apps, the Apps
 list, checkpoint selection, and signed-image and active-payload comparisons
 (`tools/validate_checkpoint_boot_gc.py`, `.build/checkpoint-boot-gc-uida0531/`).
 
-This is a one-run emulator upgrade **from a fixture that already has GCFIXB
-and an EVCKPA checkpoint**. It does not provision that checkpoint, restart an
-interrupted installer automatically from the saved stage, or handle the
-physical calculator's current Archive layout. No module or reset payload in
-this trial is approved for hardware transfer.
+The original control above starts with an installed EVCKPA checkpoint. A
+separate `--self-provision` run starts with GCFIXB and **no checkpoint**. Its
+archived `DYCKP` module appends EVCKPA before the data and finalize modules,
+then the launcher requests Reset RAM. The disposable emulator trial transferred
+28 archived modules, made one system reset, restored checkpoint tag
+`0x02002e0f`, and left GCFIXC active
+(`tools/probe_dynamic_gc_one_run_reset.py`,
+`.build/dynamic-gc-one-reset-2yw0a9nk/`). A completed-install relaunch
+printed `ALREADY 25` without a second reset or Archive and signed-image change
+(`tools/validate_dynamic_gc_self_provision_relaunch.py`,
+`.build/dynamic-gc-relaunch-z6m4dq3c/`).
+
+The guarded checkpoint writer was also tested at its data and header-tail
+interruption points. Both resumed to the exact record; an exact retry made no
+flash change. Missing GCFIXB, an occupied GCFIXC target, and a changed App
+header each refused before writing
+(`tools/validate_self_provision_checkpoint.py`,
+`.build/self-provision-checkpoint-78fohc93/`). These are emulator fixtures.
+The manifest is still static, the boot hook does not automatically restart an
+interrupted installer, and no module in this trial is approved for hardware
+transfer.
 
 The archived controller now checks the final record before running data stages.
 Each exact completed block can be revisited even if later blocks exist; an
