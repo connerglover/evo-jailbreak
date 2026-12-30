@@ -1,4 +1,4 @@
-"""Stress the v5 resident icon and live Apps list across two guest compactions.
+"""Stress a measured resident icon and live Apps list across two guest compactions.
 
 Each cycle archives and deletes an unrelated Python variable first, so both
 GarbageCollect calls have a fresh retired record to reclaim. Disposable
@@ -31,6 +31,7 @@ SELECTED = (0, 255, 255)
 IDLE = (0, 105, 214)
 ICON_BOX = (23, 167, 87, 231)
 EXPECTED_INPUT_SHA256 = "8f1d1b57fda257f94d99776652248e54923816e4599eac7790365e83cdd49354"
+V6_INPUT_SHA256 = "9434c5f838a3b3b6fbaa35809eb47444c95b20cb6bdb1bb796587f943aadc751"
 
 
 def sha256(path: Path) -> str:
@@ -176,7 +177,9 @@ def collect(output: Path, label: str, cli: Path, bundle: Path,
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("installed_flash", type=Path,
-                        help="disposable guest-installed v5 GCFIXC flash")
+                        help="disposable guest-installed GCFIXC flash")
+    parser.add_argument("--v6", action="store_true",
+                        help="use the measured grouped v6 guest fixture")
     args = parser.parse_args()
     bundle = ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2"
     target = ROOT.parent / "ti84evo-emu/target/release"
@@ -184,16 +187,18 @@ def main() -> None:
     audit(bundle)
     source = args.installed_flash.resolve()
     original = source.read_bytes()
-    if hashlib.sha256(original).hexdigest() != EXPECTED_INPUT_SHA256:
-        raise RuntimeError("input is not the measured v5 GCFIXC guest fixture")
-    output = Path(tempfile.mkdtemp(prefix="v5-gc-hover-churn-", dir=ROOT / ".build"))
+    version = "v6" if args.v6 else "v5"
+    expected = V6_INPUT_SHA256 if args.v6 else EXPECTED_INPUT_SHA256
+    if hashlib.sha256(original).hexdigest() != expected:
+        raise RuntimeError(f"input is not the measured {version} GCFIXC guest fixture")
+    output = Path(tempfile.mkdtemp(prefix=f"{version}-gc-hover-churn-", dir=ROOT / ".build"))
     flash = output / "working.flash"
     shutil.copyfile(source, flash)
     hooks = [entry for entry in entries(original)
              if entry.name == "GCFIXC" and entry.status == 255 and
              entry.length == 6144]
     if len(hooks) != 1:
-        raise RuntimeError("source lacks one active v5 GCFIXC record")
+        raise RuntimeError(f"source lacks one active {version} GCFIXC record")
     results = []
     for label, name in (("first", "CHURNONE"), ("second", "CHURNTWO")):
         retired = retire_churn(output, label, sender, bundle, flash, name)
@@ -203,7 +208,7 @@ def main() -> None:
                "cycles": results, "signed_images_unchanged":
                flash.read_bytes()[16 + 0x380000:16 + 0x680000] ==
                original[16 + 0x380000:16 + 0x680000],
-               "scope": "two guest OS GarbageCollect cycles on disposable v5 emulator flash",
+               "scope": f"two guest OS GarbageCollect cycles on disposable {version} emulator flash",
                "output": str(output)}
     if not summary["signed_images_unchanged"]:
         raise RuntimeError("signed images changed during stress trial")

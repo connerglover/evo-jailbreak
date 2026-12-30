@@ -79,6 +79,13 @@ reselected icon checks: exactly 1,080 accent pixels changed and returned,
 EvoColor opened, and Archive stayed unchanged during the UI run
 (`.build/gc-hover-icon-kjecth1p/`).
 
+The grouped v6 fixture also passed two consecutive guest GarbageCollect
+cycles with fresh unrelated Archive records retired before each cycle. The
+live Apps list opened after both compactions, EvoColor opened, and its 1,080
+focus pixels changed from cyan to blue and back in the same RAM session.
+There were no guest resets or signed-image changes
+(`.build/v6-gc-hover-churn-hgvsr212/summary.json`).
+
 No v6 stage has run on hardware. A fresh read-only device layout and backup
 review are required before generating a physical package. This candidate is
 bound to the two local flash fixtures and still uses a fixed checkpoint for
