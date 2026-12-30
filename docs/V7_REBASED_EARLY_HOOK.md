@@ -85,6 +85,26 @@ uses the 4 KiB slot previously occupied by the final GCFIXC follow-up runner.
 The complete rebased writer sequence, final-runner coexistence, autonomous
 bootstrap, interrupted-stage recovery, and hardware validation remain open.
 
+## Lifecycle regression on the installed early hook
+
+`tools/validate_v7_transferable_early_hook_regression.py` reused the saved
+guest-installed hook image, with no stage rebuild. OS GarbageCollect finished
+normally, and the Apps list opened before and after compaction. A fresh cold
+boot reached Home. EvoColor's selected outer diamond was cyan; moving focus
+away changed 1,080 icon pixels to muted blue, and reselecting restored cyan.
+
+The guest then performed OS Reset RAM. It returned Home, a separate cold boot
+reached Home, the Apps list opened, and the selected/idle icon control passed
+again. All 14 active Archive record hashes and signed-image bytes matched
+the pre-GC image through these checks. Evidence:
+`.build/v7-transferable-early-regression-yh94u4z1/summary.json`.
+
+The resident slot that previously held the final GCFIXC follow-up runner is
+used by this early-stage decoder. This regression does **not** establish
+GCFIXC installation, EVOP execution, or the complete SDK lifecycle on the
+new hook. A design that houses both the early decoder and final runner is
+still required.
+
 The physical calculator has already written `GD00`–`GD10` at the original
 target. This rebased layout cannot directly resume or migrate that device;
 it is an emulator-only design experiment and does not change the guarded
