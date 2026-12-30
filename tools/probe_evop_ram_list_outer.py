@@ -211,13 +211,14 @@ def main() -> None:
                                  if row["kind_word"] == "0x00000611"]
     if not {"EVLST", "EVSAV"}.issubset(result["live_list_names"]):
         raise RuntimeError("candidate did not add a live-table EVSAV object")
-    exited = output / "exited.state"
+    exited = output / "after-key.state"
     exit_report = run(output / "exit.txt", str(cli), "run", str(bundle),
                       "--flash-file", str(flash), "--load-state", str(completed),
                       "--keys", "yequ wait=300", "--max-cycles", "400000000",
                       "--save-state", str(exited))
-    if "resets: 0 " not in exit_report:
-        raise RuntimeError("guest reset on EVOP exit")
+    result["key_stimulus_without_reset"] = "resets: 0 " in exit_report
+    if not result["key_stimulus_without_reset"]:
+        raise RuntimeError("guest reset after key stimulus")
     directory = output / "directory.cbor"
     run(output / "directory.txt", str(cli), "run", str(bundle),
         "--flash-file", str(flash), "--load-state", str(exited),
@@ -229,7 +230,7 @@ def main() -> None:
     result["os_directory_evls"] = names.count("EVLST") == 1
     result["os_directory_evsav"] = names.count("EVSAV") == 1
     if not result["os_directory_evls"] or not result["os_directory_evsav"]:
-        raise RuntimeError("new RAM list not uniquely directory visible after exit")
+        raise RuntimeError("new RAM list not uniquely directory visible")
     evsav = rows[names.index("EVSAV")]
     exported = output / "EVSAV.cbor"
     run(output / "export.txt", str(cli), "run", str(bundle),
@@ -249,11 +250,11 @@ def main() -> None:
                        "--keys", "enter wait=300", "--max-cycles", "400000000",
                        "--break", "0x0044c088", "--save-state",
                        str(output / "again.state"), "--screenshot", str(again))
-    result["repeat_did_not_call_assign"] = (
+    result["later_key_did_not_call_assign"] = (
         "stop: breakpoint" not in again_report and "resets: 0 " in again_report)
     result["repeat_screen_rgb"] = Image.open(again).convert("RGB").getpixel((100, 100))
-    if not result["repeat_did_not_call_assign"]:
-        raise RuntimeError("repeat launch called outer assignment or reset")
+    if not result["later_key_did_not_call_assign"]:
+        raise RuntimeError("later key stimulus called outer assignment or reset")
     repeated_directory = output / "repeat-directory.cbor"
     run(output / "repeat-directory.txt", str(cli), "run", str(bundle),
         "--flash-file", str(flash), "--load-state", str(output / "again.state"),
@@ -265,8 +266,9 @@ def main() -> None:
     if (not result["repeat_directory_has_one_target"] or
             tuple(result["repeat_screen_rgb"]) != (0, 0, 255) or
             flash.read_bytes()[16 + 0x380000:16 + 0x1000000] != before):
-        raise RuntimeError("repeated launch changed list or persistent data")
+        raise RuntimeError("later key stimulus changed list or persistent data")
     result["general_sdk_write_var_available"] = False
+    result["app_exit_or_relaunch_proven"] = False
     (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))
 

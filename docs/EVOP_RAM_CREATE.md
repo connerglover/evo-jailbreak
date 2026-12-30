@@ -11,8 +11,8 @@ It pins the flash image, relocated runner bytes, and source list SHA-256. The
 App first checks that `EVLST` is a live RAM list with the exact 11-token body
 for `[11, 22, 33]`, that its body slot is in the OS table, and that `EVSAV` is
 absent. It passes the `EVLST` body slot and encoded `EVSAV` name to the outer
-routine. A second callback or launch sees the completed target and does not
-call assignment again.
+routine. The callback checks for an existing identical target, but a true
+second App launch has not been demonstrated.
 
 The emulator trial showed:
 
@@ -22,25 +22,29 @@ The emulator trial showed:
 | Python script named `EVLST` | Refused before the OS assignment call; no reset |
 | List with unexpected `[11, 22, 34]` contents | Refused before the OS assignment call; no reset |
 | List source | OS classifier `r9=6`; no reset |
-| App exit | One `EVSAV` entry in the OS USB directory |
+| OS USB directory query | One `EVSAV` entry while the App is still active |
 | Native USB export | `EVSAV` data matches stock-created `[11, 22, 33]` bytes; type 1, RAM flags 0 |
-| Repeated launch | No second assignment call; one `EVSAV` entry remains |
+| Later key stimulus | No second assignment call; one `EVSAV` entry remains, but App relaunch was not established |
 | Persistent data | Archive and signed image bytes unchanged after the carrier transfer |
 
 Evidence: ignored `.build/evop-list-outer-93ot3rq_/`. No calculator was
 accessed for this test. The SDK's general `write_var` callback remains null.
 The trial clones an existing fixed-size list; it does not create an OS-owned
 temporary object from arbitrary data or create Python source variables.
+The pinned key-path control `tools/validate_evop_ram_create_key_path.py` shows
+that `Y=` did not reach the EVOP callback after the outer assignment, whereas
+it did after an in-place list update. App exit and relaunch therefore remain
+unproven for this route.
 
 ## Creating values without a source list
 
 An intermediate emulator control combined the OS clone route with the
 checked SDK list update. `tools/validate_evop_ram_create_values.py` cloned
 `[11, 22, 33]` into a new `EVSAV` and changed only its three tokens to
-`[44, 55, 66]`. After App exit, the target's native export matched a stock
+`[44, 55, 66]`. The target's native export matched a stock
 `[44, 55, 66]` list while the source export stayed unchanged. Missing,
-wrong-type, and unexpected-content sources were refused; a repeat launch
-left one target. Evidence: `.build/evop-ram-create-values-6eg05gp_/`.
+wrong-type, and unexpected-content sources were refused; a later directory
+query still showed one target. Evidence: `.build/evop-ram-create-values-6eg05gp_/`.
 
 `tools/trace_stock_ram_list_allocator.py` pins the stock Python sequence. It
 enters `0x00451020` with kind `1` and an initial allocation size of four
@@ -58,12 +62,13 @@ bytes, writes the three-element list header and expression tokens for
 left an uninitialized byte in the native export, so the full zeroed size is
 required for this stock-compatible record.
 
-The final trial classified the new temporary body as a list (`r9=6`), did not
-reset, and returned from the App to Home. The OS directory listed exactly one
+The final trial classified the new temporary body as a list (`r9=6`) and did
+not reset. The OS directory listed exactly one
 new `EVSAV` RAM list, and its native USB export matched a stock-created
 `[44, 55, 66]` list byte for byte. A Python variable already named `EVSAV`
-was refused before the outer assignment call. A second App launch did not
-assign again and left exactly one target in the directory. Archive and signed
+was refused before the outer assignment call. A later key stimulus did not
+assign again and left exactly one target in the directory. It did not prove
+a second App launch. Archive and signed
 image bytes did not change. A wrong-size target list was also refused.
 Evidence: `.build/evop-temp-create-x84hrbln/`.
 
@@ -87,10 +92,11 @@ with the same name or a list with another size is refused before assignment.
 
 `python tools/validate_evop_ram_create_sdk.py` compiled the helper into an
 EVOP carrier and ran it in a disposable v5 emulator. It created `EVSAV` with
-`[44, 55, 66]` and `EVNEW` with `[1, 2, 3]`. After App exit, both appeared
+`[44, 55, 66]` and `EVNEW` with `[1, 2, 3]`. Both appeared
 exactly once in the OS directory and each native export matched a stock
-created list. A second launch returned the idempotent result without another
-assignment. Invalid names and values, Python target collision, and a target
+created list while the App was still active. A later key stimulus did not
+call assignment again; a true second launch has not been shown. Invalid names
+and values, Python target collision, and a target
 list with the wrong size were refused. There were no guest resets or
 persistent flash changes after the carrier transfer. Evidence:
 `.build/evop-ram-create-sdk-4uj873n0/`.

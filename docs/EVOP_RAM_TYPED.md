@@ -75,6 +75,10 @@ the OS directory still listed one `EVLST`; its native USB export matched the
 bytes of a stock OS created `[44, 55, 66]` list. The guest did not reset, and
 Archive and signed images did not change. The validator pins the flash and
 relocated runner hashes. Evidence: ignored `.build/evop-ram-inplace-nkog23hs/`.
+The pinned `tools/validate_evop_ram_create_key_path.py` control also reached
+the EVOP exit callback after this in-place update and matched the Home screen.
+The same key stimulus did not reach that callback after an OS outer-assignment
+list creation. The two write paths have different demonstrated lifecycles.
 No hardware test has been done. A separate [emulator trial](EVOP_RAM_CREATE.md)
 now establishes a narrow list clone path through the OS outer assignment
 routine. The general writer still needs an OS-owned source object constructed
