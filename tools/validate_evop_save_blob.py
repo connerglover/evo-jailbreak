@@ -3,19 +3,23 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import shutil
 import tempfile
 import zlib
 
+from PIL import Image
+
 from archive_checkpoint_scan import entries
 from audit_launcher_registry import ROOT, audit
-from build_evo_program import build
+from evo_sdk import build
 from probe_evop_runner import boot, launch
-from validate_archive_wrap import run
+from validate_archive_wrap import HOME_SHA256, run
 from validate_evop_archive_replace import compact
 from validate_evop_save import check, expected_record
+from validate_ram_reset_menu import SCREENS
 
 
 DEFAULT_FLASH = ROOT / ".build/resident-gc-final-gc-h93hjir2/working.flash"
@@ -26,73 +30,6 @@ FIRST = bytes((index ^ 0x5a) & 255 for index in range(MAX_BYTES))
 SECOND = bytes((index ^ 0xa5) & 255 for index in range(MAX_BYTES))
 SHORT = bytes((index ^ 0x3c) & 255 for index in range(513))
 
-SOURCE = r'''
-#include "evo_program.h"
-#include "evo_save.h"
-#include "evo_save_blob.h"
-
-static uint8_t value[EVO_SAVE_BLOB_MAX_BYTES + 1u];
-
-static void pattern(uint8_t mask, uint32_t length) {
-    for (uint32_t at = 0; at < length; ++at)
-        value[at] = (uint8_t)at ^ mask;
-}
-
-static uint16_t state_color(void) {
-    int32_t length = evo_save_blob_read("BLB", 0, 0);
-    if (length == EVO_SAVE_CONFLICT) {
-        value[0] = 0x77u;
-        return evo_save_blob_read("BLB", value, sizeof(value)) ==
-                   EVO_SAVE_CONFLICT && value[0] == 0x77u ? 0xf800u : 0xf81fu;
-    }
-    if (length != 1020 && length != 513) return 0xf800u;
-    value[0] = 0x77u;
-    if (evo_save_blob_read("BLB", value, (uint32_t)length - 1u) !=
-            EVO_SAVE_INVALID || value[0] != 0x77u ||
-            evo_save_blob_read("BLB", value, sizeof(value)) != length)
-        return 0xf800u;
-    uint32_t first = length == 1020, second = first, short_value = length == 513;
-    for (uint32_t at = 0; at < (uint32_t)length; ++at) {
-        first &= value[at] == ((uint8_t)at ^ 0x5au);
-        second &= value[at] == ((uint8_t)at ^ 0xa5u);
-        short_value &= value[at] == ((uint8_t)at ^ 0x3cu);
-    }
-    return first ? 0x07e0u : second ? 0x07ffu :
-           short_value ? 0xffe0u : 0xf800u;
-}
-
-int32_t evo_entry(const evo_program_api_v1 *api, const uint8_t *event, void *out) {
-    (void)out;
-    if (!api || api->magic != EVO_PROGRAM_API_MAGIC ||
-            api->size < sizeof(evo_program_api_v1) || !event)
-        return EVO_PROGRAM_BAD_ARGUMENT;
-    if (event[0]) {
-        if (evo_save_blob_write("BLB", value,
-                                EVO_SAVE_BLOB_MAX_BYTES + 1u) != EVO_SAVE_INVALID)
-            return EVO_PROGRAM_BAD_ARGUMENT;
-        if (evo_save_blob_read("BLB", 0, 0) == EVO_SAVE_NOT_FOUND) {
-            pattern(0x5au, EVO_SAVE_BLOB_MAX_BYTES);
-            if (evo_save_blob_write("BLB", value,
-                                    EVO_SAVE_BLOB_MAX_BYTES) < 0)
-                return EVO_PROGRAM_BAD_ARGUMENT;
-        }
-    } else if (evo_key_token(event) == 0xe004u) {
-        pattern(0xa5u, EVO_SAVE_BLOB_MAX_BYTES);
-        if (evo_save_blob_write("BLB", value,
-                                EVO_SAVE_BLOB_MAX_BYTES) < 0)
-            return EVO_PROGRAM_BAD_ARGUMENT;
-    } else if (evo_key_token(event) == 0xe005u) {
-        pattern(0x3cu, 513u);
-        if (evo_save_blob_write("BLB", value, 513u) < 0)
-            return EVO_PROGRAM_BAD_ARGUMENT;
-    } else if (evo_key_token(event) == 0xe0c8u) {
-        return EVO_PROGRAM_EXIT;
-    }
-    evo_fill_rect(api, 0, 0, api->width, api->height, state_color());
-    return EVO_PROGRAM_CONTINUE;
-}
-'''
-
 
 def expect_color(image, rgb: tuple[int, int, int], label: str) -> None:
     if image.getpixel((100, 100)) != rgb:
@@ -102,6 +39,48 @@ def expect_color(image, rgb: tuple[int, int, int], label: str) -> None:
 def root(bank: int, value: bytes) -> bytes:
     return b"EVB1" + bytes((bank,)) + len(value).to_bytes(2, "little") + \
            zlib.crc32(value).to_bytes(4, "little")
+
+
+def reset_ram(output: Path, cli: Path, bundle: Path, flash: Path) -> Path:
+    """Drive the OS Reset RAM menu on the disposable guest flash."""
+    original = flash.read_bytes()
+    boot(output, "reset-cold", cli, bundle, flash)
+    stages = (
+        ("memory", "reset-cold", "wait=2500 2nd toggle wait=500", 850000000, 0),
+        ("reset_menu", "memory", "7 wait=500", 300000000, 0),
+        ("confirm", "reset_menu", "1 wait=500", 300000000, 0),
+        ("cleared", "confirm", "2 wait=1000", 600000000, 1),
+        ("home", "cleared", "enter wait=300", 300000000, 1),
+    )
+    for label, previous, keys, cycles, resets in stages:
+        state = output / f"reset-{label}.state"
+        screen = output / f"reset-{label}.png"
+        previous_state = (output / "reset-cold.state" if previous == "reset-cold"
+                          else output / f"reset-{previous}.state")
+        report = run(output / f"reset-{label}.txt", str(cli), "run", str(bundle),
+                     "--flash-file", str(flash), "--load-state", str(previous_state),
+                     "--keys", keys, "--max-cycles", str(cycles),
+                     "--save-state", str(state), "--screenshot", str(screen))
+        expected = HOME_SHA256 if label == "home" else SCREENS[label]
+        if (f"resets: {resets} " not in report or
+                hashlib.sha256(screen.read_bytes()).hexdigest() != expected):
+            raise RuntimeError(f"OS Reset RAM {label} stage changed")
+    if flash.read_bytes()[SIGNED] != original[SIGNED] or \
+            flash.read_bytes()[ARCHIVE] != original[ARCHIVE]:
+        raise RuntimeError("OS Reset RAM changed Archive or signed images")
+    return output / "reset-home.state"
+
+
+def launch_after_reset(output: Path, cli: Path, bundle: Path,
+                       flash: Path, state: Path) -> Image.Image:
+    screen = output / "reset-open.png"
+    report = run(output / "reset-open.txt", str(cli), "run", str(bundle),
+                 "--flash-file", str(flash), "--load-state", str(state),
+                 "--keys", "down down down down enter wait=300",
+                 "--max-cycles", "400000000", "--screenshot", str(screen))
+    if "resets: 1 " not in report:
+        raise RuntimeError("post-Reset RAM launch caused another guest reset")
+    return Image.open(screen).convert("RGB")
 
 
 def main() -> None:
@@ -116,13 +95,12 @@ def main() -> None:
     flash = output / "working.flash"
     shutil.copyfile(args.installed_flash, flash)
     signed = flash.read_bytes()[SIGNED]
-    source = output / "blob.c"
-    source.write_text(SOURCE, encoding="ascii")
-    carrier = output / "BLBAPP.py"
-    built = build([source, ROOT / "sdk/evo_archive_write.c",
-                   ROOT / "sdk/evo_archive_replace.c", ROOT / "sdk/evo_save.c",
-                   ROOT / "sdk/evo_save_blob.c"], output / "BLBAPP.evop",
-                  carrier, linked=True)
+    project = output / "project"
+    shutil.copytree(ROOT / "sdk/examples/archive_blob_save_project", project)
+    built = build(project, linked=True)
+    if built["libraries"] != ["archive_blob_save"]:
+        raise RuntimeError("SDK project did not link the blob save library")
+    carrier = project / "build/BLBAPP.py"
     run(output / "send.txt", str(sender), str(bundle), str(flash),
         str(carrier), "BLBAPP", str(output / "sent.state"), "--archive")
     home = boot(output, "home", cli, bundle, flash)
@@ -217,12 +195,18 @@ def main() -> None:
     check(after, "BLBADA", 1, FIRST[765:1020])
     if after[SIGNED] != signed:
         raise RuntimeError("blob save changed signed images")
+    reset_home = reset_ram(output, cli, bundle, flash)
+    expect_color(launch_after_reset(output, cli, bundle, flash, reset_home),
+                 (255, 255, 0), "post-Reset RAM short bank")
+    if flash.read_bytes()[SIGNED] != signed:
+        raise RuntimeError("post-Reset RAM launch changed signed images")
     summary = {"saved_bytes": MAX_BYTES, "bank_switches": 2,
                "shorter_update_bytes": len(SHORT),
                "interrupted_inactive_bank_preserved_old_value": True,
                "interrupted_inactive_bank_resumed": True,
                "corrupt_chunk_refused_without_flash_change": True,
-               "cold_boot_and_post_gc_reads": True,
+               "cold_boot_post_gc_and_reset_ram_reads": True,
+               "sdk_project_library": "archive_blob_save",
                "signed_images_unchanged": True,
                "program_image_bytes": built["code_bytes"],
                "scope": "disposable installed-hook emulator flash only",

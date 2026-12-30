@@ -11,9 +11,20 @@ Link `evo_save_blob.c`, `evo_save.c`, `evo_archive_write.c`, and
 `evo_archive_replace.c` with the EVOP program. Include `evo_save_blob.h` and
 `evo_save.h` for the result values.
 
-For an `evo_sdk.py` project, add `"archive_blob_save"` to the
-`libraries` array in `evo_project.json` and build with `--linked`. The SDK
-includes the four files once, even when another Archive library is selected.
+The buildable example is `sdk/examples/archive_blob_save_project`. Build it
+with the normal SDK command:
+
+```text
+python tools/evo_sdk.py build sdk/examples/archive_blob_save_project --linked
+```
+
+Its `evo_project.json` selects `"archive_blob_save"`. The SDK includes the
+four library files once, even when another Archive library is selected. The
+build produces `build/BLBAPP.py`, an Archive carrier for the installed EVOP
+runner. On launch, the example creates a 1,020-byte value and displays green;
+Up replaces it and displays cyan, Down writes a 513-byte value and displays
+yellow. Red indicates a read or integrity error. This is a validation fixture,
+not a general data editor.
 
 ```c
 uint8_t value[1020];
@@ -34,10 +45,12 @@ previous bank selected. A shorter update can leave unused old chunks in its
 bank; the root length excludes them. The API does not yet reclaim those unused
 records or provide concurrent access from multiple callbacks.
 
-`python tools/validate_evop_save_blob.py` exercises a 1,020-byte write,
-cold boot, bank switch, GarbageCollect, 513-byte update, an interrupted
+`python tools/validate_evop_save_blob.py` builds that SDK project and exercises
+a 1,020-byte write, cold boot, bank switch, GarbageCollect, OS Reset RAM,
+513-byte update, an interrupted
 inactive-bank chunk, and a changed chunk whose own record checksum remains
 valid. The emulator accepted the interrupted retry, preserved the old value
 until root publication, rejected the corrupt blob, and left signed images
-unchanged. Evidence: ignored `.build/evop-save-blob-z4ww2n80/`. No hardware
-claim follows from that trial.
+unchanged. The project requires an installed runner fixture; running the SDK
+build alone does not install the boot hook. No hardware claim follows from
+these tests.

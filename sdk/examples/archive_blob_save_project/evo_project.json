@@ -1,0 +1,6 @@
+{
+  "name": "BLBAPP",
+  "abi": 1,
+  "source": "src/main.c",
+  "libraries": ["archive_blob_save"]
+}
