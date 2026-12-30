@@ -71,8 +71,12 @@ evo_hover_draw:
     movne r6,r3
     ldr r4,=(0x20163000 + EVO_HOVER_PALETTE_OFFSET)
     strh r6,[r4]
+#ifdef EVO_HOVER_THROTTLED
+    /* Legacy comparison path. A redraw between scans can expose the
+     * selected accent briefly while the icon is idle. */
     tst r7,#15
     bne draw_done
+#endif
     mov r7,r1
     movs r4,#64
 draw_row:

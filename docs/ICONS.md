@@ -93,6 +93,16 @@ pixels. That sampling did not reproduce the earlier reported flicker. See
 `docs/USB_CONTROL.md`. Arbitrary shape changes still need a different Home
 redraw approach.
 
+Future builds now recolor the landscape buffer on every Home draw. The older
+routine scanned it on every sixteenth draw, which could leave a stale accent
+between redraws. A host-patched v5 emulator trial sampled the idle blue accent
+from 1 through 500 ms after moving focus, with no reset or Archive write.
+The same trial cold-booted, opened the Apps list, ran GarbageCollect, and
+opened the Apps list again (`tools/validate_hover_eager.py`, ignored
+`.build/hover-eager-86oqq5mm/` and `.build/resident-gc-final-gc-6l5q7rrd/`).
+The physical video does not establish that this revised code removes flicker
+on the calculator; the current installed hook still uses its older bytes.
+
 ## Installation boundary
 
 `tools/build_segmented_app_installer.py --icon-png icon.png` builds a custom
