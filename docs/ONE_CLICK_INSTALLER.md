@@ -807,3 +807,17 @@ GCFIXC follow-up in guarded stages. It passed a full guest install, grouped
 Archive transfers, postflight checks, and a reproducible offline release
 check. It remains a desktop controller: it does not yet invoke Reset RAM or
 resume itself on the calculator. No v5 stage has run on hardware.
+
+An emulator-only guarded final reset request is now built by
+`tools/build_resident_reset_request.py`. Its native payload scans the complete
+Archive chain and checks the active GCFIXC record and EVCKPA checkpoint against
+the measured v5 bundle before asking the OS to clear RAM through the deferred
+status writer. On the disposable post-GC GCFIXC fixture, the intact request
+cleared the RAM Python program and made one guest system reset; boot returned
+Home with EvoColor, SmartPad, and the Apps list working. Archive and signed
+images were unchanged. A damaged GCFIXC returned `NATIVE 46`, and a damaged
+checkpoint returned `NATIVE 47`, each without a reset or flash change
+(`tools/validate_resident_reset_request.py`,
+`.build/resident-reset-request-h6nnmpw3/`). This is a final reset building
+block, not automatic boot-time continuation or a hardware-safe reset API. The
+generated `GCRESET.py` stays outside the v5 release package.

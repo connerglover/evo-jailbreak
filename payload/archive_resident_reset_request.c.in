@@ -1,0 +1,63 @@
+/* Emulator-only guarded deferred Reset RAM request for OS 7.1.0.4421. */
+#include <stdint.h>
+
+#define ARCHIVE_FLOOR 0x00680000u
+#define ARCHIVE_TOP 0x00ffffd4u
+#define ARCHIVE_MAGIC 0x23455432u
+#define TAG(n) (((n) << 1) | 1u)
+
+static uint32_t named(const volatile uint32_t *tokens, uint32_t a,
+                      uint32_t b, uint32_t c, uint32_t d) {
+    return tokens[0] == a && tokens[1] == b &&
+           tokens[2] == c && tokens[3] == d;
+}
+
+static uint32_t fnv(const volatile uint8_t *bytes, uint32_t count) {
+    uint32_t value = 0x811c9dc5u;
+    for (uint32_t at = 0; at < count; ++at)
+        value = (value ^ bytes[at]) * 0x01000193u;
+    return value;
+}
+
+uint32_t evo_entry(void *self, uint32_t nargs, uint32_t nkw) {
+    (void)self; (void)nargs; (void)nkw;
+    if (*(volatile uint32_t *)0x00382504u != 0xf0002500u ||
+            *(volatile uint32_t *)0x00384a5cu != 0xb08db5f0u)
+        return TAG(44);
+    uint32_t hook_found = 0u, checkpoint_found = 0u, ended = 0u;
+    uint32_t cursor = ARCHIVE_TOP;
+    for (uint32_t at = 0; at < 2048u; ++at) {
+        if (cursor < ARCHIVE_FLOOR + 44u) return TAG(45);
+        const volatile uint32_t *header =
+            (const volatile uint32_t *)(uintptr_t)cursor;
+        if (header[0] == 0xffffffffu) { ended = 1u; break; }
+        if (header[0] != ARCHIVE_MAGIC) return TAG(45);
+        uint32_t length = header[4];
+        uint32_t padded = (length + 3u) & ~3u;
+        if (!length || length > cursor - ARCHIVE_FLOOR - 44u ||
+                padded < length || padded > cursor - ARCHIVE_FLOOR - 44u)
+            return TAG(45);
+        uint32_t start = cursor - padded;
+        uint8_t status = ((const volatile uint8_t *)header)[4];
+        if (status != 0u && status != 255u) return TAG(45);
+        if (status == 255u) {
+            const volatile uint32_t *tokens =
+                (const volatile uint32_t *)(uintptr_t)(cursor + 28u);
+            if (named(tokens, @HOOK_WORDS@)) {
+                if (++hook_found != 1u || length != @HOOK_LENGTH@u ||
+                        fnv((const volatile uint8_t *)(uintptr_t)start,
+                            length + 44u) != @HOOK_FNV@u) return TAG(46);
+            }
+            if (named(tokens, @CHECKPOINT_WORDS@)) {
+                if (++checkpoint_found != 1u ||
+                        length != @CHECKPOINT_LENGTH@u ||
+                        fnv((const volatile uint8_t *)(uintptr_t)start,
+                            length + 44u) != @CHECKPOINT_FNV@u) return TAG(47);
+            }
+        }
+        cursor = start - 44u;
+    }
+    if (!ended || hook_found != 1u || checkpoint_found != 1u) return TAG(48);
+    ((void (*)(uint32_t))0x00118725u)(12u);
+    return TAG(42);
+}

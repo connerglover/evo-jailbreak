@@ -763,3 +763,13 @@ checks (`.build/evop-save-max-oowr0mos/`, `.build/evop-save-f1uqoy3u/`,
 Four partial-write prefixes resumed and four occupied or out-of-order
 variants refused without Archive changes on the same current runner
 (`.build/evop-archive-resume-zcoi4hjt/`).
+
+A guarded emulator-only deferred Reset RAM payload now checks the active
+GCFIXC and EVCKPA records by name, length, and full-record FNV before making
+the request. On the final post-GC fixture, the request removed its RAM Python
+program and caused one guest system reset, then Home, both Apps, and the Apps
+list worked. Archive and signed images were unchanged. Altered hook and
+checkpoint controls returned `NATIVE 46` and `NATIVE 47` with no reset or
+flash write (`tools/validate_resident_reset_request.py`,
+`.build/resident-reset-request-h6nnmpw3/`). Boot-time installer continuation
+and hardware validation remain open.
