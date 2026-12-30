@@ -22,8 +22,14 @@ byte. `Y=` returned Home, a second launch showed the already-updated state,
 and a second `Y=` returned Home. No guest reset or persistent flash change was
 observed. Evidence: ignored `.build/evop-list-replace-general-rv8tyltb/`.
 
+A follow-up disposable guest run kept the updated RAM list and its native
+export through OS GarbageCollect. The App opened and exited afterward. OS
+Reset RAM then removed the RAM list as expected; the App still opened, refused
+the missing list without a reset, and returned Home. Signed images and the
+active Archive payloads were unchanged across both operations. Evidence:
+`.build/evop-list-replace-general-58wvtl26/summary.json`.
+
 This is an emulator-only, in-place list update. It does not create variables,
 change list length or zero positions, update archived lists, or support other
-OS variable formats. GarbageCollect, Reset RAM, and calculator hardware have
-not been tested for this particular helper. The general `write_var` callback
-remains null.
+OS variable formats. Calculator hardware has not been tested for this
+particular helper. The general `write_var` callback remains null.

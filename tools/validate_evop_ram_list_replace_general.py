@@ -9,11 +9,14 @@ import tempfile
 
 from PIL import Image
 
+from archive_checkpoint_scan import entries
 from audit_launcher_registry import ROOT, audit
 from build_evo_program import build
 from package_resident_bundle_transfer import load_client
+from probe_evop_archive_record import GC_MENU_PIXELS, screen_pixels
 import probe_evop_ram_temp_create as base
 from validate_archive_wrap import HOME_SHA256, run
+from validate_ram_reset_menu import SCREENS
 
 
 OLD = ROOT / ".build/ram-list-layout-xxpus_1a/EVLST.8xl2"
@@ -66,6 +69,24 @@ int32_t evo_entry(const evo_program_api_v1 *api, const uint8_t *event, void *out
 
 def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def active_payloads(image: bytes) -> list[tuple[str, str]]:
+    return sorted((item.name, hashlib.sha256(
+        image[16 + item.data:16 + item.header]).hexdigest())
+        for item in entries(image) if item.status == 255)
+
+
+def gc_done_pixels(path: Path) -> str:
+    image = Image.open(path).convert("RGB")
+    # The Done screen's left-edge cursor differs by guest timing. The OS
+    # title and Done message are identical after masking it and the battery.
+    image.paste((0, 0, 0), (294, 0, 304, 11))
+    image.paste((0, 0, 0), (0, 75, 8, 95))
+    return hashlib.sha256(image.tobytes()).hexdigest()
+
+
+GC_DONE_CONTENT = "cc9d0d1afab8d7036a24265a71e4f2a7c76fc2feb7b9729c18c6ad2de7b2a661"
 
 
 def main() -> None:
@@ -139,19 +160,24 @@ def main() -> None:
     run(output / "send-list.txt", str(sender), str(bundle), str(flash),
         str(OLD), "EVLST", str(output / "ready.state"), "--ram-list-file")
     protected = flash.read_bytes()[16 + 0x380000:16 + 0x1000000]
+    signed = flash.read_bytes()[16 + 0x380000:16 + 0x680000]
+    archived = active_payloads(flash.read_bytes())
     events = []
 
-    def step(label: str, previous: Path, keys: str, color=None, home=False) -> Path:
+    def step(label: str, previous: Path, keys: str, color=None, home=False,
+             resets: int = 0, screen_sha: str | None = None,
+             max_cycles: int = 1200000000) -> Path:
         state, screen = output / f"{label}.state", output / f"{label}.png"
         report = run(output / f"{label}.txt", str(cli), "run", str(bundle),
                      "--flash-file", str(flash), "--load-state", str(previous),
-                     "--keys", keys, "--max-cycles", "1200000000",
+                     "--keys", keys, "--max-cycles", str(max_cycles),
                      "--save-state", str(state), "--screenshot", str(screen))
         pixel = Image.open(screen).convert("RGB").getpixel((100, 100))
         events.append({"stage": label, "pixel": pixel, "screen_sha256": digest(screen)})
-        if ("resets: 0 " not in report or
+        if (f"resets: {resets} " not in report or
                 (color is not None and pixel != color) or
-                (home and digest(screen) != HOME_SHA256)):
+                (home and digest(screen) != HOME_SHA256) or
+                (screen_sha is not None and digest(screen) != screen_sha)):
             raise RuntimeError(f"{label}: guest screen or reset changed")
         return state
 
@@ -179,6 +205,18 @@ def main() -> None:
             raise RuntimeError(f"{label}: native export differs from stock")
         return hashlib.sha256(actual["data"]).hexdigest()
 
+    def count_list(label: str, state: Path, expected: int) -> None:
+        directory = output / f"{label}-directory.cbor"
+        run(output / f"{label}-directory.txt", str(cli), "run", str(bundle),
+            "--flash-file", str(flash), "--load-state", str(state),
+            "--usb-get", "hh01/inf/res?name=directory&gotohome=1",
+            "--usb-out", str(directory))
+        client = load_client()
+        rows = client.cbor_loads(directory.read_bytes())["data"]
+        count = sum(client.directory_display_name(row) == "EVLST" for row in rows)
+        if count != expected:
+            raise RuntimeError(f"{label}: expected {expected} RAM lists, found {count}")
+
     active = step("update", output / "ready.state", base.LAUNCH_KEYS)
     if tuple(events[-1]["pixel"]) not in ((0, 255, 0), (0, 0, 255)):
         raise RuntimeError("update callback refused or drew an error")
@@ -191,10 +229,48 @@ def main() -> None:
     if first_export != second_export or flash.read_bytes()[
             16 + 0x380000:16 + 0x1000000] != protected:
         raise RuntimeError("repeat changed list or persistent flash")
+    menu = step("gc-menu", home,
+                "2nd 0 " + "down " * 94 + "enter enter wait=300",
+                max_cycles=2400000000)
+    if screen_pixels(output / "gc-menu.png") != GC_MENU_PIXELS:
+        raise RuntimeError("GarbageCollect confirmation screen changed")
+    done = step("gc-done", menu, "down enter wait=1000")
+    if gc_done_pixels(output / "gc-done.png") != GC_DONE_CONTENT:
+        raise RuntimeError("GarbageCollect Done screen changed")
+    home = step("gc-home", done, "on wait=300", home=True)
+    gc_export = export("after-gc", home)
+    if (gc_export != first_export or
+            flash.read_bytes()[16 + 0x380000:16 + 0x680000] != signed or
+            active_payloads(flash.read_bytes()) != archived):
+        raise RuntimeError("GarbageCollect changed list, signed images, or active Archive payloads")
+    active = step("after-gc-launch", home, "down down down down enter wait=300",
+                  color=(0, 0, 255))
+    home = step("after-gc-exit", active, "yequ wait=300", home=True)
+    reset_stages = (
+        ("reset-memory", "2nd toggle wait=500", 0, SCREENS["memory"]),
+        ("reset-menu", "7 wait=500", 0, SCREENS["reset_menu"]),
+        ("reset-confirm", "1 wait=500", 0, SCREENS["confirm"]),
+        ("reset-cleared", "2 wait=1000", 1, SCREENS["cleared"]),
+        ("reset-home", "enter wait=300", 1, HOME_SHA256),
+    )
+    for label, keys, resets, expected_screen in reset_stages:
+        home = step(label, home, keys, resets=resets,
+                    screen_sha=expected_screen)
+    count_list("after-reset", home, 0)
+    active = step("after-reset-launch", home,
+                  "down down down down enter wait=300", color=(255, 0, 0),
+                  resets=1)
+    home = step("after-reset-exit", active, "yequ wait=300", home=True,
+                resets=1)
+    if (flash.read_bytes()[16 + 0x380000:16 + 0x680000] != signed or
+            active_payloads(flash.read_bytes()) != archived):
+        raise RuntimeError("Reset RAM changed signed images or active Archive payloads")
     result = {"events": events, "native_data_sha256": first_export,
               "stock_file_sha256": NEW_SHA, "carrier_sha256": digest(carrier),
               "negative_controls_refused_without_list_change": True,
-              "persistent_flash_unchanged": True,
+              "gc_preserved_updated_ram_list": True,
+              "reset_ram_removed_list_and_app_remained_usable": True,
+              "signed_images_and_active_archive_payloads_preserved": True,
               "scope": "disposable v5 emulator only; no hardware or COM4",
               "evidence_dir": str(output)}
     (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n")
