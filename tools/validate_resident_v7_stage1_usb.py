@@ -11,6 +11,7 @@ import sys
 import tempfile
 
 from audit_launcher_registry import ROOT
+from resident_gd01_safety_ocr import decode_safety
 from validate_resident_v7_controller import INFO, IDENTITY
 from validate_resident_v7_desktop_guest import GuestDesktop, SIGNED, PERSISTENT
 import run_resident_v7_stage1_usb as s1
@@ -26,11 +27,14 @@ class StageOneGuest(s1.StageOneDesktop, GuestDesktop):
 
 
 class Fake:
-    def __init__(self, directory: Path, initial: Path, following: Path):
+    def __init__(self, directory: Path, initial: Path, following: Path,
+                 safety: Path):
         self.directory = directory
         self.initial = initial
         self.following = following
+        self.safety = safety
         self.status = 65
+        self.safety_status = 42
         self.ram_name = None
         self.backup_ok = True
         self.info_text = INFO
@@ -54,6 +58,12 @@ class Fake:
         result = self.directory / f"{phase}-{self.backup_checks}.png"
         shutil.copyfile(source, result)
         return self.status, result
+
+    def safety_no_cleanup(self) -> tuple[int, Path]:
+        self.ram_name = "GD1SAFE"
+        result = self.directory / f"safety-{self.backup_checks}.png"
+        shutil.copyfile(self.safety, result)
+        return self.safety_status, result
 
     def stage_one_no_cleanup(self, path: Path) -> tuple[str, Path]:
         self.writes += 1
@@ -79,7 +89,8 @@ def expect_failure(fn, fragment: str) -> None:
 def make_runner(directory: Path, fake, metadata: dict) -> s1.StageOne:
     return s1.StageOne(fake, v7.Journal(directory / "v7-stage1.jsonl"),
                        v7.Journal(v7.PHYSICAL_PROBE_DIR / "v7-probe.jsonl"),
-                       metadata, identity=IDENTITY)
+                       metadata, identity=IDENTITY,
+                       intent_path=directory / "parent-GD01-writer-intent.json")
 
 
 def main() -> None:
@@ -103,6 +114,12 @@ def main() -> None:
         raise RuntimeError("guest preflight did not leave GDNEXT for manual cleanup")
     expect_failure(lambda: runner.phase("write"), "RAM Python directory is not empty")
     guest.cleanup("GDNEXT")  # Guest bridge models the operator's manual deletion.
+    expect_failure(lambda: runner.phase("write"), "independent GD01 safety screen")
+    safety = runner.phase("safety")
+    if safety["stage"] != 1 or guest.ram_name != "GD1SAFE":
+        raise RuntimeError("independent guest safety probe did not leave its RAM script")
+    expect_failure(lambda: runner.phase("write"), "RAM Python directory is not empty")
+    guest.cleanup("GD1SAFE")
     writer = runner.phase("write")
     if writer["stage"] != 1 or guest.ram_name != "GD01":
         raise RuntimeError("GD01 did not stop after exactly one guest writer")
@@ -123,10 +140,12 @@ def main() -> None:
         raise RuntimeError("guest GD01 escaped its exact 256-byte Archive target")
     rows = runner.journal.events()
     screenshots = [row for row in rows if "screenshot" in row]
-    if (len(screenshots) != 3 or len({r["screenshot"] for r in screenshots}) != 3 or
+    if (len(screenshots) != 4 or len({r["screenshot"] for r in screenshots}) != 4 or
             any(hashlib.sha256(Path(r["screenshot"]).read_bytes()).hexdigest() !=
                 r["sha256"] for r in screenshots)):
         raise RuntimeError("GD01 audit screenshots are not distinct and intact")
+    if decode_safety(Path(screenshots[1]["screenshot"])) != 42:
+        raise RuntimeError("independent GD01 safety screenshot differs")
 
     occupied_source = bytearray(source)
     occupied_source[begin] = 0  # Desired first byte is 0x75, so this cannot be repaired.
@@ -139,17 +158,19 @@ def main() -> None:
     if blocked.phase("preflight")["stage"] != 1:
         raise RuntimeError("occupied target did not reach the GD01 preflight")
     occupied.cleanup("GDNEXT")
-    expect_failure(lambda: blocked.phase("write"), "ambiguous; do not retry")
+    expect_failure(lambda: blocked.phase("safety"), "independent GD01 safety needs")
     if (occupied.flash.read_bytes()[PERSISTENT] !=
             bytes(occupied_source)[PERSISTENT] or
-            not blocked.journal.has("stage_one_writer_ambiguous")):
-        raise RuntimeError("occupied GD01 target wrote persistent flash or lacked stop")
+            blocked.journal.has("stage_one_writer_started") or
+            blocked.intent_path.exists()):
+        raise RuntimeError("occupied GD01 target reached writer or changed flash")
 
     initial = Path(screenshots[0]["screenshot"])
-    following = Path(screenshots[2]["screenshot"])
+    safety_screen = Path(screenshots[1]["screenshot"])
+    following = Path(screenshots[3]["screenshot"])
     bad_dir = output / "fake"
     bad_dir.mkdir()
-    fake = Fake(bad_dir, initial, following)
+    fake = Fake(bad_dir, initial, following, safety_screen)
     bad = make_runner(bad_dir, fake, metadata)
     expect_failure(lambda: s1.StageOne(fake, bad.journal, bad.parent, metadata,
                                        parent_hash="0" * 64, identity=IDENTITY).phase("preflight"),
@@ -169,17 +190,31 @@ def main() -> None:
     fake.status = 65
     bad.phase("preflight")
     fake.ram_name = None
+    bad.phase("safety")
+    fake.ram_name = None
     fake.fail_write = True
     expect_failure(lambda: bad.phase("write"), "ambiguous; do not retry")
     expect_failure(lambda: bad.phase("write"), "cannot be retried")
-    if fake.writes != 1:
+    if fake.writes != 1 or not bad.intent_path.is_file():
         raise RuntimeError("ambiguous fake GD01 writer was replayed")
+    bad.journal.path.unlink()
+    replay = make_runner(bad_dir, fake, metadata)
+    fake.ram_name = None
+    replay.phase("preflight")
+    fake.ram_name = None
+    replay.phase("safety")
+    fake.ram_name = None
+    expect_failure(lambda: replay.phase("write"), "durable GD01 writer intent")
+    if fake.writes != 1:
+        raise RuntimeError("stage-one journal recreation replayed ambiguous writer")
 
     tamper_dir = output / "tampered"
     tamper_dir.mkdir()
-    tamper = Fake(tamper_dir, initial, following)
+    tamper = Fake(tamper_dir, initial, following, safety_screen)
     tampered = make_runner(tamper_dir, tamper, metadata)
     tampered.phase("preflight")
+    tamper.ram_name = None
+    tampered.phase("safety")
     tamper.ram_name = None
     screenshot = next(r for r in tampered.journal.events()
                       if r["event"] == "stage_one_preflight_ok")["screenshot"]
@@ -198,6 +233,8 @@ def main() -> None:
                "guest_GDNEXT": [65, 66], "guest_target_sha256": stage["content_sha256"],
                "guest_signed_and_other_flash_unchanged": True,
                "occupied_stage_one_refused_without_flash_change": True,
+               "independent_GD00_GD01_safety_screen": True,
+               "durable_parent_intent_blocks_journal_recreation": True,
                "fake_identity_backup_busy_status_and_ambiguous_refusals": True,
                "tampered_preflight_refused": True,
                "physical_cli_disabled": True, "screenshots": screenshots,
