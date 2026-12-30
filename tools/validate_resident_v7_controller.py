@@ -49,9 +49,14 @@ class FakeUsb:
         self.fail_wrapper: str | None = None
         self.save_before_fail = False
         self.postflight_ok = True
+        self.drift_after_info: int | None = None
+        self.info_calls = 0
 
     def info(self) -> str:
         self.calls.append("info")
+        self.info_calls += 1
+        if self.drift_after_info == self.info_calls:
+            return self.info_text.replace("id: 123456789", "id: 123456788")
         return self.info_text
 
     def gdnext(self) -> int:
@@ -150,6 +155,13 @@ def main() -> None:
         refusal("occupied target", lambda: v7.Controller(wrong, v7.Journal(output / "span.jsonl"),
                                                           metadata, IDENTITY).gate(fresh=True),
                 "GCRES layout")
+        drifted = FakeUsb(metadata)
+        drifted.drift_after_info = 2
+        refusal("identity drift before writer", lambda: v7.Controller(
+            drifted, v7.Journal(output / "drift.jsonl"), metadata,
+            IDENTITY).stages(fresh=True, limit=1), "device identity differs")
+        if any(call.startswith("stage:") for call in drifted.calls):
+            raise RuntimeError("stage ran after identity changed")
         ambiguous = FakeUsb(metadata)
         ambiguous.fail_stage = 0
         running = v7.Controller(ambiguous, v7.Journal(output / "ambiguous-stage.jsonl"),

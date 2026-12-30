@@ -161,6 +161,9 @@ class Controller:
             next_index(status, self.metadata["indices"])
         return status
 
+    def recheck_identity(self) -> None:
+        checked_identity(self.backend.info(), self.expected_identity)
+
     def stages(self, *, fresh: bool, limit: int | None = None) -> int:
         status = self.gate(fresh=fresh)
         indices = self.metadata["indices"]
@@ -181,6 +184,7 @@ class Controller:
             item = self.metadata["by_index"][index]
             path = checked_path(PACKAGE, item["program"],
                                 r"stage-\d\d-(?:data|header-tail|header-magic|retire)\.py")
+            self.recheck_identity()
             self.journal.record("before_stage", index=index,
                                 program_sha256=item["program_sha256"])
             try:
@@ -228,6 +232,7 @@ class Controller:
             name = item["name"]
             path = checked_path(BUNDLE, item["wrapper"],
                                 r"(?:EVCKPA|EVSB|EVSC|EVSD|EVSA)\.8py2")
+            self.recheck_identity()
             self.journal.record("before_wrapper_transfer", name=name,
                                 wrapper_sha256=item["wrapper_sha256"])
             try:
