@@ -178,6 +178,20 @@ and the retained intent. The fresh preflight and safety screens were 82 and
 51 seconds old at the writer, within the five-minute gates. It found no
 ambiguous event or remaining stage lock.
 
+The reviewed GD04 continuation then completed on hardware. Fresh read-only
+`GDNEXT 68` and `GDBLOCK 42` results preceded one `NATIVE 42` writer result;
+postflight returned `GDNEXT 69`. The 13 visible archived variables matched the
+saved backup before the write and after postflight. All temporary RAM Python
+programs were removed. Its journal is
+`.build/usb-control/v7-hardware-probe-2026-12-29-a/v7-GD04.jsonl`, ending at
+`2f3a0c01ec6344d6926e0147668c9f0be4dd6e7962d76a72c439c3552cc2a30c`.
+The GD04 writer intent remains to prevent replay. No Reset RAM,
+GarbageCollect, or later v7 stage ran during this check.
+An independent audit verified the 10-event GD04 journal, four screenshots,
+writer intent, one transfer/run, and the two new 13-variable backup passes.
+The fresh probes were 85 and 53 seconds old at the writer. No ambiguity or
+remaining stage lock was found.
+
 ## Latest GCFIXB observations
 
 The GCFIXB continuation has now run on the physical TI-84 Evo through COM4.
