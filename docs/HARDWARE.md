@@ -269,6 +269,22 @@ An independent audit verified the 10-event chain, four screenshots, intent,
 one writer transfer/run, and both full backup passes. No lock or anomaly
 remains. No Reset RAM, GarbageCollect, or later v7 stage ran in this check.
 
+The GD11 preflight returned `GDNEXT 75` and the independent target probe
+returned `GDBLOCK 42`. After a complete prewrite 13-variable backup, the
+guarded writer command timed out while capturing its **selected-program**
+screenshot. COM4 then failed to open. The GD11 journal ends with
+`block_writer_ambiguous` at
+`3aeb8ecc6109d721f7c333c707418c5624e14cbf07fe4e64a3607bf664e36826`.
+The lower USB event log has `before_transfer` for GD11 but no `before_run`
+or result capture. The controller records `before_run` immediately before
+sending the Run key, so this indicates it did not send that key; it still does
+not prove the hidden flash target's state. The one-use GD11 intent
+remains, and the command must not be retried. No GD11 postflight, Reset RAM,
+GarbageCollect, or later stage has run. An independent audit verified the
+journal, screens, intent, and absence of `before_run`. After USB reconnects,
+the first recovery pass is limited to device info, directory, and screenshot;
+it must preserve the journal, intent, and any GD11 RAM script.
+
 ## Latest GCFIXB observations
 
 The GCFIXB continuation has now run on the physical TI-84 Evo through COM4.
