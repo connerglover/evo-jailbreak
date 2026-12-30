@@ -19,11 +19,22 @@ from PIL import Image
 from audit_launcher_registry import ROOT
 from package_resident_bundle_transfer import load_client
 from run_resident_distinct_usb import (CONTROL, POSTFLIGHT_REFERENCE, Usb,
-                                       hardware_preflight, text_mask)
+                                       hardware_preflight, load_package, text_mask)
 
 
-PACKAGE = ROOT / ".build/resident-bundle-usb-v4"
-POST_COMMIT_SHA256 = "054c412dd4cd47501420fd9c471eba10d450132aebcbbc65c0feac90c63cd253"
+PACKAGE = ROOT / ".build/resident-bundle-usb-v5"
+PACKAGES = {
+    "resident-bundle-usb-v4": {
+        "stage": "resident-distinct-postgc-candidate-v4",
+        "manifest": "c0315e251416742e20a299a902a77fa176f2f1857e8981f39e77067ac4d78649",
+        "postflight": "054c412dd4cd47501420fd9c471eba10d450132aebcbbc65c0feac90c63cd253",
+    },
+    "resident-bundle-usb-v5": {
+        "stage": "resident-distinct-postgc-candidate-v5",
+        "manifest": "5084bfd6c8aba7cffd28e2a66dbbd310f828df292f3ec0685fc3df6e5633a0f0",
+        "postflight": "22e28fe7a46f4039565c91dec7db10b1b103211431527df893480af4d1337ef0",
+    },
+}
 ORDER = ["EVSA", "EVSB", "EVSC", "EVSD", "EVCKPA"]
 
 
@@ -31,21 +42,31 @@ def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def package_profile(package: Path) -> dict:
+    try:
+        return PACKAGES[package.name]
+    except KeyError as exc:
+        raise RuntimeError(f"unsupported bundle package: {package.name}") from exc
+
+
 def wrapper_file(package: Path, declared: str) -> Path:
+    package_profile(package)
     parts = declared.replace("\\", "/").split("/")
-    if (len(parts) != 3 or parts[:2] != [".build", "resident-bundle-usb-v4"] or
+    if (len(parts) != 3 or parts[:2] != [".build", package.name] or
             parts[2] not in {f"{name}.8py2" for name in ORDER}):
         raise RuntimeError(f"unsafe or unexpected wrapper path: {declared}")
     return package / parts[2]
 
 
 def check_package(package: Path) -> tuple[dict, object]:
+    profile = package_profile(package)
+    if sha256((package / "manifest.json").read_bytes()) != profile["manifest"]:
+        raise RuntimeError("bundle manifest differs from pinned bytes")
     client = load_client()
-    if sha256((package / "GCCPOST.py").read_bytes()) != POST_COMMIT_SHA256:
+    if sha256((package / "GCCPOST.py").read_bytes()) != profile["postflight"]:
         raise RuntimeError("GCFIXC postflight probe differs")
     manifest = json.loads((package / "manifest.json").read_text(encoding="utf-8"))
-    upgrade = json.loads((package.parent / "resident-distinct-postgc-candidate-v4" /
-                          "manifest.json").read_text(encoding="utf-8"))
+    upgrade, _, _ = load_package(package.parent / profile["stage"])
     if (manifest.get("target") != "GCFIXD to GCFIXC" or
             manifest.get("source_hook_data_sha256") != upgrade["target_data_sha256"] or
             manifest.get("source_hook_header_sha256") != upgrade["target_header_sha256"] or
@@ -152,7 +173,7 @@ def main() -> None:
         return
     journal = Path(tempfile.mkdtemp(prefix="resident-bundle-transfer-", dir=CONTROL))
     usb = Usb(args.port, journal, args.package.resolve().parent /
-              "resident-distinct-postgc-candidate-v4")
+              package_profile(args.package)["stage"])
     print(f"Hardware journal: {journal}", flush=True)
     transfer(usb, manifest, client, args.package.resolve())
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 import tempfile
@@ -14,12 +15,16 @@ from package_evo_sdk_release import DEFAULT_OUTPUT, pack, verify
 
 
 def main() -> None:
-    package = DEFAULT_OUTPUT
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--package", type=Path, default=DEFAULT_OUTPUT)
+    args = parser.parse_args()
+    package = args.package
     verified = verify(package)
+    version = verified["version"]
     with tempfile.TemporaryDirectory(prefix="evo-sdk-release-check-") as directory:
         root = Path(directory)
         repeated = root / "repeated.zip"
-        pack(repeated)
+        pack(repeated, version=version)
         if repeated.read_bytes() != package.read_bytes():
             raise RuntimeError("release bytes changed on a repeated build")
         with zipfile.ZipFile(package) as archive:
@@ -54,8 +59,8 @@ def main() -> None:
                     raise
             else:
                 raise RuntimeError("altered hardware screen was accepted")
-        stages = root / ".build/resident-distinct-postgc-candidate-v4"
-        bundle = root / ".build/resident-bundle-usb-v4"
+        stages = root / f".build/resident-distinct-postgc-candidate-{version}"
+        bundle = root / f".build/resident-bundle-usb-{version}"
         stage_manifest, by_index, order = stage_usb.load_package(stages)
         bundle_manifest, _ = bundle_usb.check_package(bundle)
         if (len(order) != 41 or len(by_index) != 41 or

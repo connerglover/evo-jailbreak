@@ -24,11 +24,26 @@ from resident_status_ocr import decode
 from usb_client import CLIENT, CLIENT_SHA256, CONTROL, UsbTransport, ensure_client
 
 
-PACKAGE = ROOT / ".build/resident-distinct-postgc-candidate-v4"
+PACKAGE = ROOT / ".build/resident-distinct-postgc-candidate-v5"
 STATUS = PACKAGE / "GDNEXT.py"
-STATUS_SHA256 = "3ab6cc9a592d96b044f80b9876540bd27c403a9bf79534c2b8c92f7c14c636f9"
-POSTFLIGHT = PACKAGE / "GCDPOST.py"
-POSTFLIGHT_SHA256 = "9fa1fffd02b82170266b2dc81cb700f109f7b22a184ddb94f92b652a5ff7af17"
+PACKAGES = {
+    "resident-distinct-postgc-candidate-v4": {
+        "manifest": "0e837a5d219d52f20c88217212bcd0889c3cb944a4709d249463c11bd1ded485",
+        "data": "7d744b0321eae6f51b21a4034fe4c82d7b6fde3905f215d4423769272fbf6fe1",
+        "status": "3ab6cc9a592d96b044f80b9876540bd27c403a9bf79534c2b8c92f7c14c636f9",
+        "postflight": "9fa1fffd02b82170266b2dc81cb700f109f7b22a184ddb94f92b652a5ff7af17",
+        "relocation": None,
+    },
+    "resident-distinct-postgc-candidate-v5": {
+        "manifest": "ea84a09dc8a8292759ebd8ea7c8e37b4a84bbde8e4adb75db38a76be982f8638",
+        "data": "2e6c9576fe55e867205272c892ec424f83224a5d1b60ff51b5976654454d0007",
+        "status": "68fd3af5a1a14eb3d0179d4e4e7c793221c572320d92c51aa309063a81a4388c",
+        "postflight": "a809870fe6678b8ca826985d624d507b45266bf347bb664dd1b73d35b7f85323",
+        "relocation": {"runner_bytes": 736, "exec_ram": "0x20173000",
+                       "previous_slot_sha256":
+                       "60a17d81cbeb74493ae0417f5e76295a45edca1c1bc832aae56ea04818df82a0"},
+    },
+}
 FILE_MANAGER_REFERENCE = CONTROL / "before-gb1a.png"
 NATIVE42_REFERENCE = CONTROL / "after-gb1a.png"
 POSTFLIGHT_REFERENCE = ROOT / ".build/resident-bundle-postflight-1kj2fwji/installed.png"
@@ -44,6 +59,13 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def package_profile(package: Path) -> dict:
+    try:
+        return PACKAGES[package.name]
+    except KeyError as exc:
+        raise RuntimeError(f"unsupported resident package: {package.name}") from exc
+
+
 def text_mask(image: Image.Image, box: tuple[int, int, int, int]) -> bytes:
     left, top, right, bottom = box
     return bytes(int(max(image.getpixel((x, y))) < 120)
@@ -52,9 +74,10 @@ def text_mask(image: Image.Image, box: tuple[int, int, int, int]) -> bytes:
 
 def stage_file(package: Path, declared: str) -> Path:
     """Resolve a manifest stage inside the selected package directory."""
+    package_profile(package)
     parts = declared.replace("\\", "/").split("/")
     if (len(parts) != 3 or parts[:2] !=
-            [".build", "resident-distinct-postgc-candidate-v4"] or
+            [".build", package.name] or
             not re.fullmatch(r"stage-\d\d-(?:data|header-tail|header-magic|retire)\.py",
                              parts[2])):
         raise RuntimeError(f"unsafe or unexpected stage path: {declared}")
@@ -62,9 +85,14 @@ def stage_file(package: Path, declared: str) -> Path:
 
 
 def load_package(package: Path) -> tuple[dict, dict[int, dict], list[int]]:
+    profile = package_profile(package)
+    if sha256(package / "manifest.json") != profile["manifest"]:
+        raise RuntimeError("resident package manifest differs from pinned bytes")
     manifest = json.loads((package / "manifest.json").read_text(encoding="utf-8"))
     if (manifest.get("target_name") != "GCFIXD" or
             manifest.get("source_record_fnv") != EXPECTED_SOURCE_FNV or
+            manifest.get("target_data_sha256") != profile["data"] or
+            manifest.get("evop_relocation") != profile["relocation"] or
             manifest.get("target_data_vma") != 16505064 or
             manifest.get("target_header_vma") != 16517352 or
             sha256(package / "GCFIXD.data.bin") != manifest["target_data_sha256"] or
@@ -82,8 +110,8 @@ def load_package(package: Path) -> tuple[dict, dict[int, dict], list[int]]:
         program = stage_file(package, stage["program"])
         if sha256(program) != stage["program_sha256"]:
             raise RuntimeError(f"stage {stage['index']} hash changed")
-    if (sha256(package / "GDNEXT.py") != STATUS_SHA256 or
-            sha256(package / "GCDPOST.py") != POSTFLIGHT_SHA256):
+    if (sha256(package / "GDNEXT.py") != profile["status"] or
+            sha256(package / "GCDPOST.py") != profile["postflight"]):
         raise RuntimeError("read-only status or postflight changed")
     return manifest, by_index, order
 
