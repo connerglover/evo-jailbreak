@@ -412,6 +412,108 @@ EVO_INLINE int32_t evo_ram_list_replace3_small(const char *name,
     return 3;
 }
 
+/* Opt-in, emulator-validated OS 7.1.0.4421 helper to create one RAM list of
+ * exactly three one-token integers (0..99). Names are exactly five uppercase
+ * letters. Returns 3 on creation, 0 if an identical list already exists,
+ * BAD_ARGUMENT for unsupported input, or UNAVAILABLE on a name collision or
+ * unexpected OS layout. It is not the general write_var service. The OS may
+ * retain its temporary allocation if a late assignment check fails.
+ */
+EVO_INLINE int32_t evo_ram_create_list3_small(const char *name,
+                                               const uint16_t values[3]) {
+    if (!name || !values) return EVO_PROGRAM_BAD_ARGUMENT;
+    uint16_t encoded[8] = {0x8200u, 0xe836u, 0u, 0u, 0u, 0u, 0u, 0u};
+    char checked_name[6];
+    for (uint32_t at = 0; at < 5u; ++at) {
+        char letter = name[at];
+        if (letter < 'A' || letter > 'Z') return EVO_PROGRAM_BAD_ARGUMENT;
+        checked_name[at] = letter;
+        encoded[at + 2u] = (uint16_t)(0xe800u + letter - 'A');
+    }
+    if (name[5] != 0) return EVO_PROGRAM_BAD_ARGUMENT;
+    checked_name[5] = 0;
+    for (uint32_t at = 0; at < 3u; ++at)
+        if (values[at] > 99u) return EVO_PROGRAM_BAD_ARGUMENT;
+    uint16_t wanted[3] = {values[0], values[1], values[2]};
+    uint16_t found[11], elements = 0;
+    int32_t count = evo_ram_list_tokens(checked_name, found, 11u, &elements);
+    if (count == 11 && elements == 3u && found[0] == 0xe5u &&
+            found[1] == wanted[2] && found[2] == 1u &&
+            found[3] == 31u && found[4] == wanted[1] &&
+            found[5] == 1u && found[6] == 31u &&
+            found[7] == wanted[0] && found[8] == 1u &&
+            found[9] == 31u && found[10] == 0xd9u)
+        return 0;
+    if (*(volatile uint32_t *)0x00382504u != 0xf0002500u ||
+            *(volatile uint32_t *)0x00384a5cu != 0xb08db5f0u ||
+            *(volatile uint32_t *)0x00451020u != 0x460cb51cu ||
+            *(volatile uint32_t *)0x0044c088u != 0x47f0e92du)
+        return EVO_PROGRAM_UNAVAILABLE;
+    uint32_t manager_at = *(volatile uint32_t *)0x00392aa0u;
+    if (manager_at < 0x20000000u || manager_at > 0x2017ffc0u ||
+            (manager_at & 3u)) return EVO_PROGRAM_UNAVAILABLE;
+    const volatile uint32_t *manager =
+        (const volatile uint32_t *)(uintptr_t)manager_at;
+    uint32_t start = manager[12], end = manager[11];
+    if (start < 0x20100004u || end > 0x20180000u || start >= end ||
+            end - start > 4096u || ((start | end) & 3u))
+        return EVO_PROGRAM_UNAVAILABLE;
+    for (uint32_t slot = start + 4u; slot < end; slot += 4u) {
+        uint32_t at = *(volatile uint32_t *)(uintptr_t)slot;
+        if (at < 0x20100000u || at > 0x2017ffd0u || (at & 3u)) continue;
+        const volatile uint32_t *meta =
+            (const volatile uint32_t *)(uintptr_t)at;
+        if (meta[1] != 0u || meta[4] != slot - 4u) continue;
+        const volatile uint16_t *tokens =
+            (const volatile uint16_t *)(uintptr_t)(at + 24u);
+        uint32_t plain = tokens[5] == 0u;
+        uint32_t prefixed = tokens[0] == 0xe836u && tokens[6] == 0u;
+        for (uint32_t index = 0; index < 5u; ++index) {
+            plain &= tokens[index] == encoded[index + 2u];
+            prefixed &= tokens[index + 1u] == encoded[index + 2u];
+        }
+        if (plain || prefixed) return EVO_PROGRAM_UNAVAILABLE;
+    }
+    uint32_t (*allocate)(uint32_t, uint32_t) =
+        (uint32_t (*)(uint32_t, uint32_t))0x00451021u;
+    uint32_t slot = allocate(1u, 35u);
+    manager_at = *(volatile uint32_t *)0x00392aa0u;
+    if (manager_at < 0x20000000u || manager_at > 0x2017ffc0u ||
+            (manager_at & 3u)) return EVO_PROGRAM_UNAVAILABLE;
+    manager = (const volatile uint32_t *)(uintptr_t)manager_at;
+    start = manager[12], end = manager[11];
+    if (start < 0x20100004u || end > 0x20180000u || start >= end ||
+            end - start > 4096u || ((start | end) & 3u) ||
+            slot < start || slot >= end || (slot & 3u))
+        return EVO_PROGRAM_UNAVAILABLE;
+    uint32_t body = *(volatile uint32_t *)(uintptr_t)slot;
+    if (body < 0x20100000u || body > 0x2017ffe0u || (body & 3u) ||
+            body + 35u > 0x20180000u)
+        return EVO_PROGRAM_UNAVAILABLE;
+    volatile uint8_t *bytes = (volatile uint8_t *)(uintptr_t)body;
+    for (uint32_t at = 0; at < 35u; ++at) bytes[at] = 0u;
+    *(volatile uint32_t *)(uintptr_t)body = 0x00030102u;
+    *(volatile uint32_t *)(uintptr_t)(body + 4u) = 11u;
+    volatile uint16_t *tokens = (volatile uint16_t *)(uintptr_t)(body + 8u);
+    tokens[0] = 0xe5u;
+    tokens[1] = wanted[2]; tokens[2] = 1u; tokens[3] = 31u;
+    tokens[4] = wanted[1]; tokens[5] = 1u; tokens[6] = 31u;
+    tokens[7] = wanted[0]; tokens[8] = 1u; tokens[9] = 31u;
+    tokens[10] = 0xd9u;
+    int32_t (*assign)(const uint16_t *, uint32_t, uint32_t) =
+        (int32_t (*)(const uint16_t *, uint32_t, uint32_t))0x0044c089u;
+    (void)assign(encoded + 1u, slot, 0u);
+    count = evo_ram_list_tokens(checked_name, found, 11u, &elements);
+    if (count != 11 || elements != 3u || found[0] != 0xe5u ||
+            found[1] != wanted[2] || found[2] != 1u ||
+            found[3] != 31u || found[4] != wanted[1] ||
+            found[5] != 1u || found[6] != 31u ||
+            found[7] != wanted[0] || found[8] != 1u ||
+            found[9] != 31u || found[10] != 0xd9u)
+        return EVO_PROGRAM_UNAVAILABLE;
+    return 3;
+}
+
 /* Bounded, typed RAM variable read for the two OS formats validated so far.
  * Type IDs match the OS variable types: Python script (15) and list (1).
  * Python results are source bytes; list results are the raw little-endian

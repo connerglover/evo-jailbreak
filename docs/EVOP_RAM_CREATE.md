@@ -64,10 +64,35 @@ new `EVSAV` RAM list, and its native USB export matched a stock-created
 `[44, 55, 66]` list byte for byte. A Python variable already named `EVSAV`
 was refused before the outer assignment call. A second App launch did not
 assign again and left exactly one target in the directory. Archive and signed
-image bytes did not change. Evidence: `.build/evop-temp-create-fsxp8hcp/`.
+image bytes did not change. A wrong-size target list was also refused.
+Evidence: `.build/evop-temp-create-x84hrbln/`.
 
 This establishes **bounded three-integer list creation in the emulator**. The
 general SDK `write_var` service still needs controls for other list shapes,
 names, OS object types, target collisions, and hardware behavior. The exact
 post-assignment registration subroutine within `0x0044c088` is not isolated.
 The public `write_var` callback remains null.
+
+## Opt-in SDK helper
+
+`evo_ram_create_list3_small(name, values)` exposes the bounded path in
+`sdk/evo_program.h`. `name` must contain exactly five uppercase letters;
+`values` must contain three integers from 0 through 99. It returns `3` when
+it creates a RAM list, `0` when an identical list already exists,
+`EVO_PROGRAM_BAD_ARGUMENT` for unsupported input, and
+`EVO_PROGRAM_UNAVAILABLE` for a target collision or unexpected OS layout.
+It validates the pinned OS instructions, live object table, allocated slot,
+and full list body before calling the OS assignment routine. A Python target
+with the same name or a list with another size is refused before assignment.
+
+`python tools/validate_evop_ram_create_sdk.py` compiled the helper into an
+EVOP carrier and ran it in a disposable v5 emulator. It created `EVSAV` with
+`[44, 55, 66]` and `EVNEW` with `[1, 2, 3]`. After App exit, both appeared
+exactly once in the OS directory and each native export matched a stock
+created list. A second launch returned the idempotent result without another
+assignment. Invalid names and values, Python target collision, and a target
+list with the wrong size were refused. There were no guest resets or
+persistent flash changes after the carrier transfer. Evidence:
+`.build/evop-ram-create-sdk-4uj873n0/`.
+This is **emulator evidence only**; hardware behavior and other RAM variable
+formats are untested. The general `write_var` callback remains null.

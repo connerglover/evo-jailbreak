@@ -22,6 +22,14 @@ SOURCE_SHA256 = "dd431b92fa06dc04079562c127247494c19f843aeb3720279aa295ec18e5cbc
 RUNNER_SHA256 = "d85c0aa263ac51e35ffa1ddd29db67601c21fd77e661886decbf9cdac38369c7"
 EXPECTED_FILE = ROOT / ".build/ram-list-layout-3_9odx09/EVLST.8xl2"
 EXPECTED_SHA256 = "5cadacc3ec2428f8fc132a0d155ed0f4ce818dba5bebadd2aece244d632fd435"
+WRONG_SIZE_FILE = ROOT / ".build/ram-list-layout-fj81t5kt/EVSAV.8xl2"
+WRONG_SIZE_SHA256 = "034b9951189cf0f70865796bcecb5630c7727b4bc3618e0d50cbac0fe95c1c51"
+OUTPUT_PREFIX = "evop-temp-create-"
+SCOPE = "disposable v5 emulator; raw temporary OS list allocation"
+NEGATIVE_RGB = (255, 0, 0)
+OTHER_NAME: str | None = None
+OTHER_EXPECTED_FILE: Path | None = None
+OTHER_EXPECTED_SHA256: str | None = None
 PROBE = r'''
 #include "evo_program.h"
 
@@ -127,8 +135,14 @@ int32_t evo_entry(const evo_program_api_v1 *api, const uint8_t *event, void *out
 def main() -> None:
     fixture = SOURCE_FLASH.read_bytes()
     if hashlib.sha256(fixture).hexdigest() != SOURCE_SHA256 or \
-            hashlib.sha256(EXPECTED_FILE.read_bytes()).hexdigest() != EXPECTED_SHA256:
+            hashlib.sha256(EXPECTED_FILE.read_bytes()).hexdigest() != EXPECTED_SHA256 or \
+            hashlib.sha256(WRONG_SIZE_FILE.read_bytes()).hexdigest() != WRONG_SIZE_SHA256:
         raise RuntimeError("fixture changed")
+    if OTHER_EXPECTED_FILE is not None and (
+            OTHER_EXPECTED_SHA256 is None or
+            hashlib.sha256(OTHER_EXPECTED_FILE.read_bytes()).hexdigest() !=
+            OTHER_EXPECTED_SHA256):
+        raise RuntimeError("secondary list fixture changed")
     records = [item for item in entries(fixture)
                if item.name == "GCFIXC" and item.status == 255]
     if len(records) != 1 or hashlib.sha256(
@@ -139,7 +153,7 @@ def main() -> None:
     cli = ROOT.parent / "ti84evo-emu/target/release/evo-cli.exe"
     sender = ROOT / "target/release/evo-jailbreak.exe"
     audit(bundle)
-    output = Path(tempfile.mkdtemp(prefix="evop-temp-create-", dir=ROOT / ".build"))
+    output = Path(tempfile.mkdtemp(prefix=OUTPUT_PREFIX, dir=ROOT / ".build"))
     flash = output / "working.flash"
     flash.write_bytes(fixture)
     source = output / "probe.c"
@@ -164,9 +178,26 @@ def main() -> None:
                    "--screenshot", str(rejected_screen))
     if ("stop: breakpoint" in rejected or "resets: 0 " not in rejected or
             Image.open(rejected_screen).convert("RGB").getpixel((100, 100)) !=
-            (255, 0, 0) or collision_flash.read_bytes()[
+            NEGATIVE_RGB or collision_flash.read_bytes()[
                 16 + 0x380000:16 + 0x1000000] != before):
         raise RuntimeError("Python target collision was not refused")
+    wrong_size_flash = output / "wrong-size.flash"
+    wrong_size_flash.write_bytes(flash.read_bytes())
+    run(output / "send-wrong-size.txt", str(sender), str(bundle),
+        str(wrong_size_flash), str(WRONG_SIZE_FILE), "EVSAV",
+        str(output / "wrong-size.state"), "--ram-list-file")
+    wrong_size_screen = output / "wrong-size.png"
+    wrong_size = run(output / "wrong-size.txt", str(cli), "run", str(bundle),
+                     "--flash-file", str(wrong_size_flash), "--load-state",
+                     str(output / "wrong-size.state"), "--keys",
+                     "on wait=300 down down down down enter wait=300",
+                     "--break", "0x0044c088", "--max-cycles", "1200000000",
+                     "--screenshot", str(wrong_size_screen))
+    if ("stop: breakpoint" in wrong_size or "resets: 0 " not in wrong_size or
+            Image.open(wrong_size_screen).convert("RGB").getpixel((100, 100)) !=
+            NEGATIVE_RGB or wrong_size_flash.read_bytes()[
+                16 + 0x380000:16 + 0x1000000] != before):
+        raise RuntimeError("wrong-size target list was not refused")
     classified = output / "classified.state"
     report = run(output / "classify.txt", str(cli), "run", str(bundle),
                  "--flash-file", str(flash), "--load-state", str(output / "sent.state"),
@@ -176,7 +207,8 @@ def main() -> None:
     result = {"classification_break_reached":
                   "stop: breakpoint pc=0x0038ce58" in report,
               "python_target_collision_refused": True,
-              "scope": "disposable v5 emulator; raw temporary OS list allocation",
+              "wrong_size_target_refused": True,
+              "scope": SCOPE,
               "evidence_dir": str(output)}
     if result["classification_break_reached"]:
         result["classifier"] = read_saved(cli, bundle, flash, classified)["registers"]["r9"]
@@ -221,6 +253,20 @@ def main() -> None:
             result["export_matches_stock_values"] = (
                 client.cbor_loads(native.read_bytes())["data"] ==
                 client.cbor_loads(EXPECTED_FILE.read_bytes()[:-2])["data"])
+        if OTHER_NAME is not None:
+            other_rows = [row for row in rows if
+                          client.directory_display_name(row) == OTHER_NAME]
+            result["other_directory_count"] = len(other_rows)
+            if len(other_rows) == 1 and OTHER_EXPECTED_FILE is not None:
+                other_native = output / f"{OTHER_NAME}.cbor"
+                run(output / "other-export.txt", str(cli), "run", str(bundle),
+                    "--flash-file", str(flash), "--load-state", str(exited),
+                    "--usb-get", "hh01/xfr/" +
+                    client.variable_resource_name(other_rows[0]),
+                    "--usb-out", str(other_native))
+                result["other_export_matches_stock"] = (
+                    client.cbor_loads(other_native.read_bytes())["data"] ==
+                    client.cbor_loads(OTHER_EXPECTED_FILE.read_bytes()[:-2])["data"])
         again = output / "again.png"
         again_report = run(output / "again.txt", str(cli), "run", str(bundle),
                            "--flash-file", str(flash), "--load-state", str(exited),
@@ -238,6 +284,10 @@ def main() -> None:
         result["repeat_directory_evsav_count"] = sum(
             client.directory_display_name(row) == "EVSAV" for row in
             client.cbor_loads(repeated_directory.read_bytes())["data"])
+        if OTHER_NAME is not None:
+            result["repeat_other_directory_count"] = sum(
+                client.directory_display_name(row) == OTHER_NAME for row in
+                client.cbor_loads(repeated_directory.read_bytes())["data"])
     result["general_write_var_available"] = False
     (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))
@@ -247,6 +297,10 @@ def main() -> None:
             not result.get("export_matches_stock_values") or
             not result.get("repeat_refused_assignment") or
             result.get("repeat_directory_evsav_count") != 1 or
+            (OTHER_NAME is not None and (
+                result.get("other_directory_count") != 1 or
+                not result.get("other_export_matches_stock") or
+                result.get("repeat_other_directory_count") != 1)) or
             tuple(result.get("repeat_screen_rgb", ())) != (0, 0, 255)):
         raise RuntimeError("raw temporary object did not pass lifecycle controls")
 
