@@ -10,16 +10,19 @@ import tempfile
 from PIL import Image
 
 from audit_launcher_registry import ROOT, audit
+from probe_saved_registers import read_saved
 from validate_archive_wrap import HOME_SHA256, run
 
 
 CASES = (
     ("inplace", ROOT / ".build/evop-ram-inplace-nkog23hs", "update.state",
-     "e46acd8b9a5965f1b04ab27da45af9fd3b60122fe87487972203f253d73f738e", True),
+     "e46acd8b9a5965f1b04ab27da45af9fd3b60122fe87487972203f253d73f738e", True, True, "0x0000e0c8"),
     ("outer_clone", ROOT / ".build/evop-list-outer-93ot3rq_", "completed.state",
-     "7903969ecfb3c121fc4a3e08dfd30e77007d936c31dfbcfc94f723e14424bfe3", False),
+     "7903969ecfb3c121fc4a3e08dfd30e77007d936c31dfbcfc94f723e14424bfe3", False, False, None),
     ("raw_create", ROOT / ".build/evop-temp-create-x84hrbln", "completed.state",
-     "ef14911e426c17d6a745969156481466ee55d4902cd099a351534a61bd8addb4", False),
+     "ef14911e426c17d6a745969156481466ee55d4902cd099a351534a61bd8addb4", False, False, None),
+    ("create_on_up", ROOT / ".build/evop-ram-create-on-key-602n1gi_", "completed.state",
+     "2df775da751a0f226da4a92e84834d4dabeb27fd3d0ce6e20469486b5247dec3", True, False, "0x0000e004"),
 )
 
 
@@ -29,7 +32,7 @@ def main() -> None:
     audit(bundle)
     output = Path(tempfile.mkdtemp(prefix="evop-ram-key-path-", dir=ROOT / ".build"))
     results = []
-    for label, evidence, state_name, expected_hash, should_exit in CASES:
+    for label, evidence, state_name, expected_hash, should_callback, should_home, expected_token in CASES:
         fixture = (evidence / "working.flash").read_bytes()
         if hashlib.sha256(fixture).hexdigest() != expected_hash:
             raise RuntimeError(f"{label}: flash fixture changed")
@@ -50,7 +53,9 @@ def main() -> None:
                "guest_no_reset": no_reset, "screen_rgb": color,
                "protected_flash_unchanged": flash.read_bytes()[
                    16 + 0x380000:16 + 0x1000000] == persistent}
-        if should_exit:
+        if callback:
+            row["callback_key_token"] = read_saved(cli, bundle, flash, state)[
+                "registers"]["r9"]
             after = output / f"{label}-after.png"
             follow = run(output / f"{label}-after.txt", str(cli), "run",
                          str(bundle), "--flash-file", str(flash),
@@ -60,12 +65,13 @@ def main() -> None:
                 hashlib.sha256(after.read_bytes()).hexdigest() == HOME_SHA256)
         results.append(row)
         if (not no_reset or not row["protected_flash_unchanged"] or
-                callback != should_exit or
-                (should_exit and not row.get("home_after_exit")) or
-                (not should_exit and color != (0, 0, 255))):
+                callback != should_callback or
+                row.get("callback_key_token") != expected_token or
+                row.get("home_after_exit", False) != should_home or
+                (not should_callback and color != (0, 0, 255))):
             raise RuntimeError(f"{label}: EVOP key path changed")
     summary = {"cases": results,
-               "conclusion": "outer OS assignment leaves subsequent EVOP key callback unavailable in saved guest states",
+               "conclusion": "outer assignment during launch loses key delivery; assignment from Up preserves callback entry but leaves a stale Up token on subsequent Y= and does not exit",
                "scope": "disposable emulator control; no calculator access",
                "evidence_dir": str(output)}
     (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")

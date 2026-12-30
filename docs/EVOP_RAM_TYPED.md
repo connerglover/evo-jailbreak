@@ -78,7 +78,9 @@ relocated runner hashes. Evidence: ignored `.build/evop-ram-inplace-nkog23hs/`.
 The pinned `tools/validate_evop_ram_create_key_path.py` control also reached
 the EVOP exit callback after this in-place update and matched the Home screen.
 The same key stimulus did not reach that callback after an OS outer-assignment
-list creation. The two write paths have different demonstrated lifecycles.
+list creation on launch. When creation ran from an Up callback, a later `Y=`
+reached EVOP with a stale Up token and still did not return Home. The two write
+paths have different demonstrated lifecycles.
 No hardware test has been done. A separate [emulator trial](EVOP_RAM_CREATE.md)
 now establishes a narrow list clone path through the OS outer assignment
 routine. The general writer still needs an OS-owned source object constructed

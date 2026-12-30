@@ -25,11 +25,13 @@ EXPECTED_SHA256 = "5cadacc3ec2428f8fc132a0d155ed0f4ce818dba5bebadd2aece244d632fd
 WRONG_SIZE_FILE = ROOT / ".build/ram-list-layout-fj81t5kt/EVSAV.8xl2"
 WRONG_SIZE_SHA256 = "034b9951189cf0f70865796bcecb5630c7727b4bc3618e0d50cbac0fe95c1c51"
 OUTPUT_PREFIX = "evop-temp-create-"
+LAUNCH_KEYS = "on wait=300 down down down down enter wait=300"
 SCOPE = "disposable v5 emulator; raw temporary OS list allocation"
 NEGATIVE_RGB = (255, 0, 0)
 OTHER_NAME: str | None = None
 OTHER_EXPECTED_FILE: Path | None = None
 OTHER_EXPECTED_SHA256: str | None = None
+MORE_EXPECTED: dict[str, tuple[Path, str]] = {}
 PROBE = r'''
 #include "evo_program.h"
 
@@ -143,6 +145,9 @@ def main() -> None:
             hashlib.sha256(OTHER_EXPECTED_FILE.read_bytes()).hexdigest() !=
             OTHER_EXPECTED_SHA256):
         raise RuntimeError("secondary list fixture changed")
+    for path, digest in MORE_EXPECTED.values():
+        if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            raise RuntimeError(f"additional list fixture changed: {path}")
     records = [item for item in entries(fixture)
                if item.name == "GCFIXC" and item.status == 255]
     if len(records) != 1 or hashlib.sha256(
@@ -173,7 +178,7 @@ def main() -> None:
     rejected = run(output / "collision.txt", str(cli), "run", str(bundle),
                    "--flash-file", str(collision_flash), "--load-state",
                    str(output / "collision.state"), "--keys",
-                   "on wait=300 down down down down enter wait=300",
+                   LAUNCH_KEYS,
                    "--break", "0x0044c088", "--max-cycles", "1200000000",
                    "--screenshot", str(rejected_screen))
     if ("stop: breakpoint" in rejected or "resets: 0 " not in rejected or
@@ -190,7 +195,7 @@ def main() -> None:
     wrong_size = run(output / "wrong-size.txt", str(cli), "run", str(bundle),
                      "--flash-file", str(wrong_size_flash), "--load-state",
                      str(output / "wrong-size.state"), "--keys",
-                     "on wait=300 down down down down enter wait=300",
+                     LAUNCH_KEYS,
                      "--break", "0x0044c088", "--max-cycles", "1200000000",
                      "--screenshot", str(wrong_size_screen))
     if ("stop: breakpoint" in wrong_size or "resets: 0 " not in wrong_size or
@@ -201,7 +206,7 @@ def main() -> None:
     classified = output / "classified.state"
     report = run(output / "classify.txt", str(cli), "run", str(bundle),
                  "--flash-file", str(flash), "--load-state", str(output / "sent.state"),
-                 "--keys", "on wait=300 down down down down enter wait=300",
+                 "--keys", LAUNCH_KEYS,
                  "--break", "0x0038ce58", "--max-cycles", "1200000000",
                  "--save-state", str(classified))
     result = {"classification_break_reached":
@@ -220,7 +225,7 @@ def main() -> None:
     follow = run(output / "follow.txt", str(cli), "run", str(bundle),
                  "--flash-file", str(flash), "--load-state", str(state),
                  *([] if result["classification_break_reached"] else
-                   ["--keys", "on wait=300 down down down down enter wait=300"]),
+                   ["--keys", LAUNCH_KEYS]),
                  "--max-cycles", "400000000", "--save-state", str(completed),
                  "--screenshot", str(screen), "--uart")
     result["guest_reset"] = "resets: 0 " not in follow
@@ -228,12 +233,12 @@ def main() -> None:
     result["persistent_unchanged"] = flash.read_bytes()[
         16 + 0x380000:16 + 0x1000000] == before
     if not result["guest_reset"]:
-        exited = output / "exited.state"
+        exited = output / "after-key.state"
         exit_report = run(output / "exit.txt", str(cli), "run", str(bundle),
                           "--flash-file", str(flash), "--load-state", str(completed),
                           "--keys", "yequ wait=300", "--max-cycles", "400000000",
                           "--save-state", str(exited))
-        result["exit_without_reset"] = "resets: 0 " in exit_report
+        result["key_stimulus_without_reset"] = "resets: 0 " in exit_report
         directory = output / "directory.cbor"
         run(output / "directory.txt", str(cli), "run", str(bundle),
             "--flash-file", str(flash), "--load-state", str(exited),
@@ -267,13 +272,27 @@ def main() -> None:
                 result["other_export_matches_stock"] = (
                     client.cbor_loads(other_native.read_bytes())["data"] ==
                     client.cbor_loads(OTHER_EXPECTED_FILE.read_bytes()[:-2])["data"])
+        for variable_name, (expected_file, _) in MORE_EXPECTED.items():
+            extra_rows = [row for row in rows if
+                          client.directory_display_name(row) == variable_name]
+            result[f"{variable_name}_directory_count"] = len(extra_rows)
+            if len(extra_rows) == 1:
+                extra_native = output / f"{variable_name}.cbor"
+                run(output / f"{variable_name}-export.txt", str(cli), "run",
+                    str(bundle), "--flash-file", str(flash), "--load-state",
+                    str(exited), "--usb-get", "hh01/xfr/" +
+                    client.variable_resource_name(extra_rows[0]),
+                    "--usb-out", str(extra_native))
+                result[f"{variable_name}_export_matches_stock"] = (
+                    client.cbor_loads(extra_native.read_bytes())["data"] ==
+                    client.cbor_loads(expected_file.read_bytes()[:-2])["data"])
         again = output / "again.png"
         again_report = run(output / "again.txt", str(cli), "run", str(bundle),
                            "--flash-file", str(flash), "--load-state", str(exited),
                            "--keys", "enter wait=300", "--break", "0x0044c088",
                            "--max-cycles", "400000000", "--save-state",
                            str(output / "again.state"), "--screenshot", str(again))
-        result["repeat_refused_assignment"] = (
+        result["later_key_did_not_assign"] = (
             "stop: breakpoint" not in again_report and "resets: 0 " in again_report)
         result["repeat_screen_rgb"] = Image.open(again).convert("RGB").getpixel((100, 100))
         repeated_directory = output / "repeat-directory.cbor"
@@ -288,19 +307,28 @@ def main() -> None:
             result["repeat_other_directory_count"] = sum(
                 client.directory_display_name(row) == OTHER_NAME for row in
                 client.cbor_loads(repeated_directory.read_bytes())["data"])
+        for variable_name in MORE_EXPECTED:
+            result[f"{variable_name}_repeat_directory_count"] = sum(
+                client.directory_display_name(row) == variable_name for row in
+                client.cbor_loads(repeated_directory.read_bytes())["data"])
     result["general_write_var_available"] = False
+    result["app_exit_or_relaunch_proven"] = False
     (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))
     if (result["guest_reset"] or not result["persistent_unchanged"] or
-            not result.get("exit_without_reset") or
+            not result.get("key_stimulus_without_reset") or
             result.get("directory_evsav_count") != 1 or
             not result.get("export_matches_stock_values") or
-            not result.get("repeat_refused_assignment") or
+            not result.get("later_key_did_not_assign") or
             result.get("repeat_directory_evsav_count") != 1 or
             (OTHER_NAME is not None and (
                 result.get("other_directory_count") != 1 or
                 not result.get("other_export_matches_stock") or
                 result.get("repeat_other_directory_count") != 1)) or
+            any(result.get(f"{variable_name}_directory_count") != 1 or
+                not result.get(f"{variable_name}_export_matches_stock") or
+                result.get(f"{variable_name}_repeat_directory_count") != 1
+                for variable_name in MORE_EXPECTED) or
             tuple(result.get("repeat_screen_rgb", ())) != (0, 0, 255)):
         raise RuntimeError("raw temporary object did not pass lifecycle controls")
 

@@ -32,9 +32,11 @@ accessed for this test. The SDK's general `write_var` callback remains null.
 The trial clones an existing fixed-size list; it does not create an OS-owned
 temporary object from arbitrary data or create Python source variables.
 The pinned key-path control `tools/validate_evop_ram_create_key_path.py` shows
-that `Y=` did not reach the EVOP callback after the outer assignment, whereas
-it did after an in-place list update. App exit and relaunch therefore remain
-unproven for this route.
+that `Y=` did not reach the EVOP callback after an outer assignment on launch,
+whereas it did after an in-place list update. Moving creation to an Up-key
+callback allowed a later callback, but that callback still received the stale
+Up token `E004` rather than `Y=` token `E0C8`; Home was not reached. App exit
+and relaunch therefore remain unproven for this route.
 
 ## Creating values without a source list
 
@@ -102,3 +104,28 @@ persistent flash changes after the carrier transfer. Evidence:
 `.build/evop-ram-create-sdk-4uj873n0/`.
 This is **emulator evidence only**; hardware behavior and other RAM variable
 formats are untested. The general `write_var` callback remains null.
+
+## Bounded variable-length integer lists
+
+`evo_ram_create_small_int_list(name, values, length)` extends the opt-in
+helper to 1–8 elements with integer values from 0 through 999. It still
+requires a five-letter uppercase name. The stock OS expression stream starts
+with `E5`, stores the elements in reverse order, and ends with `D9`. Each
+nonzero integer has `value, 1, 1F` tokens; zero uses `0, 1F`. The header
+records element and token counts. The managed allocation also includes the
+zero trailer bytes observed in native list exports.
+
+`python tools/validate_evop_ram_create_general.py` compared native USB exports
+against stock-created lists in a disposable v5 emulator. The cases were one,
+two, four, and eight elements, including zero, 100, 255, and 999. All five
+targets appeared exactly once in the OS directory and matched the stock
+export bytes. Invalid lengths and values, a Python-name collision, and a
+wrong-size list target were refused. There was no guest reset or protected
+flash change in the run. Evidence: ignored
+`.build/evop-ram-create-general-73k3z9v9/`.
+
+These checks occurred while the App remained active. The `Y=` key did not
+reach the EVOP callback after the OS outer assignment in the pinned key-path
+test. App exit, relaunch, Reset RAM, GarbageCollect, and hardware behavior
+remain unverified for this creation route. The general `write_var` callback
+remains null.
