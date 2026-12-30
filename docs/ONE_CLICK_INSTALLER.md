@@ -824,17 +824,19 @@ generated `GCRESET.py` stays outside the v5 release package.
 
 ## Rebuild the pinned v5 stages
 
-Run `python tools/rebuild_resident_v5.py --source <post-GC-flash> --base-dir
-<resident-upgrade-postgc-candidate>` from this repository. The tool checks the
-measured source and base-package hashes before generating anything, rebuilds
-the 41 GCFIXD stages in a temporary directory, compares their combined bytes
-and the record bytes with the pinned v5 values, then removes the temporary
-directory. Pass `--output-dir <new-directory>` to keep the generated files.
-It never writes to the calculator or replaces the existing v5 package.
+Run `python tools/rebuild_resident_v5.py --source <post-GC-flash> --donor
+<12-KiB-donor-flash>` from this repository. The tool checks both measured flash
+hashes before generating anything. It uses the pinned 648-byte legacy EVOP
+runner image to rebuild the older base record and its 42 stages, then rebuilds
+the 41 GCFIXD stages. It checks both records and the ordered stage program
+bytes against pinned v5 hashes and removes the temporary directory. Pass
+`--output-dir <new-directory>` to keep the generated files. `--base-dir` can
+reuse an already verified base package instead of the donor flash. The tool
+never writes to the calculator or replaces the existing v5 package.
 
-The 4 KiB-to-12 KiB base package is still an ignored local input. Rebuilding
-that older base from the current source produces different bytes, so a fresh
-checkout cannot recreate the exact v5 release from the two flash images alone.
-The next package version needs a fully pinned base-generation path before the
-release can be regenerated from source. This does not change the emulator or
-hardware validation status of the existing v5 package.
+The legacy runner image is generated code from the earlier resident build. It
+is pinned because compiling the current runner produces 736 bytes and changes
+the base record. This recovers the v5 core stages from the two measured flash
+inputs, but the full local ZIP still needs its grouped-transfer wrappers,
+postflight probes, and hardware screen references. It does not change the
+emulator or hardware validation status of the existing v5 package.

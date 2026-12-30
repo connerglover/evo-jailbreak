@@ -29,12 +29,15 @@ def build(output_dir: Path, *, runner: bool = False,
           retire_gcfixb_prefix_fnv: int | None = None,
           retire_gcfixd_prefix_fnv: int | None = None,
           selected_icon_png: Path | None = None,
-          idle_icon_png: Path | None = None) -> tuple[bytes, bytes, dict]:
+          idle_icon_png: Path | None = None,
+          runner_image: bytes | None = None) -> tuple[bytes, bytes, dict]:
     output_dir.mkdir(parents=True, exist_ok=True)
     if (selected_icon_png is None) != (idle_icon_png is None):
         raise ValueError("provide both selected and idle icon PNGs")
     if restore_15 and not runner:
         raise ValueError("15-entry Home repair requires the runner layout")
+    if runner_image is not None and not runner:
+        raise ValueError("runner image requires the runner layout")
     if checkpoint_manifest is not None and (
             not restore_15 or not runner or len(checkpoint_manifest) != 32):
         raise ValueError("boot checkpoint selector needs a 32-byte manifest and Home repair")
@@ -64,8 +67,11 @@ def build(output_dir: Path, *, runner: bool = False,
         raise RuntimeError("GCBOOT RAM icon provider is too large")
     runner_code = b""
     if runner:
-        runner_code, _ = compile_payload(ROOT / "payload/evo_program_runner.c",
-                                         output_dir / "runner")
+        if runner_image is None:
+            runner_code, _ = compile_payload(ROOT / "payload/evo_program_runner.c",
+                                             output_dir / "runner")
+        else:
+            runner_code = runner_image
         if len(runner_code) > 1024 or len(runner_code) % 4:
             raise RuntimeError("EVOP runner does not fit GCBOOT extension")
     selector = b""

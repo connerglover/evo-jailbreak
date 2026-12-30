@@ -27,7 +27,8 @@ OLD_LENGTH = 4096
 NEW_LENGTH = 12288
 
 
-def build(source_flash: Path, donor_flash: Path, output: Path) -> dict:
+def build(source_flash: Path, donor_flash: Path, output: Path,
+          *, legacy_runner: bool = False) -> dict:
     output.mkdir(parents=True, exist_ok=True)
     source = source_flash.read_bytes()
     donor = donor_flash.read_bytes()
@@ -52,7 +53,8 @@ def build(source_flash: Path, donor_flash: Path, output: Path) -> dict:
     retired_old[OLD_LENGTH + 4] = 0
     retired_fnv = fnv1a(retired_old)
     bundle = build_bundle(donor, output / "bundle",
-                          retired_4k_fnv=retired_fnv)
+                          retired_4k_fnv=retired_fnv,
+                          legacy_runner=legacy_runner)
     grouped_data = (output / "bundle/GCFIXC.data.bin").read_bytes()
     grouped_header = (output / "bundle/GCFIXC.header.bin").read_bytes()
     runner = build_runner(output, bundle, grouped_data, grouped_header,
@@ -131,8 +133,11 @@ if __name__ == "__main__":
     parser.add_argument("--source", type=Path, default=SOURCE)
     parser.add_argument("--donor", type=Path, default=DONOR)
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--legacy-runner", action="store_true",
+                        help="use the pinned 648-byte runner for the measured v5 base")
     args = parser.parse_args()
-    result = build(args.source, args.donor, args.output_dir)
+    result = build(args.source, args.donor, args.output_dir,
+                   legacy_runner=args.legacy_runner)
     print(json.dumps({key: value for key, value in result.items()
                       if key != "stages"} | {"stage_count": len(result["stages"])},
                      indent=2))

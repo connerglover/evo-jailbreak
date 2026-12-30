@@ -18,7 +18,8 @@ from build_dynamic_gc_stage import name_words
 
 def build(source_flash: bytes, output: Path,
           retired_4k_fnv: int | None = None,
-          old_name: str = "GCFIXB") -> dict:
+          old_name: str = "GCFIXB",
+          legacy_runner: bool = False) -> dict:
     if old_name not in ("GCFIXB", "GCFIXD"):
         raise ValueError("unsupported resident hook name")
     hook = [e for e in entries(source_flash)
@@ -27,8 +28,15 @@ def build(source_flash: bytes, output: Path,
         raise RuntimeError(f"source lacks unique resident {old_name}")
     prefix = fnv1a(source_flash[16 + hook[0].data:16 + hook[0].data + 8192])
     output.mkdir(parents=True, exist_ok=True)
+    legacy_image = None
+    if legacy_runner:
+        legacy_image = (ROOT / "payload/evo_program_runner_legacy.bin").read_bytes()
+        if hashlib.sha256(legacy_image).hexdigest() != \
+                "7822cca6ab53f681ca0c3fb57554c1e5e60a780949bd105c461df80b9b7370bf":
+            raise RuntimeError("legacy EVOP runner image changed")
     record, header, _ = build_record(output / "record", runner=True, restore_15=True,
                                  checkpoint_manifest=FIXTURE_MANIFEST,
+                                 runner_image=legacy_image,
                                  stub_gcfixc=True,
                                  retire_gcfixb_prefix_fnv=(prefix if old_name == "GCFIXB" else None),
                                  retire_gcfixd_prefix_fnv=(prefix if old_name == "GCFIXD" else None))
