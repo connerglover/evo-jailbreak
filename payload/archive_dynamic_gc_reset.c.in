@@ -1,0 +1,80 @@
+/* Emulator-only guarded deferred Reset RAM for the GCFIXC install.
+ * All Archive reads precede the OS request. Never send to hardware.
+ */
+#include <stdint.h>
+
+#define ARCHIVE_TOP 0x00ffffd4u
+#define ARCHIVE_FLOOR 0x00680000u
+#define MAGIC 0x23455432u
+#define OLD_FNV @OLD_RETIRED_FNV@u
+#define CHECK_FNV @CHECKPOINT_FNV@u
+#define NEW_FNV @NEW_RECORD_FNV@u
+#define TAG(n) (((n) << 1) | 1u)
+
+static inline __attribute__((always_inline))
+uint32_t fnv(uint32_t address, uint32_t length) {
+    uint32_t value = 0x811c9dc5u;
+    for (uint32_t at = 0; at < length; ++at) {
+        value ^= *(volatile uint8_t *)(uintptr_t)(address + at);
+        value *= 0x01000193u;
+    }
+    return value;
+}
+
+uint32_t evo_entry(void *self, uint32_t nargs, uint32_t nkw) {
+    (void)self;
+    (void)nargs;
+    (void)nkw;
+    if (*(volatile uint32_t *)0x00382504u != 0xf0002500u ||
+            *(volatile uint32_t *)0x00384a5cu != 0xb08db5f0u ||
+            *(volatile uint32_t *)0x003af12cu != 0x8010f8d0u ||
+            *(volatile uint32_t *)0x00674350u != 0x96f3b83du)
+        return TAG(44);
+    uint32_t cursor = ARCHIVE_TOP;
+    uint32_t old_seen = 0u, check_seen = 0u, new_seen = 0u, free_seen = 0u;
+    for (uint32_t index = 0; index <= 64u; ++index) {
+        volatile uint32_t *record = (volatile uint32_t *)(uintptr_t)cursor;
+        uint32_t magic = record[0];
+        if (magic == 0xffffffffu) {
+            free_seen = 1u;
+            break;
+        }
+        if (index == 64u || magic != MAGIC) return TAG(46);
+        uint32_t status = *(volatile uint8_t *)(uintptr_t)(cursor + 4u);
+        uint32_t length = record[4];
+        uint32_t padded = (length + 3u) & ~3u;
+        if ((status != 0u && status != 255u) || !length ||
+                cursor < ARCHIVE_FLOOR + 44u ||
+                padded > cursor - ARCHIVE_FLOOR - 44u)
+            return TAG(46);
+        if (record[7] == @OLD_WORD0@u && record[8] == @OLD_WORD1@u &&
+                record[9] == @OLD_WORD2@u && record[10] == 0u) {
+            if (status != 0u || length != 4096u || old_seen++ ||
+                    fnv(cursor - length, length + 44u) != OLD_FNV)
+                return TAG(45);
+        }
+        if (record[7] == @CHECK_WORD0@u && record[8] == @CHECK_WORD1@u &&
+                record[9] == @CHECK_WORD2@u && record[10] == 0u) {
+            if (status != 255u || length != 124u || check_seen++ ||
+                    fnv(cursor - length, length + 44u) != CHECK_FNV)
+                return TAG(45);
+        }
+        if (record[7] == @NEW_WORD0@u && record[8] == @NEW_WORD1@u &&
+                record[9] == @NEW_WORD2@u && record[10] == 0u) {
+            if (status != 255u || length != 6144u || new_seen++ ||
+                    fnv(cursor - length, length + 44u) != NEW_FNV)
+                return TAG(45);
+        }
+        cursor -= padded + 44u;
+    }
+    if (!free_seen || old_seen != 1u || check_seen != 1u || new_seen != 1u)
+        return TAG(45);
+    /* GCFIXC only writes this marker on boot after selecting EVCKPA. */
+    if (*(volatile uint32_t *)0x20140658u == 0x02002e0fu) return TAG(43);
+#ifdef EVO_NO_RESET
+    return TAG(42);
+#else
+    ((uint32_t (*)(uint32_t))0x00118725u)(12u);
+    return TAG(49);
+#endif
+}

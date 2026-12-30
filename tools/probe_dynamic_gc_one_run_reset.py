@@ -21,6 +21,7 @@ from audit_launcher_registry import ROOT, audit
 from build import bytes_literal, compile_payload
 from build_checkpoint_append_probe import FIXTURE_MANIFEST, build as build_checkpoint
 from build_dynamic_gc_finalize import build as build_finalizer
+from build_dynamic_gc_reset import build as build_guarded_reset
 from build_dynamic_gc_stage import build as build_data_stage
 from build_gc_boot_record import build as build_record
 from build_segmented_app_installer import fnv1a
@@ -85,19 +86,25 @@ def main() -> None:
                          checkpoint_manifest=checkpoint_manifest)
         modules[name] = module
 
-    reset_source = output / "reset.S"
-    reset_source.write_text(RESET_SOURCE, encoding="ascii")
-    reset_payload, _ = compile_payload(reset_source, output / "native-reset")
-    reset_module = output / "DYRESET.py"
-    reset_module.write_text(
-        "# Emulator-only deferred RAM-clear request.\nPAYLOAD = " +
-        bytes_literal(reset_payload) + "\n", encoding="ascii")
-    modules["DYRESET"] = reset_module
     finalizer = output / "DYFIN.py"
     final_info = build_finalizer(finalizer, module_only=True,
                                  distinguish_complete=args.self_provision,
                                  checkpoint_manifest=checkpoint_manifest)
     modules["DYFIN"] = finalizer
+    reset_module = output / "DYRESET.py"
+    if args.self_provision:
+        build_guarded_reset(
+            reset_module, checkpoint_manifest=checkpoint_manifest,
+            old_retired_fnv=int(final_info["old_retired_fnv"], 16),
+            new_record_fnv=int(final_info["record_fnv"], 16))
+    else:
+        reset_source = output / "reset.S"
+        reset_source.write_text(RESET_SOURCE, encoding="ascii")
+        reset_payload, _ = compile_payload(reset_source, output / "native-reset")
+        reset_module.write_text(
+            "# Emulator-only deferred RAM-clear request.\nPAYLOAD = " +
+            bytes_literal(reset_payload) + "\n", encoding="ascii")
+    modules["DYRESET"] = reset_module
     if args.self_provision:
         checkpoint_module = output / "DYCKP.py"
         build_checkpoint(checkpoint_module, module_only=True,

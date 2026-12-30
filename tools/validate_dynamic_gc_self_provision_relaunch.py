@@ -20,7 +20,7 @@ from validate_archive_chain import host_chain
 from validate_archive_wrap import KEYS, run
 
 
-EXPECTED_SCREEN_SHA256 = "f28691c930520ec3e2110354e5c7c451db34807151b044d55de75a773f79afe1"
+EXPECTED_SCREEN_SHA256 = "a5420682bec471ce8981f754433e6c2c4d4f778c255f83671f6efcc59d8f1419"
 
 
 def main() -> None:
@@ -62,7 +62,7 @@ def main() -> None:
     if ("resets: 0 " not in report or
             flash.read_bytes()[protected] != source[protected] or
             screen_hash != EXPECTED_SCREEN_SHA256):
-        raise RuntimeError("completed launcher reset or changed Archive or signed images")
+        raise RuntimeError("completed launcher reset, changed protected flash, or showed an unexpected result")
     result = {"relaunch_resets": 0,
               "archive_and_signed_images_unchanged": True,
               "screenshot_sha256": screen_hash,

@@ -144,8 +144,12 @@ def self_provision_control() -> str:
             .replace(after_swap, cleanup, 1)
             .replace(incomplete,
                      "    if result == 43:\n"
+                     "        result = 42\n" + incomplete, 1)
+            .replace("    print('RESET_RETURNED', result)",
+                     "    if result == 43:\n"
                      "        print('ALREADY', 25)\n"
-                     "        return\n" + incomplete, 1))
+                     "    else:\n"
+                     "        print('RESET_RETURNED', result)", 1))
 
 
 def launcher_source() -> str:

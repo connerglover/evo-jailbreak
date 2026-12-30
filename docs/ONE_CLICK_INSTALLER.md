@@ -296,6 +296,33 @@ legacy fixture value (`0xa005e482`) and a distinct generated value in compiled
 stage and finalizer sources. The failed replay made no GCFIXC data write
 (`.build/dynamic-gc-one-reset-4clq58vf/`).
 
+The package-bound DYRESET module now scans the live Archive chain before
+requesting deferred Reset RAM. It requires the exact EVCKPA checkpoint, active
+GCFIXC record, and retired GCFIXB record. It returns `43` when GCFIXC has
+already booted and selected that checkpoint. On the disposable guest, the
+new 28-module package performed one reset and restored tag `0x02002e0f`
+(`.build/dynamic-gc-one-reset-oqjv9nbt/`, package digest
+`7184faa69cfa9e78efcfa458a631fa9dba98d5be85b7a702ee8f3cde2337908a`).
+A second launch printed `DONE 25` and `ALREADY 25`, made no reset, and left
+Archive and signed images unchanged
+(`.build/dynamic-gc-relaunch-z_tvhb5j/`). A read-only version of the guard
+returned `NATIVE 43` on intact installed records and `NATIVE 45` after three
+separate record changes, with no protected flash change
+(`tools/validate_dynamic_gc_reset_guard.py`,
+`.build/dynamic-gc-reset-guard-d_xg0ylx/`). A debugger-only trial cleared
+the boot-selected RAM marker in an otherwise completed guest state; the same
+launcher then requested one reset and restored the tag without changing
+Archive or signed images (`tools/validate_dynamic_gc_pre_reset_resume.py`,
+`.build/dynamic-gc-pre-reset-y068di8k/`). That RAM edit is a synthetic branch
+test, not an observed interruption after a flash commit.
+
+The archived launcher still does not start automatically after Reset RAM. The
+guest's Python File Manager did not list archived installer scripts after cold
+boot, and the existing first-Home recovery experiments restored a controller
+without invoking its Python `run(...)` function. Automatic boot continuation
+needs a resident native dispatcher or an OS-validated script launch handoff;
+this package currently needs manual relaunch after an interrupted reset.
+
 The archived controller now checks the final record before running data stages.
 Each exact completed block can be revisited even if later blocks exist; an
 incomplete block still requires the rest of its target to be erased. A
