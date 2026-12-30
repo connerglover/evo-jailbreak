@@ -85,6 +85,7 @@ with one changed stage byte; evidence is
 | Read-only probes | GDNEXT distinguished ten stage boundaries; GCDPOST and GCCPOST rejected preinstall/damaged records | `.build/resident-upgrade-status-mg2285g1/`, `.build/resident-bundle-postflight-mfz5wel4/`, `.build/resident-bundle-postflight-qmwe6bwu/` |
 | Interrupted commit | Erased, one-, two-, three-byte magic prefixes and both active hooks each survived OS Reset RAM and App opening; the repaired stage 49 completed every prefix; guarded stage 50 retired the old hook from the reset image; an invalid prefix was refused | `.build/resident-v6-commit-window-eloemu1i/summary.json` |
 | Data, tail, retirement interruptions | Twelve guest cases passed: byte and word prefixes completed, incompatible words and corrupt replacement refused, partial status retired, complete stages retried without a flash change, cold Home and Apps list passed for each partial write | `.build/resident-v6-stage-interruptions-dj8__m4v/summary.json` |
+| Grouped transfer interruptions | Four pauses between completed wrappers and an OS Reset RAM after EVSD resumed to the canonical image; two canceled Kermit transfers left Archive unchanged and full retries matched | `.build/resident-v6-wrapper-resume-t0s_n5fr/summary.json`, `.build/resident-v6-torn-transfer-verified/summary.json` |
 
 An invalid `33ffffff` magic prefix returned `NATIVE 45` and left Archive
 unchanged. Repeating stage 49 with the complete magic returned `NATIVE 42`
@@ -134,9 +135,11 @@ including the two-active-hook image. Each state cold booted and survived OS
 Reset RAM; EvoColor and SmartPad opened. The repaired stage 49 completed each
 incomplete prefix and stage 50 retired the old hook from the reset image.
 Its data, header-tail, and retirement interruption boundaries now have
-focused emulator controls. Transfer and RAM-clear interruption boundaries
-still need focused controls.
-Check partial bundle-wrapper transfer and RAM headroom before hardware use.
+focused emulator controls. Completed-wrapper pauses, Reset RAM between
+wrappers, and two Kermit callback-boundary cancellations also have emulator
+controls. Arbitrary cable loss during flash programming and physical WebTILP
+RAM exhaustion remain unverified. Check physical RAM headroom before hardware
+use.
 Then verify postflight, the live Apps list after GarbageCollect, Reset RAM,
 power cycle, and idle-icon stability as separate physical observations.
 Keep SmartPad closed while USB is attached. A mismatch or ambiguous stage
