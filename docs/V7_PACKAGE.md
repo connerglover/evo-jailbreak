@@ -81,7 +81,11 @@ the SHA-256 of the reviewed device identity. It requires both the independent
 `GCRES` clean-layout display and `GDNEXT 64` at the start. It checks identity
 again before every writer, journals the result and a `GDNEXT` postflight for
 every stage, and verifies each archived wrapper export against its packaged
-bytes in checkpoint-first order.
+data in checkpoint-first order. Guest USB normalizes the exported name token;
+the controller pins the guest export SHA-256/length and checks its decoded
+name, type, flags, version, size, data, and checksum. It also exports and
+rehashes all 13 reviewed visible Archive variables before a writer and after
+each Archive change.
 
 If a stage outcome is uncertain, the next run may continue only when a fresh
 `GDNEXT` probe proves it advanced; the uncertain stage is never retried
@@ -90,13 +94,31 @@ Archive directory contains a complete prefix and its export matches the
 package. An absent, changed, or out-of-order record stops the controller.
 The wrapper checks cover completed transfers. Calculator Reset RAM and the
 final GCFIXC postflight still require a separate supervised boundary; this
-controller does not trigger RAM reset.
+controller does not trigger RAM reset. It reports `awaiting_reset_and_gccpost`
+after EVSA; only a later explicit `finalize()` with a successful `GCCPOST`
+reports completion. A resumed finalization accepts active GCFIXC without
+requiring the retired GCFIXD hook to pass `GCDPOST` again.
+
+The journal is bound to the package and reviewed device identity, written with
+an integrity chain and flushed for every event. A missing or corrupt journal
+cannot resume work. The stage method permits **one stage per supervised
+invocation**. A fresh current `GDNEXT` status, stable App/Archive backup, and
+poststage status are required around it. Historical RAM clear reports do not
+establish a safe free RAM threshold.
 
 `python tools/validate_resident_v7_controller.py` passed offline package,
 fake transport, ambiguity, identity drift, and disabled-mode controls. It also
 checks the existing disposable guest evidence for the read-only gate, staged
 install, five RAM-reset wrapper boundaries, GarbageCollect, Apps list, and
 icon focus. Summary: `.build/resident-v7-controller-validation.json`.
+`python tools/validate_resident_v7_desktop_guest.py` also drove the concrete
+desktop adapter through disposable guest USB and keys: GCRES, GDNEXT 64,
+stage zero `NATIVE 42`, GDNEXT 65, GCDPOST, GCCPOST, and an archived EVCKPA
+export. A successful USB response that wrote no export file was rejected.
+The guest CLI cannot keep its USB session live across separate commands, so
+that bridge models only the RAM directory deletion call; it exercises the
+adapter's cleanup check. Evidence:
+`.build/v7-desktop-guest-vqfeknwg/summary.json`.
 
 The physical `GCRES` result and 13 visible Archive exports matched on
 2026-12-29 (see [HARDWARE.md](HARDWARE.md)). The packaged **v7 `GDNEXT` result

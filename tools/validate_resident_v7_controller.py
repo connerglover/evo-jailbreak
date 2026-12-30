@@ -49,6 +49,7 @@ class FakeUsb:
         self.fail_wrapper: str | None = None
         self.save_before_fail = False
         self.postflight_ok = True
+        self.backup_ok = True
         self.activated = False
         self.drift_after_info: int | None = None
         self.info_calls = 0
@@ -95,6 +96,10 @@ class FakeUsb:
         self.calls.append("archive_names")
         return set(self.archive)
 
+    def verify_visible_backup(self, extra: tuple[str, ...], manifest: dict) -> bool:
+        self.calls.append("backup:" + ",".join(extra))
+        return self.backup_ok and set(extra) == set(self.archive)
+
     def transfer_wrapper(self, name: str, path: Path) -> None:
         self.calls.append(f"transfer:{name}")
         data = path.read_bytes()
@@ -111,6 +116,37 @@ class FakeUsb:
         wrapper = v7.checked_path(v7.BUNDLE, item["wrapper"],
                                   r"(?:EVCKPA|EVSB|EVSC|EVSD|EVSA)\.8py2")
         return raw == wrapper.read_bytes() and digest(raw) == item["wrapper_sha256"]
+
+
+class BackupDesktop(v7.DesktopUsb):
+    """Exercise the real baseline exporter with copied reviewed files."""
+
+    def __init__(self, output: Path, wrappers: dict):
+        super().__init__("FAKE-NO-PORT", output)
+        self.expected = v7.baseline(v7.BASELINE_INDEX, v7.load_client())
+        self.wrappers = {item["name"]: item for item in wrappers["records"]}
+        self.extra: tuple[str, ...] = ()
+        self.skip_export = False
+
+    def call(self, *args: str) -> str:
+        if args == ("--get-info",):
+            return INFO
+        if args == ("--list-files",):
+            archive = [f"  {name} type={item['type']} size={item['size']} ARC"
+                       for name, item in sorted(self.expected.items())]
+            archive.extend(f"  {name} type=15 size={self.wrappers[name]['archive_length']} ARC"
+                           for name in self.extra)
+            return "\n".join(archive) + "\n"
+        if len(args) == 4 and args[0] == "--get-file":
+            _, name, kind, destination = args
+            if int(kind) != self.expected[name]["type"]:
+                raise RuntimeError("backup requested wrong type")
+            if not self.skip_export:
+                Path(destination).write_bytes((v7.BASELINE_INDEX.parent /
+                                               self.expected[name]["filename"]).read_bytes())
+            self.skip_export = False
+            return ""
+        raise RuntimeError(f"backup attempted unexpected USB command: {args}")
 
 
 def refusal(label: str, callback, expected: str) -> None:
@@ -130,8 +166,10 @@ def main() -> None:
         fake = FakeUsb(metadata)
         journal = v7.Journal(output / "first.jsonl")
         controller = v7.Controller(fake, journal, metadata, IDENTITY)
-        assert controller.stages(fresh=True, limit=2) == 66
-        assert controller.stages(fresh=False) == 128
+        assert controller.stages(fresh=True) == 65
+        for _ in range(40):
+            status = controller.stages(fresh=False)
+        assert status == 128
         pending = controller.wrappers()
         assert pending["state"] == "awaiting_reset_and_gccpost"
         refusal("premature completion", controller.finalize, "GCFIXC postflight differs")
@@ -147,6 +185,19 @@ def main() -> None:
                 len([row for row in records if row["event"] == "wrapper_boundary_ok"]) != 5 or
                 not any(row["event"] == "gcfixd_postflight_ok" for row in records)):
             raise RuntimeError("journal omitted stage or wrapper postflight")
+        fresh_journal = v7.Controller(FakeUsb(metadata),
+                                      v7.Journal(output / "lost.jsonl"), metadata, IDENTITY)
+        refusal("missing resume journal", lambda: fresh_journal.stages(fresh=False),
+                "requires the existing device-bound")
+        corrupt_path = output / "corrupt.jsonl"
+        corrupt_path.write_text(journal.path.read_text().replace(
+            '"gcfixc_postflight_ok"', '"unreviewed_completion"', 1))
+        refusal("corrupt journal", lambda: v7.Controller(
+            FakeUsb(metadata), v7.Journal(corrupt_path), metadata, IDENTITY),
+                "journal is corrupt")
+        refusal("other device journal", lambda: v7.Controller(
+            FakeUsb(metadata), v7.Journal(journal.path), metadata, "0" * 64),
+                "bound to another package or device")
         wrong = FakeUsb(metadata)
         wrong.info_text = INFO.replace("7.1.0.4421", "7.1.0.9999")
         refusal("wrong OS", lambda: v7.Controller(wrong, v7.Journal(output / "os.jsonl"),
@@ -165,11 +216,32 @@ def main() -> None:
         refusal("occupied target", lambda: v7.Controller(wrong, v7.Journal(output / "span.jsonl"),
                                                           metadata, IDENTITY).gate(fresh=True),
                 "GCRES layout")
+        backup_bad = FakeUsb(metadata)
+        backup_bad.backup_ok = False
+        refusal("backup changed", lambda: v7.Controller(
+            backup_bad, v7.Journal(output / "backup.jsonl"), metadata,
+            IDENTITY).stages(fresh=True), "visible Archive backup differs")
+        if any(call.startswith("stage:") for call in backup_bad.calls):
+            raise RuntimeError("stage ran despite changed backup")
+        refusal("multi-stage invocation", lambda: v7.Controller(
+            FakeUsb(metadata), v7.Journal(output / "many.jsonl"), metadata,
+            IDENTITY).stages(fresh=True, limit=2), "one guarded stage")
+        backup_dir = output / "concrete-backup"
+        backup_dir.mkdir()
+        concrete_backup = BackupDesktop(backup_dir, metadata["wrappers"])
+        if not concrete_backup.verify_visible_backup((), metadata["wrappers"]):
+            raise RuntimeError("concrete 13-file backup refused")
+        concrete_backup.extra = ("EVCKPA",)
+        if not concrete_backup.verify_visible_backup(("EVCKPA",), metadata["wrappers"]):
+            raise RuntimeError("concrete wrapper-prefix backup refused")
+        concrete_backup.skip_export = True
+        refusal("stale baseline export", lambda: concrete_backup.verify_visible_backup(
+            ("EVCKPA",), metadata["wrappers"]), "was not written")
         drifted = FakeUsb(metadata)
         drifted.drift_after_info = 2
         refusal("identity drift before writer", lambda: v7.Controller(
             drifted, v7.Journal(output / "drift.jsonl"), metadata,
-            IDENTITY).stages(fresh=True, limit=1), "device identity differs")
+            IDENTITY).stages(fresh=True), "device identity differs")
         if any(call.startswith("stage:") for call in drifted.calls):
             raise RuntimeError("stage ran after identity changed")
         ambiguous = FakeUsb(metadata)
@@ -180,7 +252,10 @@ def main() -> None:
         refusal("same-stage retry", lambda: running.stages(fresh=False),
                 "did not advance")
         ambiguous.status = 65  # Guest has proven stage zero complete on a later probe.
-        assert running.stages(fresh=False) == 128
+        assert running.stages(fresh=False) == 66
+        for _ in range(39):
+            status = running.stages(fresh=False)
+        assert status == 128
         if "stage:0" in ambiguous.calls[ambiguous.calls.index("stage:0") + 1:]:
             raise RuntimeError("ambiguous stage was rerun")
         transferred = FakeUsb(metadata)
@@ -189,6 +264,7 @@ def main() -> None:
         transferred.save_before_fail = True
         resumed = v7.Controller(transferred, v7.Journal(output / "ambiguous-wrapper.jsonl"),
                                 metadata, IDENTITY)
+        resumed.journal.record("gcfixd_postflight_ok")
         refusal("uncertain wrapper", resumed.wrappers, "transfer ambiguous")
         assert resumed.wrappers()["state"] == "awaiting_reset_and_gccpost"
         if transferred.calls.count("transfer:EVCKPA") != 1:
@@ -198,19 +274,24 @@ def main() -> None:
         absent.fail_wrapper = "EVCKPA"
         stalled = v7.Controller(absent, v7.Journal(output / "absent-wrapper.jsonl"),
                                 metadata, IDENTITY)
+        stalled.journal.record("gcfixd_postflight_ok")
         refusal("absent uncertain wrapper", stalled.wrappers, "transfer ambiguous")
         refusal("unsafe absent retry", stalled.wrappers, "ambiguous and absent")
         mixed = FakeUsb(metadata)
         mixed.status = 128
         mixed.archive["EVSC"] = (v7.BUNDLE / "EVSC.8py2").read_bytes()
-        refusal("out of order", lambda: v7.Controller(mixed, v7.Journal(output / "order.jsonl"),
-                                                       metadata, IDENTITY).wrappers(),
+        ordered = v7.Controller(mixed, v7.Journal(output / "order.jsonl"),
+                                metadata, IDENTITY)
+        ordered.journal.record("gcfixd_postflight_ok")
+        refusal("out of order", ordered.wrappers,
                 "complete prefix")
         broken = FakeUsb(metadata)
         broken.status = 128
         broken.archive["EVCKPA"] = b"wrong"
-        refusal("changed export", lambda: v7.Controller(broken, v7.Journal(output / "export.jsonl"),
-                                                         metadata, IDENTITY).wrappers(),
+        damaged = v7.Controller(broken, v7.Journal(output / "export.jsonl"),
+                                metadata, IDENTITY)
+        damaged.journal.record("gcfixd_postflight_ok")
+        refusal("changed export", damaged.wrappers,
                 "wrapper differs")
         original_zip = v7.ZIP
         v7.ZIP = output / "wrong.zip"
@@ -240,9 +321,13 @@ def main() -> None:
             raise RuntimeError("pinned guest installation evidence differs")
         result = {"package_hashes_and_order": True, "current_os_and_identity_refusals": True,
                   "gcres_and_gdnext_gate": True, "stage_journal_and_postflight": True,
+                  "durable_bound_journal_corruption_and_missing_resume_refused": True,
+                  "reviewed_visible_archive_backup_rechecked": True,
+                  "one_stage_per_invocation": True,
                   "ambiguous_stage_no_auto_retry": True,
                   "ambiguous_wrapper_export_resume": True,
                   "absent_or_changed_wrapper_refused": True,
+                  "supervised_reset_then_gccpost_required": True,
                   "guest_stage_wrapper_gc_icon_evidence_checked": True,
                   "physical_write_mode_disabled": True,
                   "scope": "offline and fake transport plus pinned disposable guest evidence"}

@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import time
@@ -21,7 +22,9 @@ from PIL import Image
 
 from audit_launcher_registry import ROOT
 from materialize_resident_v7 import verify_local, verify_zip
-from preflight_resident_v6_usb import identity, parse_info
+from preflight_resident_v6_usb import (
+    BASELINE_INDEX, baseline, identity, parse_directory, parse_info,
+)
 from resident_status_ocr import decode
 from run_resident_distinct_usb import (
     FILE_MANAGER_REFERENCE, NATIVE42_REFERENCE, REFERENCE_SHA256, Usb, text_mask,
@@ -138,16 +141,52 @@ class Journal:
         self.path = path
         path.parent.mkdir(parents=True, exist_ok=True)
 
+    def events(self) -> list[dict]:
+        if not self.path.exists():
+            return []
+        rows = []
+        previous = "0" * 64
+        for line in self.path.read_text(encoding="utf-8").splitlines():
+            try:
+                row = json.loads(line)
+                claim = row.pop("hash")
+                expected = digest((previous + json.dumps(row, sort_keys=True)).encode())
+                if row.get("seq") != len(rows) or row.get("prev") != previous or claim != expected:
+                    raise ValueError("journal hash chain differs")
+                row["hash"] = claim
+            except (ValueError, KeyError, TypeError) as exc:
+                raise RuntimeError("v7 journal is corrupt; do not resume") from exc
+            previous = claim
+            rows.append(row)
+        return rows
+
+    def bind(self, device_identity: str) -> None:
+        rows = self.events()
+        if rows:
+            if (rows[0].get("event") != "session_bound" or
+                    rows[0].get("package_sha256") != ZIP_SHA256 or
+                    rows[0].get("device_identity_sha256") != device_identity):
+                raise RuntimeError("v7 journal is bound to another package or device")
+        else:
+            self.record("session_bound", package_sha256=ZIP_SHA256,
+                        device_identity_sha256=device_identity)
+
     def record(self, event: str, **fields) -> None:
+        rows = self.events()
+        previous = rows[-1]["hash"] if rows else "0" * 64
+        value = {"seq": len(rows), "prev": previous, "event": event, **fields}
+        value["hash"] = digest((previous + json.dumps(value, sort_keys=True)).encode())
         with self.path.open("a", encoding="utf-8") as stream:
-            stream.write(json.dumps({"event": event, **fields}, sort_keys=True) + "\n")
+            stream.write(json.dumps(value, sort_keys=True) + "\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+
+    def has(self, event: str) -> bool:
+        return any(row.get("event") == event for row in self.events())
 
     def pending(self, start: str, done: str, field: str):
-        if not self.path.exists():
-            return None
         pending = None
-        for line in self.path.read_text(encoding="utf-8").splitlines():
-            row = json.loads(line)
+        for row in self.events():
             if row.get("event") == start:
                 pending = row[field]
             elif row.get("event") == done and row.get(field) == pending:
@@ -162,6 +201,7 @@ class Controller:
         self.journal = journal
         self.metadata = metadata
         self.expected_identity = expected_identity
+        self.journal.bind(expected_identity)
 
     def gate(self, *, fresh: bool) -> int:
         fingerprint = checked_identity(self.backend.info(), self.expected_identity)
@@ -176,12 +216,22 @@ class Controller:
                 raise RuntimeError("independent GCRES layout or erased span differs")
         else:
             next_index(status, self.metadata["indices"])
+        self.check_backup(())
         return status
 
     def recheck_identity(self) -> None:
         checked_identity(self.backend.info(), self.expected_identity)
 
-    def stages(self, *, fresh: bool, limit: int | None = None) -> int:
+    def check_backup(self, extra: tuple[str, ...]) -> None:
+        if not self.backend.verify_visible_backup(extra, self.metadata["wrappers"]):
+            raise RuntimeError("visible Archive backup differs from reviewed exports")
+        self.journal.record("visible_backup_checked", extra=list(extra))
+
+    def stages(self, *, fresh: bool, limit: int = 1) -> int:
+        if limit != 1:
+            raise RuntimeError("v7 permits one guarded stage per supervised invocation")
+        if not fresh and not self.journal.has("read_only_status"):
+            raise RuntimeError("resume requires the existing device-bound v7 journal")
         status = self.gate(fresh=fresh)
         indices = self.metadata["indices"]
         pending = self.journal.pending("before_stage", "stage_boundary_ok", "index")
@@ -196,7 +246,7 @@ class Controller:
             self.journal.record("stage_boundary_ok", index=pending)
         completed = 0
         while (index := next_index(status, indices)) is not None:
-            if limit is not None and completed >= limit:
+            if completed >= limit:
                 break
             item = self.metadata["by_index"][index]
             path = checked_path(PACKAGE, item["program"],
@@ -217,6 +267,7 @@ class Controller:
             self.journal.record("stage_postflight", index=index, gdnext=observed)
             if observed != (128 if following is None else 64 + following):
                 raise RuntimeError(f"stage {index} postflight differs")
+            self.check_backup(())
             self.journal.record("stage_boundary_ok", index=index)
             status = observed
             completed += 1
@@ -227,12 +278,15 @@ class Controller:
         return status
 
     def wrappers(self) -> dict:
+        if not self.journal.has("gcfixd_postflight_ok"):
+            raise RuntimeError("wrapper phase requires the device-bound GCFIXD stage journal")
         checked_identity(self.backend.info(), self.expected_identity)
         records = self.metadata["wrappers"]["records"]
         existing = self.backend.archive_names().intersection(ORDER)
         prefix = set(ORDER[:len(existing)])
         if existing != prefix:
             raise RuntimeError("existing wrapper records are not a complete prefix")
+        self.check_backup(ORDER[:len(existing)])
         pending = self.journal.pending("before_wrapper_transfer",
                                        "wrapper_boundary_ok", "name")
         if pending is not None and pending not in existing:
@@ -266,12 +320,15 @@ class Controller:
             expected = set(ORDER[:ORDER.index(name) + 1])
             if observed != expected or not self.backend.verify_export(item, self.metadata["client"]):
                 raise RuntimeError(f"{name} boundary did not match exact wrapper bytes")
+            self.check_backup(ORDER[:ORDER.index(name) + 1])
             self.journal.record("wrapper_boundary_ok", name=name)
         self.journal.record("all_wrappers_present", next="supervised_reset_then_finalize")
         return {"state": "awaiting_reset_and_gccpost", "transferred": list(ORDER)}
 
     def finalize(self) -> dict:
         """Confirm the callback only after a separately supervised RAM reset."""
+        if not self.journal.has("all_wrappers_present"):
+            raise RuntimeError("finalization requires the device-bound wrapper journal")
         checked_identity(self.backend.info(), self.expected_identity)
         records = self.metadata["wrappers"]["records"]
         if self.backend.archive_names().intersection(ORDER) != set(ORDER):
@@ -279,6 +336,7 @@ class Controller:
         for item in records:
             if not self.backend.verify_export(item, self.metadata["client"]):
                 raise RuntimeError(f"{item['name']} wrapper changed before finalization")
+        self.check_backup(ORDER)
         self.journal.record("before_gccpost", expected="GCFIXC active after supervised reset")
         if not self.backend.gccpost():
             raise RuntimeError("GCFIXC postflight differs; no completed install reported")
@@ -392,6 +450,40 @@ class DesktopUsb(Usb):
                     raise RuntimeError(f"duplicate archived Python name: {match[1]}")
                 names.add(match[1])
         return names
+
+    def verify_visible_backup(self, extra: tuple[str, ...], manifest: dict) -> bool:
+        """Re-export every reviewed visible variable around Archive writes."""
+        client = load_client()
+        expected = baseline(BASELINE_INDEX, client)
+        wrapper_rows = {item["name"]: item for item in manifest["records"]}
+        if any(name not in wrapper_rows for name in extra):
+            raise RuntimeError("unrecognized wrapper in Archive backup gate")
+        first_info = parse_info(self.call("--get-info"))
+        first_rows = parse_directory(self.call("--list-files"))
+        visible = {(name, kind, size) for name, kind, size, place in first_rows
+                   if place == "ARC"}
+        wanted = {(name, item["type"], item["size"])
+                  for name, item in expected.items()}
+        wanted.update((name, 15, wrapper_rows[name]["archive_length"])
+                      for name in extra)
+        if visible != wanted:
+            raise RuntimeError("visible Archive directory differs from backup and wrapper prefix")
+        for name, item in sorted(expected.items()):
+            path = self.journal_dir / f"baseline-{name}-{uuid.uuid4().hex}.bin"
+            self.call("--get-file", name, str(item["type"]), str(path))
+            if not path.is_file():
+                raise RuntimeError(f"backup export {name} was not written")
+            raw = path.read_bytes()
+            if (len(raw) != item["bytes"] or digest(raw) != item["sha256"] or
+                    client.evo_checksum(raw[:-2]) != int.from_bytes(raw[-2:], "big")):
+                raise RuntimeError(f"backup export {name} changed")
+        second_rows = parse_directory(self.call("--list-files"))
+        second_info = parse_info(self.call("--get-info"))
+        if first_rows != second_rows or identity(first_info) != identity(second_info):
+            raise RuntimeError("visible Archive or device identity drifted during backup")
+        self.record({"event": "v7_visible_backup_verified", "count": len(expected),
+                     "wrapper_prefix": list(extra)})
+        return True
 
     def verify_export(self, item: dict, client) -> bool:
         name = item["name"]
