@@ -104,6 +104,13 @@ for `NATIVE 42`, and
 for `GDNEXT 66`. A writer-intent file remains beside the parent journal and
 prevents GD01 replay in this checkout. Later data stages remain emulator-only.
 
+An independent read-only audit validated both physical journal hash chains,
+the four GD01 screenshots and their time window, exactly one GD01 transfer
+and run, the writer-intent fields, and 12 successful 13-variable backup
+checks across the two staged trials. It found no ambiguous or reset event and
+no stage lock. This pins the GD01 boundary for a separate GD02 trial; it does
+not establish completion of GCFIXD.
+
 ## Latest GCFIXB observations
 
 The GCFIXB continuation has now run on the physical TI-84 Evo through COM4.
