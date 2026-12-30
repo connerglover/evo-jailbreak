@@ -126,3 +126,11 @@ The one-use exact-name RAM cleanup subsequently printed
 `.build/usb-control/v7-gd11st-ram-cleanup-2026-12-30-a/`. The original
 ambiguous writer journal and intent still match their pinned hashes. This is
 RAM housekeeping only; it does not advance the v7 installation.
+
+The next one-use read-only `GDNEXT` run printed `GDNEXT 75`. Its saved
+screenshot SHA-256 is
+`2a4062c43894fc8a206aca432ff8ad02e2df718cc432c01e009713a6b179015a`
+in `.build/usb-control/v7-gd11-recovery-gdnext-2026-12-30-a/`. That agrees
+with the separate `GDBLOCK 42` reading and the emulator's erased-target
+control. `GDNEXT` remains in RAM until an independently checked cleanup.
+The 13 visible Archive exports have not yet been compared after this probe.
