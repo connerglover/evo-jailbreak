@@ -140,6 +140,14 @@ for `NATIVE 42`, and
 for `GDNEXT 67`. This confirms only the third 256-byte v7 data block on
 hardware; later stages still need separate guards and validation.
 
+An independent read-only audit validated the 12-event GD02 journal and all
+four screenshot hashes. The one writer ran about 95 seconds after preflight
+and 50 seconds after the safety probe, within both five-minute gates. The
+GD02 intent fields match the package, device, parent, and program; no
+ambiguous event or lock remains. The USB log shows one GD02 transfer/run and
+five complete 13-variable backup checks. Its partial exports from the first
+timed-out preflight contain no calculator-program transfer.
+
 ## Latest GCFIXB observations
 
 The GCFIXB continuation has now run on the physical TI-84 Evo through COM4.
