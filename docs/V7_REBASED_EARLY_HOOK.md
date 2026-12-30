@@ -129,3 +129,31 @@ occupies the slot previously used by the *GCFIXC follow-up installer runner*.
 That final runner was not exercised here; a complete autonomous v7 sequence
 still needs both functions housed together. This result is emulator-only and
 does not migrate the current physical installation.
+
+## Combined early decoder and final follow-up runner
+
+`tools/validate_v7_dual_runner_capacity.py` source-builds a guarded 12 KiB
+`GCFIXD` variant. Its extension contains the 2,720-byte GCFIXC follow-up
+runner at offset 8,192, an 800-byte GD00 decoder at offset 11,264, and a
+40-byte dispatcher at offset 12,064. The existing boot hook copies the whole
+4 KiB extension into RAM. A 68-byte Home wrapper calls the dispatcher: it
+tries GD00 and calls the follow-up runner only when GD00 is absent. There are
+536 unused extension bytes across the two gaps. The EVOP runtime prefix is
+preserved except for the Home wrapper.
+
+In the disposable guest, 45 guarded stages installed this record from the
+14-record GCFIXB source. The installer verified its exact data, Home, Apps
+list, and signed images. A guest-transferred GD00 made 16 Archive records.
+OS Reset RAM reached the exact Home screen and wrote the expected first 256
+target bytes; the first-Home marker was `0x55`. RAM reads matched both ends
+of the follow-up runner and decoder to their installed flash bytes. All
+original active user Archive records and signed-image bytes were preserved.
+Evidence: `.build/v7-dual-runner-ogheyyrs/summary.json`.
+
+This proves layout capacity, guarded guest installation, and positive GD00
+resume. The GCFIXC follow-up runner was rebuilt with the new hook-prefix
+fingerprint and copied to RAM, but its *activation* has not yet been tested.
+That requires a separate guest fixture with the grouped EVSA-EVSD/EVCKPA
+modules and no conflicting GD00 target. The 45-stage bootstrap remains
+host-driven. The physical GD00-GD10 installation uses another layout and is
+outside this experiment.
