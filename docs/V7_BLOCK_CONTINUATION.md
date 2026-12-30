@@ -23,3 +23,28 @@ fixtures without changing persistent flash. Evidence is in ignored
 
 This probe is separate from the pinned v7 ZIP and has **no physical USB mode**.
 GD02 and later stages have not run on the calculator.
+
+## One-stage guest controller
+
+`tools/run_resident_v7_next_guest.py` accepts only packaged data stages GD02
+onward and a disposable guest adapter. It binds each stage to the preceding
+stage's journal hash and `GDNEXT` screenshot, then requires separate
+`preflight`, `safety`, `write`, and `postflight` calls. Every call rechecks the
+guest identity, the visible backup gate, and empty RAM Python directory. The
+read-only screens must be intact and at most five minutes old before the
+writer. A durable `GDnn-writer-intent.json` file is created before transfer;
+its presence blocks replay even if the per-stage journal is lost. Each call
+stops for manual RAM-program cleanup. There is no serial-port argument or
+physical mode.
+
+`python tools/validate_resident_v7_next_guest.py` drove the real guest key
+and USB path for GD02 and GD03. Their postflight statuses were `GDNEXT 67`
+and `GDNEXT 68`, and only the intended persistent 256-byte block changed in
+each run. An incompatible GD02 target stopped at the safety probe before a
+writer call. A simulated ambiguous transfer could not replay after its
+journal was recreated. Evidence is under ignored
+`.build/v7-next-guest-6el7e3xs/summary.json`.
+
+Only GD02 and GD03 were exercised through the controller. Other packaged data
+stages still need focused guest validation before physical use; header and
+retirement stages are outside this controller.
