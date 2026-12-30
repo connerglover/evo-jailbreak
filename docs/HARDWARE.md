@@ -203,6 +203,17 @@ An independent audit verified the 10-event chain, four screenshots, intent,
 one writer transfer/run, and both full backup passes. No lock or anomaly
 remains. No Reset RAM, GarbageCollect, or later v7 stage ran in this check.
 
+The reviewed GD06 continuation completed on hardware with fresh read-only
+`GDNEXT 70` and `GDBLOCK 42`, one `NATIVE 42` writer result, and read-only
+postflight `GDNEXT 71`. The 13 visible archived variables matched the saved
+backup before and after the write. All temporary RAM Python programs were
+removed. Its journal is
+`.build/usb-control/v7-hardware-probe-2026-12-29-a/v7-GD06.jsonl`, ending at
+`836d7dc4a743c9d0a10d3a73e8b100ed6ee7967c502a63189f474d463d333a37`.
+An independent audit verified the 10-event chain, four screenshots, intent,
+one writer transfer/run, and both full backup passes. No lock or anomaly
+remains. No Reset RAM, GarbageCollect, or later v7 stage ran in this check.
+
 ## Latest GCFIXB observations
 
 The GCFIXB continuation has now run on the physical TI-84 Evo through COM4.
