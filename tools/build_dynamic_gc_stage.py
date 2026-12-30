@@ -12,6 +12,7 @@ from build import bytes_literal, compile_payload
 from build_checkpoint_append_probe import FIXTURE_MANIFEST
 from build_gc_boot_record import build as build_record
 from build_segmented_app_installer import fnv1a
+from install_checkpoint import record as checkpoint_record
 
 
 def name_words(name: str) -> tuple[int, int, int]:
@@ -20,7 +21,8 @@ def name_words(name: str) -> tuple[int, int, int]:
 
 
 def build(output: Path, block: int = 0, *, module_only: bool = False,
-          record_data: bytes | None = None) -> dict:
+          record_data: bytes | None = None,
+          checkpoint_manifest: bytes = FIXTURE_MANIFEST) -> dict:
     if not 0 <= block < 24:
         raise ValueError("GCFIXC has exactly 24 data blocks")
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -40,6 +42,7 @@ def build(output: Path, block: int = 0, *, module_only: bool = False,
     replacements = {
         "@BLOCK_OFFSET@": str(offset),
         "@PREFIX_FNV@": f"0x{fnv1a(data[:offset]):08x}",
+        "@CHECKPOINT_FNV@": f"0x{fnv1a(b''.join(checkpoint_record('EVCKPA', checkpoint_manifest, 7, 23))):08x}",
         "@WORD_ASSIGNMENTS@": "\n".join(
             f"    wanted[{at}] = 0x{value:08x}u;"
             for at, value in enumerate(words)),

@@ -15,7 +15,7 @@ import tempfile
 
 from archive_checkpoint_scan import entries, select
 from audit_launcher_registry import ROOT, audit
-from build_checkpoint_append_probe import FIXTURE_MANIFEST
+from dynamic_gc_package_manifest import STAGE_NAMES, verify_index
 from validate_archive_chain import host_chain
 from validate_archive_wrap import KEYS, run
 
@@ -29,7 +29,11 @@ def main() -> None:
     parser.add_argument("launcher", type=Path)
     args = parser.parse_args()
     source = args.installed_flash.read_bytes()
-    selected = select(source, FIXTURE_MANIFEST)
+    index_file = args.installed_flash.parent / "package-manifest.json"
+    index = verify_index(index_file, source,
+                         {name: args.installed_flash.parent / f"{name}.py"
+                          for name in STAGE_NAMES}, allow_retired=True)
+    selected = select(source, bytes.fromhex(index["manifest_sha256"]))
     active = {(item.name, item.length): item.status for item in entries(source)}
     if (host_chain(source)[:2] != (46, 43) or selected is None or
             (selected.next_stage, selected.sequence) != (7, 23) or

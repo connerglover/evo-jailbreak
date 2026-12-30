@@ -12,7 +12,7 @@ This is part of the active SDK goal. It is a design target, not a calculator-rea
 
 ## Remaining work
 
-- Bind the checkpoint manifest to the shipped package and guard a package for the physical calculator's current layout. The self-provisioning emulator control uses a static fixture manifest.
+- Turn the emulator's package-input and artifact index into a transferable package guarded for the physical calculator's current layout. The generated checkpoint is not a hardware deployment credential.
 - Make the boot hook restore **and launch** the archived installer after a Reset RAM that interrupts installation. A host-patched emulator hook now restores the controller automatically at first Home, but it does not execute the controller or provide a transferable package.
 - Cover interruptions at every data and commit write boundary, and confirm that module cleanup keeps enough free RAM across the full sequence.
 - Build a package guarded for the calculator's current OS and Archive contents. Verify its preflight and backups before any hardware installation.
@@ -252,9 +252,39 @@ flash change. Missing GCFIXB, an occupied GCFIXC target, and a changed App
 header each refused before writing
 (`tools/validate_self_provision_checkpoint.py`,
 `.build/self-provision-checkpoint-78fohc93/`). These are emulator fixtures.
-The manifest is still static, the boot hook does not automatically restart an
-interrupted installer, and no module in this trial is approved for hardware
-transfer.
+The self-provisioning path now derives its checkpoint digest from a canonical
+package input index: the pinned OS bundle, the exact old GCFIXB record, the
+installer's ordered stage configuration, and the source/templates used to
+build the modules. `tools/dynamic_gc_package_manifest.py` also indexes the
+exact SHA-256 of each of the 28 emitted archived modules and rechecks the
+source index and files before each transfer. It excludes generated module
+bytes from the checkpoint digest because the GCFIXC boot record embeds that
+digest and the modules embed GCFIXC; hashing both directly would be circular.
+The artifact index detects changes to those emitted bytes. A separate control
+rejects a changed source, old hook, module, and missing module entry
+(`tools/validate_dynamic_gc_package_manifest.py`). The boot hook does not
+automatically restart an interrupted installer, and no module in this trial
+is approved for hardware transfer.
+
+The final disposable guest replay used package digest
+`ac2f38b5434e78946cbb8b362bf2f1394e0ef3dcc74c1649019e7775aa911627`.
+It transferred 28 indexed modules, installed EVCKPA and GCFIXC, requested one
+Reset RAM, and restored checkpoint tag `0x02002e0f`
+(`.build/dynamic-gc-one-reset-annj33g8/`). Running its completed launcher
+again printed `ALREADY 25`, made no second reset, and left Archive and signed
+images unchanged (`.build/dynamic-gc-relaunch-poyam3qq/`). The legacy
+preinstalled-checkpoint first-stage emulator control also passed its write,
+retry, occupied-target, and changed-old-hook cases
+(`.build/dynamic-gc-stage-p3gifxgu/`). The package index detects accidental
+drift; it does not authenticate files against a malicious host.
+
+The first package-derived replay appended EVCKPA but stopped at data stage 0
+with `STOP 0 45`. That exposed a fixture checkpoint FNV still embedded in the
+data and finalizer templates. Those guards now use the emitted checkpoint's
+FNV. `tools/validate_dynamic_gc_checkpoint_fingerprint.py` confirms both the
+legacy fixture value (`0xa005e482`) and a distinct generated value in compiled
+stage and finalizer sources. The failed replay made no GCFIXC data write
+(`.build/dynamic-gc-one-reset-4clq58vf/`).
 
 The archived controller now checks the final record before running data stages.
 Each exact completed block can be revisited even if later blocks exist; an

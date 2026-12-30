@@ -14,6 +14,7 @@ from build_checkpoint_append_probe import FIXTURE_MANIFEST
 from build_dynamic_gc_stage import name_words
 from build_gc_boot_record import build as build_record
 from build_segmented_app_installer import fnv1a
+from install_checkpoint import record as checkpoint_record
 from probe_current_icon_gc import records
 
 
@@ -22,13 +23,14 @@ OLD_SOURCE = ROOT / ".build/checkpoint-gcfixb-cbohux91/working.flash"
 
 def build(output: Path, *, module_only: bool = False,
           stop_after: str | None = None,
-          distinguish_complete: bool = False) -> dict:
+          distinguish_complete: bool = False,
+          checkpoint_manifest: bytes = FIXTURE_MANIFEST) -> dict:
     if stop_after not in (None, "retire", "tail"):
         raise ValueError("stop_after must be retire, tail, or None")
     output.parent.mkdir(parents=True, exist_ok=True)
     data, header, _ = build_record(output.parent / "record", runner=True,
                                    restore_15=True,
-                                   checkpoint_manifest=FIXTURE_MANIFEST)
+                                   checkpoint_manifest=checkpoint_manifest)
     data, header = bytearray(data), bytearray(header)
     data[20:28] = b"GCFIXC\0\0"
     struct.pack_into("<8H", header, 28,
@@ -41,6 +43,7 @@ def build(output: Path, *, module_only: bool = False,
     old_bytes[4096 + 4] = 0
     replacements = {
         "@DATA_FNV@": f"0x{fnv1a(data):08x}",
+        "@CHECKPOINT_FNV@": f"0x{fnv1a(b''.join(checkpoint_record('EVCKPA', checkpoint_manifest, 7, 23))):08x}",
         "@OLD_RETIRED_FNV@": f"0x{fnv1a(old_bytes):08x}",
         "@HEADER_ASSIGNMENTS@": "\n".join(
             f"    wanted[{at}] = 0x{value:08x}u;"

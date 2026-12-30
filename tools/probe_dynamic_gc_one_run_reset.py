@@ -24,6 +24,7 @@ from build_dynamic_gc_finalize import build as build_finalizer
 from build_dynamic_gc_stage import build as build_data_stage
 from build_gc_boot_record import build as build_record
 from build_segmented_app_installer import fnv1a
+from dynamic_gc_package_manifest import manifest_digest, verify_index, write_index
 from probe_current_icon_gc import records
 from probe_deferred_ram_reset import SOURCE as RESET_SOURCE
 from probe_dynamic_gc_bootstrap import (CONTROL_RESUMABLE, resumable_launcher_source,
@@ -64,32 +65,25 @@ def main() -> None:
     valid_chains = ({data_chain, (data_chain[0] + 2, data_chain[1] + 2)}
                     if args.modules_flash else
                     {(16, 14) if args.self_provision else (17, 15)})
+    source_bytes = flash.read_bytes()
+    checkpoint_manifest = (manifest_digest(source_bytes) if args.self_provision
+                           else FIXTURE_MANIFEST)
     if source_chain not in valid_chains or \
-            (select(flash.read_bytes(), FIXTURE_MANIFEST) is not None) == args.self_provision:
+            (select(source_bytes, checkpoint_manifest) is not None) == args.self_provision:
         raise RuntimeError("source checkpoint state differs from requested trial")
     expected_data, _, _ = build_record(output / "record-build", runner=True,
                                        restore_15=True,
-                                       checkpoint_manifest=FIXTURE_MANIFEST)
+                                       checkpoint_manifest=checkpoint_manifest)
     expected_data = bytearray(expected_data)
     expected_data[20:28] = b"GCFIXC\0\0"
+    modules = {}
     for block in range(24):
         name = f"DYSTG{block}"
         module = output / f"{name}.py"
         build_data_stage(module, block, module_only=True,
-                         record_data=expected_data)
-        if args.modules_flash:
-            current = flash.read_bytes()
-            matches = [e for e in entries(current)
-                       if e.name == name and e.status == 255 and e.type_id == 17]
-            if len(matches) != 1 or python_source(current, matches[0]) != module.read_bytes():
-                raise RuntimeError(f"resumed data module {name} differs")
-        else:
-            run(output / f"{name}-send.txt", str(sender), str(bundle), str(flash),
-                str(module), name, str(output / f"{name}-sent.state"), "--archive")
-    expected_data_chain = ((data_chain[0] + 2, data_chain[1] + 2)
-                           if extras_pretransferred else data_chain)
-    if host_chain(flash.read_bytes())[:2] != expected_data_chain:
-        raise RuntimeError("24 data module transfers did not extend Archive")
+                         record_data=expected_data,
+                         checkpoint_manifest=checkpoint_manifest)
+        modules[name] = module
 
     reset_source = output / "reset.S"
     reset_source.write_text(RESET_SOURCE, encoding="ascii")
@@ -98,45 +92,53 @@ def main() -> None:
     reset_module.write_text(
         "# Emulator-only deferred RAM-clear request.\nPAYLOAD = " +
         bytes_literal(reset_payload) + "\n", encoding="ascii")
-    if extras_pretransferred:
-        current = flash.read_bytes()
-        matches = [e for e in entries(current)
-                   if e.name == "DYRESET" and e.status == 255 and e.type_id == 17]
-        if len(matches) != 1 or python_source(current, matches[0]) != reset_module.read_bytes():
-            raise RuntimeError("resumed reset module differs")
-    else:
-        run(output / "reset-send.txt", str(sender), str(bundle), str(flash),
-            str(reset_module), "DYRESET", str(output / "reset-sent.state"), "--archive")
+    modules["DYRESET"] = reset_module
     finalizer = output / "DYFIN.py"
     final_info = build_finalizer(finalizer, module_only=True,
-                                 distinguish_complete=args.self_provision)
-    if extras_pretransferred:
-        current = flash.read_bytes()
-        matches = [e for e in entries(current)
-                   if e.name == "DYFIN" and e.status == 255 and e.type_id == 17]
-        if len(matches) != 1 or python_source(current, matches[0]) != finalizer.read_bytes():
-            raise RuntimeError("resumed finalizer module differs")
-    else:
-        run(output / "finalizer-send.txt", str(sender), str(bundle), str(flash),
-            str(finalizer), "DYFIN", str(output / "finalizer-sent.state"), "--archive")
+                                 distinguish_complete=args.self_provision,
+                                 checkpoint_manifest=checkpoint_manifest)
+    modules["DYFIN"] = finalizer
     if args.self_provision:
         checkpoint_module = output / "DYCKP.py"
         build_checkpoint(checkpoint_module, module_only=True,
-                         require_gcfixb=True)
-        run(output / "checkpoint-send.txt", str(sender), str(bundle),
-            str(flash), str(checkpoint_module), "DYCKP",
-            str(output / "checkpoint-sent.state"), "--archive")
+                         require_gcfixb=True,
+                         manifest_sha256=checkpoint_manifest)
+        modules["DYCKP"] = checkpoint_module
     controller = output / "DYCTRL.py"
     controller.write_text(self_provision_control() if args.self_provision else
                           CONTROL_RESUMABLE, encoding="ascii")
-    run(output / "controller-send.txt", str(sender), str(bundle), str(flash),
-        str(controller), "DYCTRL", str(output / "controller-sent.state"), "--archive")
+    modules["DYCTRL"] = controller
+    index_file = output / "package-manifest.json"
+    if args.self_provision:
+        write_index(index_file, source_bytes, modules)
+    for name in (*[f"DYSTG{block}" for block in range(24)],
+                 "DYRESET", "DYFIN", "DYCKP", "DYCTRL"):
+        if name == "DYCKP" and not args.self_provision:
+            continue
+        if args.self_provision:
+            verify_index(index_file, source_bytes, modules)
+        if args.modules_flash and (name.startswith("DYSTG") or
+                                   extras_pretransferred and name in ("DYRESET", "DYFIN")):
+            current = flash.read_bytes()
+            matches = [e for e in entries(current)
+                       if e.name == name and e.status == 255 and e.type_id == 17]
+            if len(matches) != 1 or python_source(current, matches[0]) != modules[name].read_bytes():
+                raise RuntimeError(f"resumed module {name} differs")
+        else:
+            run(output / f"{name}-send.txt", str(sender), str(bundle), str(flash),
+                str(modules[name]), name, str(output / f"{name}-sent.state"),
+                "--archive")
+        if name == "DYSTG23":
+            expected_data_chain = ((data_chain[0] + 2, data_chain[1] + 2)
+                                   if extras_pretransferred else data_chain)
+            if host_chain(flash.read_bytes())[:2] != expected_data_chain:
+                raise RuntimeError("24 data module transfers did not extend Archive")
     before = flash.read_bytes()
     chain = host_chain(before)
     if chain[:2] != (44, 42):
         raise RuntimeError(f"archived module chain changed: {chain}")
     checkpoint_data, checkpoint_header = checkpoint_record(
-        "EVCKPA", FIXTURE_MANIFEST, 7, 23)
+        "EVCKPA", checkpoint_manifest, 7, 23)
     checkpoint_span = len(checkpoint_data) + len(checkpoint_header)
     header = chain[2] - (checkpoint_span if args.self_provision else 0)
     start = header - 6144
@@ -215,12 +217,12 @@ def main() -> None:
                  "--save-state", str(state), "--screenshot", str(screen))
     after = flash.read_bytes()
     data, meta, _ = build_record(output / "record", runner=True, restore_15=True,
-                                 checkpoint_manifest=FIXTURE_MANIFEST)
+                                 checkpoint_manifest=checkpoint_manifest)
     data, meta = bytearray(data), bytearray(meta)
     data[20:28] = b"GCFIXC\0\0"
     struct.pack_into("<8H", meta, 28,
                      *(0xE800 + ord(ch) - ord("A") for ch in "GCFIXC"), 0, 0)
-    chosen = select(after, FIXTURE_MANIFEST)
+    chosen = select(after, checkpoint_manifest)
     preserved_at = chain[2] + 44 if args.self_provision else header + 44
     if ("resets: 1 " not in report or
             hashlib.sha256(screen.read_bytes()).hexdigest() != RAM_CLEARED_SHA256 or
@@ -266,6 +268,8 @@ def main() -> None:
         raise RuntimeError("one-run reset did not return to Home")
     summary = {"archived_modules": 28 if args.self_provision else 27,
                "checkpoint_provisioned_in_launcher": args.self_provision,
+               "checkpoint_manifest_sha256": checkpoint_manifest.hex(),
+               "package_manifest": str(index_file) if args.self_provision else None,
                "ram_launcher_bytes": launcher.stat().st_size,
                "interrupted_after_stage": args.pause_after,
                "damaged_resume_refused_without_flash_change":

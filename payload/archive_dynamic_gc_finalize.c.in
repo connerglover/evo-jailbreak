@@ -8,7 +8,7 @@
 #define DATA_FNV @DATA_FNV@u
 #define OLD_ACTIVE_FNV 0x3b3f6da3u
 #define OLD_RETIRED_FNV @OLD_RETIRED_FNV@u
-#define CHECKPOINT_FNV 0xa005e482u
+#define CHECKPOINT_FNV @CHECKPOINT_FNV@u
 #define FLASH_WRITE ((uint32_t (*)(uint32_t, const void *, uint32_t))0x001038a9u)
 #define TAG(n) (((n) << 1) | 1u)
 
