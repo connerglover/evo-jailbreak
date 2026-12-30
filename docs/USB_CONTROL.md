@@ -115,6 +115,13 @@ cold Home, the Apps list, and signed-image checks. The serial port vanished
 during a read-only preflight, so a live `GDNEXT` check remains pending until
 USB is stable.
 
+The newer v7 controller has now passed both automated read-only phases on
+COM4: `GCRES` matched the active hook, three App headers, and erased target;
+after removing that temporary RAM program, `GDNEXT` returned `64`. Both
+phases re-exported the 13 visible archived variables. The journal and exact
+results are recorded in [HARDWARE.md](HARDWARE.md). This does not enable
+`tools/run_resident_v7_usb.py --install`; its flash writer remains disabled.
+
 `tools/package_evo_sdk_release.py` now collects the exact v4 stage scripts,
 wrappers, probes, manifests, and three pinned screen references into a local
 `.build/evo-sdk-release-v4.zip`. Its SHA-256 is
