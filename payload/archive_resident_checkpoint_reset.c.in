@@ -1,0 +1,119 @@
+/* Emulator-only checkpoint append and deferred Reset RAM for GCFIXD.
+ * The caller must have a resident runner capable of continuing at Home.
+ * Never transfer this research payload to a physical calculator.
+ */
+#include <stdint.h>
+
+#define ARCHIVE_TOP 0x00ffffd4u
+#define ARCHIVE_FLOOR 0x00680000u
+#define DATA_BYTES @DATA_BYTES@u
+#define DATA_WORDS @DATA_WORDS@u
+#define CK_SPAN (DATA_BYTES + 44u)
+#define FLASH_WRITE ((uint32_t (*)(uint32_t, const void *, uint32_t))0x001038a9u)
+#define TAG(n) (((n) << 1) | 1u)
+
+static inline __attribute__((always_inline))
+uint32_t fnv(uint32_t address, uint32_t length) {
+    uint32_t value = 0x811c9dc5u;
+    for (uint32_t at = 0; at < length; ++at) {
+        value ^= *(volatile uint8_t *)(uintptr_t)(address + at);
+        value *= 0x01000193u;
+    }
+    return value;
+}
+
+uint32_t evo_entry(void *self, uint32_t nargs, uint32_t nkw) {
+    (void)self;
+    (void)nargs;
+    (void)nkw;
+    if (*(volatile uint32_t *)0x00382504u != 0xf0002500u ||
+            *(volatile uint32_t *)0x00384a5cu != 0xb08db5f0u ||
+            *(volatile uint32_t *)0x003af12cu != 0x8010f8d0u ||
+            *(volatile uint32_t *)0x00674350u != 0x96f3b83du)
+        return TAG(44);
+    volatile uint32_t data[DATA_WORDS];
+    volatile uint32_t wanted[11];
+@WORD_ASSIGNMENTS@
+    volatile uint32_t seen[6];
+    for (uint32_t at = 0; at < 6u; ++at) seen[at] = 0u;
+    uint32_t cursor = ARCHIVE_TOP;
+    uint32_t free_found = 0u;
+    for (uint32_t index = 0; index <= 64u; ++index) {
+        volatile uint32_t *header = (volatile uint32_t *)(uintptr_t)cursor;
+        uint32_t magic = header[0];
+        if (magic == 0xffffffffu) {
+            free_found = 1u;
+            break;
+        }
+        if (index == 64u || magic != 0x23455432u) return TAG(46);
+        uint32_t status = *(volatile uint8_t *)(uintptr_t)(cursor + 4u);
+        uint32_t length = header[4];
+        uint32_t padded = (length + 3u) & ~3u;
+        if ((status != 0u && status != 255u) || !length ||
+                cursor < ARCHIVE_FLOOR + 44u ||
+                padded > cursor - ARCHIVE_FLOOR - 44u)
+            return TAG(46);
+        uint32_t data_address = cursor - padded;
+        if (@NEW_NAME_CHECK@) return TAG(45); /* GCFIXC */
+@RECORD_CHECKS@
+        cursor -= padded + 44u;
+    }
+    if (!free_found) return TAG(46);
+    for (uint32_t at = 0; at < 5u; ++at)
+        if (seen[at] != 1u) return TAG(45);
+    if (seen[5] > 1u) return TAG(45);
+    uint32_t target = seen[5] ? cursor : cursor - CK_SPAN;
+    if (target < ARCHIVE_FLOOR + 6144u + 44u) return TAG(47);
+    for (uint32_t at = target - 6144u; at < target + 44u; ++at)
+        if (*(volatile uint8_t *)(uintptr_t)at != 255u) return TAG(47);
+    if (!seen[5]) {
+        uint32_t states[3];
+        for (uint32_t stage = 0; stage < 3u; ++stage) {
+            uint32_t at = stage == 0u ? cursor - DATA_BYTES :
+                          stage == 1u ? cursor + 4u : cursor;
+            volatile uint32_t *words = stage == 0u ? data :
+                                       stage == 1u ? wanted + 1u : wanted;
+            uint32_t count = stage == 0u ? DATA_WORDS : stage == 1u ? 10u : 1u;
+            uint32_t first = 0u;
+            while (first < count &&
+                   *(volatile uint32_t *)(uintptr_t)(at + 4u * first) == words[first])
+                ++first;
+            for (uint32_t index = first; index < count; ++index)
+                if (*(volatile uint32_t *)(uintptr_t)(at + 4u * index) != 0xffffffffu)
+                    return TAG(45);
+            states[stage] = first == count ? 1u : first == 0u ? 0u : 2u;
+        }
+        if ((states[0] != 1u && states[1] != 0u) ||
+                (states[1] != 1u && states[2] != 0u)) return TAG(45);
+        for (uint32_t stage = 0; stage < 3u; ++stage) {
+            uint32_t at = stage == 0u ? cursor - DATA_BYTES :
+                          stage == 1u ? cursor + 4u : cursor;
+            volatile uint32_t *words = stage == 0u ? data :
+                                       stage == 1u ? wanted + 1u : wanted;
+            uint32_t count = stage == 0u ? DATA_WORDS : stage == 1u ? 10u : 1u;
+            if (states[stage] == 1u) continue;
+            uint32_t first = 0u;
+            while (first < count &&
+                   *(volatile uint32_t *)(uintptr_t)(at + 4u * first) == words[first])
+                ++first;
+            if (!FLASH_WRITE(at + 4u * first,
+                             (const void *)(uintptr_t)(words + first),
+                             4u * (count - first))) return TAG(48);
+            for (uint32_t index = 0; index < count; ++index)
+                if (*(volatile uint32_t *)(uintptr_t)(at + 4u * index) != words[index])
+                    return TAG(48);
+#ifdef EVO_STOP_AFTER_DATA
+            if (stage == 0u) return TAG(50);
+#endif
+#ifdef EVO_STOP_AFTER_TAIL
+            if (stage == 1u) return TAG(51);
+#endif
+        }
+    }
+#ifdef EVO_NO_RESET
+    return TAG(42);
+#else
+    ((uint32_t (*)(uint32_t))0x00118725u)(12u);
+    return TAG(42);
+#endif
+}

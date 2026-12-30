@@ -75,6 +75,8 @@ def main() -> None:
                 current[16 + 0x380000:16 + 0x680000] !=
                 original[16 + 0x380000:16 + 0x680000]):
             raise RuntimeError(f"{name} transfer differs")
+        if name == "EVSD":
+            (output / "pre-checkpoint.flash").write_bytes(current)
     staged = flash.read_bytes()
     if (len([e for e in entries(staged) if e.name == "EVCKPA" and e.status == 255]) != 1 or
             any(e.name == "GCFIXC" for e in entries(staged))):
