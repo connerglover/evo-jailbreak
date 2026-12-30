@@ -21,6 +21,8 @@ CASES = (
      "7903969ecfb3c121fc4a3e08dfd30e77007d936c31dfbcfc94f723e14424bfe3", False, False, None),
     ("raw_create", ROOT / ".build/evop-temp-create-x84hrbln", "completed.state",
      "ef14911e426c17d6a745969156481466ee55d4902cd099a351534a61bd8addb4", False, False, None),
+    ("inner_create", ROOT / ".build/evop-ram-create-inner-w6lsfn20", "completed.state",
+     "956057934a321646163a297d634e3ed536c78aaedfa67a8213eb01c53eca7359", False, False, None),
     ("create_on_up", ROOT / ".build/evop-ram-create-on-key-602n1gi_", "completed.state",
      "2df775da751a0f226da4a92e84834d4dabeb27fd3d0ce6e20469486b5247dec3", True, False, "0x0000e004"),
 )
@@ -71,7 +73,7 @@ def main() -> None:
                 (not should_callback and color != (0, 0, 255))):
             raise RuntimeError(f"{label}: EVOP key path changed")
     summary = {"cases": results,
-               "conclusion": "outer assignment during launch loses key delivery; assignment from Up preserves callback entry but leaves a stale Up token on subsequent Y= and does not exit",
+               "conclusion": "allocation preserves Y= exit; inner name assignment already loses later key delivery; outer assignment from Up leaves a stale Up event",
                "scope": "disposable emulator control; no calculator access",
                "evidence_dir": str(output)}
     (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")

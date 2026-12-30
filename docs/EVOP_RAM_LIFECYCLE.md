@@ -42,6 +42,30 @@ returns. We have not isolated a supported completion or key-queue restoration
 API. A direct write to the event frame, guard word, or scheduler state would
 hide the failure rather than establish a safe App lifecycle.
 
+## Assignment boundary control
+
+`python tools/validate_evop_ram_allocate_key_path.py` builds a carrier that
+calls OS allocator `0x00451020`, fills an owned temporary list body, and skips
+name assignment. In the pinned disposable emulator, a later `Y=` reached the
+EVOP callback with token `E0C8` and returned to the known Home image. It did
+not reset or change protected flash. Evidence:
+`.build/evop-ram-allocate-key-ofanc4rb/summary.json`.
+
+`python tools/validate_evop_ram_create_inner.py` makes the same temporary
+object and calls only the inner name assignment at `0x0044BA50`. It created
+the `EVSAV` live-table object without a guest reset, but the OS USB directory
+did not list `EVSAV`. The pinned key-path control also found that a later
+`Y=` did not reach EVOP entry. Evidence:
+`.build/evop-ram-create-inner-w6lsfn20/summary.json` and
+`.build/evop-ram-key-path-4v0g6wh3/summary.json`.
+
+The inner call is the first tested operation that breaks subsequent App key
+delivery. The outer assignment is needed for directory-visible, stock-format
+exports but includes this inner call. No OS-owned callback handoff or safe
+registration route has been demonstrated. `write_var` stays unavailable;
+Reset RAM and GarbageCollect tests of newly created lists would not establish
+a usable SDK write while the App cannot reliably exit and relaunch.
+
 Next validation needs a real Home exit, a second launch with working `Y=`,
 directory and export preservation, then separate GarbageCollect and Reset RAM
 controls. Keep the creation helper opt-in until those pass.
