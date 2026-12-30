@@ -225,6 +225,17 @@ An independent audit verified the 10-event chain, four screenshots, intent,
 one writer transfer/run, and both full backup passes. No lock or anomaly
 remains. No Reset RAM, GarbageCollect, or later v7 stage ran in this check.
 
+A separate supervised read-only Archive trial verified automatic RAM cleanup.
+The GD07-bound `GDNEXT` probe returned `72`; the trial deleted only the new
+RAM Python variable `GDNEXT` and its controller checked that the complete file
+directory matched its pretrial listing. The RAM Python directory was
+independently confirmed empty. The six-event trial journal is
+`.build/usb-control/v7-gd07-cleanup-trial-2026-12-30-a/cleanup-trial.jsonl`,
+ending at `f115e5df6f9f940436a20252ea758d6658b3732b87aef1585274ac530b634cff`.
+An independent audit verified the journal and matching directory hashes, but
+the raw before/after listings were not saved for separate comparison. This
+trial made no flash write and did not enable the grouped installer.
+
 ## Latest GCFIXB observations
 
 The GCFIXB continuation has now run on the physical TI-84 Evo through COM4.

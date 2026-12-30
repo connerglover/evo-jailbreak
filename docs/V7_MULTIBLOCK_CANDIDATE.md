@@ -75,7 +75,11 @@ packaged `GDNEXT.py`, requires `GDNEXT 72`, and deletes only the exact RAM
 Python name `GDNEXT`. It checks the complete device directory and identity
 before and after deletion, saves the screenshot and a one-use journal, and
 refuses to reuse the journal directory. It contains no data-block writer path.
-The physical trial has not yet run; the guest/fake controls are in
+The physical trial returned `GDNEXT 72`, deleted only its temporary RAM
+program, and restored the original directory. Its six-event journal ends at
+`f115e5df6f9f940436a20252ea758d6658b3732b87aef1585274ac530b634cff`
+under `.build/usb-control/v7-gd07-cleanup-trial-2026-12-30-a/`. The grouped
+physical writer remains disabled. Guest/fake controls are in
 `tools/validate_resident_v7_cleanup_trial_guest.py`.
 The disposable guest trial in `.build/v7-cleanup-trial-wthot1xn/summary.json`
 read `GDNEXT 72`, removed only its RAM program, and left the persistent and
@@ -84,7 +88,7 @@ extra RAM entry, and a repeated trial directory before deletion or replay.
 
 ```powershell
 python tools/run_resident_v7_cleanup_trial_usb.py
-# Supervised physical read-only trial, after the owner/reviewer approves it:
+# Example for a fresh, separately reviewed device and journal:
 python tools/run_resident_v7_cleanup_trial_usb.py --trial-cleanup --port COM4 --journal-dir .build/usb-control/v7-cleanup-trial-unique
 ```
 
