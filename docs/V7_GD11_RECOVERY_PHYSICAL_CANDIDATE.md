@@ -1,0 +1,36 @@
+# Disabled GD11 physical recovery controller candidate
+
+`tools/run_gd11_recovery_physical_candidate.py` is an offline-only candidate.
+Its CLI has no port or write option, and `PHYSICAL_WRITER_ENABLED` is false.
+No physical recovery writer has been run.
+
+The fixed one-use claim path is
+`.build/usb-control/v7-hardware-probe-2026-12-29-a/GD11-recovery-one-use-claim.json`.
+The distinct GD12-consumable boundary path is adjacent as
+`GD11-recovery-boundary.json`. Both use exclusive creation, file fsync, and
+containing-directory flush. The claim binds the pinned original ambiguous
+GD11 journal and writer intent, device identity, v7 package, and GDR11 v2
+writer. It is created before any recovery write and remains after an ambiguous
+result. The original GD11 journal and intent are only read and rechecked on
+every success or failure path. The boundary has kind
+`distinct_GDR11_recovery_boundary_v1`; it does not forge an event into GD11.
+
+The future DesktopUsb adapter's screenshots and transport events belong in a
+separate fixed directory,
+`.build/usb-control/v7-gd11-distinct-recovery-2026-12-30-a`.
+It requires a fresh `GDNEXT 75` and `GDBLOCK 42`, verifies each screenshot's
+path, SHA-256, OCR, program hash, and paired `before_run`/`result_captured`
+transport events, and checks 13 visible Archive exports. It cleans only the
+named RAM probe after its result and verifies RAM is empty before proceeding.
+After the backup, it rechecks identity, screenshot integrity, and probe age.
+The writer result must be `NATIVE 42`; postflight must be a new `GDNEXT 76`
+capture after the writer, followed by another 13-export comparison. The
+adapter gives screenshots a 90-second timeout; a timeout propagates and does
+not retry the writer.
+
+`python tools/validate_gd11_recovery_physical_candidate.py` uses only fake
+screens and an injected backend. It passed success, fixed-claim replay,
+occupied target, changed backup, stale or altered screen, missing `before_run`,
+ambiguous writer, and screenshot-timeout controls. It never opens COM4 or
+modifies the original physical journal or intent. This is a candidate for
+review, not authorization to enable its physical writer.
