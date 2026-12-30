@@ -85,6 +85,14 @@ screenshot hashes, exactly one `GD00` transfer/run, and seven successful
 13-variable backup checks. It found no ambiguous or reset event and no
 remaining stage lock.
 
+The reviewed GD01 continuation is prepared but has **not** run on hardware.
+Its next physical phases require fresh read-only `GDNEXT 65` and `GD1SAFE 42`
+results, with removal of only each temporary RAM Python program between
+phases. `GD1SAFE` checks that GD00 is complete and GD01's target block is
+erased. Any other result stops before the writer. The separate
+`tools/run_resident_v7_stage1_usb.py` command permits only GD01; later data
+stages remain emulator-only. COM4 was absent on the next connection check.
+
 ## Latest GCFIXB observations
 
 The GCFIXB continuation has now run on the physical TI-84 Evo through COM4.
