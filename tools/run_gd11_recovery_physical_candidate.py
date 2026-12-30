@@ -28,7 +28,7 @@ CLAIM = offline.ORIGINAL / "GD11-recovery-one-use-claim.json"
 CERTIFICATE = offline.ORIGINAL / "GD11-recovery-boundary.json"
 RECOVERY_OUTPUT = offline.BASE / "v7-gd11-distinct-recovery-2026-12-30-a"
 EVIDENCE_MARKER_NAME = "GD11-recovery-evidence-claim.json"
-MAX_PROBE_AGE = 90
+MAX_PROBE_AGE = 300
 PROBE_PATHS = {"GDNEXT": v7.PACKAGE / "GDNEXT.py",
                "GDBK11": v7.ROOT / ".build/v7-next-block-probe-11/GDBK11.py"}
 PROBE_HASHES = {"GDNEXT": offline.GDNEXT_PROGRAM,

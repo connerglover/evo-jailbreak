@@ -29,6 +29,8 @@ path, SHA-256, OCR, program hash, and paired `before_run`/`result_captured`
 transport events, and checks 13 visible Archive exports. It cleans only the
 named RAM probe after its result and verifies RAM is empty before proceeding.
 After the backup, it rechecks identity, screenshot integrity, and probe age.
+The two read-only probe screens must each be at most five minutes old at the
+write boundary, matching the established v7 stage gate.
 The writer result must be `NATIVE 42`; postflight must be a new `GDNEXT 76`
 capture after the writer, followed by another 13-export comparison. The
 adapter gives Archive exports and screenshots a 90-second timeout. Its
