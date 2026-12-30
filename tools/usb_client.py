@@ -77,6 +77,8 @@ def serial_python() -> str:
 class UsbTransport:
     """Journaled command transport shared by the SDK and staged installer."""
 
+    read_only_get_file_timeout_seconds = 30
+
     def __init__(self, port: str, journal_dir: Path):
         self.port = port
         self.journal_dir = journal_dir
@@ -89,9 +91,13 @@ class UsbTransport:
     def call(self, *args: str) -> str:
         env = os.environ.copy()
         env["EVO_USB_SERIAL"] = self.port
+        timeout = (self.read_only_get_file_timeout_seconds
+                   if args and args[0] == "--get-file" else 30)
+        if not isinstance(timeout, int) or not 30 <= timeout <= 120:
+            raise RuntimeError("USB read-only export timeout is outside reviewed bounds")
         result = subprocess.run([serial_python(), str(ensure_client()), *args],
                                 capture_output=True, text=True, env=env,
-                                timeout=30)
+                                timeout=timeout)
         if result.returncode:
             raise RuntimeError(f"USB {args[0]} failed: {result.stderr.strip()}")
         return result.stdout

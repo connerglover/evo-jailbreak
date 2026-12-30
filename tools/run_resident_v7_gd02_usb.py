@@ -103,6 +103,11 @@ def pinned_probe() -> dict:
 
 
 class GD02Desktop(v7.DesktopUsb):
+    # Image exports reopen the serial client for each reviewed variable. A
+    # 30-second process kill hit Image7 before any GD02 probe or writer. Give
+    # read-only exports time to finish; never retry a timeout automatically.
+    read_only_get_file_timeout_seconds = 90
+
     def status_no_cleanup(self, index: int, phase: str) -> tuple[int, Path]:
         if index != 2 or phase not in ("preflight", "postflight"):
             raise RuntimeError("GD02 adapter received a different stage or phase")

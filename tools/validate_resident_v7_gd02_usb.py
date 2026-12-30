@@ -6,15 +6,16 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
-import sys
 import tempfile
+from types import SimpleNamespace
 
 from audit_launcher_registry import ROOT
-from validate_resident_v7_controller import IDENTITY
+from validate_resident_v7_controller import INFO, IDENTITY
 from validate_resident_v7_desktop_guest import GuestDesktop, PERSISTENT, SIGNED
 import run_resident_v7_gd02_usb as gd02
 import run_resident_v7_next_guest as continuation
 import run_resident_v7_usb as v7
+import usb_client
 
 
 SOURCE = ROOT / ".build/v7-stage1-guest-vk7lkftm/guest/working.flash"
@@ -61,6 +62,38 @@ def main() -> None:
     probe = gd02.pinned_probe()
     if probe["program_sha256"] != gd02.PROBE_SHA256:
         raise RuntimeError("GD02 source-generated probe differs")
+    captured = []
+    original_python = usb_client.serial_python
+    original_client = usb_client.ensure_client
+    original_run = usb_client.subprocess.run
+    def fake_run(command, **kwargs):
+        captured.append((list(command), kwargs["timeout"]))
+        if "Image7" in command:
+            raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+    usb_client.serial_python = lambda: "fake-python"
+    usb_client.ensure_client = lambda: Path("fake-evo-client.py")
+    usb_client.subprocess.run = fake_run
+    try:
+        standard = usb_client.UsbTransport("FAKE-NO-PORT", ROOT / ".build")
+        reviewed = gd02.GD02Desktop("FAKE-NO-PORT", ROOT / ".build")
+        standard.call("--get-file", "Image1", "5", "unused")
+        reviewed.call("--get-file", "Image1", "5", "unused")
+        reviewed.call("--get-info")
+        before_timeout = len(captured)
+        try:
+            reviewed.call("--get-file", "Image7", "5", "unused")
+        except subprocess.TimeoutExpired:
+            pass
+        else:
+            raise RuntimeError("read-only export timeout did not stop")
+        if (len(captured) != before_timeout + 1 or
+                [timeout for _, timeout in captured] != [30, 90, 30, 90]):
+            raise RuntimeError("GD02 export timeout or no-retry behavior differs")
+    finally:
+        usb_client.serial_python = original_python
+        usb_client.ensure_client = original_client
+        usb_client.subprocess.run = original_run
     old_manifest_hash = gd02.PROBE_MANIFEST_SHA256
     gd02.PROBE_MANIFEST_SHA256 = "0" * 64
     try:
@@ -69,14 +102,35 @@ def main() -> None:
         gd02.PROBE_MANIFEST_SHA256 = old_manifest_hash
     no_usb = gd02.GD02Desktop("UNCONNECTED-FAKE", ROOT / ".build")
     no_usb.call = lambda *args: (_ for _ in ()).throw(AssertionError("USB called"))
-    expect_failure(lambda: no_usb.stage_no_cleanup(2,
-        v7.PACKAGE / "stage-02-data.py"), "physical GD02 writer remains disabled")
-    request = subprocess.run([sys.executable,
-                              str(ROOT / "tools/run_resident_v7_gd02_usb.py"),
-                              "--phase", "write", "--port", "COM4", "--journal-dir",
-                              str(gd02.DIRECTORY)], capture_output=True, text=True)
-    if request.returncode == 0 or "writer remains disabled" not in request.stderr:
-        raise RuntimeError("physical GD02 CLI did not refuse before USB creation")
+    original_writer_flag = gd02.PHYSICAL_GD02_WRITER_ENABLED
+    gd02.PHYSICAL_GD02_WRITER_ENABLED = False
+    try:
+        expect_failure(lambda: no_usb.stage_no_cleanup(2,
+            v7.PACKAGE / "stage-02-data.py"), "physical GD02 writer remains disabled")
+    finally:
+        gd02.PHYSICAL_GD02_WRITER_ENABLED = original_writer_flag
+    expect_failure(lambda: gd02.reviewed_parent(ROOT / ".build", metadata),
+                   "reviewed physical journal directory")
+
+    class TimedBackup:
+        def info(self):
+            return INFO
+        def verify_visible_backup(self, extra, manifest):
+            raise subprocess.TimeoutExpired(["--get-file", "Image7"], 90)
+        def ram_python_names(self):
+            return []
+    timed_dir = Path(tempfile.mkdtemp(prefix="v7-GD02-timeout-", dir=ROOT / ".build"))
+    timed = continuation.BlockController(2, TimedBackup(),
+        v7.Journal(timed_dir / "GD02.jsonl"), v7.Journal(GUEST_PARENT),
+        GUEST_PARENT_HASH, metadata, probe, identity=IDENTITY)
+    try:
+        timed.phase("preflight")
+    except subprocess.TimeoutExpired:
+        pass
+    else:
+        raise RuntimeError("read-only export timeout did not halt preflight")
+    if timed.journal.events() or timed.intent.exists():
+        raise RuntimeError("timeout left GD02 journal or writer intent")
 
     output = Path(tempfile.mkdtemp(prefix="v7-GD02-desktop-guest-", dir=ROOT / ".build"))
     guest = GD02Guest(output, SOURCE)
@@ -97,7 +151,7 @@ def main() -> None:
     try:
         written = runner.phase("write")
     finally:
-        gd02.PHYSICAL_GD02_WRITER_ENABLED = False
+        gd02.PHYSICAL_GD02_WRITER_ENABLED = original_writer_flag
     if written["next"] != "manual_stage_cleanup_then_postflight":
         raise RuntimeError("GD02 guest writer did not stop after one stage")
     expect_failure(lambda: runner.phase("write"), "intent exists")
@@ -116,12 +170,15 @@ def main() -> None:
             before[begin + 256:PERSISTENT.stop]):
         raise RuntimeError("GD02 guest write changed bytes outside intended block")
     summary = {"physical_GD01_parent_hash": gd02.PARENT_HASH,
-               "physical_GD02_writer_enabled": gd02.PHYSICAL_GD02_WRITER_ENABLED,
+               "physical_GD02_writer_enabled": original_writer_flag,
                "probe_sha256": gd02.PROBE_SHA256,
                "guest_GDNEXT": [66, 67],
                "guest_target_sha256": stage["content_sha256"],
                "signed_and_other_persistent_bytes_unchanged": True,
                "fake_parent_screenshot_probe_and_writer_gate_refusals": True,
+               "read_only_export_timeout_seconds": 90,
+               "no_automatic_retry_after_timeout": True,
+               "timeout_before_probe_left_no_stage_or_writer_journal": True,
                "physical_usb_used": False, "evidence_dir": str(output)}
     (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps(summary, indent=2))
