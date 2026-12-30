@@ -20,7 +20,7 @@ import run_resident_v7_stage1_usb as stage1
 import run_resident_v7_usb as v7
 
 
-PHYSICAL_GD02_WRITER_ENABLED = False
+PHYSICAL_GD02_WRITER_ENABLED = True
 DIRECTORY = v7.PHYSICAL_PROBE_DIR
 PARENT_HASH = "e84a0299ab1c01aa8a89b6aaaa183f602fff8062387bfecea55ebb30c6494644"
 INTENT_SHA256 = "b3710af2c43cdd53ad3466b1bbc33d625d504b824997f7c3cb047baeace1310e"
@@ -159,7 +159,7 @@ def main() -> None:
                       "GD02_program_sha256": GD02_SHA256,
                       "probe_sha256": PROBE_SHA256,
                       "parent_hash": PARENT_HASH,
-                      "physical_writer_enabled": False}, indent=2))
+                      "physical_writer_enabled": PHYSICAL_GD02_WRITER_ENABLED}, indent=2))
 
 
 if __name__ == "__main__":
