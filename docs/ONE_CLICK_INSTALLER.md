@@ -840,3 +840,12 @@ the base record. This recovers the v5 core stages from the two measured flash
 inputs, but the full local ZIP still needs its grouped-transfer wrappers,
 postflight probes, and hardware screen references. It does not change the
 emulator or hardware validation status of the existing v5 package.
+
+`tools/rebuild_resident_v5_followup.py` rebuilds the three read-only probes and
+five archived transfer wrappers from the verified v5 stage package, its source
+flash, and the exact guest-installed GCFIXD and GCFIXC flash fixtures. It
+checks those fixture hashes before writing output, verifies the regenerated
+files against their pinned hashes, and keeps the existing package untouched.
+Use `--output-dir <new-directory>` to retain the generated files. The release
+ZIP also includes three local hardware screen references, so this follow-up
+check alone does not reproduce that ZIP from source.
