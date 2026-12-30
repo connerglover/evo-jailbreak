@@ -13,6 +13,7 @@ import tempfile
 from audit_launcher_registry import ROOT, audit
 from build_checkpoint_append_probe import FIXTURE_MANIFEST
 from archive_checkpoint_scan import entries, select
+from dynamic_gc_package_manifest import verify_index
 from probe_apps_menu_regression import FIXED_APPS_LIST_SHA256, KEYS as APPS_KEYS
 from probe_evop_runner import boot, launch
 from probe_gc_boot_app import active_payloads
@@ -29,6 +30,8 @@ EXPECTED_TAG = ((0x1000000 | (23 << 8) | 7) << 1) | 1
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source_flash", type=Path)
+    parser.add_argument("--package-manifest", type=Path,
+                        help="verify and select a package-derived checkpoint")
     args = parser.parse_args()
     bundle = ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2"
     cli = ROOT.parent / "ti84evo-emu/target/release/evo-cli.exe"
@@ -37,10 +40,13 @@ def main() -> None:
     flash = output / "working.flash"
     shutil.copyfile(args.source_flash.resolve(), flash)
     before = flash.read_bytes()
+    manifest = (bytes.fromhex(verify_index(args.package_manifest, before,
+                                        allow_retired=True)["manifest_sha256"])
+                if args.package_manifest else FIXTURE_MANIFEST)
     prior = [item for item in entries(before)
              if item.length == 6144 and
              before[16 + item.data + 20:16 + item.data + 28] == b"GCFIXC\0\0"]
-    chosen = select(before, FIXTURE_MANIFEST)
+    chosen = select(before, manifest)
     if (len(prior) != 1 or prior[0].status != 255 or
             chosen is None or (chosen.next_stage, chosen.sequence) != (7, 23)):
         raise RuntimeError("source is not the checkpoint boot fixture")
@@ -62,7 +68,7 @@ def main() -> None:
                       "--keys", "down enter wait=1000", "--max-cycles", "1000000000",
                       "--save-state", str(done), "--screenshot", str(done_screen))
     after = flash.read_bytes()
-    chosen_after = select(after, FIXTURE_MANIFEST)
+    chosen_after = select(after, manifest)
     if ("resets: 0 " not in done_report or
             hashlib.sha256(done_screen.read_bytes()).hexdigest() != GC_DONE_SHA256 or
             after[16 + 0x380000:16 + 0x680000] !=
@@ -98,6 +104,7 @@ def main() -> None:
             FIXED_APPS_LIST_SHA256):
         raise RuntimeError("Apps list failed after GC")
     summary = {"guest_gc_no_reset": True,
+               "checkpoint_manifest_sha256": manifest.hex(),
                "signed_images_and_active_payloads_preserved": True,
                "checkpoint_selected_after_gc": (7, 23),
                "boot_result_after_gc": f"0x{boot_value:08x}",

@@ -278,6 +278,14 @@ retry, occupied-target, and changed-old-hook cases
 (`.build/dynamic-gc-stage-p3gifxgu/`). The package index detects accidental
 drift; it does not authenticate files against a malicious host.
 
+`tools/validate_checkpoint_boot_gc.py` now accepts that verified
+`package-manifest.json`. On the package-derived output, guest GarbageCollect
+preserved active payloads, signed images, and checkpoint selection. A fresh
+boot opened both Apps and the Apps list; the boot tag remained `0x02002e0f`
+(`.build/checkpoint-boot-gc-2o8j9i88/`). Its legacy fixed-manifest mode also
+passed (`.build/checkpoint-boot-gc-_prhte2f/`). These checks start from a
+completed installation and do not prove recovery from a mid-write GC.
+
 The first package-derived replay appended EVCKPA but stopped at data stage 0
 with `STOP 0 45`. That exposed a fixture checkpoint FNV still embedded in the
 data and finalizer templates. Those guards now use the emitted checkpoint's
