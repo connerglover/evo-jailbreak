@@ -13,6 +13,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import time
 import uuid
 import zipfile
 
@@ -298,6 +299,35 @@ class DesktopUsb(Usb):
 
     def info(self) -> str:
         return self.call("--get-info")
+
+    def run_program(self, program: Path, name: str, label: str) -> Path:
+        if self.ram_python_names():
+            raise RuntimeError("RAM Python directory is not empty; inspect before retrying")
+        self.record({"event": "before_transfer", "label": label,
+                     "program": str(program), "sha256": digest(program.read_bytes())})
+        self.call(str(program), name)
+        if self.ram_python_names() != [name]:
+            raise RuntimeError(f"{label}: transfer did not leave one RAM program")
+        self.call("--keys", "0x1F", "0x01", "0x09")
+        time.sleep(3)
+        selected = self.screenshot(self.journal_dir / f"{label}-selected.png")
+        if digest(FILE_MANAGER_REFERENCE.read_bytes()) != REFERENCE_SHA256["file_manager"]:
+            raise RuntimeError("File Manager screenshot reference differs")
+        with Image.open(FILE_MANAGER_REFERENCE) as source:
+            reference = source.convert("RGB")
+        blue = selected.getpixel((5, 40))
+        if (text_mask(selected, (0, 0, 125, 23)) !=
+                text_mask(reference, (0, 0, 125, 23)) or
+                not (blue[0] < 16 and blue[1] >= 80 and blue[2] >= 180)):
+            raise RuntimeError(f"{label}: Python File Manager selection changed")
+        self.record({"event": "before_run", "label": label})
+        self.call("--key", "0x35")
+        time.sleep(2)
+        path = self.journal_dir / f"{label}-result.png"
+        self.screenshot(path)
+        self.record({"event": "result_captured", "label": label,
+                     "screenshot": str(path), "sha256": digest(path.read_bytes())})
+        return path
 
     def screenshot(self, path: Path) -> Image.Image:
         # The serial client can claim success without replacing a prior file.
