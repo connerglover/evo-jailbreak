@@ -53,6 +53,15 @@ wrappers, and probes inside those directories. Hardware screenshot references
 still come from the checkout. `tools/validate_resident_package_path.py`
 checks relocated packages and rejects changed or escaping files without USB.
 
+The newer [v6 local candidate](../docs/V6_PACKAGE.md) includes the per-draw
+icon fix, the relocated runner, 41 guarded stages, five archived follow-up
+records, and read-only probes. Its 61-file ZIP passed a reproducible offline
+build, corrupt-file rejection, guest installation, GarbageCollect, Apps-list,
+Reset RAM, and icon-focus controls. The exact build requires two ignored,
+SHA-pinned emulator flash inputs. V6 hardware probe, install, and transfer
+modes are disabled until the current calculator layout and backups are
+rechecked; no v6 stage has run on hardware.
+
 The current custom icon's selected and idle colors, and the two-PNG palette
 builder, are described in [the icon guide](../docs/ICONS.md). The runner shares EvoColor's Home tile;
 it does not create a new tile or icon for each transferred carrier.
