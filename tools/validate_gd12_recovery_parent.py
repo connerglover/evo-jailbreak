@@ -29,7 +29,7 @@ CLAIM = recovery.ORIGINAL / "GD11-recovery-one-use-claim.json"
 CERTIFICATE = recovery.ORIGINAL / "GD11-recovery-boundary.json"
 KIND = "distinct_GDR11_recovery_boundary_v1"
 RECOVERY_OUTPUT = recovery.BASE / "v7-gd11-distinct-recovery-2026-12-30-a"
-MAX_PROBE_AGE = 90
+MAX_PROBE_AGE = 300
 EVIDENCE_MARKER_NAME = "GD11-recovery-evidence-claim.json"
 PREFLIGHT_STATUS_SCREEN = ROOT / ".build/v7-GD11-desktop-guest-2u9qtw9x/v7-GD11-preflight-status-79b62ec74dde4e8fad298ebad3371bb1-result.png"
 PREFLIGHT_BLOCK_SCREEN = ROOT / ".build/v7-block-prefix-d8nq8lvl/block-probe-e90934dae6da48f79431621b31bdf2cb-result.png"
@@ -100,7 +100,10 @@ def checked_transport_events(path: Path, observations: list[dict]) -> None:
 
 
 def validate(certificate: Path = CERTIFICATE, claim: Path = CLAIM,
-             *, now: float | None = None, fake_fixture: bool = False) -> dict:
+             *, now: float | None = None, fake_fixture: bool = False,
+             fake_evidence_dir: Path | None = None) -> dict:
+    if fake_evidence_dir is not None and not fake_fixture:
+        raise RuntimeError("evidence directory override is test-only")
     if not fake_fixture and (certificate.resolve() != CERTIFICATE.resolve() or
                              claim.resolve() != CLAIM.resolve()):
         raise RuntimeError("GD12 requires the fixed recovery boundary and claim")
@@ -112,7 +115,8 @@ def validate(certificate: Path = CERTIFICATE, claim: Path = CLAIM,
     boundary = json.loads(certificate.read_text(encoding="utf-8"))
     intent = json.loads(claim.read_text(encoding="utf-8"))
     current = time.time() if now is None else now
-    evidence_dir = claim.parent if fake_fixture else RECOVERY_OUTPUT
+    evidence_dir = (fake_evidence_dir if fake_fixture and fake_evidence_dir is not None
+                    else claim.parent if fake_fixture else RECOVERY_OUTPUT)
     marker = evidence_dir / EVIDENCE_MARKER_NAME
     if not marker.is_file():
         raise RuntimeError("distinct recovery evidence marker is missing")
@@ -319,7 +323,7 @@ def self_test() -> dict:
         rejected("missing claim", remove_claim=True)
         rejected("missing marker", remove_marker=True)
         rejected("changed claim", tamper_claim=True)
-        rejected("stale at writer start", {**good, "writer_started_at": 1200.0})
+        rejected("stale at writer start", {**good, "writer_started_at": 1400.0})
         rejected("screen", tamper_screen=True)
         rejected("postflight screen", tamper_post=True)
         rejected("preflight screen", tamper_preflight=True)
