@@ -148,6 +148,16 @@ ambiguous event or lock remains. The USB log shows one GD02 transfer/run and
 five complete 13-variable backup checks. Its partial exports from the first
 timed-out preflight contain no calculator-program transfer.
 
+The first GD03 read-only preflight returned `GDNEXT 67` and its temporary
+RAM program was removed. The following safety phase stopped **before**
+transferring `GDBK03`: read-only `--get-file Image4` timed out after 90
+seconds while re-exporting the visible Archive variables. The GD03 journal
+contains only its bound parent, backup, and preflight events; it has no safety
+result or writer start. No GD03 intent or stage lock exists. A following
+read-only device-info query could not configure COM4 and returned the same
+device-not-functioning `PermissionError` as the earlier timeout. A fresh
+preflight will be required after USB recovers; the old status is not reused.
+
 ## Latest GCFIXB observations
 
 The GCFIXB continuation has now run on the physical TI-84 Evo through COM4.
