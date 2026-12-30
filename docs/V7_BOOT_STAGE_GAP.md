@@ -35,6 +35,29 @@ run the existing v7 GD00 manifest. An earlier hook requires a new source
 layout and regenerated writer guards, or a way to upgrade the 4 KiB hook
 without occupying this target.
 
+## In-place 4 KiB hook capacity
+
+An offline source build extracted the 640-byte native GD00 payload from the
+pinned stage program and compiled the existing Archive stage decoder for a
+hypothetical minimal 1,500-byte GD00 Archive wrapper. This is a capacity
+candidate, not a valid transfer package. That decoder is 660 bytes **before**
+a Home wrapper or boot-copy changes. The current active 4 KiB `GCFIXB` data has 361 erased
+bytes in total; its largest contiguous erased run is 104 bytes. A byte-level
+scan found zero halfword-aligned positions where programming the decoder over
+the existing bytes would obey flash's 1-to-0 bit rule. The pinned GD00 target
+remained erased. Reproduce with
+`python tools/validate_inplace_gd00_capacity.py`; evidence is under ignored
+`.build/inplace-gd00-capacity-*/`.
+
+This rules out an **in-place copy of the current source-built decoder** while
+preserving this exact hook and target. It does not prove that no smaller,
+different design could fit. The GD00 stage source itself is presently a RAM
+Python program; an Archive module transfer before its write would also consume
+space and require a new source-bound target address. A working early resume
+path therefore needs a layout and manifest redesign, or a substantially
+smaller hook that can access durable stage code elsewhere without occupying
+GD00's target.
+
 ## Bounded Reset RAM experiment
 
 I tried to reuse the host-relocated `DYSTG12` first-Home fixture in
