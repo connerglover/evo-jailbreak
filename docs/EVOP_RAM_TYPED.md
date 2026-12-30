@@ -75,5 +75,7 @@ the OS directory still listed one `EVLST`; its native USB export matched the
 bytes of a stock OS created `[44, 55, 66]` list. The guest did not reset, and
 Archive and signed images did not change. The validator pins the flash and
 relocated runner hashes. Evidence: ignored `.build/evop-ram-inplace-nkog23hs/`.
-No hardware test has been done. New-variable creation and registration remain
-the blocker for a usable general RAM variable writer.
+No hardware test has been done. A separate [emulator trial](EVOP_RAM_CREATE.md)
+now establishes a narrow list clone path through the OS outer assignment
+routine. The general writer still needs an OS-owned source object constructed
+from arbitrary data.
