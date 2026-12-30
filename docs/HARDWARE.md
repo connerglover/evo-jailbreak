@@ -192,6 +192,17 @@ writer intent, one transfer/run, and the two new 13-variable backup passes.
 The fresh probes were 85 and 53 seconds old at the writer. No ambiguity or
 remaining stage lock was found.
 
+The reviewed GD05 continuation completed on hardware with fresh read-only
+`GDNEXT 69` and `GDBLOCK 42`, one `NATIVE 42` writer result, and read-only
+postflight `GDNEXT 70`. The 13 visible archived variables matched the saved
+backup before and after the write. All temporary RAM Python programs were
+removed. Its journal is
+`.build/usb-control/v7-hardware-probe-2026-12-29-a/v7-GD05.jsonl`, ending at
+`d10865257849542e9712e96b75a0dbf0c5d9357dcd62e02e568f692393aae0ec`.
+An independent audit verified the 10-event chain, four screenshots, intent,
+one writer transfer/run, and both full backup passes. No lock or anomaly
+remains. No Reset RAM, GarbageCollect, or later v7 stage ran in this check.
+
 ## Latest GCFIXB observations
 
 The GCFIXB continuation has now run on the physical TI-84 Evo through COM4.
