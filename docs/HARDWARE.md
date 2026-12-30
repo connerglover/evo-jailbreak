@@ -32,7 +32,14 @@ App header positions. The screenshot is saved under ignored
 `.build/hardware-v7-readonly-gate/GCRES.png` (SHA-256
 `9770560ac772d1d67007f1d6b98310f467211b5ba4c3a06e43cdaa0ea5e63ce6`).
 This is an owner-reported physical read-only result; packaged v7 `GDNEXT`
-has not yet run, and no v7 writer has run on hardware.
+was then transferred and run separately. It printed `GDNEXT 64`, the expected
+initial stage. Its physical screenshot is saved under ignored
+`.build/hardware-v7-readonly-gate/GDNEXT.png` (SHA-256
+`227f6d228ffd7d4dff9c0fb16ffd2d25fde56e231106d01a275a581a9ce42adfa`).
+The packaged script SHA-256 was
+`ff9411e85be32e8c2d5734bcaa563d704c6cd9a1f3fad5342569a74be4b20126`.
+The screenshot is an owner-reported physical result; no v7 writer has run on
+hardware.
 
 ## Latest GCFIXB observations
 
