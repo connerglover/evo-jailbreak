@@ -11,6 +11,8 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
+import subprocess
+import sys
 import tempfile
 
 from archive_checkpoint_scan import entries
@@ -116,6 +118,27 @@ def main() -> None:
         booted = paused.read_bytes()
         if booted[ARCHIVE_AND_SIGNED] != image[ARCHIVE_AND_SIGNED]:
             raise RuntimeError(f"prefix {prefix}: boot changed Archive")
+        reset_evidence = None
+        if prefix == 4:
+            # Check the largest completed-transfer prefix across OS Reset RAM
+            # before sending the final checkpoint wrapper.
+            reset = subprocess.run(
+                [sys.executable, str(ROOT / "tools/validate_gc_sdk_reset.py"),
+                 str(paused)], cwd=ROOT, capture_output=True, text=True,
+                timeout=240)
+            (output / "prefix-4-reset.txt").write_text(
+                reset.stdout + reset.stderr, encoding="utf-8")
+            if reset.returncode:
+                raise RuntimeError("prefix 4: OS Reset RAM control failed")
+            reset_result = json.loads(reset.stdout)
+            if not (reset_result["os_reset_ram"] and
+                    reset_result["archive_and_signed_images_unchanged"]):
+                raise RuntimeError("prefix 4: OS Reset RAM changed Archive")
+            reset_flash = Path(reset_result["evidence_dir"]) / "working.flash"
+            if reset_flash.read_bytes()[ARCHIVE_AND_SIGNED] != booted[ARCHIVE_AND_SIGNED]:
+                raise RuntimeError("prefix 4: reset image differs from paused image")
+            shutil.copyfile(reset_flash, paused)
+            reset_evidence = reset_result["evidence_dir"]
         for index, remaining in enumerate(manifest["records"][prefix:], prefix + 1):
             send(output, paused, remaining, package, sender, bundle,
                  f"resume-{prefix}-{index}")
@@ -127,6 +150,8 @@ def main() -> None:
         prefixes[str(prefix)] = {"stopped_after": item["name"],
                                  "archive_headroom_above_floor": headroom,
                                  "cold_home": True,
+                                 "os_reset_ram_before_checkpoint": prefix == 4,
+                                 "reset_evidence_dir": reset_evidence,
                                  "resumed_archive_and_signed_identical": True}
         print(f"prefix {prefix}: boot and resume passed", flush=True)
     result = {"prefixes": prefixes, "output": str(output),

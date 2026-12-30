@@ -6,10 +6,11 @@ transfers EVSA through EVSD in order, and pauses after each completed transfer.
 At each pause it cold boots the emulator, confirms Home without a reset or
 Archive change, sends the remaining wrappers, and compares the final Archive
 and signed images with the canonical completed fixture.
+After EVSD, it also runs the OS Reset RAM control before sending EVCKPA.
 
-All four pauses passed. Evidence is in ignored
-`.build/resident-v6-wrapper-resume-sdf528bk/summary.json` and its send, boot,
-and flash files. The lowest checked free span still had 9,631,164 bytes above
+All four pauses passed. Evidence is in the ignored `summary.json` and send,
+boot, reset, and flash files under `.build/resident-v6-wrapper-resume-*/`.
+The lowest checked free span still had 9,631,164 bytes above
 the Archive floor, including space for the remaining wrappers and the 6,188
 byte GCFIXC record.
 
