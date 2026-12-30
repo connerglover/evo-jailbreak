@@ -42,3 +42,13 @@ ambiguous writer, deleted-claim replay, and screenshot-timeout controls. It
 never opens COM4 or
 modifies the original physical journal or intent. This is a candidate for
 review, not authorization to enable its physical writer.
+
+## Interrupted entry
+
+The future USB entry claims its fixed evidence directory before contacting
+the device. A failure during identity, exports, probes, or their RAM cleanup
+therefore blocks a second invocation even if no recovery writer ran. Preserve
+the directory, transport events, screenshots, RAM listing, and the original
+GD11 evidence. Inspect whether `before_transfer` or `before_run` occurred for
+`GDR11` and read the target through a separately reviewed probe before any
+recovery plan. Do not delete the directory or reuse its arm token to retry.
