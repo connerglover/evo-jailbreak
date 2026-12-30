@@ -1,10 +1,11 @@
-# Disabled GD11 recovery USB entry
+# Armed GD11 recovery USB entry
 
 `tools/run_gd11_recovery_usb_entry.py` is the only proposed physical entry for
 the distinct GDR11 v2 controller. Its default CLI prints a read-only status.
-The armed path is disabled by `ENTRY_PHYSICAL_ENABLED = False`, and the
-controller's `PHYSICAL_WRITER_ENABLED` is also false. Supplying a port and arm
-token now fails before constructing a backend or opening COM4.
+The reviewed entry and controller flags are enabled in commit `079d42d`.
+The exact arm token and a port are still required for a physical attempt.
+The default command and a wrong-token no-port check were verified without
+opening COM4. No physical recovery attempt has been made.
 
 The entry pins exact SHA-256 values for the reviewed controller and fake
 validator. It checks the original ambiguous GD11 evidence and refuses any
@@ -14,13 +15,13 @@ flushes its parent directory before constructing `PhysicalBackend`. A rerun
 or a partial existing directory fails closed. It then passes that backend to
 the reviewed controller; the entry has no default writer call.
 
-Independent review would have to explicitly change both physical enable
-flags, update the pinned file hashes after any code change, and invoke the
-CLI with `--port` and its exact `--arm-token` value. Those actions have not
-occurred. The arm token is an explicit gate, not a secret or substitute for
-review. The physical writer remains disabled.
+Independent review checked the exact two-flag and controller-hash diff, the
+enabled no-port check, a disposable emulator run through the entry and
+adapter, and the resulting GD12 parent certificate. The arm token is an
+explicit gate, not a secret. The one-use physical command remains unrun
+pending a passive COM4 identity, directory, and Home-screen preflight.
 
-`python tools/validate_gd11_recovery_usb_entry.py` passed fake-only checks:
-default CLI read-only, disabled armed CLI refusal before a backend, one-time
-evidence directory creation, rerun and partial-directory refusal, and wrong
-token refusal. It uses a fake port string and never accesses COM4.
+`python tools/validate_gd11_recovery_enabled_noport.py` passed after
+enablement. The earlier fake-only checks and the disposable guest entry run
+also passed; see `tools/validate_gd11_recovery_entry_guest.py`. None of these
+checks accessed COM4.

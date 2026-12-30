@@ -1,8 +1,8 @@
-# Disabled GD11 physical recovery controller candidate
+# Armed GD11 physical recovery controller
 
-`tools/run_gd11_recovery_physical_candidate.py` is an offline-only candidate.
-Its CLI has no port or write option, and `PHYSICAL_WRITER_ENABLED` is false.
-No physical recovery writer has been run.
+`tools/run_gd11_recovery_physical_candidate.py` has no direct port or write
+CLI. Its reviewed writer flag is enabled for the guarded one-use entry in
+`tools/run_gd11_recovery_usb_entry.py`. No physical recovery writer has run.
 
 The fixed one-use claim path is
 `.build/usb-control/v7-hardware-probe-2026-12-29-a/GD11-recovery-one-use-claim.json`.
@@ -21,7 +21,7 @@ every success or failure path. The boundary has kind
 It records the writer start time so a later GD12 gate can validate historical
 probe freshness without expiring a valid recovery certificate.
 
-The future DesktopUsb adapter's screenshots and transport events belong in a
+The DesktopUsb adapter's screenshots and transport events belong in a
 separate fixed directory,
 `.build/usb-control/v7-gd11-distinct-recovery-2026-12-30-a`.
 It requires a fresh `GDNEXT 75` and `GDBLOCK 42`, verifies each screenshot's
@@ -37,17 +37,19 @@ adapter gives Archive exports and screenshots a 90-second timeout. Its
 `screenshot()` method removes any stale image, calls `--screenshot` exactly
 once, and propagates a timeout without retry.
 
-`python tools/validate_gd11_recovery_physical_candidate.py` uses only fake
+`python tools/validate_gd11_recovery_physical_candidate.py` uses fake
 screens and an injected backend. It passed success, fixed-claim replay,
 occupied target, changed backup, stale or altered screen, missing `before_run`,
 ambiguous writer, deleted-claim replay, and screenshot-timeout controls. It
-never opens COM4 or
-modifies the original physical journal or intent. This is a candidate for
-review, not authorization to enable its physical writer.
+never opens COM4 or modifies the original physical journal or intent.
+`tools/validate_gd11_recovery_entry_guest.py` also passed the full entry and
+adapter path in disposable emulator flash, with an exact GD11 persistent
+flash delta and unchanged signed image. Physical USB timing and exports
+remain unverified by that guest test.
 
 ## Interrupted entry
 
-The future USB entry claims its fixed evidence directory before contacting
+The USB entry claims its fixed evidence directory before contacting
 the device. A failure during identity, exports, probes, or their RAM cleanup
 therefore blocks a second invocation even if no recovery writer ran. Preserve
 the directory, transport events, screenshots, RAM listing, and the original
