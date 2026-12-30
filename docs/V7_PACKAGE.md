@@ -71,3 +71,35 @@ Before any hardware transfer, its current layout, saved user variables, free
 span, and active record hashes need fresh read-only preflight checks; each
 write stage needs a guarded postflight. The local package intentionally offers
 no hardware mode.
+
+## Staged USB controller
+
+`python tools/run_resident_v7_usb.py` verifies the local ZIP and files offline.
+`--install` and `--probe` stop before a serial port is opened. The controller
+pins the exact v7 ZIP, 41 stage hashes, five wrapper hashes, OS version, and
+the SHA-256 of the reviewed device identity. It requires both the independent
+`GCRES` clean-layout display and `GDNEXT 64` at the start. It checks identity
+again before every writer, journals the result and a `GDNEXT` postflight for
+every stage, and verifies each archived wrapper export against its packaged
+bytes in checkpoint-first order.
+
+If a stage outcome is uncertain, the next run may continue only when a fresh
+`GDNEXT` probe proves it advanced; the uncertain stage is never retried
+automatically. An uncertain wrapper transfer may be skipped only when the
+Archive directory contains a complete prefix and its export matches the
+package. An absent, changed, or out-of-order record stops the controller.
+The wrapper checks cover completed transfers. Calculator Reset RAM and the
+final GCFIXC postflight still require a separate supervised boundary; this
+controller does not trigger RAM reset.
+
+`python tools/validate_resident_v7_controller.py` passed offline package,
+fake transport, ambiguity, identity drift, and disabled-mode controls. It also
+checks the existing disposable guest evidence for the read-only gate, staged
+install, five RAM-reset wrapper boundaries, GarbageCollect, Apps list, and
+icon focus. Summary: `.build/resident-v7-controller-validation.json`.
+
+The physical `GCRES` result and 13 visible Archive exports matched on
+2026-12-29 (see [HARDWARE.md](HARDWARE.md)). The packaged **v7 `GDNEXT` result
+on the current calculator is still pending**. The controller stays disabled
+until that result, the saved export baseline, and the current free span are
+reviewed together. Its desktop adapter has not executed a physical write.
