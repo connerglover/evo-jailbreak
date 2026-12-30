@@ -7,7 +7,7 @@ still an emulator prototype; these files are not a calculator release.
 | --- | --- | --- |
 | Reusable runner | The v5 guest install and grouped follow-up boot a relocated runner; independent Archive carriers survive GarbageCollect and cold boot. | Hardware validation. |
 | ABI and format | Versioned `EVOP/1` container and callback table, CRC, bounds, fixed-RAM linked mode at `0x20173000`, writable globals, and error-to-Home handling. An exact 32 KiB image passed an emulator lifecycle check. | Future compatibility and hardware validation. |
-| Libraries | RGB565 drawing, text, keys, ticks, Archive lookup, opt-in append and replacement, and two-slot saved values through 255 bytes have emulator controls. | General RAM variables, larger saved values, and broader OS services. |
+| Libraries | RGB565 drawing, text, keys, ticks, Archive lookup, opt-in append and replacement, two-slot saved values through 255 bytes, and banked saved values through 1,020 bytes have emulator controls. | General RAM variables, broader OS services, and hardware validation. |
 | Lifecycle | Guest USB replaced one EVOP carrier under the same name, launched the new code after GarbageCollect, and restored EvoColor fallback after deletion. Desktop update/remove commands export the old carrier first. | OS App management actions and hardware validation. |
 | Workflow | Project build, inspection, archived `.8py2` packaging, guarded USB send/update/remove, menu packaging, emulator debugging, and a reproducible v5 offline installer ZIP. | Hardware send and debug instructions after controlled device validation. |
 
@@ -17,6 +17,17 @@ four refusal controls, status boundaries, five wrapper transfers, compact
 postflights, and EVOP save/GC checks. An on-calculator installer that
 resumes itself after Reset RAM remains a separate prototype; see
 [the installer status](../docs/ONE_CLICK_INSTALLER.md).
+
+## Goal workflow
+
+For the remaining GC, icon, and SDK work, use parallel agents for independent
+implementation and review: one owns emulator GC and Home-icon regression
+checks, one owns installer and recovery, one owns SDK libraries and lifecycle,
+and one reviews guards and evidence. Give each agent separate files or a
+separate checkout. Each agent commits a verified checkpoint; the primary
+agent integrates the results, runs the combined controls, and commits again.
+Keep emulator results separate from calculator results. Calculator flash
+stages require a fresh device preflight and explicit hardware test plan.
 
 The SDK downloads the pinned `evo_usb_py` client on first package or transfer
 and verifies its SHA-256; it rejects altered cached bytes. USB transfer needs
