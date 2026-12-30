@@ -14,7 +14,7 @@ import run_resident_v7_next_guest as continuation
 import run_resident_v7_usb as v7
 
 
-PHYSICAL_GD11_WRITER_ENABLED = False
+PHYSICAL_GD11_WRITER_ENABLED = True
 DIRECTORY = v7.PHYSICAL_PROBE_DIR
 PARENT_HASH = "9fc0e45e76f3c465748ed2a638d2c8916133a9e222049edbba07dfc38bee8b11"
 PARENT_FILE_SHA256 = "61233899dbb5b3dd7a1f6ee100810bda9c3134d6676e740d3ceaaf5f96a4a87a"
