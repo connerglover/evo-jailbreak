@@ -111,6 +111,15 @@ checks across the two staged trials. It found no ambiguous or reset event and
 no stage lock. This pins the GD01 boundary for a separate GD02 trial; it does
 not establish completion of GCFIXD.
 
+The first GD02 preflight attempt stopped before transferring a calculator
+program. During the required read-only re-export of all 13 visible archived
+variables, `--get-file Image7` exceeded the USB client's 30-second timeout.
+No `v7-GD02.jsonl` journal, GD02 writer intent, or stage lock remained, and
+no `GDBK02` or GD02 program had been sent. Windows still listed COM4, but a
+following read-only directory query could not configure the port and returned
+`PermissionError(13, 'A device attached to the system is not functioning')`.
+The calculator USB connection must recover before another preflight.
+
 ## Latest GCFIXB observations
 
 The GCFIXB continuation has now run on the physical TI-84 Evo through COM4.
