@@ -13,6 +13,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import uuid
 import zipfile
 
 from PIL import Image
@@ -21,7 +22,9 @@ from audit_launcher_registry import ROOT
 from materialize_resident_v7 import verify_local, verify_zip
 from preflight_resident_v6_usb import identity, parse_info
 from resident_status_ocr import decode
-from run_resident_distinct_usb import Usb, text_mask
+from run_resident_distinct_usb import (
+    FILE_MANAGER_REFERENCE, NATIVE42_REFERENCE, REFERENCE_SHA256, Usb, text_mask,
+)
 from usb_client import load_client
 
 
@@ -33,8 +36,18 @@ GCRES_REFERENCE = ROOT / ".build/v7-readonly-gate-7auh3r6m/matching-GCRES/result
 ZIP_SHA256 = "133ed6d6fb484e1e62044b1662f6b8a3ebac475a33e9c2d75e31342adc93a01f"
 GCRES_SHA256 = "eae66e42977b73047b1b0ddd847658a82c59e169d9044fb6d5281175804b6fca"
 GDNEXT_SHA256 = "ff9411e85be32e8c2d5734bcaa563d704c6cd9a1f3fad5342569a74be4b20126"
+GCRES_REFERENCE_SHA256 = "810169589469b015cb543777b9c61f5cc5d4291043e8848a8a374b0ba5d45491"
 DEVICE_IDENTITY_SHA256 = "d36949b2d1cc503bf7a8eaaccd600ae26402c6b793cf28fef50f101e0e5e7d4c"
 ORDER = ("EVCKPA", "EVSB", "EVSC", "EVSD", "EVSA")
+EXPORTS = {
+    # Guest USB normalizes the token name with one trailing zero token. These
+    # hashes are checksummed exports, not the transfer-wrapper hashes.
+    "EVCKPA": (196, "fc420c1403ad9a21bf71874782a081efe91eacd9ed5a395396c412549e86a6a9"),
+    "EVSB": (14851, "4823c38a58fb750d4a17d055cd7e5fd2edb9917f01612e9ccf40daa9c3107f5f"),
+    "EVSC": (15235, "300293b8bcf28e5eba524bae55e20a2e063deeb43092eac10e883ec39f47b04a"),
+    "EVSD": (15267, "aa5d291e97c89e359ee2fd03bb7334f67887907241c727e2e158a16cd18a0719"),
+    "EVSA": (15395, "6818edc3f8bce5be095c1dfef8a45e9aea80b1e0fa58096137e0337952ba2404"),
+}
 EXPECTED_GCRES = ("GCHOOK 42 14 16521492 4096 0x3b3f6da3",
                   "GCSPACE 16517352 1",
                   "GCAPPS 16531896 16530316 16526176")
@@ -57,7 +70,10 @@ def package() -> dict:
     zipped = verify_zip(ZIP)
     if (local["files"] != 63 or zipped["sha256"] != ZIP_SHA256 or
             digest(GCRES.read_bytes()) != GCRES_SHA256 or
-            digest((PACKAGE / "GDNEXT.py").read_bytes()) != GDNEXT_SHA256):
+            digest((PACKAGE / "GDNEXT.py").read_bytes()) != GDNEXT_SHA256 or
+            digest(GCRES_REFERENCE.read_bytes()) != GCRES_REFERENCE_SHA256 or
+            digest(FILE_MANAGER_REFERENCE.read_bytes()) != REFERENCE_SHA256["file_manager"] or
+            digest(NATIVE42_REFERENCE.read_bytes()) != REFERENCE_SHA256["native42"]):
         raise RuntimeError("v7 package or read-only gate differs")
     with zipfile.ZipFile(ZIP) as archive:
         packaged_index = json.loads(archive.read("resident-v7-local-index.json"))
@@ -209,10 +225,8 @@ class Controller:
             self.journal.record("gcfixd_postflight_ok")
         return status
 
-    def wrappers(self) -> tuple[str, ...]:
+    def wrappers(self) -> dict:
         checked_identity(self.backend.info(), self.expected_identity)
-        if self.backend.gdnext() != 128 or not self.backend.gcdpost():
-            raise RuntimeError("GCFIXD is not complete")
         records = self.metadata["wrappers"]["records"]
         existing = self.backend.archive_names().intersection(ORDER)
         prefix = set(ORDER[:len(existing)])
@@ -228,6 +242,11 @@ class Controller:
         if pending is not None:
             self.journal.record("ambiguous_wrapper_reconciled", name=pending)
             self.journal.record("wrapper_boundary_ok", name=pending)
+        if len(existing) == len(ORDER):
+            self.journal.record("all_wrappers_present", next="supervised_reset_then_finalize")
+            return {"state": "awaiting_reset_and_gccpost", "transferred": list(ORDER)}
+        if self.backend.gdnext() != 128 or not self.backend.gcdpost():
+            raise RuntimeError("GCFIXD is not complete")
         for item in records[len(existing):]:
             name = item["name"]
             path = checked_path(BUNDLE, item["wrapper"],
@@ -247,7 +266,23 @@ class Controller:
             if observed != expected or not self.backend.verify_export(item, self.metadata["client"]):
                 raise RuntimeError(f"{name} boundary did not match exact wrapper bytes")
             self.journal.record("wrapper_boundary_ok", name=name)
-        return ORDER
+        self.journal.record("all_wrappers_present", next="supervised_reset_then_finalize")
+        return {"state": "awaiting_reset_and_gccpost", "transferred": list(ORDER)}
+
+    def finalize(self) -> dict:
+        """Confirm the callback only after a separately supervised RAM reset."""
+        checked_identity(self.backend.info(), self.expected_identity)
+        records = self.metadata["wrappers"]["records"]
+        if self.backend.archive_names().intersection(ORDER) != set(ORDER):
+            raise RuntimeError("all five v7 wrapper records are required before finalization")
+        for item in records:
+            if not self.backend.verify_export(item, self.metadata["client"]):
+                raise RuntimeError(f"{item['name']} wrapper changed before finalization")
+        self.journal.record("before_gccpost", expected="GCFIXC active after supervised reset")
+        if not self.backend.gccpost():
+            raise RuntimeError("GCFIXC postflight differs; no completed install reported")
+        self.journal.record("gcfixc_postflight_ok")
+        return {"state": "complete", "GCFIXC_postflight": True}
 
 
 class DesktopUsb(Usb):
@@ -264,6 +299,21 @@ class DesktopUsb(Usb):
     def info(self) -> str:
         return self.call("--get-info")
 
+    def screenshot(self, path: Path) -> Image.Image:
+        # The serial client can claim success without replacing a prior file.
+        if digest(FILE_MANAGER_REFERENCE.read_bytes()) != REFERENCE_SHA256["file_manager"]:
+            raise RuntimeError("File Manager screenshot reference differs")
+        path.unlink(missing_ok=True)
+        result = super().screenshot(path)
+        if not path.is_file():
+            raise RuntimeError(f"USB screenshot missing after success: {path}")
+        return result
+
+    def native42(self, result: Path) -> None:
+        if digest(NATIVE42_REFERENCE.read_bytes()) != REFERENCE_SHA256["native42"]:
+            raise RuntimeError("NATIVE 42 screenshot reference differs")
+        super().native42(result)
+
     def gdnext(self) -> int:
         path = self.run_program(PACKAGE / "GDNEXT.py", "GDNEXT", "v7-status")
         value = decode(path)
@@ -271,6 +321,8 @@ class DesktopUsb(Usb):
         return value
 
     def gcres(self) -> tuple[str, ...]:
+        if digest(GCRES_REFERENCE.read_bytes()) != GCRES_REFERENCE_SHA256:
+            raise RuntimeError("GCRES clean-layout screenshot reference differs")
         path = self.run_program(GCRES, "GCRES", "v7-independent-gcres")
         with Image.open(path) as source, Image.open(GCRES_REFERENCE) as expected:
             actual_mask = text_mask(source.convert("RGB"), (5, 100, 315, 190))
@@ -293,6 +345,12 @@ class DesktopUsb(Usb):
         self.cleanup("GCDPOST")
         return True
 
+    def gccpost(self) -> bool:
+        result = self.run_program(BUNDLE / "GCCPOST.py", "GCCPOST", "v7-gccpost")
+        self.native42(result)
+        self.cleanup("GCCPOST")
+        return True
+
     def archive_names(self) -> set[str]:
         names: set[str] = set()
         for line in self.call("--list-files").splitlines():
@@ -307,17 +365,34 @@ class DesktopUsb(Usb):
 
     def verify_export(self, item: dict, client) -> bool:
         name = item["name"]
-        path = self.journal_dir / f"v7-{name}-export.8py2"
+        path = self.journal_dir / f"v7-{name}-{uuid.uuid4().hex}-export.8py2"
+        if path.exists():
+            raise RuntimeError(f"{name} export path unexpectedly exists")
         self.call("--get-file", name, "15", str(path))
+        if not path.is_file():
+            raise RuntimeError(f"{name} export missing after USB success")
         raw = path.read_bytes()
+        if len(raw) < 3:
+            raise RuntimeError(f"{name} export is too short")
         wrapper = checked_path(BUNDLE, item["wrapper"],
                                r"(?:EVCKPA|EVSB|EVSC|EVSD|EVSA)\.8py2")
-        expected = client.cbor_loads(wrapper.read_bytes()[:-2], reject_duplicate_keys=True)
+        expected_raw = wrapper.read_bytes()
+        expected = client.cbor_loads(expected_raw[:-2], reject_duplicate_keys=True)
         actual = client.cbor_loads(raw[:-2], reject_duplicate_keys=True)
-        okay = (client.evo_checksum(raw[:-2]) == int.from_bytes(raw[-2:], "big") and
+        actual_name = client.directory_display_name({
+            "type": 15, "tokName": actual.get("metaData", {}).get("name")})
+        expected_name = client.directory_display_name({
+            "type": 15, "tokName": expected.get("metaData", {}).get("name")})
+        expected_length, expected_hash = EXPORTS[name]
+        okay = (len(raw) == expected_length and digest(raw) == expected_hash and
+                client.evo_checksum(raw[:-2]) == int.from_bytes(raw[-2:], "big") and
                 actual.get("metaData", {}).get("type") == 15 and
-                actual.get("metaData", {}).get("name") ==
-                expected.get("metaData", {}).get("name") and
+                actual.get("metaData", {}).get("flags") == 1 and
+                actual.get("metaData", {}).get("version") == 1 and
+                actual_name == expected_name == name and
+                actual.get("version") == expected.get("version") == 1 and
+                actual.get("size") == expected.get("size") ==
+                len(actual.get("data", b"")) and
                 actual.get("data") == expected.get("data"))
         self.record({"event": "v7_export_checked", "name": name,
                      "sha256": digest(raw), "matched": okay})

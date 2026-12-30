@@ -49,6 +49,7 @@ class FakeUsb:
         self.fail_wrapper: str | None = None
         self.save_before_fail = False
         self.postflight_ok = True
+        self.activated = False
         self.drift_after_info: int | None = None
         self.info_calls = 0
 
@@ -85,6 +86,10 @@ class FakeUsb:
     def gcdpost(self) -> bool:
         self.calls.append("gcdpost")
         return self.postflight_ok
+
+    def gccpost(self) -> bool:
+        self.calls.append("gccpost")
+        return self.activated
 
     def archive_names(self) -> set[str]:
         self.calls.append("archive_names")
@@ -127,7 +132,12 @@ def main() -> None:
         controller = v7.Controller(fake, journal, metadata, IDENTITY)
         assert controller.stages(fresh=True, limit=2) == 66
         assert controller.stages(fresh=False) == 128
-        assert controller.wrappers() == v7.ORDER
+        pending = controller.wrappers()
+        assert pending["state"] == "awaiting_reset_and_gccpost"
+        refusal("premature completion", controller.finalize, "GCFIXC postflight differs")
+        fake.activated = True  # The separate guest OS Reset RAM callback occurred.
+        assert controller.finalize()["state"] == "complete"
+        assert controller.wrappers()["state"] == "awaiting_reset_and_gccpost"
         if (len([call for call in fake.calls if call.startswith("stage:")]) != 41 or
                 len([call for call in fake.calls if call.startswith("transfer:")]) != 5 or
                 len([call for call in fake.calls if call == "gcres"]) != 1):
@@ -180,7 +190,7 @@ def main() -> None:
         resumed = v7.Controller(transferred, v7.Journal(output / "ambiguous-wrapper.jsonl"),
                                 metadata, IDENTITY)
         refusal("uncertain wrapper", resumed.wrappers, "transfer ambiguous")
-        assert resumed.wrappers() == v7.ORDER
+        assert resumed.wrappers()["state"] == "awaiting_reset_and_gccpost"
         if transferred.calls.count("transfer:EVCKPA") != 1:
             raise RuntimeError("completed ambiguous wrapper was transferred twice")
         absent = FakeUsb(metadata)
