@@ -44,7 +44,7 @@ PACKAGES = {
                        "60a17d81cbeb74493ae0417f5e76295a45edca1c1bc832aae56ea04818df82a0"},
     },
     "resident-distinct-postgc-candidate-v6": {
-        "manifest": "507c1930d3a0298fa99b77d4634d5e52c049bef5c6024e75eee7a9edf7bc4d10",
+        "manifest": "2d51357ebc64938830392c03f4f2b534caf4b6ae17778bb1fa5bcd7fc66df57f",
         "data": "df2cf617ef33ed36441798b5027422dc090c3582a8fdf556f4cda4c9f01ab7cb",
         "status": "3469bf78a5b98ba8924932824cf7ac5626f8428ee4b953de8f1d17b7ea602598",
         "postflight": "73025fa8c0197eedd7f156b1aebc8302908ed869888b27f345dda8a622594fd1",

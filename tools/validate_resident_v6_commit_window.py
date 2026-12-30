@@ -44,7 +44,7 @@ def main() -> None:
     parser.add_argument("--installed-flash", type=Path,
                         default=ROOT / ".build/guest-resident-upgrade-jj4_3oou/working.flash")
     parser.add_argument("--stage-dir", type=Path,
-                        default=ROOT / ".build/resident-v6-eager-candidate-resumable/candidate")
+                        default=ROOT / ".build/resident-v6-eager-candidate-retryall/candidate")
     parser.add_argument("--source-flash", type=Path,
                         default=ROOT / ".build/resident-gc-final-gc-8sz93dfm/working.flash")
     args = parser.parse_args()

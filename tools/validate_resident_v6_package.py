@@ -14,8 +14,8 @@ from run_resident_bundle_usb import PACKAGES as BUNDLE_PROFILES, check_package
 from run_resident_distinct_usb import PACKAGES as STAGE_PROFILES, load_package
 
 
-BUILD_A = ROOT / ".build/resident-v6-eager-candidate-resumable"
-BUILD_B = ROOT / ".build/resident-v6-eager-candidate-resumable-b"
+BUILD_A = ROOT / ".build/resident-v6-eager-candidate-retryall"
+BUILD_B = ROOT / ".build/resident-v6-eager-candidate-retryall-b"
 ZIP = ROOT / ".build/evo-sdk-release-v6-candidate.zip"
 
 

@@ -32,6 +32,83 @@ def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def repairable_data_stages(stage_dir: Path, candidate: dict) -> None:
+    """Permit flash writes to finish words containing only intended zero bits."""
+    old_check = (
+        "    ldr r3,=0xffffffff\n"
+        "check_next:\n"
+        "    ldr r12,[r0],#4\n"
+        "    cmp r12,r3\n"
+        "    bne partial_occupied\n"
+        "    subs r2,#4\n"
+        "    bne check_next\n"
+    )
+    new_check = (
+        "check_next:\n"
+        "    ldr r12,[r0],#4\n"
+        "    ldr r3,[r1],#4\n"
+        "    ands r12,r3\n"
+        "    cmp r12,r3\n"
+        "    bne partial_occupied\n"
+        "    subs r2,#4\n"
+        "    bne check_next\n"
+    )
+    for stage in candidate["stages"]:
+        if stage["label"] not in ("data", "header-tail"):
+            continue
+        program = Path(stage["program"])
+        source = program.with_suffix(".S")
+        assembly = source.read_text(encoding="utf-8")
+        if assembly.count(old_check) != 1:
+            raise RuntimeError(f"v6 stage {stage['index']} write guard changed")
+        source.write_text(assembly.replace(old_check, new_check), encoding="utf-8")
+        run(stage_dir / f"stage-{stage['index']:02d}-resumable-build.txt",
+            "python", str(ROOT / "tools/build.py"), str(source),
+            "--output", str(program))
+        stage["program_sha256"] = digest(program.read_bytes())
+
+
+def repairable_retirement(stage_dir: Path, candidate: dict) -> None:
+    """Normalize a partially cleared old status while checking its record."""
+    stage = next(item for item in candidate["stages"] if item["index"] == 50)
+    program = Path(stage["program"])
+    source = program.with_suffix(".S")
+    assembly = source.read_text(encoding="utf-8")
+    old_status = int(stage["target_vma"], 16)
+    status_check = "    cbz r2,done_ok\n    cmp r2,#255\n    bne wrong_layout\n"
+    if assembly.count(status_check) != 1:
+        raise RuntimeError("v6 retirement status guard changed")
+    assembly = assembly.replace(status_check, "    cbz r2,done_ok\n")
+    old_fingerprint = (
+        "fingerprint:\n"
+        "    ldr r2,=0x811c9dc5\n"
+        "    ldr r3,=0x01000193\n"
+        "fingerprint_next:\n"
+        "    ldrb r12,[r0],#1\n"
+        "    eor r2,r2,r12\n"
+    )
+    new_fingerprint = (
+        "fingerprint:\n"
+        "    ldr r2,=0x811c9dc5\n"
+        "    ldr r3,=0x01000193\n"
+        f"    ldr r4,=0x{old_status + 1:08x}\n"
+        "fingerprint_next:\n"
+        "    ldrb r12,[r0],#1\n"
+        "    cmp r0,r4\n"
+        "    bne fingerprint_raw\n"
+        "    movs r12,#255\n"
+        "fingerprint_raw:\n"
+        "    eor r2,r2,r12\n"
+    )
+    if assembly.count(old_fingerprint) != 1:
+        raise RuntimeError("v6 retirement fingerprint changed")
+    source.write_text(assembly.replace(old_fingerprint, new_fingerprint),
+                      encoding="utf-8")
+    run(stage_dir / "stage-50-resumable-build.txt", "python",
+        str(ROOT / "tools/build.py"), str(source), "--output", str(program))
+    stage["program_sha256"] = digest(program.read_bytes())
+
+
 def repairable_magic_stage(stage_dir: Path, candidate: dict) -> None:
     """Make v6's final magic word resumable after an exact byte prefix.
 
@@ -142,6 +219,8 @@ def build(source_path: Path, donor_path: Path, output: Path) -> dict:
     stage_dir = output / "candidate"
     candidate = build_distinct(source_path, base_dir, stage_dir,
                                relocate_evop=True)
+    repairable_data_stages(stage_dir, candidate)
+    repairable_retirement(stage_dir, candidate)
     repairable_magic_stage(stage_dir, candidate)
     target = (stage_dir / "GCFIXD.data.bin").read_bytes()
     if (candidate["source_flash_sha256"] != SOURCE_SHA256 or
