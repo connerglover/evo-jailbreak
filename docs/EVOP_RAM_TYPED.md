@@ -27,6 +27,15 @@ Evidence: ignored `.build/evop-ram-typed-65zfifdp/`. This has not run on
 hardware.
 
 The attempted OS list-assignment call at `0x0044ba50` reset a disposable
-emulator guest before returning (`tools/probe_evop_ram_store.py`). It remains
-unsuitable for `write_var`. A safe write callback needs the OS task and object
-lifecycle understood and tested independently; no RAM write is exposed here.
+emulator guest before returning. A paired, pinned diagnostic now compares
+the same entry from stock Python `store_list` and from the old-slot EVOP App
+(`tools/validate_evop_ram_write_context.py`,
+`.build/evop-ram-write-context-m7lnkmm1/`). Stock arrived from
+`LR=0x0044c0ef`, created the live list, and returned without a reset. EVOP
+arrived from `LR=0x2017016b`, then entered a SecureFault at
+`PC=0x00100e60`, `SFAR=0x2345545a`, and reset. Both trials left Archive and
+signed images unchanged. The OS overwrites `r2` with zero immediately at
+entry, so the differing incoming third argument alone does not explain the
+failure. The caller or object lifecycle difference is unresolved. A safe OS
+task handoff and lifecycle controls are needed before exposing `write_var`;
+this diagnostic is not a calculator-side writer.
