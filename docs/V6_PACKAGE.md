@@ -80,7 +80,7 @@ with one changed stage byte; evidence is
 | OS Reset RAM after GC | Runner and SmartPad registered; EvoColor and SmartPad opened | `.build/gc-sdk-reset-rffl0dn2/` |
 | Icon focus | 1,080 cyan/blue accent pixels changed and restored; EvoColor opened | `.build/gc-hover-icon-4rzc7ba7/` |
 | Read-only probes | GDNEXT distinguished ten stage boundaries; GCDPOST and GCCPOST rejected preinstall/damaged records | `.build/resident-upgrade-status-mg2285g1/`, `.build/resident-bundle-postflight-mfz5wel4/`, `.build/resident-bundle-postflight-qmwe6bwu/` |
-| Interrupted commit | Erased, one-, two-, three-byte magic prefixes and both active hooks each survived OS Reset RAM and App opening; the repaired stage 49 completed every prefix; guarded stage 50 retired the old hook from the reset image | `.build/resident-v6-commit-window-bfksefc8/summary.json` |
+| Interrupted commit | Erased, one-, two-, three-byte magic prefixes and both active hooks each survived OS Reset RAM and App opening; the repaired stage 49 completed every prefix; guarded stage 50 retired the old hook from the reset image; an invalid prefix was refused | `.build/resident-v6-commit-window-8o92xtpa/summary.json` |
 
 An invalid `33ffffff` magic prefix returned `NATIVE 45` and left Archive
 unchanged. Repeating stage 49 with the complete magic returned `NATIVE 42`
