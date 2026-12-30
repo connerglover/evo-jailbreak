@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 import shutil
@@ -15,12 +16,15 @@ from validate_archive_wrap import run
 from validate_evop_archive_append import EXPECTED, assert_records
 
 
-SOURCE_FLASH = ROOT / ".build/guest-resident-upgrade-lipt786_/working.flash"
+SOURCE_FLASH = ROOT / ".build/resident-gc-final-gc-h93hjir2/working.flash"
 ARCHIVE = slice(16 + 0x680000, 16 + 0x1000000)
 SIGNED = slice(16 + 0x380000, 16 + 0x680000)
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--installed-flash", type=Path, default=SOURCE_FLASH)
+    args = parser.parse_args()
     bundle = ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2"
     cli = ROOT.parent / "ti84evo-emu/target/release/evo-cli.exe"
     sender = ROOT / "target/release/evo-jailbreak.exe"
@@ -30,7 +34,7 @@ def main() -> None:
     shutil.copytree(ROOT / "sdk/examples/archive_append_project", project)
     build_project(project, linked=True)
     baseline_flash = output / "baseline.flash"
-    shutil.copyfile(SOURCE_FLASH, baseline_flash)
+    shutil.copyfile(args.installed_flash, baseline_flash)
     run(output / "send.txt", str(sender), str(bundle), str(baseline_flash),
         str(project / "build/WRSAPI.py"), "WRSAPI",
         str(output / "sent.state"), "--archive")

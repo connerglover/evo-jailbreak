@@ -5,11 +5,11 @@
 
 /* Experimental two-slot Archive save format for OS 7.1.0.4421.
  * Base names are 1..7 uppercase letters; the library appends A or B.
- * Payloads are 0..96 bytes. A source record stores sequence, length, CRC32,
+ * Payloads are 0..255 bytes. A source record stores sequence, length, CRC32,
  * and hex payload in a comment-only archived Python variable.
  * Calls must run in the foreground App callback. Emulator evidence only.
  */
-#define EVO_SAVE_MAX_BYTES 96u
+#define EVO_SAVE_MAX_BYTES 255u
 
 enum evo_save_result {
     EVO_SAVE_UNCHANGED = 0,

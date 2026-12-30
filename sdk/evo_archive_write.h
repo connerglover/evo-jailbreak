@@ -6,7 +6,7 @@
 /* Experimental OS 7.1.0.4421 Archive writer. Emulator evidence only.
  * Link evo_archive_write.c explicitly; it is not part of the EVOP v1 ABI.
  * Append one new archived Python variable from CRLF source bytes. The source
- * must contain no NUL, be 1..256 bytes, and make the record word aligned.
+ * must contain no NUL, be 1..576 bytes, and make the record word aligned.
  * The caller must only run this from the foreground App callback.
  * Existing active names are never replaced or retired.
  */

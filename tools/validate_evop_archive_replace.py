@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 import shutil
@@ -17,7 +18,7 @@ from probe_evop_runner import boot, launch
 from validate_archive_wrap import run
 
 
-SOURCE_FLASH = ROOT / ".build/guest-resident-upgrade-lipt786_/working.flash"
+SOURCE_FLASH = ROOT / ".build/resident-gc-final-gc-h93hjir2/working.flash"
 OLD_DATA, OLD_HEADER = encode("EVSAVA", b"#EVOP SAVE 1\n  ")
 NEW_DATA, NEW_HEADER = encode("EVSAVB", b"#EVOP SAVE 2\n  ")
 ARCHIVE = slice(16 + 0x680000, 16 + 0x1000000)
@@ -72,13 +73,16 @@ def compact(output: Path, label: str, cli: Path, bundle: Path,
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--installed-flash", type=Path, default=SOURCE_FLASH)
+    args = parser.parse_args()
     bundle = ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2"
     cli = ROOT.parent / "ti84evo-emu/target/release/evo-cli.exe"
     sender = ROOT / "target/release/evo-jailbreak.exe"
     audit(bundle)
     output = Path(tempfile.mkdtemp(prefix="evop-archive-replace-", dir=ROOT / ".build"))
     flash = output / "working.flash"
-    shutil.copyfile(SOURCE_FLASH, flash)
+    shutil.copyfile(args.installed_flash, flash)
     project = output / "project"
     shutil.copytree(ROOT / "sdk/examples/archive_replace_project", project)
     built = build_project(project, linked=True)

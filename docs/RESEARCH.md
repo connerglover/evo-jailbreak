@@ -750,3 +750,16 @@ after cold boot and GarbageCollect, and left signed images unchanged. The
 builder refused a larger image (`tools/validate_evop_max_image.py`,
 `.build/evop-max-image-lzas7rqh/`). This validates the declared image limit
 in the emulator; it does not establish hardware performance at that size.
+
+The experimental Archive save library's bounded payload was extended from
+96 to 255 bytes without changing its two-slot record format. On the final
+installed-hook emulator fixture, a 255-byte save survived cold boot and
+GarbageCollect, updated through both slots, and refused a 256-byte input.
+The one-byte save, append-only writer, and exact-content replacement
+regressions also passed on that fixture, including their GC and directory
+checks (`.build/evop-save-max-oowr0mos/`, `.build/evop-save-f1uqoy3u/`,
+`.build/evop-archive-api-1byfy7c0/`,
+`.build/evop-archive-replace-9ipqsj5u/`). This is emulator evidence only.
+Four partial-write prefixes resumed and four occupied or out-of-order
+variants refused without Archive changes on the same current runner
+(`.build/evop-archive-resume-zcoi4hjt/`).

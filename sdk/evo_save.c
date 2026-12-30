@@ -14,7 +14,7 @@ typedef struct save_slot {
     uint32_t present;
 } save_slot;
 
-static uint8_t pending_source[256];
+static uint8_t pending_source[576];
 
 static uint32_t read32(const uint8_t *where) {
     return (uint32_t)where[0] | ((uint32_t)where[1] << 8) |
@@ -74,7 +74,7 @@ static int32_t read_slot(const char *name, uint32_t name_bytes,
     if (raw_bytes == EVO_PROGRAM_UNAVAILABLE) return 0;
     if (raw_bytes < 0 || type != 17u ||
             raw_bytes < (int32_t)(26u + name_bytes + 29u) ||
-            raw_bytes > (int32_t)(26u + name_bytes + 256u))
+            raw_bytes > (int32_t)(26u + name_bytes + sizeof(pending_source)))
         return EVO_SAVE_CONFLICT;
     if (read32(raw) != 1u || read32(raw + 4u) != 0x1101u ||
             read32(raw + 8u) != 0x113u ||

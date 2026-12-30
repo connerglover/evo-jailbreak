@@ -7,7 +7,7 @@ still an emulator prototype; these files are not a calculator release.
 | --- | --- | --- |
 | Reusable runner | The v5 guest install and grouped follow-up boot a relocated runner; independent Archive carriers survive GarbageCollect and cold boot. | Hardware validation. |
 | ABI and format | Versioned `EVOP/1` container and callback table, CRC, bounds, fixed-RAM linked mode at `0x20173000`, writable globals, and error-to-Home handling. An exact 32 KiB image passed an emulator lifecycle check. | Future compatibility and hardware validation. |
-| Libraries | RGB565 drawing, text, keys, ticks, Archive lookup, opt-in append and replacement, and bounded two-slot saved bytes have emulator controls. | General RAM variables, larger saved values, and broader OS services. |
+| Libraries | RGB565 drawing, text, keys, ticks, Archive lookup, opt-in append and replacement, and two-slot saved values through 255 bytes have emulator controls. | General RAM variables, larger saved values, and broader OS services. |
 | Lifecycle | Guest USB replaced one EVOP carrier under the same name, launched the new code after GarbageCollect, and restored EvoColor fallback after deletion. Desktop update/remove commands export the old carrier first. | OS App management actions and hardware validation. |
 | Workflow | Project build, inspection, archived `.8py2` packaging, guarded USB send/update/remove, menu packaging, emulator debugging, and a reproducible v5 offline installer ZIP. | Hardware send and debug instructions after controlled device validation. |
 
@@ -167,7 +167,7 @@ python tools/evo_sdk.py build .build/WRSAPI --linked
 ```
 
 The helper appends one type-15 archived Python variable. It accepts a 1–8
-uppercase-letter name and 1–256 CRLF source bytes with no NUL; the encoded
+uppercase-letter name and 1–576 CRLF source bytes with no NUL; the encoded
 record must be word aligned. It returns `1` for an append, `0` when the exact
 active record already exists, and a negative result for invalid input,
 unsupported layout, name conflict, or a flash-write failure. It never replaces
@@ -179,7 +179,7 @@ program, rejected a conflicting name and malformed input, reopened without
 another Archive write after a cold boot, and preserved all active payloads
 through OS GarbageCollect. Both records remained in the OS USB directory and
 the program reopened after a post-GC cold boot
-(`tools/validate_evop_archive_append.py`, `.build/evop-archive-api-n_mjqro1/`).
+(`tools/validate_evop_archive_append.py`, `.build/evop-archive-api-1byfy7c0/`).
 This helper has no hardware validation, does not update saved data, and is
 not yet a general `write_var` service.
 
@@ -188,7 +188,7 @@ flash states. The App completed exact data and header prefixes, including a
 fully staged header awaiting its final magic word. It rejected an out-of-order
 header tail and occupied or non-prefix words without changing Archive.
 These controls exercise recovery checks, not an actual power interruption
-inside the flash service (`.build/evop-archive-resume-8xvsz16q/`).
+inside the flash service (`.build/evop-archive-resume-zcoi4hjt/`).
 
 `evo_archive_replace_python_experimental` accepts the exact old and new names
 and source bytes. It verifies the old active record, appends and verifies the
@@ -206,7 +206,7 @@ On disposable guest flash, both active records survived cold boot and OS
 GarbageCollect. After that move, the replacement call changed only the old
 status byte. A completed retry changed no Archive bytes, and a second
 GarbageCollect left only the new record in the OS directory
-(`.build/evop-archive-replace-0pzf80v9/`). This tests a pause between complete
+(`.build/evop-archive-replace-9ipqsj5u/`). This tests a pause between complete
 records, not power loss during a flash write. It remains emulator-only, uses
 two distinct variable names, and does not provide a general `write_var` ABI.
 
@@ -214,7 +214,7 @@ two distinct variable names, and does not provide a general `write_var` ABI.
 
 Add `"libraries": ["archive_save"]` to a linked EVOP project and include
 [`evo_save.h`](evo_save.h). `evo_save_read` and `evo_save_write` provide a
-bounded 0–96 byte value. A 1–7 letter uppercase base name becomes two
+bounded 0–255 byte value. A 1–7 letter uppercase base name becomes two
 archived Python variables ending in `A` and `B`. Each version stores a
 sequence, length, CRC-32, and hex payload in a comment-only record. Writes
 append and verify the new slot before retiring the old one; reads choose the
@@ -226,9 +226,13 @@ one-byte value, changes it with Up and Down, and displays the saved state.
 `python tools/validate_evop_save.py` builds a host-patched disposable runner
 fixture and checks a cold boot, two GarbageCollect passes, an interrupted
 two-active state, another update, the OS directory, and signed-image bytes.
-The first full run passed in `.build/evop-save-rnhtr1kc/`. The interruption
-is staged between complete records; flash-write interruption, hardware use,
-and large values remain unverified. This library is not the optional
+The one-byte regression passed on the current runner in
+`.build/evop-save-f1uqoy3u/`. A 255-byte value passed the first write, cold
+read, two-slot update, GarbageCollect, post-GC read and update, while a
+256-byte write was refused (`tools/validate_evop_save_max.py`,
+`.build/evop-save-max-oowr0mos/`). The interruption is staged between complete
+records; flash-write interruption, hardware use, and values above 255 bytes
+remain unverified. This library is not the optional
 `write_var` ABI callback.
 
 For a multi-file program, replace the project's `source` setting with a

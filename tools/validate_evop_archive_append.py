@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 import shutil
@@ -17,7 +18,7 @@ from probe_evop_runner import boot, launch
 from validate_archive_wrap import run
 
 
-SOURCE_FLASH = ROOT / ".build/guest-resident-upgrade-lipt786_/working.flash"
+SOURCE_FLASH = ROOT / ".build/resident-gc-final-gc-h93hjir2/working.flash"
 EXPECTED = {
     "EVSAVA": encode("EVSAVA", b"#EVOP SAVE 1\n  "),
     "EVSAVB": encode("EVSAVB", b"#EVOP SAVE 2\n  "),
@@ -37,13 +38,16 @@ def assert_records(image: bytes) -> dict:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--installed-flash", type=Path, default=SOURCE_FLASH)
+    args = parser.parse_args()
     bundle = ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2"
     cli = ROOT.parent / "ti84evo-emu/target/release/evo-cli.exe"
     sender = ROOT / "target/release/evo-jailbreak.exe"
     audit(bundle)
     output = Path(tempfile.mkdtemp(prefix="evop-archive-api-", dir=ROOT / ".build"))
     flash = output / "working.flash"
-    shutil.copyfile(SOURCE_FLASH, flash)
+    shutil.copyfile(args.installed_flash, flash)
     project = output / "project"
     shutil.copytree(ROOT / "sdk/examples/archive_append_project", project)
     manifest = project / "evo_project.json"

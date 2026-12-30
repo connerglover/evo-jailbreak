@@ -14,7 +14,7 @@ static uint32_t read32(const volatile uint8_t *where) {
 
 static uint32_t valid_input(const char *name, const uint8_t *source,
                             uint32_t source_bytes, uint32_t *name_bytes) {
-    if (!name || !source || !source_bytes || source_bytes > 256u) return 0;
+    if (!name || !source || !source_bytes || source_bytes > 576u) return 0;
     uint32_t count = 0;
     while (count < 9u && name[count]) {
         if (name[count] < 'A' || name[count] > 'Z') return 0;

@@ -9,7 +9,7 @@
 
 /* Static scratch avoids a large callback stack frame. This helper is not
  * reentrant; the runner calls EVOP callbacks serially in the foreground. */
-static uint32_t data_words[128];
+static uint32_t data_words[160];
 static uint32_t header_words[11];
 
 static void put32(uint8_t *destination, uint32_t value) {
@@ -46,7 +46,7 @@ static uint32_t write_remainder(uint32_t target, const uint32_t *wanted,
 int32_t evo_archive_append_python_experimental(const char *name,
                                                 const uint8_t *source,
                                                 uint32_t source_bytes) {
-    if (!name || !source || !source_bytes || source_bytes > 256u)
+    if (!name || !source || !source_bytes || source_bytes > 576u)
         return EVO_ARCHIVE_INVALID;
     uint32_t name_bytes = 0;
     while (name_bytes < 9u && name[name_bytes]) {
