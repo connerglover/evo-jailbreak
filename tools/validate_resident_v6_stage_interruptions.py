@@ -128,6 +128,8 @@ def main() -> None:
     completed_words = bytearray(words)
     completed_words[start:start + 256] = data[:256]
     stage_case("data-word-prefix", words, 0, completed_words)
+    stage_case("data-complete-retry", bytearray(completed), 0,
+               bytearray(completed))
     bad_data = bytearray(source)
     bad_data[start] = data[0] & (data[0] - 1)
     stage_case("data-incompatible", bad_data, 0, None)
@@ -146,6 +148,8 @@ def main() -> None:
     completed_tail_words = bytearray(tail_words)
     completed_tail_words[free + 4:free + 44] = header[4:]
     stage_case("tail-word-prefix", tail_words, 48, completed_tail_words)
+    stage_case("tail-complete-retry", bytearray(completed_tail), 48,
+               bytearray(completed_tail))
     bad_tail = bytearray(base_tail)
     bad_tail[free + 4] = 0xfe  # desired byte is 0xff: a zero bit cannot be restored
     stage_case("tail-incompatible", bad_tail, 48, None)
