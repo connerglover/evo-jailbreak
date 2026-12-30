@@ -280,9 +280,11 @@ drift; it does not authenticate files against a malicious host.
 
 `tools/validate_checkpoint_boot_gc.py` now accepts that verified
 `package-manifest.json`. On the package-derived output, guest GarbageCollect
-preserved active payloads, signed images, and checkpoint selection. A fresh
+preserved all 28 indexed archived modules, active payloads, signed images,
+and checkpoint selection. A changed DYSTG0 source was refused before boot.
+A fresh
 boot opened both Apps and the Apps list; the boot tag remained `0x02002e0f`
-(`.build/checkpoint-boot-gc-2o8j9i88/`). Its legacy fixed-manifest mode also
+(`.build/checkpoint-boot-gc-_yi0vh89/`). Its legacy fixed-manifest mode also
 passed (`.build/checkpoint-boot-gc-_prhte2f/`). These checks start from a
 completed installation and do not prove recovery from a mid-write GC.
 

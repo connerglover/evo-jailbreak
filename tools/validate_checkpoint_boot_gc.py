@@ -12,7 +12,7 @@ import tempfile
 
 from audit_launcher_registry import ROOT, audit
 from build_checkpoint_append_probe import FIXTURE_MANIFEST
-from archive_checkpoint_scan import entries, select
+from archive_checkpoint_scan import entries, python_source, select
 from dynamic_gc_package_manifest import verify_index
 from probe_apps_menu_regression import FIXED_APPS_LIST_SHA256, KEYS as APPS_KEYS
 from probe_evop_runner import boot, launch
@@ -25,6 +25,16 @@ from validate_unsigned_archive_app import SMARTPAD_OPEN_SHA256
 
 
 EXPECTED_TAG = ((0x1000000 | (23 << 8) | 7) << 1) | 1
+
+
+def verify_archived_modules(flash: bytes, artifacts: dict[str, str]) -> None:
+    records = entries(flash)
+    for name, expected in artifacts.items():
+        found = [item for item in records
+                 if item.name == name and item.status == 255 and item.type_id == 17]
+        if (len(found) != 1 or
+                hashlib.sha256(python_source(flash, found[0])).hexdigest() != expected):
+            raise RuntimeError(f"archived package module {name} differs")
 
 
 def main() -> None:
@@ -40,9 +50,12 @@ def main() -> None:
     flash = output / "working.flash"
     shutil.copyfile(args.source_flash.resolve(), flash)
     before = flash.read_bytes()
-    manifest = (bytes.fromhex(verify_index(args.package_manifest, before,
-                                        allow_retired=True)["manifest_sha256"])
-                if args.package_manifest else FIXTURE_MANIFEST)
+    package = (verify_index(args.package_manifest, before, allow_retired=True)
+               if args.package_manifest else None)
+    manifest = (bytes.fromhex(package["manifest_sha256"])
+                if package else FIXTURE_MANIFEST)
+    if package:
+        verify_archived_modules(before, package["artifacts_sha256"])
     prior = [item for item in entries(before)
              if item.length == 6144 and
              before[16 + item.data + 20:16 + item.data + 28] == b"GCFIXC\0\0"]
@@ -68,6 +81,8 @@ def main() -> None:
                       "--keys", "down enter wait=1000", "--max-cycles", "1000000000",
                       "--save-state", str(done), "--screenshot", str(done_screen))
     after = flash.read_bytes()
+    if package:
+        verify_archived_modules(after, package["artifacts_sha256"])
     chosen_after = select(after, manifest)
     if ("resets: 0 " not in done_report or
             hashlib.sha256(done_screen.read_bytes()).hexdigest() != GC_DONE_SHA256 or
