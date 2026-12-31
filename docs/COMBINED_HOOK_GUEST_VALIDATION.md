@@ -12,6 +12,7 @@ Run from the repository root:
 python tools/validate_combined_hook_install_guest.py
 python tools/validate_combined_hook_postflight_guest.py <output directory printed above>
 python tools/validate_combined_hook_reset_gc_guest.py <output directory printed above>
+python tools/validate_combined_payload_guard_guest.py
 ```
 
 The first command builds guarded stages from pinned local data and a copied
@@ -23,10 +24,20 @@ so it produces **43 stages**: 40 data, header tail, retire old, and header
 magic. The 58-stage synthetic test fills all 55 data chunks.
 
 The postflight starts from that guest-installed flash. It tests a 16-byte
-interrupted first-block prefix on a separate copy and confirms whole-word
+interrupted first-block prefix on a fresh separate copy on every invocation
+and confirms whole-word
 resume stays inside the first stage. It then checks cold Home, distinct and
 stable selected/idle EvoColor icons, GarbageCollect's active Archive and
-signed-image integrity, post-GC cold Home and icon, and the Apps list.
+signed-image integrity, post-GC cold Home and icon, and the Apps list. Both
+Home checks inspect the emulator RAM grid and hook state; an animated stock
+tile makes a whole-screen pixel hash unstable.
+
+The builder now requires a full data fingerprint for every other Archive
+record. The focused guest control compiled the new guard and ran its first
+stage twice. Clean Archive returned `NATIVE 42` and wrote exactly the intended
+stage bytes. A one-byte change inside an existing user payload returned
+`NATIVE 46` with no persistent flash write. This control covers the new guard
+on one stage; the earlier full 43-stage run predates that guard.
 
 The Reset RAM continuation check copies the completed guest-installed flash,
 transfers a matching EVCKPB checkpoint and EVCOMP carrier in the emulator,
