@@ -26,6 +26,9 @@ RAM. Continuing the callback after creation left a stale key event in the
 earlier control; see [the lifecycle tests](../docs/EVOP_RAM_LIFECYCLE.md).
 Other variable types and calculator hardware are untested. The general
 `write_var` callback remains null.
+The [write service boundary](../docs/EVOP_WRITE_VAR_POLICY.md) lists the
+supported opt-in RAM list operations and the checks required before a general
+callback can be enabled.
 
 The separate [RAM list update helper](../docs/EVOP_RAM_LIST_REPLACE.md)
 changes 1–8 existing integer values without allocating a new object. Its
