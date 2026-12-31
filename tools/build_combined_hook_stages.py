@@ -61,7 +61,6 @@ def validate(source: bytes, data: bytes, header: bytes,
             not data or len(data) % 4 or len(header) != 44 or
             header[:5] != b"2TE#\xff" or
             struct.unpack_from("<I", header, 16)[0] != len(data) or
-            header[24:28] != (12).to_bytes(4, "little") or
             struct.unpack_from("<6H", header, 28) !=
             tuple(0xE800 + ord(c) - ord("A") for c in "GCFIXC") or
             header[40:44] != b"\0" * 4 or
@@ -80,6 +79,10 @@ def validate(source: bytes, data: bytes, header: bytes,
     old_record = source[16 + layout.old_data:16 + layout.old_header + 44]
     if fnv1a(old_record) != layout.old_record_fnv1a32:
         raise ValueError("measured old hook record differs")
+    # The OS may reserve all eight UTF-16 name slots even for a shorter name.
+    # Preserve the exact metadata of the active record being replaced.
+    if header[24:44] != source[16 + layout.old_header + 24:16 + layout.old_header + 44]:
+        raise ValueError("combined GCFIXC name metadata differs from active record")
     addresses = [address for address, _ in layout.required_headers]
     if len(addresses) != len(set(addresses)) or set(addresses) != {item.header for item in records}:
         raise ValueError("required headers must cover every measured Archive record")

@@ -1,0 +1,37 @@
+# Combined GCFIXC guest installation
+
+The combined hook builder accepts a measured Archive layout and a replacement
+header whose name metadata matches the active GCFIXC record exactly. The pinned
+OS 7.1.0.4421 source uses 16 bytes of UTF-16 name slots for the six-letter
+name. Synthetic records may use 12 bytes. A replacement with different name
+metadata is rejected before any stage is built.
+
+Run from the repository root:
+
+```powershell
+python tools/validate_combined_hook_install_guest.py
+python tools/validate_combined_hook_postflight_guest.py <output directory printed above>
+```
+
+The first command builds guarded stages from pinned local data and a copied
+`fresh-marker.flash`, transfers each stage into the disposable emulator guest,
+runs it through Python, and checks every persistent flash byte against the
+expected single-stage write. It checks the executable SHA-256 immediately
+before each transfer. The current real hook has 40 non-erased 256-byte chunks,
+so it produces **43 stages**: 40 data, header tail, retire old, and header
+magic. The 58-stage synthetic test fills all 55 data chunks.
+
+The postflight starts from that guest-installed flash. It tests a 16-byte
+interrupted first-block prefix on a separate copy and confirms whole-word
+resume stays inside the first stage. It then checks cold Home, distinct and
+stable selected/idle EvoColor icons, GarbageCollect's active Archive and
+signed-image integrity, post-GC cold Home and icon, and the Apps list.
+
+On the pinned disposable run, all 43 guest stages passed. Manifest SHA-256:
+`8fc69bfff9e9efbd657b8b2e64dc1336f97e07501934311b59a35019fc3cc56d`.
+GarbageCollect menu and completion screens matched the expected controls;
+the post-GC Apps list SHA-256 was
+`6f9f058be2eb27047b6f5a6ec8434b7add6e65860877c7c1f204ad7bd7b1bcc9`.
+
+These checks use the emulator and copied local flash only. They do not validate
+a calculator-side installation or the one-click flow on physical hardware.

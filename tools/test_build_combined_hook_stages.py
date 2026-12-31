@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from archive_checkpoint_scan import ARCHIVE_TOP
+from archive_checkpoint_scan import ARCHIVE_TOP, entries
 from build import compile_payload
 from build_combined_hook_stages import MeasuredLayout, build, validate
 from build_combined_checkpoint_plan import (action, build as checkpoint_plan,
@@ -57,6 +57,31 @@ def fake_compile(*args):
 
 
 class CombinedStagesTest(unittest.TestCase):
+    def test_pinned_combined_header_matches_active_archive_name_metadata(self):
+        from audit_launcher_registry import ROOT
+        from build_v7_auto_evop_hook_guest import SOURCE, SOURCE_SHA256
+
+        hook = ROOT / ".build/evop-home-auto-t9qzk81l/hook"
+        data_path = hook / "GCFIXC.data.bin"
+        header_path = hook / "GCFIXC.header.bin"
+        if not all(path.is_file() for path in (SOURCE, data_path, header_path)):
+            self.skipTest("pinned local emulator fixture is absent")
+        source, data, meta = SOURCE.read_bytes(), data_path.read_bytes(), header_path.read_bytes()
+        self.assertEqual(hashlib.sha256(source).hexdigest(), SOURCE_SHA256)
+        self.assertEqual(struct.unpack_from("<I", meta, 24)[0], 16)
+        old, = (item for item in entries(source) if item.name == "GCFIXC" and item.status == 255)
+        old_raw = source[16 + old.data:16 + old.header + 44]
+        layout = MeasuredLayout(SOURCE_SHA256, entries(source)[-1].data - 44,
+                                old.data, old.header, old.length, fnv1a(old_raw),
+                                tuple((item.header, fnv1a(source[16 + item.header:16 + item.header + 44]))
+                                      for item in entries(source)))
+        start, _, _ = validate(source, data, meta, layout, 256)
+        self.assertEqual(start, layout.free_header - len(data))
+        changed = bytearray(meta)
+        struct.pack_into("<I", changed, 24, 12)
+        with self.assertRaisesRegex(ValueError, "name metadata differs"):
+            validate(source, data, bytes(changed), layout, 256)
+
     @unittest.skipUnless(shutil.which("arm-none-eabi-gcc") and
                          shutil.which("arm-none-eabi-readelf"), "GNU ARM toolchain absent")
     def test_real_compiler_all_stages_for_14080_bytes(self):
