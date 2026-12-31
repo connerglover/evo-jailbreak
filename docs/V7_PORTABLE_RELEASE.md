@@ -34,6 +34,32 @@ The old default builder and package verifier still accepted the original
 v7 ZIP SHA-256 `133ed6d6fb484e1e62044b1662f6b8a3ebac475a33e9c2d75e31342adc93a01f`.
 Evidence: ignored `.build/v7-portable-check-f7kzikus/`.
 
+For a **clean relocated source checkout** proof, supply the same manifest and
+the authorized local OS bundle explicitly:
+
+```powershell
+python tools/validate_v7_clean_checkout.py --manifest C:\path\to\preserved-inputs.json --os-bundle C:\path\to\TI84Evo_Bundle_7.1.0.4421.84b2 --output .build\my-relocated-proof
+```
+
+The proof checks the OS bundle SHA-256
+`86fe1b026bbea4538511f6b3241b19c77361dfb95259d0105c941a2459953a96`,
+copies tracked source at pinned commit `1e575814f06708eaac3faddf3fa75671c6a9bf4f`
+into a separate checkout, places the bundle at the
+source builder's expected local path, copies all 13 checked owner inputs to
+a separate input directory, then builds the portable ZIP there. It restores
+the exact v7-release icon provider from the tracked
+`release-sources/archive_gc_icon_provider_v7.S`; later provider experiments
+changed that shared source file. The release copy is pinned to SHA-256
+`dc44962e3e9b152cf39f62dcc33e895f8d6cac680c436938e2b7e0a9f78f71ac`.
+The 2026-12-30 relocated replay produced the same ZIP SHA-256 and refused a
+wrong OS bundle before creating output. Evidence: ignored
+`.build/v7-clean-checkout-test3-20261230/summary.json`.
+
+The clean replay still requires the 13 owner-held fixtures. The OS bundle
+cannot regenerate their Archive records or user data by itself. The bundle
+and generated outputs stay outside Git. A clone needs that Git commit in its
+history to replay this release.
+
 This is an offline, layout-bound package build. The supplied flash images and
 wrappers are local preserved inputs, not files shipped by this repository.
 The command does not produce a new layout for a different calculator, invoke
