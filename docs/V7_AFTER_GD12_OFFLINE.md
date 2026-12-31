@@ -22,7 +22,9 @@ The independently audited physical GD19 boundary is pinned for GD20 at
 `362d364ca6604894b93abd94a476229db555fc11199ad04146e74ebcbf4a342a`.
 The independently audited physical GD20 boundary is pinned for GD21 at
 `077118c8cbbc1c948cdc15f4bb594d3632c88f5d6426e0f277375bc6dbbd7fb7`.
-GD22 refuses until the GD21 certificate is separately reviewed and pinned.
+The independently audited physical GD21 boundary is pinned for GD22 at
+`d6b3f683c51749fb77971de57488db3e901be785ef447c82a998fcf463fc5e85`.
+GD23 refuses until the GD22 certificate is separately reviewed and pinned.
 Later blocks follow the same rule; this does not
 authorize a chain of unattended writes.
 
@@ -63,6 +65,10 @@ GD21's source-derived probe SHA-256 is
 `85f34b0c9312007d54c6e04dde3311722ae6821188867df9d793f16a7cb88cee`;
 its packaged writer SHA-256 is
 `bd5d5033186172784a2e63520e68f98202b5340d9389058aea19b6b3a5d310a8`.
+GD22's source-derived probe SHA-256 is
+`d7b9403babb06ef9a630dedef7233ddf64eab8c916a9a1ef04403fcaf3e3aa67`;
+its packaged writer SHA-256 is
+`0b8db92b8a37c1e22fd307853e29ee71ff903b7448bc0006230e2f57ca4ecbb3`.
 
 The offline runner requires the same device identity and package as its
 predecessor, a 13-export Archive check, fresh `GDNEXT (index + 64)` and
@@ -158,12 +164,22 @@ It returned `GDNEXT 85`, `GDBK21 42`, `NATIVE 42`, and `GDNEXT 86`.
 Exactly the GD21 256-byte block changed; the signed region and physical
 predecessor evidence stayed unchanged. Wrong parent, status, block, backup,
 identity, stale, replay, and ambiguous-writer controls passed. The ambiguous
-case retained its one-use claim. GD22 refused without a separately reviewed
-GD21 certificate. This does not establish physical GD21 behavior.
+case retained its one-use claim. GD22 refused until the GD21 certificate
+was separately reviewed and pinned. GD21 calculator execution was audited
+separately afterward.
+
+`python tools/validate_v7_gd22_after_gd21_offline.py` checked the full
+GD12→GD21 physical certificate chain and ran GD22 in a disposable guest.
+It returned `GDNEXT 86`, `GDBK22 42`, `NATIVE 42`, and `GDNEXT 87`.
+Exactly the GD22 256-byte block changed; the signed region and physical
+predecessor evidence stayed unchanged. Wrong parent, status, block, backup,
+identity, stale, replay, and ambiguous-writer controls passed. The ambiguous
+case retained its one-use claim. GD23 refused without a separately reviewed
+GD22 certificate. This does not establish physical GD22 behavior.
 
 ## Batch feasibility
 
-A **disposable emulator-only** batch can avoid source edits between GD21
+A **disposable emulator-only** batch can avoid source edits between GD22
 and GD47: derive each stage/probe from the pinned package manifest, create
 its own one-use output, validate the new claim, marker, screen OCR/hashes,
 event order, package/device identity, and fresh-at-write timing, then pass

@@ -43,6 +43,7 @@ REVIEWED_PARENT_SHA256 = {
     19: "9d15eab31f4cbaf48ea7bf14a3a6b986cb96bc5e84bcc49508aac2f6b63d211b",
     20: "362d364ca6604894b93abd94a476229db555fc11199ad04146e74ebcbf4a342a",
     21: "077118c8cbbc1c948cdc15f4bb594d3632c88f5d6426e0f277375bc6dbbd7fb7",
+    22: "d6b3f683c51749fb77971de57488db3e901be785ef447c82a998fcf463fc5e85",
 }
 
 
@@ -327,6 +328,7 @@ if __name__ == "__main__":
                       "reviewed_parent_for_GD19": reviewed_parent(19)["sha256"],
                       "reviewed_parent_for_GD20": reviewed_parent(20)["sha256"],
                       "reviewed_parent_for_GD21": reviewed_parent(21)["sha256"],
-                      "next_unreviewed_stage": 22,
+                      "reviewed_parent_for_GD22": reviewed_parent(22)["sha256"],
+                      "next_unreviewed_stage": 23,
                       "scope": "read-only offline status; no physical port or writer CLI"},
                      indent=2))
