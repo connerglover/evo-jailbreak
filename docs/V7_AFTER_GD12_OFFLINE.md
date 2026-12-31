@@ -8,7 +8,9 @@ physical GD12 boundary, SHA-256
 `55f3d4a94f7dcae6860443856be7d5e40f5f809afd9dbf7e689674a04782be39`.
 The independently audited physical GD13 boundary is now pinned for GD14 at
 `59173ac4f2808a02d4030e7a6234ecb5f3f058e142fb97dd263ed30890febb5a`.
-GD15 refuses until the GD14 certificate is separately reviewed and pinned.
+The independently audited physical GD14 boundary is pinned for GD15 at
+`a5d3c08000d9f6de121eb123e76a09de32bfbb2f95419f39405fcd75c213a78c`.
+GD16 refuses until the GD15 certificate is separately reviewed and pinned.
 Later blocks follow the same rule; this does not
 authorize a chain of unattended writes.
 
@@ -23,6 +25,8 @@ its writer SHA-256 is
 `ec564f2b39a2117f3a6330aafe3e1d6e65ab93085291bc86007a436c9c348d5d`.
 GD14's source-derived probe SHA-256 is
 `3e9f6ccc51e2f4994323d56059cd168b32dd3c68dddb8f932e44018737777eb3`.
+GD15's source-derived probe SHA-256 is
+`d9eac008ee2ebc1204d6414f2f14b4517e253c8973f22c311c3a7e91616be357`.
 
 The offline runner requires the same device identity and package as its
 predecessor, a 13-export Archive check, fresh `GDNEXT (index + 64)` and
@@ -52,7 +56,16 @@ GD13/GD12/GD11 evidence were unchanged. Fake controls refused a wrong GD13
 pin, wrong preflight or backup, stale probe, wrong identity, and output
 replay. An ambiguous writer kept its one-use claim. GD15 refused without a
 new reviewed GD14 certificate pin. These are disposable emulator results;
-GD14 has not run on the calculator.
+the GD14 calculator boundary was audited separately.
+
+`python tools/validate_v7_gd15_after_gd14_offline.py` checked the complete
+GD12→GD13→GD14 parent chain, then ran GD15 through the concrete guest
+adapter. It returned `GDNEXT 79`, `GDBK15 42`, `NATIVE 42`, and `GDNEXT 80`.
+Exactly the GD15 256-byte block changed; the signed region and physical
+predecessor evidence were unchanged. Wrong GD14 pin, status, block, backup,
+identity, stale probe, and replay controls refused. An ambiguous writer
+kept its claim. GD16 refused without a new reviewed GD15 certificate pin.
+This is disposable emulator evidence; GD15 has not run on the calculator.
 
 Before any physical stage, review the new generic controller and its fixed
 parent pin, independently recheck current Archive exports and the read-only

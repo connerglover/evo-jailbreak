@@ -36,6 +36,7 @@ STAGE_ROOT = original.BASE / "v7-data-after-gd12-2026-12-30-a"
 REVIEWED_PARENT_SHA256 = {
     13: "55f3d4a94f7dcae6860443856be7d5e40f5f809afd9dbf7e689674a04782be39",
     14: "59173ac4f2808a02d4030e7a6234ecb5f3f058e142fb97dd263ed30890febb5a",
+    15: "a5d3c08000d9f6de121eb123e76a09de32bfbb2f95419f39405fcd75c213a78c",
 }
 
 
@@ -313,6 +314,7 @@ if __name__ == "__main__":
     print(json.dumps({"physical_continuation_enabled": PHYSICAL_CONTINUATION_ENABLED,
                       "reviewed_parent_for_GD13": reviewed_parent(13)["sha256"],
                       "reviewed_parent_for_GD14": reviewed_parent(14)["sha256"],
-                      "next_unreviewed_stage": 15,
+                      "reviewed_parent_for_GD15": reviewed_parent(15)["sha256"],
+                      "next_unreviewed_stage": 16,
                       "scope": "read-only offline status; no physical port or writer CLI"},
                      indent=2))
