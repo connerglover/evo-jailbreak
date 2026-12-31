@@ -7,9 +7,11 @@ Archive marker before requesting the OS reset. A later
 [transferable guest hook](V7_PROMPT_TRANSFERABLE_GUEST.md) dismisses the reset
 prompt. A separate RAM-only guest probe queues Home input once and opens the
 App without a key. A foreground guest carrier records durable completion and
-stops automatic prompt dismissal after GarbageCollect. These pieces have not
-yet been joined into an archived installer resume path, and none is installed
-on hardware.
+stops automatic prompt dismissal after GarbageCollect. A
+[host-seeded guest trial](V7_AUTO_EVOP_BOOT_GUEST.md) joined the boot queue and
+foreground callback: Reset RAM opened the archived carrier without a key and
+completed its marker. The carrier still does not execute an installer stage,
+and the hook has not been installed by the guarded stages or on hardware.
 
 ## Intended flow
 
@@ -22,7 +24,7 @@ on hardware.
 ## Remaining work
 
 - Turn the emulator's package-input and artifact index into a transferable package guarded for the physical calculator's current layout. The generated checkpoint is not a hardware deployment credential.
-- Make the boot hook restore **and launch** the archived installer after a Reset RAM that interrupts installation. The guest Home queue probe opens an App without a key, but it does not select or execute an archived controller or provide a transferable package.
+- Make the boot hook restore **and launch** the archived installer after a Reset RAM that interrupts installation. The host-seeded guest hook now opens a dedicated archived EVOP carrier, but that carrier does not execute a saved GD stage and the hook has not passed a guest stage-by-stage installation.
 - Cover interruptions at every data and commit write boundary, and confirm that module cleanup keeps enough free RAM across the full sequence.
 - Build a package guarded for the calculator's current OS and Archive contents. Verify its preflight and backups before any hardware installation.
 
