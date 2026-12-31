@@ -48,3 +48,27 @@ lifetime have not been verified on hardware. The hook dismisses later Reset
 RAM prompts too while `EVRST` remains consumed; a durable completion state
 and archived-controller auto-resume are not implemented. Do not transfer this
 candidate to a calculator as an installer package.
+
+## Completion experiments
+
+The existing icon provider is invoked before the Reset RAM prompt is
+acknowledged. A guarded attempt to write a completed marker from that Home
+callback reached Home but left `EVRST` at ASCII `0`, so it did not solve the
+later-reset problem. Its disposable fixture is
+`.build/v7-prompt-hook-install-1ulegd32/`; the rejected source diff is in
+`.build/provider-completion-failed.patch`.
+
+A second, two-block extension attempted to clear another `EVRST` bit through
+the OS flash writer from the SysTick prompt helper, before queueing Enter.
+All guarded install stages returned `NATIVE 42`, and an interrupted marker
+control cold-booted without changing flash. The actual Reset RAM then stayed
+at **RAM Cleared / PRESS ANY KEY** through 800 million further cycles. Its
+marker word remained `0x20203020` (ASCII `0`), while the guest PC advanced
+from `0x0010a574` to `0x0010a600` inside the OS path. Signed bytes were
+unchanged. Evidence is preserved at
+`.build/v7-prompt-hook-install-6vjzt08e/`; the rejected source diff is
+`.build/isr-completion-failed.patch`. The validated one-block hook was
+restored in source. A completed marker needs a safe callback after the
+prompt transition in thread context. The current `GCFIXC` selector reports
+checkpoint `0x02002e0f` in RAM, but its controller marker remains zero at
+Home; the archived controller does not run automatically.
