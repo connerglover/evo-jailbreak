@@ -1,4 +1,8 @@
-# GD18 physical entry candidate
+# GD18 physical entry (spent)
+
+The one-use entry completed on hardware. See the
+[audited physical result](V7_GD18_PHYSICAL_RESULT.md). Do not run this entry
+again.
 
 GD18 is pinned to the audited physical GD17 boundary SHA-256 `5af47b8860b2613e9386404ccc94710044570750699c1c52a8c8ac3861916570`.
 

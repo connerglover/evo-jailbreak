@@ -1,6 +1,6 @@
 # V7 physical stage ledger
 
-The calculator reached `GDNEXT 82` after GD17. Each row links the audited
+The calculator reached `GDNEXT 83` after GD18. Each row links the audited
 one-use result and its saved parent boundary. Do not replay a completed stage.
 
 | Stage | Postflight | Result |
@@ -12,7 +12,7 @@ one-use result and its saved parent boundary. Do not replay a completed stage.
 | GD15 | `GDNEXT 80` | [Physical continuation](V7_GD15_PHYSICAL_RESULT.md) |
 | GD16 | `GDNEXT 81` | [Physical continuation](V7_GD16_PHYSICAL_RESULT.md) |
 | GD17 | `GDNEXT 82` | [Physical continuation](V7_GD17_PHYSICAL_RESULT.md) |
+| GD18 | `GDNEXT 83` | [Physical continuation](V7_GD18_PHYSICAL_RESULT.md) |
 
-GD18 has a [disabled physical entry candidate](GD18_PHYSICAL_ENTRY.md) and
-disposable emulator checks. Its physical writer has not run. A fresh USB
-identity, directory, and screen preflight is required before arming it.
+The [GD18 entry](GD18_PHYSICAL_ENTRY.md) is spent and must not be replayed.
+GD19 needs a separate reviewed entry and fresh USB preflight.
