@@ -42,13 +42,7 @@ The emulator requires your own OS bundle at `info/os-archives/TI84Evo_Bundle_7.1
 | --- | --- |
 | [Exploit](docs/EXPLOIT.md) | Entry path and layout checks |
 | [Hardware log](docs/HARDWARE.md) | Device results, Archive preservation, and current GC trial |
-| [GD11 recovery](docs/V7_GD11_PHYSICAL_RESULT.md) | Physical result, one-use boundary, and GD12 gate |
-| [GD12 continuation](docs/V7_GD12_PHYSICAL_RESULT.md) | Physical stage, Archive checks, and GD13 boundary |
-| [GD13 continuation](docs/V7_GD13_PHYSICAL_RESULT.md) | Physical stage, Archive checks, and GD14 boundary |
-| [GD14 continuation](docs/V7_GD14_PHYSICAL_RESULT.md) | Physical stage, Archive checks, and GD15 boundary |
-| [GD15 continuation](docs/V7_GD15_PHYSICAL_RESULT.md) | Physical stage, Archive checks, and GD16 boundary |
-| [GD16 continuation](docs/V7_GD16_PHYSICAL_RESULT.md) | Physical stage, Archive checks, and GD17 boundary |
-| [GD17 continuation](docs/V7_GD17_PHYSICAL_RESULT.md) | Physical stage, Archive checks, and GD18 boundary |
+| [Physical stage ledger](docs/V7_PHYSICAL_STAGES.md) | GD11–GD17 one-use results and the GD18 gate |
 | [Icons](docs/ICONS.md) | PNG format, native-looking design, and focus colors |
 | [SDK](sdk/README.md) | EVOP ABI, build steps, and emulator limits |
 | [Research status](docs/RESEARCH.md) | Confirmed behavior and open work |
