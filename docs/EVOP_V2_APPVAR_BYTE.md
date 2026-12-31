@@ -6,6 +6,9 @@ slot unchanged. The `EVO_V2_OP_APPVAR_BYTE200` operation accepts exactly two
 bytes: expected and replacement. It updates byte 200 of a live RAM AppVar
 named `EzDcSave` and returns 1 for a change, 0 if already updated, or a
 negative refusal. No AppVar creation service is exposed by the guest callback.
+The public AppVar wrapper uses the same generic typed-write gate as the List
+wrapper. An AppVar-only table can reach operation 2; a table advertising only
+the List capability cannot dispatch it.
 
 The callback checks the exact name, type 8, operation, size, RAM address
 bounds, stock OS instruction fingerprints, live object-table kind and format,

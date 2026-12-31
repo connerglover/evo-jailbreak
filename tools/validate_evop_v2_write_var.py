@@ -55,9 +55,16 @@ static int32_t runner_write_list1(const char *name, uint32_t type_id,
 }
 '''
 PROGRAM = r'''
-#include "evo_program_v2.h"
+#include "evo_program_v2_appvar.h"
 
 static const uint16_t initial[1] = {42u};
+
+static int32_t route_probe(const char *name, uint32_t type_id,
+                           const void *data, uint32_t size,
+                           uint32_t operation) {
+    (void)name; (void)type_id; (void)data; (void)size; (void)operation;
+    return 77;
+}
 
 static int32_t read_one(const evo_program_api_v1 *api) {
     uint16_t tokens[5];
@@ -113,6 +120,30 @@ int32_t evo_entry(const evo_program_api_v1 *api, const uint8_t *event, void *out
                                         pair, sizeof(pair), 99u)
                          != EVO_PROGRAM_BAD_ARGUMENT || read_one(api) != 42)
                 failure = 8;
+            else {
+                evo_program_api_v2 gated = *v2;
+                gated.write_typed = route_probe;
+                gated.capabilities = EVO_V2_CAP_APPVAR_BYTE200;
+                if (evo_write_typed_v2(&gated.v1, "EzDcSave",
+                                       EVO_RAM_VAR_APPVAR, pair, 2u,
+                                       EVO_V2_OP_APPVAR_BYTE200) != 77)
+                    failure = 11;
+                else if (evo_write_appvar_byte200(&gated.v1, "EzDcSave",
+                                                   (const uint8_t *)pair) != 77)
+                    failure = 12;
+                else if (evo_write_typed_v2(&gated.v1, "EVNEW",
+                                            EVO_RAM_VAR_LIST, pair,
+                                            sizeof(pair), EVO_V2_OP_REPLACE_EXPECTED)
+                         != EVO_PROGRAM_UNAVAILABLE)
+                    failure = 13;
+                gated.capabilities = EVO_V2_CAP_LIST_REPLACE1;
+                if (!failure && evo_write_typed_v2(&gated.v1, "EzDcSave",
+                                                   EVO_RAM_VAR_APPVAR, pair, 2u,
+                                                   EVO_V2_OP_APPVAR_BYTE200)
+                        != EVO_PROGRAM_UNAVAILABLE)
+                    failure = 14;
+                if (!failure && read_one(api) != 42) failure = 15;
+            }
         }
         if (failure == 0 && value == 42 && evo_key_token(event) == 0xe0c8u) {
             uint16_t pair[2] = {42u, 99u};

@@ -4,6 +4,11 @@
 the unchanged v1 callback table. A guest must check the table size, version,
 capability bit, and callback pointer before using `evo_write_typed_v2`. Existing
 v1 carriers continue to use the v1 table. The v1 `write_var` slot stays null.
+The generic v2 helper now checks the capability for the requested operation:
+List replacement requires `EVO_V2_CAP_LIST_REPLACE1`, while the experimental
+AppVar byte update requires `EVO_V2_CAP_APPVAR_BYTE200`. An absent capability
+returns `EVO_PROGRAM_UNAVAILABLE` without calling the runner callback; an
+unknown operation returns `EVO_PROGRAM_BAD_ARGUMENT`.
 
 The emulator prototype implements one operation: replace the sole integer in
 an existing five-letter RAM List. The guest passes two native-endian 16-bit
@@ -21,7 +26,8 @@ the bundled OS 7.1.0.4421 image, ARM compiler, and sender. It checks native
 USB exports at value 42 before and after a separate Down-key refusal phase,
 then at value 99 after the permitted update on `Y=`. The refusal phase checks
 wrong expected value, type, size, token shape, Archive name collision, name
-case, and operation. The unchanged native export proves these refusals did not
+case, operation, and cross-capability dispatch using a sentinel callback. The
+unchanged native export proves these refusals did not
 partially alter the RAM list. The validator then checks the list after
 GarbageCollect, confirms Reset RAM removes it,
 reopens the archived guest, compares active Archive payloads and signed images,

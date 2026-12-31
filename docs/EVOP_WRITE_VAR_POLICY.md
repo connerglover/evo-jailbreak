@@ -13,6 +13,8 @@ runner; `tools/validate_evop_runner_read_var_capacity.py` checks that its
 | Read a live RAM Python source or list token stream | `evo_ram_read_typed()` | Read only; requires type and buffer bounds. |
 | Create a five-letter RAM integer list, 1–8 values in 0–999 | `evo_ram_create_small_int_list()` | OS 7.1.0.4421 only; call on a key callback and return `EVO_PROGRAM_EXIT` immediately after creation. |
 | Replace values in an existing RAM integer list | `evo_ram_list_replace_small_ints()` | Exact expected contents, same element count and zero positions; no allocation. |
+| Replace one existing RAM List value through opt-in ABI 2 | `evo_write_typed_v2()` | List capability and operation 1 required; guest fixture only. |
+| Replace byte 200 in an existing RAM `EzDcSave` AppVar through opt-in ABI 2 | `evo_write_appvar_byte200()` | AppVar capability and operation 2 required; guest fixture only. |
 | Write arbitrary bytes, Python source, an archived variable, or a list with a changed shape | No service | Return `EVO_PROGRAM_UNAVAILABLE`; do not reinterpret bytes as OS tokens or call the list helpers. |
 
 The create route's no-breakpoint emulator check is
@@ -33,6 +35,9 @@ transfer record, or raw bytes. The service must specify type, name encoding,
 maximum size, collision policy, replacement atomicity, and error results
 before enabling the pointer. A versioned request envelope or ABI 2 is needed
 if those fields cannot be represented without ambiguity in ABI 1.
+ABI 2 keeps the v1 `write_var` slot null and gates its two experimental typed
+operations independently; it does not supply a general create or update
+service.
 
 For each supported type, require disposable guest checks for malformed names,
 lengths, collisions, interrupted writes, native USB directory/export,
