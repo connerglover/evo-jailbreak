@@ -27,7 +27,10 @@ before and after compaction, and cold Home from this fixture. Evidence:
 `.build/resident-gc-final-gc-9flg80lx/summary.json`. All 21 active Archive
 record hashes and signed bytes were retained. An OS menu Reset RAM after GC
 caused one reset and reached Home without a key; its disposable flash is in
-`.build/prompt-queue-hook-gc-reset/`.
+`.build/prompt-queue-hook-gc-reset/`. The pinned repeatable check is
+`python tools/validate_v7_prompt_queue_gc_reset_guest.py`; its cold follow-up
+also reached Home with zero resets and unchanged active records. Evidence:
+`.build/v7-prompt-gc-reset-m7sknias/summary.json`.
 
 Two guest failures shaped the guards. The first helper queued Enter during
 ordinary cold startup and left the Calculator screen; its evidence is under
