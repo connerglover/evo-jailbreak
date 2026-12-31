@@ -123,11 +123,16 @@ def main() -> dict:
     if (continuation.digest(continuation.stage_output(22) / "boundary.json") != parent_before or
             original.verify_static() != original_before):
         raise RuntimeError("physical GD22 or original GD11 evidence changed")
+    outside = [offset for offset, (before_byte, after_byte) in enumerate(zip(source, after))
+               if before_byte != after_byte and
+               not (PERSISTENT.start <= offset < PERSISTENT.stop)]
     summary = {"scope": "GD23 disposable guest and fake controls; no COM4",
                "GDNEXT_pre": 87, "GDBK23": 42, "NATIVE": 42,
                "GDNEXT_post": 88, "backup_exports": 13,
-               "persistent_delta": "exactly GD23 256-byte block",
+               "persistent_archive_delta": "exactly GD23 256-byte block",
                "signed_region_unchanged": True,
+               "guest_flash_outside_persistent_changed_bytes": len(outside),
+               "guest_flash_outside_persistent_first_change": outside[0] if outside else None,
                "wrong_parent_preflight_backup_identity_stale_refused": True,
                "ambiguous_intent_preserved": True,
                "GD24_requires_new_parent_pin": True,

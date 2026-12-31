@@ -187,8 +187,11 @@ separately afterward.
 `python tools/validate_v7_gd23_after_gd22_offline.py` checked the full
 GD12→GD22 physical certificate chain and ran GD23 in a disposable guest.
 It returned `GDNEXT 87`, `GDBK23 42`, `NATIVE 42`, and `GDNEXT 88`.
-Exactly the GD23 256-byte block changed; the signed region and physical
-predecessor evidence stayed unchanged. Wrong parent, status, block, backup,
+Within the persistent Archive region, only GD23's 256-byte target changed;
+the signed region and physical predecessor evidence stayed unchanged. The
+whole guest flash also had 717 changes outside that region, starting at
+offset 589845. Their cause is not established here, so the result does not
+claim a target-only whole-flash diff. Wrong parent, status, block, backup,
 identity, stale, replay, and ambiguous-writer controls passed. The ambiguous
 case retained its one-use claim. GD24 refused without a separately reviewed
 GD23 certificate. This does not establish physical GD23 behavior.
