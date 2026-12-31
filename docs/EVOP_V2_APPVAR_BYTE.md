@@ -30,5 +30,16 @@ Archive payloads and signed OS images are compared before and after.
 The OS object shape and `EzDcSave` payload header are tied to 7.1.0.4421.
 The test's 12 KiB runner is laid out by the host for the emulator and is not
 the current calculator package. General AppVar creation, names and formats,
-allocation/rollback, Archive collision controls in an intentionally duplicated
-fixture, and physical validation remain open.
+allocation/rollback and physical validation remain open.
+
+`cargo build --release --bin emu_reactivate_appvar_collision` followed by
+`python tools/validate_evop_v2_appvar_collision.py` runs the same-name Archive
+collision control. The OS creates a genuine archived `EzDcSave` record, then
+retires it when the RAM copy is transferred. The emulator-only helper changes
+only that retired record's status byte back to active and saves a matching
+state. A cold OS export confirms the archived AppVar; the live state retains
+the RAM copy. The guest updates byte 200 without the collision and returns
+`UNAVAILABLE` with it. Native RAM export, Archive flash, and signed images
+remain unchanged in the refusal case. This deliberately duplicated state is
+host synthesized; ordinary OS transfer policy did not leave both records
+active, and this test makes no hardware claim.
