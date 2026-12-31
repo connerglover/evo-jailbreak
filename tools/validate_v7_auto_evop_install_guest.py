@@ -18,6 +18,7 @@ from audit_launcher_registry import ROOT, audit
 from build_v7_auto_evop_hook_guest import SOURCE, SOURCE_SHA256
 from validate_archive_wrap import KEYS as PYTHON_KEYS, run
 from validate_layout_app_installer import INSTALL_SHA256, screenshot_matches
+from build_v7_auto_evop_hook_guest import build as build_package
 
 
 PACKAGE = ROOT / ".build/v7-auto-evop-candidate-resume-a"
@@ -63,6 +64,8 @@ def main() -> dict:
     package = STAGE_PACKAGE if args.stage_resume_2520 else PACKAGE
     data_sha256 = STAGE_DATA_SHA256 if args.stage_resume_2520 else DATA_SHA256
     carrier_length = 2520 if args.stage_resume_2520 else 1340
+    if not package.exists():
+        build_package(package, carrier_length=carrier_length)
     source = SOURCE.read_bytes()
     if sha(source) != SOURCE_SHA256:
         raise RuntimeError("source flash fixture differs")

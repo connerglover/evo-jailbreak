@@ -5,6 +5,8 @@ of the pinned pre-upgrade emulator flash. It sends and runs every nonempty
 stage from the source-built 7,168-byte GCFIXC candidate through the guest
 Python app. Data slots 4 and 5 are all erased bytes and have no writer; the
 29 actual stages are indices 0–3 and 6–30.
+If the selected ignored `.build` package is absent, the validator rebuilds
+it from the pinned source fixture and checks its hashes before guest transfer.
 
 For each stage the validator checks the pinned program hash, unchanged
 persistent flash after RAM transfer, the expected native result, zero resets,
