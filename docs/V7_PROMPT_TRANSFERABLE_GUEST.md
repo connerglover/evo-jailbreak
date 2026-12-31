@@ -110,3 +110,16 @@ unchanged (`tools/probe_v7_home_key_events_guest.py`, evidence
 `.build/v7-home-events-ekl971wv/summary.json`). These tokens alone are not
 complete queue messages. Automatic navigation, a thread-context App entry,
 one-use completion write, and controller resume have not been validated.
+
+`tools/probe_v7_home_queue_injection_guest.py` now demonstrates the bounded
+navigation mechanism in a disposable **RAM-patched** guest. Starting from the
+saved Home state after the single Reset RAM, a 144-byte chained SysTick probe
+posts four Down events and one Enter through the OS queue, then sets a one-shot
+RAM flag. With no user key input, EvoColor opens to the expected screen. A
+second 300-million-cycle run stays on that screen with the flag still set;
+the cumulative reset count remains one and persistent flash matches the input
+byte-for-byte. Evidence: `.build/v7-home-queue-yvbt7uwu/summary.json`.
+This establishes a foreground App launch path after Home, not an archived
+controller resume. The probe is injected into guest RAM only and has no
+durable completion marker, interrupted-state handling, or dedicated installer
+App. It must not be treated as a transferable or hardware-ready hook.
