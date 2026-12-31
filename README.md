@@ -14,7 +14,7 @@
 </div>
 
 > [!IMPORTANT]
-> This is layout-specific research. The installed GCFIXB hook passed physical GarbageCollect, Apps-list, RAM-reset, and power-cycle checks. The EVOP SDK runner remains emulator-tested. Guarded physical stages now reach `GDNEXT 81` after GD16. Supply your own TI firmware.
+> This is layout-specific research. The installed GCFIXB hook passed physical GarbageCollect, Apps-list, RAM-reset, and power-cycle checks. The EVOP SDK runner remains emulator-tested. Guarded physical stages now reach `GDNEXT 82` after GD17. Supply your own TI firmware.
 
 ## ✨ Features
 
@@ -48,6 +48,7 @@ The emulator requires your own OS bundle at `info/os-archives/TI84Evo_Bundle_7.1
 | [GD14 continuation](docs/V7_GD14_PHYSICAL_RESULT.md) | Physical stage, Archive checks, and GD15 boundary |
 | [GD15 continuation](docs/V7_GD15_PHYSICAL_RESULT.md) | Physical stage, Archive checks, and GD16 boundary |
 | [GD16 continuation](docs/V7_GD16_PHYSICAL_RESULT.md) | Physical stage, Archive checks, and GD17 boundary |
+| [GD17 continuation](docs/V7_GD17_PHYSICAL_RESULT.md) | Physical stage, Archive checks, and GD18 boundary |
 | [Icons](docs/ICONS.md) | PNG format, native-looking design, and focus colors |
 | [SDK](sdk/README.md) | EVOP ABI, build steps, and emulator limits |
 | [Research status](docs/RESEARCH.md) | Confirmed behavior and open work |
