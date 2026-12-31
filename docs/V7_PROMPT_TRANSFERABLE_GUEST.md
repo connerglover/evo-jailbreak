@@ -123,3 +123,29 @@ This establishes a foreground App launch path after Home, not an archived
 controller resume. The probe is injected into guest RAM only and has no
 durable completion marker, interrupted-state handling, or dedicated installer
 App. It must not be treated as a transferable or hardware-ready hook.
+
+## Foreground completion carrier
+
+`payload/reset_prompt_complete_evop_guest.c` is a dedicated emulator-only
+EVOP/1 carrier. It runs from the existing fifth-row shared App tile, scans
+active Archive headers for one `EVRST` and one `GCFIXC`, verifies their
+adjacency, the exact marker data shape and the 6,400-byte hook hash, and
+requires thread context. It then changes the consumed marker's ASCII `0` to
+a space using the OS flash writer. This clears one flash bit and leaves the
+record active. A completed marker is accepted without another write; an
+altered marker is rejected.
+
+`python tools/validate_v7_prompt_completion_evop_guest.py` built and sent
+that carrier over **guest USB only**. First foreground launch changed exactly
+one byte at `0x00faa2c5`; a damaged-marker control wrote nothing. Cold
+relaunch was idempotent. GarbageCollect moved the marker byte to
+`0x00fafb49`, preserved all active record hashes and signed bytes, and a
+post-GC relaunch found it without writing. A later OS Reset RAM stopped at
+the ordinary **RAM Cleared / PRESS ANY KEY** prompt until the guest supplied
+Enter. The original first 13 active Archive record hashes remained present.
+Evidence: `.build/v7-prompt-completion-1bhrungq/summary.json`.
+
+The carrier was opened with emulator keys in this lifecycle test. The
+RAM-only no-key queue proof above does not establish a transferable guarded
+launch or the archived installer's full stage resume. This research carrier
+is not a physical installer artifact.
