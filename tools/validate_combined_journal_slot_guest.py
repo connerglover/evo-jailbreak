@@ -47,14 +47,17 @@ def assignments(name: str, raw: bytes) -> str:
 
 def build_writer(output: Path, name: str, header_at: int, data: bytes,
                  header: bytes, stage_at: int, stage: bytes, token: bytes,
-                 *, stop: bool = False) -> Path:
+                 *, stop: bool = False, slot_index: int = 0) -> Path:
     if len(data) != 1064 or len(header) != 44 or len(stage) % 4 or len(token) != 8:
         raise ValueError("writer geometry differs")
+    stage_count = struct.unpack_from("<I", data, INNER_AT + 12)[0]
+    if not 0 <= slot_index < stage_count or stage_count > 120:
+        raise ValueError("journal slot index differs")
     source = output / f"{name}.c"
     replacements = {
         "@HEADER_AT@": f"0x{header_at:08x}", "@DATA_BYTES@": str(len(data)),
         "@DATA_WORDS@": str(len(data) // 4),
-        "@SLOT_WORD@": str((INNER_AT + SLOTS_AT) // 4),
+        "@SLOT_WORD@": str((INNER_AT + SLOTS_AT + slot_index * 8) // 4),
         "@STAGE_AT@": f"0x{stage_at:08x}", "@STAGE_WORDS@": str(len(stage) // 4),
         "@WORD0@": f"0x{int.from_bytes(token[:4], 'little'):08x}",
         "@WORD1@": f"0x{int.from_bytes(token[4:], 'little'):08x}",
