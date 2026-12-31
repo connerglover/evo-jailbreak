@@ -1,7 +1,7 @@
-"""Disabled one-use GD19 physical entry after the reviewed GD18 boundary.
+"""One-use GD19 physical entry after the reviewed GD18 boundary.
 
-Default invocation prints status without opening a port. Physical entry and
-writer flags remain false pending independent review.
+Default invocation prints status without opening a port. The physical writer
+requires an exact token, port, reviewed parent, and fresh probes.
 """
 
 from __future__ import annotations
@@ -18,9 +18,9 @@ CONFIG = core.StageConfig(
     offline_validator=ROOT / "tools/validate_v7_gd19_after_gd18_offline.py",
     offline_validator_sha256="8bc27f7124a746a4ec43385b2c07452fe34c5d6389a8602ed1fde49860817a9c",
     guest_validator=ROOT / "tools/validate_gd19_physical_entry_guest.py",
-    guest_validator_sha256="1cf5aacf41e1b4f56075d5586aabfb652d6db86c9776643f747baa85d26b9ea2",
-    physical_entry_enabled=False,
-    physical_writer_enabled=False,
+    guest_validator_sha256="74e655327be9e4d06dc073d692f1daa76eee3f739f34186be44e412274db8fe9",
+    physical_entry_enabled=True,
+    physical_writer_enabled=True,
 )
 
 
