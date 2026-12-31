@@ -11,7 +11,8 @@ persistent flash after RAM transfer, the expected native result, zero resets,
 and an exact byte boundary after execution. It checks the entire signed span
 each time. The final active GCFIXC record and persistent flash match a
 separately constructed host fixture byte for byte. Evidence is in ignored
-`.build/v7-auto-evop-install-y7_7avef/summary.json`.
+`.build/v7-auto-evop-install-mg86m0x4/summary.json` for the corrected stage-zero
+package.
 A separate cold boot from a copy of that guest-installed flash returned the
 expected Home screenshot SHA-256
 `a9e46fe62a7024878c4efe26ccd08f247e0ab0c06e2983e6d41504fce91b8e44`

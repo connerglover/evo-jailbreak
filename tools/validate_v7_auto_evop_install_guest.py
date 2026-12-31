@@ -19,9 +19,10 @@ from validate_archive_wrap import KEYS as PYTHON_KEYS, run
 from validate_layout_app_installer import INSTALL_SHA256, screenshot_matches
 
 
-PACKAGE = ROOT / ".build/v7-auto-evop-candidate-c"
+PACKAGE = ROOT / ".build/v7-auto-evop-candidate-resume-a"
 DATA_SHA256 = "f1c9f807c6237e9077450b31486a9b462b0f1a1b3ee00c23eca8c4ac2dcc2bf8"
 HEADER_SHA256 = "5013bd067b21d3e306f3927febc49e071a500e6c1e0a15915bc6d1576f8135e8"
+STAGE0_SHA256 = "81c627b875d8592d3d4ffdc754d1a6a064ce366e4cc5295c0d53ded8882d921c"
 PERSISTENT = slice(16 + 0x380000, 16 + 0x1000000)
 SIGNED = slice(16 + 0x380000, 16 + 0x680000)
 
@@ -39,6 +40,7 @@ def checked_package() -> tuple[dict, bytes, bytes]:
             sha(header) != HEADER_SHA256 or
             manifest["new_data_sha256"] != DATA_SHA256 or
             manifest["new_header_sha256"] != HEADER_SHA256 or
+            stages[0]["program_sha256"] != STAGE0_SHA256 or
             [row["index"] for row in stages] !=
             [0, 1, 2, 3, *range(6, 28), 28, 29, 30]):
         raise RuntimeError("source-built auto-EVOP package differs")
