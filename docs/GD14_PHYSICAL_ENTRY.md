@@ -1,13 +1,15 @@
-# Disabled GD14 entry candidate
+# GD14 entry candidate
 
-`tools/run_gd14_physical_entry.py` is pinned to the audited physical GD13
+`tools/run_gd14_physical_entry.py` was armed after independent conditional
+review. No physical GD14 command has been run. It is pinned to the audited physical GD13
 boundary SHA-256
 `59173ac4f2808a02d4030e7a6234ecb5f3f058e142fb97dd263ed30890febb5a`.
 It checks the reviewed offline controller, GD14 guest validator,
 source-generated GDBK14 probe, and packaged GD14 writer before any stage
 protocol. Its fixed entry lock and GD14 output are separate from GD13.
 
-Both `ENTRY_PHYSICAL_ENABLED` and `PHYSICAL_WRITER_ENABLED` are `False`.
+Both `ENTRY_PHYSICAL_ENABLED` and `PHYSICAL_WRITER_ENABLED` are now `True`.
+The entry also pins the updated guest validator's normalized source SHA-256.
 The default command reports read-only status without opening a port:
 
 ```powershell
@@ -31,5 +33,7 @@ serial timing. No GD14 calculator writer has run.
 
 If a future physical writer result is ambiguous, retain the one-use lock and
 claim. Inspect transport events, then make only read-only `GDNEXT`, `GDBK14`,
-and Archive export checks. An erased, complete, or partial target requires
-independent reconciliation; do not retry GD14 automatically.
+and Archive export checks against the saved 13-file baseline. A missing
+result screenshot remains ambiguous. An erased, complete, or partial target
+requires independent reconciliation; none retires the claim by itself. Do not
+retry GD14 automatically.

@@ -1,7 +1,7 @@
-"""Disabled one-use GD14 physical entry after the audited GD13 boundary.
+"""One-use GD14 physical entry after the audited GD13 boundary.
 
 No port is opened by default. The injected guest path exercises this exact
-protocol without a serial device. Physical use remains disabled pending review.
+protocol without a serial device. Physical use requires the reviewed token.
 """
 
 from __future__ import annotations
@@ -22,14 +22,14 @@ import run_resident_v7_usb as v7
 
 
 STAGE = 14
-PHYSICAL_WRITER_ENABLED = False
-ENTRY_PHYSICAL_ENABLED = False
+PHYSICAL_WRITER_ENABLED = True
+ENTRY_PHYSICAL_ENABLED = True
 CONTROLLER = ROOT / "tools/run_v7_after_gd12_offline.py"
 CONTROLLER_SHA256 = "be4dda64ef918bc8d7203905d9da3d47637e60ebf6ddcf436a415c77d2532bf6"
 VALIDATOR = ROOT / "tools/validate_v7_gd14_after_gd13_offline.py"
 VALIDATOR_SHA256 = "32b9be2edb0b85192e01b99f6bff51775a80ab189bb3de4ccd7e5a3b28e76645"
 ENTRY_VALIDATOR = ROOT / "tools/validate_gd14_physical_entry_guest.py"
-ENTRY_VALIDATOR_SHA256 = "fe364fd6a2a694cade3535b7c7feb1865a63d375ab493f23e1559dbf5a5270c5"
+ENTRY_VALIDATOR_SHA256 = "7b17b166a04d3a5e6d656c850a62d7f7fbd4b708ae10670dbc06452d1654856c"
 GD13_BOUNDARY_SHA256 = "59173ac4f2808a02d4030e7a6234ecb5f3f058e142fb97dd263ed30890febb5a"
 OUTPUT = offline.stage_output(STAGE)
 EVIDENCE = OUTPUT / "evidence"
