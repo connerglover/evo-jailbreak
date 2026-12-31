@@ -1,7 +1,9 @@
 # V7 physical stage ledger
 
-The calculator reached `GDNEXT 87` after GD22. Each row links the audited
-one-use result and its saved parent boundary. Do not replay a completed stage.
+The last completed calculator boundary is `GDNEXT 87` after GD22. GD23
+reported `NATIVE 42`, but its postflight screenshot failed over USB. Its
+one-use claim and lock exist; no GD23 boundary has been established.
+Do not replay GD23 or start GD24.
 
 | Stage | Postflight | Result |
 | --- | --- | --- |
@@ -18,7 +20,8 @@ one-use result and its saved parent boundary. Do not replay a completed stage.
 | GD21 | `GDNEXT 86` | [Physical continuation](V7_GD21_PHYSICAL_RESULT.md) |
 | GD22 | `GDNEXT 87` | [Physical continuation](V7_GD22_PHYSICAL_RESULT.md) |
 
-The [GD18](GD18_PHYSICAL_ENTRY.md), [GD19](GD19_PHYSICAL_ENTRY.md), and
+The [GD18](GD18_PHYSICAL_ENTRY.md), [GD19](GD19_PHYSICAL_ENTRY.md),
 [GD20](GD20_PHYSICAL_ENTRY.md), [GD21](GD21_PHYSICAL_ENTRY.md), and
-[GD22](GD22_PHYSICAL_ENTRY.md) entries are spent and must not be replayed.
-GD23 needs a separate reviewed entry and fresh USB preflight.
+[GD22](GD22_PHYSICAL_ENTRY.md) entries are complete. The
+[GD23 entry](GD23_PHYSICAL_ENTRY.md) is spent but ambiguous. Preserve its
+claim, marker, lock, screenshots, and exports for read-only reconciliation.
