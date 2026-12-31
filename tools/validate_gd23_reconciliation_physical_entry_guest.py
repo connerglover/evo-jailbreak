@@ -20,8 +20,10 @@ def forbidden_serial(*_args, **_kwargs):
 
 
 def main() -> dict:
-    if entry.PHYSICAL_ENTRY_ENABLED or entry.PHYSICAL_READBACK_ENABLED:
-        raise RuntimeError("GD23 reconciliation physical flags are armed")
+    if not entry.PHYSICAL_ENTRY_ENABLED or not entry.PHYSICAL_READBACK_ENABLED:
+        raise RuntimeError("reviewed GD23 reconciliation flags are not armed")
+    entry.verify_arm_manifest()
+    entry.verify_physical_cleanup_receipt()
     original_paths = (ambiguous.PHYSICAL_STAGE / "claim.json",
                       ambiguous.PHYSICAL_STAGE / "evidence/events.jsonl",
                       ambiguous.PHYSICAL_LOCK)
@@ -98,22 +100,32 @@ def main() -> dict:
                         raise
                 else:
                     raise RuntimeError("wrong port/token reached physical backend")
-    no_port = subprocess.run(("python", str(ROOT / "tools/run_gd23_reconciliation_physical_entry.py"),
-                              "--port", "COM4", "--arm-token", entry.ARM_TOKEN),
-                             cwd=ROOT, capture_output=True, text=True)
-    if no_port.returncode == 0 or "remains disabled" not in no_port.stderr:
-        raise RuntimeError("disabled CLI accepted COM4")
+    for port, token in (("WRONG-PORT", entry.ARM_TOKEN),
+                        ("COM4", "WRONG-TOKEN")):
+        refused = subprocess.run(("python", str(ROOT / "tools/run_gd23_reconciliation_physical_entry.py"),
+                                  "--port", port, "--arm-token", token),
+                                 cwd=ROOT, capture_output=True, text=True)
+        if refused.returncode == 0 or "exact reviewed COM4 port" not in refused.stderr:
+            raise RuntimeError("armed CLI accepted wrong port or token")
+    status = subprocess.run(("python", str(ROOT / "tools/run_gd23_reconciliation_physical_entry.py")),
+                            cwd=ROOT, capture_output=True, text=True, check=True)
+    if not json.loads(status.stdout)["physical_readback_enabled"]:
+        raise RuntimeError("armed no-port status did not report enabled gate")
     if ((entry.PHYSICAL_OUTPUT.exists(), entry.PHYSICAL_LOCK.exists(),
          (ambiguous.PHYSICAL_STAGE / "boundary.json").exists()) != fixed_before or
             tuple(entry.offline.digest(path) for path in original_paths) != original_hashes):
         raise RuntimeError("guest controls changed original or fixed physical evidence")
-    summary = {"physical_entry_enabled": False, "physical_readback_enabled": False,
+    summary = {"physical_entry_enabled": True, "physical_readback_enabled": True,
                "saved_physical_state": "AWAITING_READBACK",
+               "arm_manifest_sha256": entry.offline.digest(entry.ARM_MANIFEST),
+               "armed_adapter_sha256": entry.normalized_adapter_sha256(),
+               "cleanup_boundary_sha256": entry.CLEANUP_BOUNDARY_SHA256,
                "guest_GDNEXT": 88, "guest_GDBK23": 44, "guest_exports": 13,
                "guest_persistent_flash_unchanged": True,
                "timeout_wrong_status_wrong_block_backup_drift_claims_retained": True,
                "replay_refused": True, "wrong_port_token_refused": True,
-               "disabled_COM4_CLI_refused": True,
+               "armed_wrong_port_token_CLI_refused": True,
+               "armed_no_port_status_passed": True,
                "original_claim_events_lock_unchanged": True,
                "physical_fixed_paths_unchanged": True,
                "scope": "disabled physical adapter tested only against disposable guest",
