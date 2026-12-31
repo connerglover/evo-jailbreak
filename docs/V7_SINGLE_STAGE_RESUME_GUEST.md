@@ -28,10 +28,20 @@ post-reset key. The foreground carrier wrote the same block and completion
 bit. A subsequent cold boot returned Home without another Archive write.
 All paths left signed images and unrelated Archive bytes unchanged.
 
+One targeted [GC-after-prefix control](../tools/probe_v7_stage_gc_after_prefix_guest.py)
+used copied flash with only the first 64 GD00 bytes staged. The OS completed
+GarbageCollect without a reset, kept every active Archive payload and signed
+image, discarded the unheaded prefix, and moved the free target from
+`0x00fa4b90` to `0x00faa414`. A subsequent foreground launch found the new
+erased target and wrote the exact GD00 block there before completing the
+marker. Evidence: `.build/v7-stage-prefix-gc-seqtgu9_/summary.json`. This
+proves restart from a changed free position for this single stage. It does
+not preserve unfinished bytes through compaction.
+
 This is an intermediate installation proof. The 7,168-byte hook was
 host-seeded; its guarded guest transfer is separate work. Only one data
-block is installed, with no new GCFIXF header. That staged data is outside
-an active Archive record, so GarbageCollect during installation is not
-covered. The checkpoint record still names stage 0; the one-bit marker is
-the progress signal for this trial, not a general multi-stage checkpoint
-journal. No calculator hardware or COM4 was accessed.
+block is installed, with no new GCFIXF header. The checkpoint record still
+names stage 0; the one-bit marker is the progress signal for this trial, not
+a general multi-stage checkpoint journal. Full-stage GarbageCollect,
+multi-stage relocation, and calculator hardware remain unverified. No COM4
+was accessed.
