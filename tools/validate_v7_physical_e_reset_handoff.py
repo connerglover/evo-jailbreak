@@ -88,6 +88,8 @@ def main() -> dict:
                       "--keys", "wait=3000", "--max-cycles", "800000000",
                       "--save-state", str(idle_state), "--screenshot", str(idle_screen))
     idle_hash = digest(idle_screen.read_bytes())
+    idle_flash = output / "idle-source.flash"
+    shutil.copyfile(flash, idle_flash)
     entered_screen = output / "entered.png"
     entered_report = run(output / "entered.txt", str(cli), "run", str(bundle),
                          "--flash-file", str(flash), "--load-state", str(state),
@@ -99,6 +101,24 @@ def main() -> dict:
             entered_hash != HOME_SHA256 or
             flash.read_bytes()[PROTECTED] != original[PROTECTED]):
         raise RuntimeError("no-key/Enter recovery control or protected flash differs")
+
+    # Bound the Enter trace to one input-state write. The same watchpoint
+    # must stay silent for the no-key branch; neither branch writes Archive.
+    watched = {}
+    for label, keys in (("enter", "enter wait=300"), ("wait", "wait=300")):
+        watched_flash = output / f"watch-{label}.flash"
+        shutil.copyfile(idle_flash, watched_flash)
+        watched[label] = run(output / f"watch-{label}.txt", str(cli), "run",
+                             str(bundle), "--flash-file", str(watched_flash),
+                             "--load-state", str(idle_state), "--keys", keys,
+                             "--watch-write", "200ca7d2", "--max-cycles",
+                             "300000000")
+        if watched_flash.read_bytes()[PROTECTED] != original[PROTECTED]:
+            raise RuntimeError("Enter trace changed protected flash")
+    input_event = "stop: watchpoint pc=0x0039f65e"
+    if (input_event not in watched["enter"] or
+            "stop: watchpoint" in watched["wait"]):
+        raise RuntimeError("bounded Enter input trace differs from no-key control")
 
     # A missing durable checkpoint must refuse before issuing the clear.
     checkpoint = next(item for item in entries(original)
@@ -114,6 +134,30 @@ def main() -> dict:
             refused_flash.read_bytes()[PROTECTED] != bytes(damaged)[PROTECTED] or
             user_hashes(refused_flash.read_bytes()) != users):
         raise RuntimeError("missing-checkpoint refusal reset or changed Archive")
+
+    # Model an interruption before the checkpoint's active status was made
+    # durable. The installed hook remains active, but reset must not start.
+    torn = bytearray(original)
+    torn[16 + checkpoint.header + 4] = 0
+    torn_flash = output / "retired-checkpoint.flash"
+    torn_flash.write_bytes(torn)
+    torn_report, _ = run_python(output, "retired-checkpoint", torn_flash,
+                                program, sender, cli, bundle)
+    torn_code = native_result(output / "retired-checkpoint-run.png")
+    if ("resets: 0 " not in torn_report or torn_code != 48 or
+            torn_flash.read_bytes()[PROTECTED] != bytes(torn)[PROTECTED]):
+        raise RuntimeError("retired-checkpoint interruption control changed flash or reset")
+
+    # The current checkpoint is durable but not consumed by the reset. This
+    # explicit replay control keeps the one-shot claim honest.
+    replay_flash = output / "replay.flash"
+    shutil.copyfile(flash, replay_flash)
+    replay_before = replay_flash.read_bytes()
+    replay_report, _ = run_python(output, "replay", replay_flash,
+                                  program, sender, cli, bundle)
+    replay_reset = "resets: 1 " in replay_report
+    if replay_flash.read_bytes()[PROTECTED] != replay_before[PROTECTED]:
+        raise RuntimeError("replayed reset request changed protected flash")
 
     # A plain system reset might skip the acknowledgement screen. Treat it as
     # equivalent only if it also removes the RAM Python installer program.
@@ -159,7 +203,13 @@ def main() -> dict:
         "no_key_home": idle_hash == HOME_SHA256,
         "no_key_screen_sha256": idle_hash,
         "enter_home": entered_hash == HOME_SHA256,
+        "enter_input_write_pc": "0x0039f65e",
+        "no_key_input_watchpoint_silent": True,
         "damaged_checkpoint_refused_without_reset_or_flash_write": True,
+        "retired_checkpoint_refused_without_reset_or_flash_write": True,
+        "retired_checkpoint_result": torn_code,
+        "explicit_replay_reset_again": replay_reset,
+        "durable_one_shot": not replay_reset,
         "direct_system_reset_control": {
             "system_resets": 1 if "resets: 1 " in direct_report else 0,
             "home_without_further_keys": direct_home,
