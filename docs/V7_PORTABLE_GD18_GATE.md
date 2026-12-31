@@ -17,9 +17,10 @@ the five-minute freshness bound, device identity, and exact backup hashes.
 The caller supplies this evidence; the gate does not capture it. A
 successful fake or guest snapshot cannot establish the current device state.
 
-`claim_once()` writes an offline review receipt using exclusive creation and
-refuses replay at the same path. The receipt records review of supplied
-evidence, not permission to run GD18. The existing physical GD18 controller
+`review_once()` verifies the package and snapshot together, then writes an
+offline review receipt using exclusive creation. It refuses replay at the
+same path. The receipt records review of supplied evidence and the portable
+ZIP hash, not permission to run GD18. The existing physical GD18 controller
 has its own separate one-use entry lock and review process.
 
 Run `python tools/validate_v7_portable_gd18_gate.py` for the fake/guest

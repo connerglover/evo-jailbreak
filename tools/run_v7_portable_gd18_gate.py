@@ -15,7 +15,8 @@ from typing import Mapping
 import zipfile
 
 from preflight_resident_v6_usb import BASELINE_INDEX, baseline, identity, parse_info
-from run_v7_portable_usb import DEVICE_IDENTITY_SHA256, STAGE_PREFIX, digest, package
+from run_v7_portable_usb import (DEVICE_IDENTITY_SHA256, STAGE_PREFIX,
+                                 ZIP_SHA256, digest, package)
 from usb_client import load_client
 import run_gd11_recovery_candidate as original
 import run_v7_after_gd12_offline as stage
@@ -89,13 +90,30 @@ def claim_once(path: Path, verified: dict) -> None:
     """Record one offline review; never replay an existing or ambiguous claim."""
     if (verified.get("parent_certificate_sha256") != PARENT_SHA256 or
             verified.get("stage") != STAGE or
-            verified.get("matched_archive_variables") != 13):
-        raise RuntimeError("GD18 offline claim requires verified snapshot")
+            verified.get("matched_archive_variables") != 13 or
+            verified.get("zip_sha256") != ZIP_SHA256):
+        raise RuntimeError("GD18 offline claim requires package and snapshot")
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("x", encoding="utf-8") as stream:
         json.dump({"kind": "portable_v7_gd18_offline_review_v1", **verified}, stream,
                   sort_keys=True, indent=2)
         stream.write("\n")
+
+
+def review_once(zip_path: Path, info_text: str,
+                observations: tuple[object, object], evidence: Path,
+                exports: Mapping[str, bytes], receipt: Path, *,
+                baseline_index: Path = BASELINE_INDEX,
+                now: float | None = None) -> dict:
+    """Verify both halves and create one offline receipt, with no transport."""
+    if receipt.exists():
+        raise RuntimeError("GD18 offline review receipt already exists; never replay")
+    released = verify_package(zip_path, baseline_index)
+    snapshot = verify_snapshot(info_text, observations, evidence, exports,
+                               baseline_index=baseline_index, now=now)
+    combined = {**released, **snapshot}
+    claim_once(receipt, combined)
+    return combined
 
 
 def main() -> None:

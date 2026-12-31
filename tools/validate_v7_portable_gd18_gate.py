@@ -76,11 +76,15 @@ def main() -> None:
     with patch.object(stage, "reviewed_parent", return_value={**parent, "sha256": "0" * 64}):
         refuse(lambda: gate.verify_package(ZIP), "parent")
     receipt = output / "one-use-review.json"
-    gate.claim_once(receipt, accepted)
+    reviewed = gate.review_once(ZIP, info, probes, evidence, exports, receipt,
+                                now=stamp + 2)
     before = receipt.read_bytes()
-    refuse(lambda: gate.claim_once(receipt, accepted), "exist")
+    refuse(lambda: gate.review_once(ZIP, info, probes, evidence, exports,
+                                    receipt, now=stamp + 2), "already exists")
     if receipt.read_bytes() != before:
         raise RuntimeError("replay changed the one-use review receipt")
+    if reviewed["zip_sha256"] != verified["zip_sha256"]:
+        raise RuntimeError("offline receipt did not bind the portable ZIP")
     cli = ROOT / "tools/run_v7_portable_gd18_gate.py"
     for args in (("--port", "COM_FAKE", "--install"), ("--probe",)):
         result = subprocess.run([sys.executable, str(cli), "--zip", str(ZIP), *args],
