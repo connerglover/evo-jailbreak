@@ -74,9 +74,16 @@ class CombinedStagesTest(unittest.TestCase):
         layout = MeasuredLayout(SOURCE_SHA256, entries(source)[-1].data - 44,
                                 old.data, old.header, old.length, fnv1a(old_raw),
                                 tuple((item.header, fnv1a(source[16 + item.header:16 + item.header + 44]))
-                                      for item in entries(source)))
+                                      for item in entries(source)),
+                                tuple((item.data, item.length,
+                                       fnv1a(source[16 + item.data:16 + item.data + item.length]))
+                                      for item in entries(source)
+                                      if item != old and item.length))
         start, _, _ = validate(source, data, meta, layout, 256)
         self.assertEqual(start, layout.free_header - len(data))
+        self.assertTrue(layout.required_spans)
+        with self.assertRaisesRegex(ValueError, "cover every other Archive payload"):
+            validate(source, data, meta, replace(layout, required_spans=()), 256)
         changed = bytearray(meta)
         struct.pack_into("<I", changed, 24, 12)
         with self.assertRaisesRegex(ValueError, "name metadata differs"):

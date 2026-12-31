@@ -6,8 +6,9 @@ flash; guest and hardware behavior remain unvalidated by this builder.
 
 Layout JSON fields: source_sha256, free_header, old_data, old_header,
 old_length, old_record_fnv1a32, required_headers (all Archive headers as
-[address, FNV-1a32] pairs), and optional required_spans ([address, size,
-FNV-1a32] triples). Addresses and hashes may be integers or hex strings.
+[address, FNV-1a32] pairs), and required_spans ([address, size, FNV-1a32]
+triples covering every other Archive payload). Addresses and hashes may be
+integers or hex strings.
 """
 
 from __future__ import annotations
@@ -101,6 +102,11 @@ def validate(source: bytes, data: bytes, header: bytes,
                 not (address + size <= start or address >= layout.free_header + 44) or
                 fnv1a(source[16 + address:16 + address + size]) != fingerprint):
             raise ValueError(f"measured protected span differs or includes mutable status at {address:#x}")
+    required_payloads = {(item.data, item.length) for item in records
+                         if item != old[0] and item.length}
+    guarded_payloads = {(address, size) for address, size, _ in layout.required_spans}
+    if not required_payloads <= guarded_payloads:
+        raise ValueError("required spans must cover every other Archive payload")
     return start, old_record, source[16 + layout.old_header:16 + layout.old_header + 44]
 
 

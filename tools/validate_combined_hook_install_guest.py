@@ -47,6 +47,9 @@ def measured(source: bytes) -> MeasuredLayout:
         required_headers=tuple((entry.header,
                                 fnv1a(source[16 + entry.header:16 + entry.header + 44]))
                                for entry in records),
+        required_spans=tuple((entry.data, entry.length,
+                              fnv1a(source[16 + entry.data:16 + entry.data + entry.length]))
+                             for entry in records if entry != item and entry.length),
     )
 
 

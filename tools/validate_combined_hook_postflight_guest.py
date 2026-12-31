@@ -10,7 +10,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-import shutil
+import tempfile
 
 from PIL import Image
 
@@ -27,6 +27,8 @@ from validate_resident_stage_gc import active_hashes
 
 SIGNED = slice(16 + 0x380000, 16 + 0x680000)
 PERSISTENT = slice(16 + 0x380000, 16 + 0x1000000)
+COLD_HOME_SHA256 = "c35db1a28f0b956201620b3dff56f8c14ec9745cf35b08df2ae746f6f263cdfa"
+POST_GC_HOME_SHA256 = "113d2b3019be90b213f201f8217127b5fa7e5ecf44f2cb03c03e9a3289f6d6fe"
 
 
 def sha(raw: bytes) -> str:
@@ -50,30 +52,29 @@ def main(output: Path) -> dict:
     first = manifest["stages"][0]
     if first["label"] != "data" or first["index"] != 0:
         raise RuntimeError("first guarded data stage differs")
-    interrupted = output / "interrupted-first.flash"
+    # A fresh interruption trial on each invocation prevents cached evidence
+    # from being mistaken for a newly executed stage.
+    interruption = Path(tempfile.mkdtemp(prefix="interrupted-first-", dir=output))
+    interrupted = interruption / "working.flash"
     prefix = bytearray(source)
     target = int(first["target_vma"], 16)
     installed_data = flash.read_bytes()[16 + target:16 + target + 16]
     prefix[16 + target:16 + target + 16] = installed_data
     sender = ROOT.parent / "ti84evo-emu/target/release/evo-jailbreak.exe"
-    sent_state = output / "interrupted-first-sent.state"
+    sent_state = interruption / "sent.state"
     if sha(Path(first["program"]).read_bytes()) != first["program_sha256"]:
         raise RuntimeError("first-stage executable differs from manifest")
-    if not sent_state.is_file():
-        interrupted.write_bytes(prefix)
-        run(output / "interrupted-first-send.txt", str(sender), str(bundle),
-            str(interrupted), first["program"], "INSTALL", str(sent_state))
-    resumed_screen = output / "interrupted-first.png"
-    report_path = output / "interrupted-first.txt"
-    if resumed_screen.is_file() and report_path.is_file():
-        resumed = report_path.read_text()
-    else:
-        if interrupted.read_bytes()[PERSISTENT] != prefix[PERSISTENT]:
-            raise RuntimeError("interrupted stage transfer changed persistent flash")
-        resumed = run(report_path, str(cli), "run", str(bundle),
-                      "--flash-file", str(interrupted), "--load-state", str(sent_state),
-                      "--keys", PYTHON_KEYS, "--max-cycles", "650000000",
-                      "--screenshot", str(resumed_screen))
+    interrupted.write_bytes(prefix)
+    run(interruption / "send.txt", str(sender), str(bundle),
+        str(interrupted), first["program"], "INSTALL", str(sent_state))
+    resumed_screen = interruption / "resumed.png"
+    report_path = interruption / "resumed.txt"
+    if interrupted.read_bytes()[PERSISTENT] != prefix[PERSISTENT]:
+        raise RuntimeError("interrupted stage transfer changed persistent flash")
+    resumed = run(report_path, str(cli), "run", str(bundle),
+                  "--flash-file", str(interrupted), "--load-state", str(sent_state),
+                  "--keys", PYTHON_KEYS, "--max-cycles", "650000000",
+                  "--screenshot", str(resumed_screen))
     after_resume = interrupted.read_bytes()
     lo, hi = 16 + target, 16 + target + first["bytes"]
     if ("resets: 0 " not in resumed or
@@ -87,7 +88,8 @@ def main(output: Path) -> dict:
     if installed[SIGNED] != source[SIGNED]:
         raise RuntimeError("installed guest signed bytes differ")
     home, home_screen = guest_run(output, "installed-cold-home", cli, bundle, flash)
-    if flash.read_bytes()[PERSISTENT] != installed[PERSISTENT]:
+    if (sha(home_screen.read_bytes()) != COLD_HOME_SHA256 or
+            flash.read_bytes()[PERSISTENT] != installed[PERSISTENT]):
         raise RuntimeError("installed hook cold boot changed flash or Home")
     selected, selected_screen = guest_run(
         output, "installed-icon-selected", cli, bundle, flash, home,
@@ -117,8 +119,9 @@ def main(output: Path) -> dict:
             active_hashes(compacted) != baseline or compacted[SIGNED] != source[SIGNED]):
         raise RuntimeError("GarbageCollect changed active Archive or signed bytes")
     cold, cold_screen = guest_run(output, "installed-post-gc-cold", cli, bundle, flash)
-    if compacted[SIGNED] != flash.read_bytes()[SIGNED]:
-        raise RuntimeError("post-GarbageCollect cold boot changed signed bytes")
+    if (sha(cold_screen.read_bytes()) != POST_GC_HOME_SHA256 or
+            compacted[SIGNED] != flash.read_bytes()[SIGNED]):
+        raise RuntimeError("post-GarbageCollect cold boot changed Home or signed bytes")
     _, after_screen = guest_run(
         output, "installed-post-gc-icon", cli, bundle, flash, cold,
         keys="down down down down wait=300", cycles=400000000)
@@ -136,6 +139,7 @@ def main(output: Path) -> dict:
     result = {"scope": "guest-installed combined GCFIXC postflight; emulator only",
               "installed_output": str(output), "cold_home_sha256": sha(home_screen.read_bytes()),
               "interrupted_first_block_resumed_within_stage": True,
+              "interruption_trial": str(interruption),
               "first_stage_executable_sha256_verified": True,
               "interrupted_screen_sha256": sha(resumed_screen.read_bytes()),
               "selected_icon_sha256": sha(selected_icon),
