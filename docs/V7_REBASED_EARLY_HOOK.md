@@ -126,8 +126,8 @@ user records, and the signed-image bytes were preserved. Evidence:
 This confirms that the existing EVOP runtime prefix in the source-built
 12 KiB `GCFIXD` record coexists with the early `GD00` decoder. The decoder
 occupies the slot previously used by the *GCFIXC follow-up installer runner*.
-That final runner was not exercised here; a complete autonomous v7 sequence
-still needs both functions housed together. This result is emulator-only and
+That final runner was not exercised in this control; the combined record is
+tested below. This result is emulator-only and
 does not migrate the current physical installation.
 
 ## Combined early decoder and final follow-up runner
@@ -152,9 +152,9 @@ Evidence: `.build/v7-dual-runner-ogheyyrs/summary.json`.
 
 This proves layout capacity, guarded guest installation, and positive GD00
 resume. The GCFIXC follow-up runner was rebuilt with the new hook-prefix
-fingerprint and copied to RAM, but its *activation* has not yet been tested.
-That requires a separate guest fixture with the grouped EVSA-EVSD/EVCKPA
-modules and no conflicting GD00 target. The 45-stage bootstrap remains
+fingerprint and copied to RAM, but its *activation* was not tested in this
+capacity control. The follow-up controls below use a separate guest fixture
+with grouped EVSA-EVSD/EVCKPA modules and no conflicting GD00 target. The 45-stage bootstrap remains
 host-driven. The physical GD00-GD10 installation uses another layout and is
 outside this experiment.
 
@@ -174,9 +174,35 @@ target erased, and reached Home without a reset. Evidence:
 `.build/v7-dual-followup-wkz_rxu_/summary.json`.
 
 This is a **host-patched runner control**, because the saved installed hook
-still holds the pre-rebind runner. A transferable dual record must include
-the rebound module table at build time and be guest-installed again. The
+still holds the pre-rebind runner. The transferable dual record below includes
+the rebound module table at build time and was guest-installed again. The
 control used the base EVSA module: a damaged later module can leave earlier
-data blocks written before refusal. Rebuilding the gated EVSA preflight
-against all rebound module fingerprints remains necessary for a no-write
-later-module refusal guarantee. Neither path is a physical install.
+data blocks written before refusal. The next section rebuilds the gated EVSA
+preflight against all rebound module fingerprints for a no-write later-module
+refusal guarantee. Neither path is a physical install.
+
+## Transferable dual record with gated grouped modules
+
+`tools/build_v7_dual_rebound_bundle.py` rebuilds EVSB-EVSD for the dual
+hook's prefix and derives their Archive fingerprints from guest transfers.
+It uses those fingerprints to rebuild EVSA's all-module preflight, then
+rebuilds the 2,720-byte follow-up runner's module table. The
+`--full-bundle` mode of `tools/validate_v7_dual_runner_capacity.py` includes
+that runner in the source-built 12 KiB GCFIXD record **before** its 45
+guarded guest installation stages. This variant has hook data SHA-256
+`9e7c9fe337466072f0cc22a78ca18a9e3ab8d8370bad625373515ecd6e1cbf9f`.
+Guest-transferred GD00 still resumed on Reset RAM with marker `0x55`, an
+exact RAM copy, and preserved signed and active user Archive bytes. Evidence:
+`.build/v7-dual-runner-g10y99y5/summary.json`.
+
+`tools/validate_v7_dual_runner_transferable.py` reused that installed hook
+without a host patch. Guest-transferred EVSA-EVSD and EVCKPA installed
+GCFIXC, retired GCFIXD, and returned Home with the expected checkpoint.
+In a separate guest copy, one changed EVSB payload digit caused EVSA's
+preflight to return `0x6b`; all 6,188 bytes of the GCFIXC data and header
+target stayed erased. The signed images and prior active user records were
+preserved. Evidence: `.build/v7-dual-transferable-zivrsxl8/summary.json`.
+
+The original physical GD00-GD10 layout cannot use this candidate. Its
+bootstrap still requires 45 host-driven native stages, so it is not yet a
+one-click installer or a hardware-tested package.

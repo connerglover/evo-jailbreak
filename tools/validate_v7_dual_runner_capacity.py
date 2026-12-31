@@ -13,6 +13,7 @@ import tempfile
 from archive_checkpoint_scan import entries
 from audit_launcher_registry import ROOT, audit
 from build import compile_payload
+from build_v7_dual_rebound_bundle import build as build_rebound_bundle
 from build_gc_fix14 import Layout, retire_source
 from build_segmented_app_installer import fnv1a, make_stage
 from package_resident_bundle_transfer import archived_wrapper, load_client
@@ -37,7 +38,7 @@ DISPATCHER_RAM = RUNNER_RAM + DISPATCHER_OFFSET - 8192
 RUNNER_LENGTH = 2720
 
 
-def build_dual(output: Path) -> tuple[Path, Path, dict]:
+def build_dual(output: Path, *, gated_bundle: bool = False) -> tuple[Path, Path, dict]:
     # Reuse the proven layout and record-length calculation, then regenerate
     # every data stage against the combined image and its new prefix fingerprint.
     (output / "base").mkdir()
@@ -71,15 +72,20 @@ def build_dual(output: Path) -> tuple[Path, Path, dict]:
         raise RuntimeError("dual Home wrapper exceeds 92-byte slot")
     data[HOOK_WRAPPER_OFFSET:HOOK_WRAPPER_OFFSET + 92] = wrapper + b"\xff" * (92 - len(wrapper))
     prefix_fnv = fnv1a(data[:8192])
-    manifest = json.loads((ROOT / ".build/resident-v7-source-a/gate/bundle-manifest.json")
-                          .read_text(encoding="utf-8"))
-    manifest["old_prefix_fnv"] = f"0x{prefix_fnv:08x}"
-    reference = ROOT / ".build/resident-v6-eager-candidate-retryall/candidate/bundle"
-    (output / "final-runner").mkdir()
-    final_runner = build_runner(output / "final-runner", manifest,
-                                (reference / "GCFIXC.data.bin").read_bytes(),
-                                (reference / "GCFIXC.header.bin").read_bytes(),
-                                old_name="GCFIXD")
+    if gated_bundle:
+        final_runner, _, bundle_info = build_rebound_bundle(output / "rebound",
+                                                             prefix_fnv)
+    else:
+        manifest = json.loads((ROOT / ".build/resident-v7-source-a/gate/bundle-manifest.json")
+                              .read_text(encoding="utf-8"))
+        manifest["old_prefix_fnv"] = f"0x{prefix_fnv:08x}"
+        reference = ROOT / ".build/resident-v6-eager-candidate-retryall/candidate/bundle"
+        (output / "final-runner").mkdir()
+        final_runner = build_runner(output / "final-runner", manifest,
+                                    (reference / "GCFIXC.data.bin").read_bytes(),
+                                    (reference / "GCFIXC.header.bin").read_bytes(),
+                                    old_name="GCFIXD")
+        bundle_info = None
     if len(final_runner) != RUNNER_LENGTH:
         raise RuntimeError(f"rebuilt follow-up runner changed length to {len(final_runner)}")
     data[8192:12288] = b"\xff" * 4096
@@ -177,6 +183,8 @@ def build_dual(output: Path) -> tuple[Path, Path, dict]:
             "unused_extension_bytes": 4096 - len(final_runner) - len(decoder) - len(dispatcher),
             "prefix_fnv": f"0x{prefix_fnv:08x}", "stage_count": len(stages),
             "hook_data_sha256": digest(data), "GD00_record_length": record_length,
+            "all_module_gate": gated_bundle,
+            "rebound_bundle": bundle_info,
             "rebased_GD00_target_vma": f"0x{stage_address:08x}"}
     (output / "capacity.json").write_text(json.dumps(info, indent=2) + "\n")
     return candidate, wrapper_file, info
@@ -186,6 +194,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--inspect-output", type=Path,
                         help="inspect a finished guest run without replaying any stage")
+    parser.add_argument("--full-bundle", action="store_true",
+                        help="embed runner bound to rebuilt guarded EVSA-EVSD modules")
     args = parser.parse_args()
     bundle = ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2"
     cli = ROOT.parent / "ti84evo-emu/target/release/evo-cli.exe"
@@ -199,7 +209,7 @@ def main() -> None:
         installed = Path(json.loads((output / "guest-install.txt").read_text(
             encoding="utf-8"))["output"]) / "working.flash"
     else:
-        candidate, stage, info = build_dual(output)
+        candidate, stage, info = build_dual(output, gated_bundle=args.full_bundle)
         guest = subprocess.run(("python", str(ROOT / "tools/validate_guest_resident_upgrade.py"),
                                 "--source-flash", str(SOURCE), "--stage-dir", str(candidate)),
                                cwd=ROOT, capture_output=True, text=True, timeout=900)
