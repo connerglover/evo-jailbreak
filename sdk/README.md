@@ -27,8 +27,9 @@ RAM. Continuing the callback after creation left a stale key event in the
 earlier control; see [the lifecycle tests](../docs/EVOP_RAM_LIFECYCLE.md).
 Other variable types and calculator hardware are untested. The packaged v1
 `write_var` callback remains null. Separate opt-in v2 prototypes cover a
-[guarded RAM List value](../docs/EVOP_V2_WRITE_VAR.md) and a
-[guarded RAM AppVar byte](../docs/EVOP_V2_APPVAR_BYTE.md) in the emulator.
+[guarded RAM List value](../docs/EVOP_V2_WRITE_VAR.md), a
+[fixed RAM AppVar byte](../docs/EVOP_V2_APPVAR_BYTE.md), and a
+[bounded AppVar payload offset](../docs/EVOP_V2_APPVAR_OFFSET.md) in the emulator.
 The [write service boundary](../docs/EVOP_WRITE_VAR_POLICY.md) lists the
 supported opt-in RAM list operations and the checks required before a general
 callback can be enabled.
