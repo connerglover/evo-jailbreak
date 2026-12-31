@@ -14,7 +14,7 @@ first-stage target. It then programs the slot's two four-byte words in order,
 checking each read-back. A moved record is refused until the caller measures
 its new address and builds a new writer.
 
-The run at `.build/journal-slot-guest-ri9dgnqm/summary.json` observed:
+The full rerun at `.build/journal-slot-guest-hnh0y740/summary.json` observed:
 
 | Trial | Guest line | Persistent flash |
 | --- | --- | --- |
