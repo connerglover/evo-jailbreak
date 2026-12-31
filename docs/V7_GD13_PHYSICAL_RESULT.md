@@ -25,5 +25,5 @@ repeat `GD13`. Screenshots, 39 exports, and ordered USB events are saved under
 This establishes the measured physical stage result, next-stage status, and
 visible Archive exports. The calculator's full flash was not dumped. An
 independent disposable emulator trial showed the expected target-only flash
-change and unchanged signed bytes. GD14 remains unrun and requires a separately
-reviewed parent pin, fresh probes, and its own one-use entry.
+change and unchanged signed bytes. GD14 subsequently passed its own guarded
+physical continuation; see [its result](V7_GD14_PHYSICAL_RESULT.md).
