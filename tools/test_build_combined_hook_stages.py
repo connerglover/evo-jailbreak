@@ -16,6 +16,8 @@ from build import compile_payload
 from build_combined_hook_stages import MeasuredLayout, build, validate
 from build_combined_checkpoint_plan import (action, build as checkpoint_plan,
                                             classify, payloads, select)
+from build_combined_checkpoint_lane import (compile_append, layout as checkpoint_lane,
+                                            model_append)
 from build_segmented_app_installer import fnv1a
 
 
@@ -69,6 +71,50 @@ class CombinedStagesTest(unittest.TestCase):
             plan = checkpoint_plan(result, data, meta, source)
             self.assertEqual(len(plan["checkpoints"]), 59)
             self.assertEqual(plan["stage_count"], 58)
+            lane = checkpoint_lane(source, plan, len(data))
+            self.assertLess(lane["hook_start"], lane["final_hook_header"])
+            self.assertLess(lane["final_hook_header"], lane["positions"][-1]["data"])
+            one = model_append(source, plan, lane, 1)
+            self.assertEqual(model_append(one, plan, lane, 1), one)
+            first_checkpoint = plan["checkpoints"][0]
+            checkpoint_data = bytes.fromhex(first_checkpoint["data_hex"])
+            checkpoint_header = bytes.fromhex(first_checkpoint["header_hex"])
+            checkpoint_position = lane["positions"][0]
+            prefix = bytearray(source)
+            prefix[16 + checkpoint_position["data"]:16 + checkpoint_position["data"] + 8] = checkpoint_data[:8]
+            self.assertEqual(model_append(bytes(prefix), plan, lane, 1), one)
+            tail_prefix = bytearray(source)
+            tail_prefix[16 + checkpoint_position["data"]:16 + checkpoint_position["header"]] = checkpoint_data
+            tail_prefix[16 + checkpoint_position["header"] + 4:16 + checkpoint_position["header"] + 12] = checkpoint_header[4:12]
+            self.assertEqual(model_append(bytes(tail_prefix), plan, lane, 1), one)
+            damaged_checkpoint = bytearray(prefix)
+            damaged_checkpoint[16 + checkpoint_position["data"]] = 0
+            with self.assertRaisesRegex(ValueError, "damaged"):
+                model_append(bytes(damaged_checkpoint), plan, lane, 1)
+            final_lane = model_append(one, plan, lane, 59)
+            self.assertEqual(model_append(final_lane, plan, lane, 59), final_lane)
+            with self.assertRaisesRegex(ValueError, "chain differs"):
+                model_append(final_lane, plan, lane, 58)
+            overfull = {**plan, "checkpoints": plan["checkpoints"] + plan["checkpoints"][:5]}
+            with self.assertRaisesRegex(ValueError, "record bound"):
+                checkpoint_lane(source, overfull, len(data))
+            occupied = bytearray(source)
+            occupied[16 + lane["hook_start"]] = 0
+            with self.assertRaisesRegex(ValueError, "source or hook"):
+                checkpoint_lane(bytes(occupied), plan, len(data))
+            occupied_plan = {**plan, "binding": {**plan["binding"],
+                "source_sha256": hashlib.sha256(occupied).hexdigest()}}
+            with self.assertRaisesRegex(ValueError, "occupied"):
+                checkpoint_lane(bytes(occupied), occupied_plan, len(data))
+            relocated = bytearray(one)
+            relocated[16 + layout.old_header + 4] = 0
+            with self.assertRaisesRegex(ValueError, "chain changed"):
+                model_append(bytes(relocated), plan, lane, 2)
+            for index in range(59):
+                compiled = compile_append(plan, lane, index, output / f"append-{index}")
+                self.assertLessEqual(compiled["payload_bytes"], 32768)
+                source_text = (output / f"append-{index}" / f"append-{index:02d}.c").read_text()
+                self.assertIn(f"cursor == 0x{lane['positions'][index]['header']:08x}u", source_text)
             wanted = payloads(result, data, meta, source)
             records = [(bytes.fromhex(c["data_hex"]), bytes.fromhex(c["header_hex"]))
                        for c in plan["checkpoints"]]
