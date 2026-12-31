@@ -46,8 +46,7 @@ def build(output: Path, sources: tuple[bytes, bytes], *,
                      encoding="utf-8")
     modified.write_text(tick_text.replace(
         anchor,
-        "chain:\n    mov r7,lr\n    ldr r0,=0x2014063c\n"
-        "    ldr r0,[r0]\n    subs r0,#255\n"
+        "chain:\n    mov r7,lr\n    ldr r0,=0x20142301\n"
         "    ldrb r1,[r0]\n    cmp r1,#255\n    beq prompt_helper_absent\n"
         "    blx r0\nprompt_helper_absent:\n    mov lr,r7\n"
         "#ifdef EVO_HOME18_GUEST").replace(
@@ -57,11 +56,13 @@ def build(output: Path, sources: tuple[bytes, bytes], *,
     if len(stock_tick) != 732 or len(auto_tick) > 1024 or len(auto_tick) % 4:
         raise RuntimeError("Home18 tick size is outside its slot")
     runtime, _header, runtime_manifest = build_runtime(
-        output / "runtime", sources, tick_words=len(auto_tick) // 4)
+        output / "runtime", sources, tick_words=len(auto_tick) // 4,
+        extra_hook_defines=("EVO_GC_PROMPT_HELPER_RAM=0x20142000",
+                            "EVO_GC_PROMPT_HELPER_OFFSET=13056"))
     runtime_length = len(runtime)
     helper_offset = runtime_length
     data_length = runtime_length + 1024
-    if (runtime_length % 256 or data_length > 16384 or
+    if (runtime_length != 13056 or data_length > 16384 or
             runtime[5120:5120 + len(stock_tick)] != stock_tick or
             runtime[5120 + len(stock_tick):5120 + len(auto_tick)] !=
             b"\xff" * (len(auto_tick) - len(stock_tick))):

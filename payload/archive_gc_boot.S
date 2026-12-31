@@ -336,6 +336,21 @@ copy_tick:
     str r3,[r1],#4
     subs r2,#1
     bne copy_tick
+#ifdef EVO_GC_PROMPT_HELPER_RAM
+    /* The SysTick prompt helper must execute from RAM while Archive flash
+     * moves during GarbageCollect. Copy its complete final bank first. */
+    ldr r0,[r5,#16]
+    subs r0,r5,r0
+    movw r2,#EVO_GC_PROMPT_HELPER_OFFSET
+    add r0,r2
+    ldr r1,=EVO_GC_PROMPT_HELPER_RAM
+    movw r2,#256
+copy_prompt_helper:
+    ldr r3,[r0],#4
+    str r3,[r1],#4
+    subs r2,#1
+    bne copy_prompt_helper
+#endif
     ldr r0,[r5,#16]
     subs r0,r5,r0
 #ifdef EVO_GC_SELECTOR_WORDS

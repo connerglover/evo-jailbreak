@@ -26,7 +26,8 @@ def sha(value: bytes) -> str:
 
 
 def build(output: Path, sources: tuple[bytes, bytes], *,
-          tick_words: int | None = None) -> tuple[bytes, bytes, dict]:
+          tick_words: int | None = None,
+          extra_hook_defines: tuple[str, ...] = ()) -> tuple[bytes, bytes, dict]:
     if output.exists():
         raise RuntimeError("use a fresh disposable build directory")
     output.mkdir(parents=True)
@@ -73,7 +74,7 @@ def build(output: Path, sources: tuple[bytes, bytes], *,
          f"EVO_GC_SELECTOR_WORDS={prior['selector_bytes'] // 4}",
          "EVO_GC_SELECTOR_OFFSET=4096", "EVO_GC_SELECTOR_RAM=0x20170000",
          "EVO_GC_RETIRE_OLD_PREFIX_FNV=0x1bf73b83",
-         "EVO_GC_RETIRE_OLD_GCFIXE=1"))
+         "EVO_GC_RETIRE_OLD_GCFIXE=1", *extra_hook_defines))
     if (len(hook) > 1536 - 112 or len(hook) % 4 or len(provider) % 4):
         raise RuntimeError("runtime EVIC hook or provider exceeds RAM slot")
     data = bytearray(base + b"\xff" * (data_size - len(base)))

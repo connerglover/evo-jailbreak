@@ -42,7 +42,18 @@ also reset during GarbageCollect and left an invalid Archive header at
 hook data SHA-256 in that pre-stage control was
 `3495f9fbd69b55cf67decd5df716962182158aa097f46d70865822129ea21b50`.
 
-The combined hook is **not GarbageCollect safe**. The validator intentionally
-fails if GarbageCollect resets or changes active Archive hashes. The passing
-standalone icon and auto-stage variants do not establish the combined hook's
-GC behavior. Keep the physical package unchanged.
+The failure came from the combined SysTick callback calling its prompt helper
+directly in Archive flash while GarbageCollect moved that flash. The guest-only
+hook now copies the helper's final 1,024-byte bank to RAM at `0x20142000`
+before enabling the RAM SysTick vector, and calls its Thumb entry at
+`0x20142301`. The tick, provider, and icon loader remain RAM resident.
+
+The corrected combined run at `.build/evop-home-auto-t9qzk81l/summary.json`
+passed automatic GD00 after Reset RAM, exact selected and idle icon art and
+both example launches before and after GarbageCollect, Apps-list access, and
+a final cold boot. GarbageCollect logged zero resets; active Archive payload
+hashes and signed images remained unchanged. The combined hook is still
+**host-seeded on copied emulator flash**. Its 14,080-byte guarded guest
+installer, calculator hardware, icon replacement during this combined run,
+and a full multi-stage self-resuming installer remain unverified. Keep the
+physical package unchanged.
