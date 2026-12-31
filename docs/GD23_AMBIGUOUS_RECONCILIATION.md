@@ -7,6 +7,14 @@ lock exist. `GD23/boundary.json` does not exist. This is **unresolved**;
 `NATIVE 42` alone does not prove the 256-byte block or final stage status.
 Do not replay GD23 or remove its original claim and lock.
 
+After the interrupted run, a separate read-only USB screenshot at
+`.build/usb-control/gd23-passive-recovery-2026-12-30-a/current-screen.png`
+showed `GDNEXT 88` (SHA-256
+`9e4665af3a2de26bcf2ab9d2b45868e50736f24fdc95f0ae69f3da596a7ccd4f`).
+The owner independently read the same line on the calculator. This later
+screen does not replace the missing original postflight capture or the
+target-block and Archive readbacks.
+
 `python tools/reconcile_gd23_ambiguous_candidate.py` checks the saved
 claim, marker, lock, event log, prewrite screenshots, writer screenshot,
 physical GD22 parent, source-built GD23 package, and the two saved prewrite
