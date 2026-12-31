@@ -11,7 +11,8 @@ stops automatic prompt dismissal after GarbageCollect. A
 [host-seeded guest trial](V7_AUTO_EVOP_BOOT_GUEST.md) joined the boot queue and
 foreground callback: Reset RAM opened the archived carrier without a key and
 completed its marker. A later [single-stage trial](V7_SINGLE_STAGE_RESUME_GUEST.md)
-also resumed one manifest-bound GD data block in that foreground carrier;
+also resumed one manifest-bound GD data block in that foreground carrier,
+including with the hook installed through guarded guest stages;
 GarbageCollect discarded an unfinished prefix, after which the carrier
 restarted at the new free position. The multi-stage installer and hardware
 path remain open.
@@ -27,7 +28,7 @@ path remain open.
 ## Remaining work
 
 - Turn the emulator's package-input and artifact index into a transferable package guarded for the physical calculator's current layout. The generated checkpoint is not a hardware deployment credential.
-- Make the boot hook restore **and launch** the archived installer after a Reset RAM that interrupts installation. A host-seeded guest hook opens a dedicated archived EVOP carrier and the carrier executes one saved GD data stage. The full stage sequence and its completion record have not been validated from a guest-installed hook.
+- Extend the guest-installed boot hook's one-stage automatic resume to the full stage sequence and completion record. The current integrated test arms its one-use marker on a disposable host copy before Reset RAM.
 - Cover interruptions at every data and commit write boundary, and confirm that module cleanup keeps enough free RAM across the full sequence.
 - Build a package guarded for the calculator's current OS and Archive contents. Verify its preflight and backups before any hardware installation.
 
