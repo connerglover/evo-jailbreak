@@ -1,4 +1,12 @@
-# GD23 read-only reconciliation arming review
+# GD23 read-only reconciliation (spent, incomplete)
+
+One supervised read-only COM4 attempt verified and saved all 13 baseline
+Archive exports. It then recorded `before_transfer` for `GDNEXT`, but USB
+failed during the File Manager selection screenshot. There is no
+`before_run`, result screenshot, `GDBK23` transfer, or reconciliation receipt.
+Its separate one-use claim and lock exist and must not be replayed. The
+original GD23 claim, marker, lock, event log, and RAM-cleanup receipt retain
+their pinned hashes. The GD23 block remains unverified.
 
 The independent audit accepted the one-use exact-name RAM cleanup receipt.
 The cleanup boundary is SHA-256

@@ -4,6 +4,8 @@ The last completed calculator boundary is `GDNEXT 87` after GD22. GD23
 reported `NATIVE 42`, but its postflight screenshot failed over USB. Its
 one-use claim and lock exist; no GD23 boundary has been established.
 Do not replay GD23 or start GD24.
+The separate read-only GD23 reconciliation attempt also stopped before its
+first probe ran; its own claim and lock are preserved for manual review.
 
 | Stage | Postflight | Result |
 | --- | --- | --- |
