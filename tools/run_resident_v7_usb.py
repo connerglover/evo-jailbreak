@@ -169,15 +169,16 @@ class Journal:
             rows.append(row)
         return rows
 
-    def bind(self, device_identity: str) -> None:
+    def bind(self, device_identity: str,
+             package_sha256: str = ZIP_SHA256) -> None:
         rows = self.events()
         if rows:
             if (rows[0].get("event") != "session_bound" or
-                    rows[0].get("package_sha256") != ZIP_SHA256 or
+                    rows[0].get("package_sha256") != package_sha256 or
                     rows[0].get("device_identity_sha256") != device_identity):
                 raise RuntimeError("v7 journal is bound to another package or device")
         else:
-            self.record("session_bound", package_sha256=ZIP_SHA256,
+            self.record("session_bound", package_sha256=package_sha256,
                         device_identity_sha256=device_identity)
 
     def record(self, event: str, **fields) -> None:
@@ -223,12 +224,13 @@ def stage_lock(directory: Path):
 
 class Controller:
     def __init__(self, backend, journal: Journal, metadata: dict,
-                 expected_identity: str = DEVICE_IDENTITY_SHA256):
+                 expected_identity: str = DEVICE_IDENTITY_SHA256,
+                 package_sha256: str = ZIP_SHA256):
         self.backend = backend
         self.journal = journal
         self.metadata = metadata
         self.expected_identity = expected_identity
-        self.journal.bind(expected_identity)
+        self.journal.bind(expected_identity, package_sha256)
 
     def gate(self, *, fresh: bool) -> int:
         fingerprint = checked_identity(self.backend.info(), self.expected_identity)

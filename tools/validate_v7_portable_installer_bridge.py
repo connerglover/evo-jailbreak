@@ -165,14 +165,18 @@ def exercise(zip_path: Path, output: Path) -> dict:
     fake = FakeUsb(exports, output)
     journal = installer.Journal(output / "fake-controller.jsonl")
     controller = installer.Controller(fake, journal, metadata,
-                                      expected_identity=expected_identity)
+                                      expected_identity=expected_identity,
+                                      package_sha256=verified["zip_sha256"])
     if controller.gate(fresh=True) != 64:
         raise RuntimeError("portable controller did not stop at GDNEXT 64")
     if (fake.calls != ["info", "gdnext", "gcres", "--get-info", "--list-files",
                        *(["--get-file"] * len(exports)), "--list-files", "--get-info"] or
             not journal.has("visible_backup_checked") or
+            journal.events()[0].get("package_sha256") != verified["zip_sha256"] or
             len(fake.records) != 1 or fake.records[0]["event"] != "v7_visible_backup_verified"):
         raise RuntimeError("controller did not require the visible export backup")
+    refused(lambda: journal.bind(expected_identity, installer.ZIP_SHA256),
+            "another package")
 
     changed = dict(exports)
     first = next(iter(changed))
@@ -180,7 +184,8 @@ def exercise(zip_path: Path, output: Path) -> dict:
     bad_backup = FakeUsb(changed, output)
     refused(lambda: installer.Controller(
         bad_backup, installer.Journal(output / "bad-backup.jsonl"), metadata,
-        expected_identity=expected_identity).gate(fresh=True), "backup")
+        expected_identity=expected_identity,
+        package_sha256=verified["zip_sha256"]).gate(fresh=True), "backup")
     if "--get-file" not in bad_backup.calls or "--list-files" not in bad_backup.calls:
         raise RuntimeError("backup refusal did not reach the export check")
 
@@ -188,7 +193,8 @@ def exercise(zip_path: Path, output: Path) -> dict:
     bad_layout.gcres_lines = (EXPECTED_GCRES[0], "GCSPACE 16517352 0", EXPECTED_GCRES[2])
     refused(lambda: installer.Controller(
         bad_layout, installer.Journal(output / "bad-layout.jsonl"), metadata,
-        expected_identity=expected_identity).gate(fresh=True), "layout")
+        expected_identity=expected_identity,
+        package_sha256=verified["zip_sha256"]).gate(fresh=True), "layout")
     if "--get-file" in bad_layout.calls:
         raise RuntimeError("changed layout reached the backup gate")
 
@@ -196,10 +202,12 @@ def exercise(zip_path: Path, output: Path) -> dict:
     bad_identity.info_text = INFO.replace("123456789", "123456788")
     refused(lambda: installer.Controller(
         bad_identity, installer.Journal(output / "bad-identity.jsonl"), metadata,
-        expected_identity=expected_identity).gate(fresh=True), "identity")
+        expected_identity=expected_identity,
+        package_sha256=verified["zip_sha256"]).gate(fresh=True), "identity")
     if bad_identity.calls != ["info"]:
         raise RuntimeError("wrong identity reached an Archive operation")
     summary = {"zip_sha256": verified["zip_sha256"],
+               "journal_package_sha256": journal.events()[0]["package_sha256"],
                "payload_files": verified["payload_files"],
                "stage_count": len(metadata["indices"]),
                "wrapper_count": len(metadata["wrappers"]["records"]),
@@ -208,6 +216,7 @@ def exercise(zip_path: Path, output: Path) -> dict:
                "changed_zip_index_refused_before_extraction": True,
                "controller_gate": "GDNEXT 64",
                "wrong_identity_layout_backup_refused": True,
+               "different_package_resume_refused": True,
                "writer_calls": 0,
                "scope": "portable extraction and desktop-controller fake preflight; no USB"}
     (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")

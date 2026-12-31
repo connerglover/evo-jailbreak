@@ -14,8 +14,9 @@ extracted 41-stage and five-wrapper manifests, then calls the actual v7
 desktop controller's **read-only** `gate(fresh=True)` with a fake USB backend.
 That backend supplies the saved 13-variable Archive exports. The control
 requires `GDNEXT 64`, the expected GCRES layout, and a matching export backup.
-It also proves that a changed device identity, Archive layout, or export is
-refused. The summary and fake controller journals are written under an
+The controller journal binds to the verified portable ZIP hash; a resume
+against the older fixed-package hash is refused. A changed device identity,
+Archive layout, or export is also refused. The summary and fake controller journals are written under an
 ignored `.build/v7-bridge-*` directory.
 
 This does not enable a portable physical install. The physical controller's
