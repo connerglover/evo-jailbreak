@@ -21,6 +21,7 @@ from build_evo_program import build as build_program
 from build_evop_registry import build as build_registry
 from build_gc_boot_record import build as build_boot_record
 from evo_sdk import package_carrier
+from home_icon import decode as decode_home_icon, example_icon
 from probe_apps_menu_regression import KEYS as APPS_KEYS, FIXED_APPS_LIST_SHA256
 from probe_evop_home18_dispatch_guest import send
 from probe_launcher_capacity import read_ram
@@ -84,6 +85,53 @@ def assert_dispatch(output: Path, prefix: str, cli: Path, bundle: Path,
         result[label] = sha(screen.read_bytes())
     if result["COLTOG"] == result["NEWTEST"]:
         raise RuntimeError("two Home tiles rendered the same carrier")
+    return result
+
+
+def assert_art(output: Path, prefix: str, cli: Path, bundle: Path,
+               flash: Path, home: Path, resets: int) -> dict[str, str]:
+    palette, pixels = decode_home_icon(example_icon())
+    result = {}
+    for label, keys, selected in (
+            ("first", "down down down down wait=300", 16),
+            ("second", "down down down down right wait=300", 17)):
+        state, screen = guest_run(output, f"{prefix}-icon-{label}", cli, bundle,
+                                  flash, home, keys=keys, cycles=400000000,
+                                  resets=resets)
+        image = Image.open(screen).convert("RGB")
+        title_addr, title_text = ((0x20140640, b"EvoColor\0") if selected == 16
+                                  else (0x20163980, b"GreenPanel\0"))
+        title = read_ram(cli, bundle, flash, state,
+                         {"pointer": (0x2013f2ac, 4),
+                          "text": (title_addr, 12)})
+        if (int.from_bytes(title["pointer"], "little") != title_addr or
+                not title["text"].startswith(title_text)):
+            raise RuntimeError(f"{prefix}: {label} Home title did not follow focus")
+        for tile, origin_x in ((16, 23), (17, 93)):
+            for at, index in enumerate(pixels):
+                if tile == 16:
+                    color = (0x07ff if selected == 16 else 0x035a) if index == 1 else palette[index]
+                else:
+                    color = (0x07e0 if selected == 17 else 0x03e0) if index == 2 else palette[0]
+                expected = (((color >> 11) << 3) | ((color >> 13) & 7),
+                            (((color >> 5) & 63) << 2) | ((color >> 9) & 3),
+                            ((color & 31) << 3) | ((color >> 2) & 7))
+                if image.getpixel((origin_x + at % 64, 167 + at // 64)) != expected:
+                    raise RuntimeError(f"{prefix}: {label} tile {tile} art differs at {at}")
+        result[label] = sha(screen.read_bytes())
+        result[label + "_title_crop"] = sha(image.crop((100, 0, 220, 20)).tobytes())
+        if label == "second":
+            idle, idle_screen = guest_run(output, f"{prefix}-icon-idle", cli,
+                                          bundle, flash, state, keys="wait=3000",
+                                          cycles=400000000, resets=resets)
+            stable = Image.open(idle_screen).convert("RGB")
+            for y in range(167, 231):
+                for x in range(23, 159):
+                    if stable.getpixel((x, y)) != image.getpixel((x, y)):
+                        raise RuntimeError(f"{prefix}: idle icon flickered")
+            result["idle"] = sha(idle_screen.read_bytes())
+    if result["first_title_crop"] == result["second_title_crop"]:
+        raise RuntimeError(f"{prefix}: Home labels did not differ")
     return result
 
 
@@ -157,6 +205,8 @@ def main() -> None:
     if (int.from_bytes(focus["selection"], "little") != 12 or
             focus["origin"] != b"\0" * 4):
         raise RuntimeError("stale Home selection was not cleared")
+    art = {"before_gc": assert_art(output, "before-gc", cli, bundle,
+                                    flash, home, 0)}
     screens = {"before_gc": assert_dispatch(output, "before-gc", cli, bundle,
                                               flash, home, 0)}
     menu, menu_screen = guest_run(
@@ -173,6 +223,7 @@ def main() -> None:
         raise RuntimeError("GC failed or changed active Archive/signed content")
     home_gc, _ = guest_run(output, "home-gc", cli, bundle, flash)
     assert_home(cli, bundle, flash, home_gc)
+    art["after_gc"] = assert_art(output, "after-gc", cli, bundle, flash, home_gc, 0)
     screens["after_gc"] = assert_dispatch(output, "after-gc", cli, bundle,
                                            flash, home_gc, 0)
     previous = home_gc
@@ -188,6 +239,14 @@ def main() -> None:
         if sha(screen.read_bytes()) != SCREENS[stage]:
             raise RuntimeError(f"Reset RAM screen changed at {stage}")
     assert_home(cli, bundle, flash, previous)
+    art["after_reset"] = assert_art(output, "after-reset", cli, bundle,
+                                     flash, previous, 1)
+    _, focused_apps_screen = guest_run(
+        output, "apps-from-second-focus", cli, bundle, flash,
+        output / "after-reset-icon-second.state", keys=APPS_KEYS,
+        cycles=2200000000, resets=1)
+    if sha(focused_apps_screen.read_bytes()) != FIXED_APPS_LIST_SHA256:
+        raise RuntimeError("Apps list changed after focusing second Home tile")
     screens["after_reset"] = assert_dispatch(output, "after-reset", cli, bundle,
                                               flash, previous, 1)
     _, apps_screen = guest_run(output, "apps-after-reset", cli, bundle, flash,
@@ -197,6 +256,8 @@ def main() -> None:
         raise RuntimeError("Apps list failed after GC and Reset RAM")
     cold, _ = guest_run(output, "cold-after-reset", cli, bundle, flash)
     assert_home(cli, bundle, flash, cold)
+    art["cold_after_reset"] = assert_art(output, "cold-after-reset", cli,
+                                          bundle, flash, cold, 0)
     screens["cold_after_reset"] = assert_dispatch(
         output, "cold-after-reset", cli, bundle, flash, cold, 0)
     if active_hashes(flash.read_bytes()) != baseline or flash.read_bytes()[SIGNED] != source[SIGNED]:
@@ -204,7 +265,8 @@ def main() -> None:
     summary = {"default_physical_data_sha256": DEFAULT_DATA_SHA,
                "guest_data_sha256": sha(guest_data),
                "tick_bytes": meta["tick_bytes"], "runner_bytes": meta["runner_bytes"],
-               "screens": screens, "gc_reset_cold_and_apps_list": True,
+               "screens": screens, "home_icon_screens": art,
+               "gc_reset_cold_and_apps_list": True,
                "archive_and_signed_images_preserved_after_overlay": True,
                "scope": "disposable emulator overlay only; no physical installer",
                "evidence_dir": str(output)}

@@ -17,7 +17,11 @@ evo_entry:
 #ifdef EVO_GC_REFRESH_INLINE
 #include "archive_gc_refresh_inline.inc"
     push {lr}
+#ifdef EVO_HOME18_GUEST
+    ldr r0,=0x20141821
+#else
     ldr r0,=0x20140541
+#endif
     blx r0
     pop {lr}
 #endif
@@ -224,6 +228,8 @@ home18_grid:
     str r4,[r2],#4
     subs r3,#1
     bne home18_grid
+    ldr r4,=0x20141811
+    str r4,[r2,#-4]
     ldr r1,=0x200a74f0
     movs r4,#18
     strh r4,[r1]

@@ -187,6 +187,47 @@ copy_icon:
     str r3,[r1],#4
     subs r2,#1
     bne copy_icon
+#ifdef EVO_HOME18_GUEST
+    /* Derive a second 64x64 RLE image from the pinned diamond asset. Its
+     * original center becomes a smaller green diamond, while the former
+     * outer ring becomes background. Both images stay in RAM through GC. */
+    ldr r0,=0x20163000
+    ldr r1,=0x20163800
+    mov.w r2,#512
+copy_second_icon:
+    ldr r3,[r0],#4
+    str r3,[r1],#4
+    subs r2,#1
+    bne copy_second_icon
+    ldr r0,=0x2016380c
+    ldr r1,=0x07e0
+    strh r1,[r0]
+    ldr r0,=0x20163811
+    movs r2,#151
+reshape_second_icon:
+    ldrb r1,[r0]
+    cmp r1,#1
+    bne second_center
+    movs r1,#0
+    strb r1,[r0]
+    b second_next
+second_center:
+    cmp r1,#2
+    bne second_next
+    movs r1,#1
+    strb r1,[r0]
+second_next:
+    adds r0,#2
+    subs r2,#1
+    bne reshape_second_icon
+    ldr r0,=0x20163980
+    ldr r1,=0x65657247
+    str r1,[r0]
+    ldr r1,=0x6e61506e
+    str r1,[r0,#4]
+    ldr r1,=0x00006c65
+    str r1,[r0,#8]
+#endif
     ldr r1,=0x20163000
     ldr r0,=0x20140630
     str r1,[r0]
@@ -253,7 +294,11 @@ copy_tick:
 #else
     add.w r0,r0,#EVO_GC_PROVIDER_OFFSET
 #endif
+#ifdef EVO_HOME18_GUEST
+    ldr r1,=0x20141800
+#else
     ldr r1,=0x20140520
+#endif
     movs r2,#EVO_GC_PROVIDER_WORDS
 copy_provider:
     ldr r3,[r0],#4
@@ -264,7 +309,11 @@ copy_provider:
     ldr r1,=0x20140801
     str r1,[r0]
     ldr r0,=0x20140634
+#ifdef EVO_HOME18_GUEST
+    ldr r1,=0x20141801
+#else
     ldr r1,=0x20140521
+#endif
     str r1,[r0]
     /* Copy the unsigned SmartPad image into fixed RAM before exposing slot 8. */
     ldr r0,[r5,#16]

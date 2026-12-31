@@ -18,20 +18,32 @@ The full validator passed on OS 7.1.0.4421 in the emulator:
 | Check | Result |
 | --- | --- |
 | Default physical GCFIXC builder data | SHA-256 `bfc9624bc997d9a5e4c32fcc44a8c7ea72968eb91b069c3b40513fd5a0a913ba`, byte-identical to saved fixture |
-| Guest-only GCFIXC data | SHA-256 `46359db1ee4d63bf8104b237089cbca61047394fbf66267010f780a83cfd8305` |
+| Guest-only GCFIXC data | SHA-256 `0a17645d96d96d994cd82f8cf46cab6288ce89e8ddf3849df26fdb74501bd27f` |
 | Two Home selections | `COLTOG` draws cyan; `NEWTEST` draws green; screenshot hashes differ |
+| Home artwork | 64×64 cyan/yellow large diamond and green small diamond; selected and idle pixels checked across both icons |
+| Home titles | `EvoColor` and `GreenPanel` pointers and title pixels differ by selection |
 | GarbageCollect, Reset RAM, cold boot | Both carrier screenshot hashes remain identical across all four phases |
 | Apps list | Opens after GarbageCollect and Reset RAM without a new reset |
 | Content | Active Archive payload hashes and signed image bytes remain unchanged through GC and reset |
 
 The validator evidence is in ignored
-`.build/evop-home18-persistent-r8bw79yj/summary.json`. A separate focused
+`.build/evop-home18-persistent-z8rdqfcr/summary.json`. A separate focused
 emulator check also selected tile 16, moved Up to tile 12, and read a cleared
 selection latch (`0x2014050c == 0`).
 
 This is a **two-program dispatch proof**, not separate native App
-registrations. The two descriptors currently share one icon provider and
-EvoColor App information. Distinct Home art, selected/idle art per tile,
-separate App metadata and deletion behavior still need a bounded registration
-design. The guest variant is disabled in the physical builder's default path;
-no part of this overlay has run on the calculator.
+registrations. The guest hook synthesizes the second icon from the pinned
+EvoColor RLE icon, stores it in the adjacent RAM buffer, and uses a separate
+provider callback. Its selected and idle colors are distinct from the first
+tile's colors. The example art is **fixed in this guest build**: the 12×12
+EVIC assets in EVOREG are used by the EVOMENU screen, not yet converted into
+64×64 Home assets. A general builder needs a bounded per-carrier Home icon
+format and Archive lookup before these visuals can be called configurable.
+
+Both Home descriptors still use launcher index 0. A focus-selected locale
+pointer gives the second tile a distinct Home label; the Apps list still has
+one `EvoColor` entry and one App-info callback. The Apps list also opened
+from the focused second tile without changing its stock screenshot. Adding
+another native App identity requires a separately audited launcher slot or a
+safe OS registration path. The guest variant is disabled in the physical
+builder's default path; no part of this overlay has run on the calculator.

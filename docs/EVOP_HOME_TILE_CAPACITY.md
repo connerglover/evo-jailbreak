@@ -37,13 +37,11 @@ before dispatch; reading it inside the existing callback cannot choose a
 carrier. The nine launcher pointers, active Archive payloads, and signed
 images stayed unchanged in this RAM-only experiment.
 
-A possible next experiment is a SysTick latch: capture Home's selection index
-while the 18-item grid is visible, then validate and consume that value at
-the index-0 callback before Home clears its state. This is unproved. It needs
-explicit evidence for race-free dispatch, two independent icon and title
-pointers, Apps-list access, App exit, GarbageCollect relocation,
-Reset RAM, cold boot, and unchanged signed App pointers and images. The
-dispatcher must reject unknown indices and absent carriers, and must never
-cache Archive pointers across compaction. Until those gates pass, the shared
-EVOMENU tile remains the supported registration path for multiple EVOP
-carriers. This is an emulator analysis, not a calculator hardware result.
+The subsequent [guest-only two-tile checkpoint](EVOP_HOME18_GUEST.md) added a
+bounded SysTick selection latch and two icon callbacks. It opened two different
+archived programs, drew distinct selected and idle 64×64 art and Home labels,
+and passed GarbageCollect, Reset RAM, cold boot, and Apps-list controls in a
+disposable emulator. It retains one index-0 launcher and one Apps-list App
+identity. Its fixed second icon is derived from the pinned EvoColor image;
+turning arbitrary EVOREG assets into Home icons and registering independent
+native App identities remain open work. No two-tile hook has run on hardware.

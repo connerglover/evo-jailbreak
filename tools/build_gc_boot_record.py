@@ -72,7 +72,7 @@ def build(output_dir: Path, *, runner: bool = False,
                                    f"EVO_HOVER_SELECTED=0x{hover['selected']:04x}",
                                    f"EVO_HOVER_IDLE=0x{hover['idle']:04x}",
                                    f"EVO_HOVER_PALETTE_OFFSET={hover['palette_offset']}"))
-    if len(provider) % 4 or len(provider) > 224:
+    if len(provider) % 4 or len(provider) > (272 if home18_guest else 224):
         raise RuntimeError("GCBOOT RAM icon provider is too large")
     runner_code = b""
     if runner:
@@ -102,7 +102,7 @@ def build(output_dir: Path, *, runner: bool = False,
         if len(selector) % 4 or len(selector) > 1024:
             raise RuntimeError("boot checkpoint selector exceeds its extension slot")
     title_offset, tick_offset, provider_offset = (
-        ((6080, 5120, 5856) if home18_guest else (6000, 5120, 5760))
+        ((6128, 5120, 5856) if home18_guest else (6000, 5120, 5760))
         if checkpoint_manifest is not None else
         (720, 736 if restore_15 else 800,
          1360 if restore_15 else 1300) if runner else
@@ -127,6 +127,7 @@ def build(output_dir: Path, *, runner: bool = False,
                                if runner else ()) +
                               ((f"EVO_GC_APP_INFO_OFFSET={app_info_offset}",)
                                if home18_guest else ()) +
+                              (("EVO_HOME18_GUEST=1",) if home18_guest else ()) +
                               (("EVO_HOME_RESTORE_15=1",) if restore_15 else ()) +
                               ((f"EVO_GC_SELECTOR_WORDS={len(selector) // 4}",
                                 f"EVO_GC_SELECTOR_OFFSET={selector_offset}",
