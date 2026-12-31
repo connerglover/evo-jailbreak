@@ -11,6 +11,7 @@ import argparse
 import json
 from pathlib import Path
 import tempfile
+import time
 
 from audit_launcher_registry import ROOT
 from build_resident_v7_block_probe import build as build_probe
@@ -126,19 +127,27 @@ def independent_physical_pin(index: int, certificate: Path) -> str:
 
 
 def postreadback_receipt(index: int, receipt_path: Path, contract: dict,
-                         *, boundary_sha256: str, after: float) -> dict:
+                         *, boundary_sha256: str, after: float,
+                         now: float | None = None) -> dict:
     """Validate separate GDBK=44 capture; receipt is not a write command."""
     receipt = json.loads(receipt_path.read_text())
     evidence = receipt_path.parent
     if (receipt.get("stage") != index or
             receipt.get("boundary_sha256") != boundary_sha256):
         raise RuntimeError("postreadback stage or boundary binding missing")
+    status = receipt.get("status_observation")
+    status_at = (offline._historical_observation(status, "GDNEXT", index + 65,
+                                                 contract["status_sha256"], evidence,
+                                                 after=after)
+                 if status is not None else after)
     observed = receipt.get("observation", {})
     captured_at = offline._historical_observation(observed, f"GDBK{index:02d}", 44,
                                                    contract["block_probe_sha256"],
-                                                   evidence, after=after)
-    checked_transport_events(evidence / "events.jsonl", [observed])
-    if captured_at - after > offline.MAX_PROBE_AGE:
+                                                   evidence, after=status_at)
+    checked_transport_events(evidence / "events.jsonl",
+                             ([status, observed] if status is not None else [observed]))
+    current = time.time() if now is None else now
+    if not 0 <= current - captured_at <= offline.MAX_PROBE_AGE:
         raise RuntimeError("postwrite block readback was stale")
     return {"stage": index, "readback": 44,
             "probe_sha256": contract["block_probe_sha256"],
