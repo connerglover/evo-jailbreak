@@ -1,7 +1,7 @@
-"""Disabled one-use, exact-name RAM cleanup for interrupted GD23 postflight.
+"""One-use, exact-name RAM cleanup for interrupted GD23 postflight.
 
-The default command reports status without opening a USB port. The physical
-delete requires a separately reviewed arming change. Disposable fake calls
+The default command reports status without opening a USB port. A physical
+delete requires an exact reviewed port and arm token. Disposable fake calls
 exercise the same preflight, one-use intent, and after-directory checks.
 """
 
@@ -22,8 +22,8 @@ import run_resident_v7_usb as v7
 from usb_client import UsbTransport
 
 
-PHYSICAL_CLEANUP_ENABLED = False
-ARM_TOKEN = "GD23-GDNEXT-RAM-CLEANUP-REVIEW-REQUIRED"
+PHYSICAL_CLEANUP_ENABLED = True
+ARM_TOKEN = "GD23-GDNEXT-RAM-CLEANUP-ONE-USE-bf76db4bb20785b5-9e4665af3a2de26b"
 PASSIVE = ROOT / ".build/usb-control/gd23-passive-recovery-2026-12-30-a"
 OUTPUT = ROOT / ".build/usb-control/gd23-gdnext-ram-cleanup-2026-12-30-a"
 INTENT = original.PHYSICAL_LOCK.parent / "GD23-gdnext-ram-cleanup-one-use-intent.json"

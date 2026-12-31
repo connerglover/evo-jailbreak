@@ -49,8 +49,8 @@ class FakeUsb:
 
 
 def main() -> dict:
-    if cleanup.PHYSICAL_CLEANUP_ENABLED or cleanup.OUTPUT.exists() or cleanup.INTENT.exists():
-        raise RuntimeError("physical GD23 cleanup must remain disabled and unclaimed")
+    if not cleanup.PHYSICAL_CLEANUP_ENABLED or cleanup.OUTPUT.exists() or cleanup.INTENT.exists():
+        raise RuntimeError("reviewed GD23 cleanup is not armed and unclaimed")
     prior = cleanup.saved_state()
     if len(prior) != 23:
         raise RuntimeError("saved full directory differs")
@@ -150,13 +150,20 @@ def main() -> dict:
                 raise
         else:
             raise RuntimeError("changed original claim pin was accepted")
-    with redirect_stdout(io.StringIO()):
+    status_output = io.StringIO()
+    with redirect_stdout(status_output):
         cleanup.main([])
-    refused = subprocess.run(["python", str(ROOT / "tools/cleanup_gd23_ambiguous_gdnext_ram.py"),
-                              "--port", "COM4", "--arm-token", cleanup.ARM_TOKEN],
-                             cwd=ROOT, text=True, capture_output=True)
-    if refused.returncode == 0 or "remains disabled" not in refused.stderr:
-        raise RuntimeError("physical cleanup CLI was accepted")
+    status = json.loads(status_output.getvalue())
+    if (not status.get("physical_cleanup_enabled") or
+            status.get("physical_output_exists") or status.get("physical_intent_exists")):
+        raise RuntimeError("armed no-port status differs")
+    for port, token in (("COM4", "WRONG-TOKEN"),
+                        ("WRONG-PORT", cleanup.ARM_TOKEN)):
+        refused = subprocess.run(["python", str(ROOT / "tools/cleanup_gd23_ambiguous_gdnext_ram.py"),
+                                  "--port", port, "--arm-token", token],
+                                 cwd=ROOT, text=True, capture_output=True)
+        if refused.returncode == 0 or "exact reviewed port and token required" not in refused.stderr:
+            raise RuntimeError("wrong-token or wrong-port cleanup CLI was accepted")
     if ((cleanup.OUTPUT.exists(), cleanup.INTENT.exists()) != fixed_before or
             {key: cleanup.digest(path) for key, path in originals.items()} != original_hashes or
             cleanup.digest(guest) != guest_sha):
@@ -170,6 +177,7 @@ def main() -> dict:
                                           "wrong-after-identity", "lost-output"],
               "replay_refused": True, "passive_and_original_pin_refusals": True,
               "guest_flash_unchanged": True,
+              "armed_no_port_wrong_token_wrong_port_refused": True,
               "fixed_physical_output_and_intent_absent": True,
               "evidence_dir": str(base)}
     (base / "summary.json").write_text(json.dumps(result, indent=2) + "\n")
