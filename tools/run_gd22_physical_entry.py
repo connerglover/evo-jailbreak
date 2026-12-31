@@ -1,7 +1,7 @@
-"""Disabled one-use GD22 physical entry after the reviewed GD21 boundary.
+"""One-use GD22 physical entry after the reviewed GD21 boundary.
 
-Default invocation prints status without opening a port. Physical entry and
-writer flags remain false pending independent review.
+Default invocation prints status without opening a port. The physical writer
+requires an exact token, port, reviewed parent, and fresh probes.
 """
 
 from __future__ import annotations
@@ -18,9 +18,9 @@ CONFIG = core.StageConfig(
     offline_validator=ROOT / "tools/validate_v7_gd22_after_gd21_offline.py",
     offline_validator_sha256="69d5968aa3ddfe6ba87e805fb666437de5f91de11c78bddaede6af6c14a6e4ef",
     guest_validator=ROOT / "tools/validate_gd22_physical_entry_guest.py",
-    guest_validator_sha256="5cd38a1ecc2dbb801990abba8298ff2dcca17dada9e067ab83dc89f1a5969a58",
-    physical_entry_enabled=False,
-    physical_writer_enabled=False,
+    guest_validator_sha256="04480ab7e8f1578352fffb822c54abc50ed816b9788ec48f3d7fc73a2826a722",
+    physical_entry_enabled=True,
+    physical_writer_enabled=True,
 )
 
 
