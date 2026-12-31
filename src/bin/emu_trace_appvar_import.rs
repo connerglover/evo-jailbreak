@@ -12,8 +12,8 @@ use evo_image::Layout;
 
 fn snapshot(machine: &Machine, phase: &str, outcome: &str) {
     let r = &machine.cpu.regs;
-    println!("phase={phase} outcome={outcome} pc={:#010x} lr={:#010x} r0={:#010x} r1={:#010x} r2={:#010x} r3={:#010x} r4={:#010x} r12={:#010x}",
-             r.pc, r.lr, r.r[0], r.r[1], r.r[2], r.r[3], r.r[4], r.r[12]);
+    println!("phase={phase} outcome={outcome} pc={:#010x} lr={:#010x} r0={:#010x} r1={:#010x} r2={:#010x} r3={:#010x} r4={:#010x} r5={:#010x} r6={:#010x} r7={:#010x} r8={:#010x} r9={:#010x} r10={:#010x} r11={:#010x} r12={:#010x}",
+             r.pc, r.lr, r.r[0], r.r[1], r.r[2], r.r[3], r.r[4], r.r[5], r.r[6], r.r[7], r.r[8], r.r[9], r.r[10], r.r[11], r.r[12]);
     let sp = r.sp();
     print!("sp={sp:#010x} stack");
     for offset in (0..128).step_by(4) {
