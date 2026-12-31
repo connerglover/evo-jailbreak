@@ -1,14 +1,19 @@
 # GD23 assisted GDBK23 handoff candidate
 
 The owner opened the highlighted `GDNEXT` after the automatic readback's
-selected-screen failure and reported `GDNEXT 88`. A photo is pending. That
-report is not a GDBK23 target readback. The original GD23 writer and failed
+selected-screen failure and reported `GDNEXT 88`. The saved owner screenshot
+has SHA-256 `0f97a1b34f858735a60f50f3fc8962b82579e096dc81531d3a4a44d57a276782`
+and decodes to 88. The passive device-info and directory SHA-256 values are
+`1f788b0fd48e93a2a5e2b456415632a11119321bbec70fdc73530b037926515c`
+and `5686156ecbf9177818dcf73e3baf8b3fad13972ba05bb86ad5397bae1683a684`.
+Those files are pinned before a new lock can be created. The owner photo is
+not a GDBK23 target readback. The original GD23 writer and failed
 automatic reconciliation claims and locks remain spent.
 
 `tools/run_gd23_assisted_gdbk_transfer_candidate.py` is a **disabled**
 one-use host entry. Its default command reports status without opening a
-port. A later reviewed physical arm must pin the owner's status photo,
-adapter and fake-validator sources, and the exact current directory.
+port. A later reviewed physical arm must pin adapter and fake-validator
+sources and the exact current directory.
 The candidate uses no screenshot API and sends no calculator key presses.
 
 The bounded physical sequence, if independently armed, is:
@@ -40,3 +45,5 @@ disposable fake transport controls. They do not use COM4 or the calculator.
 The suite passed at `.build/gd23-assisted-transfer-fake-5orm4aib/summary.json`:
 one exact RAM deletion and one transfer, 13 exports before and after,
 no screenshot/key/writer call, and retained claims on failures and replay.
+After adding the owner-photo and passive-directory pins, the same controls
+passed at `.build/gd23-assisted-transfer-fake-6daa1qo_/summary.json`.

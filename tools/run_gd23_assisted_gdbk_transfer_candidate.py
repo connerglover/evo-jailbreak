@@ -13,6 +13,7 @@ from pathlib import Path
 from audit_launcher_registry import ROOT
 from preflight_resident_v6_usb import parse_directory
 from plan_v7_gd19_dual_dispatch import BASELINE_NAMES, sha
+from resident_status_ocr import decode as decode_status
 import reconcile_gd23_ambiguous_candidate as original
 import run_gd11_recovery_physical_candidate as recovery
 import run_resident_v7_usb as v7
@@ -28,6 +29,28 @@ PROGRAM = ROOT / ".build/v7-next-block-probe-23-offline/GDBK23.py"
 PROGRAM_SHA256 = "de13d7c13e13b9f6c3cae13f6f2b161ff506d3443802f2f060f112a62ce9df12"
 OLD_RAM = ("GDNEXT", 15, 5560, "RAM")
 NEW_RAM = ("GDBK23", 15, PROGRAM.stat().st_size - 20, "RAM")
+OWNER_STATUS = ROOT / ".build/usb-control/gd23-assisted-status-2026-12-30-a/owner-GDNEXT88.png"
+OWNER_STATUS_SHA256 = "0f97a1b34f858735a60f50f3fc8962b82579e096dc81531d3a4a44d57a276782"
+PASSIVE = ROOT / ".build/usb-control/gd23-assisted-preflight-2026-12-30-a"
+PASSIVE_INFO_SHA256 = "1f788b0fd48e93a2a5e2b456415632a11119321bbec70fdc73530b037926515c"
+PASSIVE_DIRECTORY_SHA256 = "5686156ecbf9177818dcf73e3baf8b3fad13972ba05bb86ad5397bae1683a684"
+
+
+def reviewed_input() -> tuple:
+    """Bind owner status and passive directory without treating them as a block readback."""
+    if (sha(OWNER_STATUS.read_bytes()) != OWNER_STATUS_SHA256 or
+            decode_status(OWNER_STATUS) != 88 or
+            sha((PASSIVE / "device-info.txt").read_bytes()) != PASSIVE_INFO_SHA256 or
+            sha((PASSIVE / "directory.txt").read_bytes()) != PASSIVE_DIRECTORY_SHA256 or
+            v7.checked_identity((PASSIVE / "device-info.txt").read_text(encoding="utf-8")) !=
+            v7.DEVICE_IDENTITY_SHA256):
+        raise RuntimeError("reviewed owner GDNEXT88 or passive identity differs")
+    rows = parse_directory((PASSIVE / "directory.txt").read_text(encoding="utf-8"))
+    clean = parse_directory(assisted.CLEAN_DIRECTORY.read_text(encoding="utf-8"))
+    _directory(rows, clean, [OLD_RAM])
+    if rows != tuple(sorted((*clean, OLD_RAM))):
+        raise RuntimeError("reviewed passive directory differs beyond GDNEXT RAM")
+    return rows
 
 
 def _directory(rows: tuple, clean: tuple, python_ram: list[tuple]) -> None:
@@ -63,6 +86,7 @@ def enter_once(*, port: str, arm_token: str, output: Path, lock: Path,
           output != OUTPUT or lock != LOCK or transport_factory is not UsbTransport):
         raise RuntimeError("physical GD23 assisted transfer remains disabled")
     contract, baseline = assisted.static_preflight()
+    reviewed = reviewed_input()
     if (contract["block_probe_sha256"] != PROGRAM_SHA256 or
             sha(PROGRAM.read_bytes()) != PROGRAM_SHA256 or
             NEW_RAM[2] != 4403):
@@ -74,6 +98,8 @@ def enter_once(*, port: str, arm_token: str, output: Path, lock: Path,
     clean = parse_directory(assisted.CLEAN_DIRECTORY.read_text(encoding="utf-8"))
     recovery.create_once(lock, {"kind": "GD23_assisted_GDBK23_one_use_lock_v1",
                                 "failed_auto_claim_sha256": assisted.FAILED_CLAIM_SHA,
+                                "owner_status_sha256": OWNER_STATUS_SHA256,
+                                "passive_directory_sha256": PASSIVE_DIRECTORY_SHA256,
                                 "program_sha256": PROGRAM_SHA256,
                                 "testing_guest": testing_guest})
     output.mkdir(exist_ok=False)
@@ -84,6 +110,8 @@ def enter_once(*, port: str, arm_token: str, output: Path, lock: Path,
     before_text = transport.call("--list-files")
     before = parse_directory(before_text)
     _directory(before, clean, [OLD_RAM])
+    if before != reviewed:
+        raise RuntimeError("fresh GD23 directory differs from reviewed passive snapshot")
     (output / "before-info.txt").write_text(before_info, encoding="utf-8")
     (output / "before-directory.txt").write_text(before_text, encoding="utf-8")
     exports_before = _exports(transport, output, "before", baseline)
@@ -94,6 +122,8 @@ def enter_once(*, port: str, arm_token: str, output: Path, lock: Path,
         "kind": "GD23_assisted_GDBK23_transfer_claim_v1",
         "failed_auto_claim_sha256": assisted.FAILED_CLAIM_SHA,
         "source_writer_claim_sha256": original.CLAIM_SHA,
+        "owner_status_sha256": OWNER_STATUS_SHA256,
+        "passive_directory_sha256": PASSIVE_DIRECTORY_SHA256,
         "lock_sha256": sha(lock.read_bytes()),
         "identity_sha256": identity,
         "before_directory_sha256": sha(before_text.encode()),
@@ -127,6 +157,7 @@ def enter_once(*, port: str, arm_token: str, output: Path, lock: Path,
               "cleaned_directory_sha256": sha(cleaned_text.encode()),
               "after_directory_sha256": sha(after_text.encode()),
               "program_sha256": PROGRAM_SHA256,
+              "owner_status_sha256": OWNER_STATUS_SHA256,
               "RAM_cleanup": "GDNEXT type=15 only",
               "RAM_transfer": "GDBK23 type=15 only",
               "archive_exports_before_after": 13,
