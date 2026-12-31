@@ -61,13 +61,20 @@ class JournalTest(unittest.TestCase):
         data = self.data
         self.assertEqual(len(data), DATA_BYTES)
         for stage in range(58):
-            self.write_target(stage)
+            if stage != 57:
+                self.write_target(stage)
             first = self.commit(data, stage, words=1)
-            self.assertEqual((self.read(first).completed, self.read(first).pending),
-                             (stage, "word-prefix"))
+            self.assertEqual(self.read(first).completed, stage)
+            self.assertEqual(self.read(first).pending,
+                             "terminal-word-prefix" if stage == 57 else "word-prefix")
             data = self.commit(first, stage)
-            self.assertEqual(self.read(data).completed, stage + 1)
-        self.assertEqual(self.read(data).pending, "done")
+            self.assertEqual(self.read(data).completed, min(stage + 1, 57))
+        self.assertEqual(self.read(data).pending, "terminal-intent")
+        self.assertEqual(action(data, self.header, self.manifest, self.hook_data,
+                                self.hook_header, bytes(self.flash))[0].completed, 57)
+        self.write_target(57)
+        self.assertEqual(action(data, self.header, self.manifest, self.hook_data,
+                                self.hook_header, bytes(self.flash))[0].completed, 58)
         with self.assertRaises(ValueError):
             self.commit(data, 58)
 

@@ -29,7 +29,7 @@ class StepResult:
 def step(manifest: dict, hook_data: bytes, hook_header: bytes,
          journal_data: bytes, journal_header: bytes, flash: bytearray,
          runner: Runner, *, flash_base: int = 16) -> StepResult:
-    """Run at most one stage, then checkpoint only its verified target."""
+    """Run one stage, or persist terminal intent before header magic."""
     _, targets = binding(manifest, hook_data, hook_header)
     progress, state = action(journal_data, journal_header, manifest, hook_data,
                              hook_header, bytes(flash), flash_base=flash_base)
@@ -40,6 +40,14 @@ def step(manifest: dict, hook_data: bytes, hook_header: bytes,
     program = Path(stage["program"]).read_bytes()
     if hashlib.sha256(program).hexdigest() != stage["program_sha256"]:
         raise ValueError(f"stage {index} program SHA-256 differs")
+    if index == len(targets) - 1 and progress.pending != "terminal-intent":
+        journal_data = commit(journal_data, journal_header, manifest, hook_data,
+                              hook_header, bytes(flash), index, flash_base=flash_base)
+        checked, output = action(journal_data, journal_header, manifest, hook_data,
+                                 hook_header, bytes(flash), flash_base=flash_base)
+        if checked.pending != "terminal-intent" or output != "erased":
+            raise ValueError("terminal intent did not persist before header magic")
+        return StepResult(journal_data, checked.completed, False, False)
     ran_program = False
     if state != "complete":
         address, wanted = targets[index]
@@ -53,6 +61,10 @@ def step(manifest: dict, hook_data: bytes, hook_header: bytes,
             raise ValueError(f"stage {index} set a flash bit")
     after, output = action(journal_data, journal_header, manifest, hook_data,
                            hook_header, bytes(flash), flash_base=flash_base)
+    if index == len(targets) - 1:
+        if after.pending != "done" or output != "done":
+            raise ValueError("terminal output is incomplete or differs")
+        return StepResult(journal_data, after.completed, ran_program, True)
     if after.completed != index or output != "complete":
         raise ValueError(f"stage {index} output is incomplete or differs")
     journal_data = commit(journal_data, journal_header, manifest, hook_data,
@@ -69,8 +81,8 @@ def run(manifest: dict, hook_data: bytes, hook_header: bytes,
     """Repeat verified single-stage steps until done or the caller's limit."""
     _, targets = binding(manifest, hook_data, hook_header)
     if max_steps is None:
-        max_steps = len(targets)
-    if not 0 <= max_steps <= len(targets):
+        max_steps = len(targets) + 1
+    if not 0 <= max_steps <= len(targets) + 1:
         raise ValueError("step limit differs")
     result = None
     for _ in range(max_steps):

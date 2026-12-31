@@ -145,6 +145,89 @@ class HostControllerTest(unittest.TestCase):
             self.step()
         self.assertEqual(self.calls, [0])
 
+    def advance_to_terminal(self):
+        result = run(self.manifest, self.hook_data, self.hook_header,
+                     self.journal, self.journal_header, self.flash,
+                     self.runner, max_steps=42)
+        self.assertEqual(result.completed, 42)
+        self.assertFalse(result.done)
+        self.journal = result.journal_data
+
+    def test_terminal_intent_precedes_magic_and_done_requires_both(self):
+        self.advance_to_terminal()
+        intent = self.step()
+        self.assertEqual((intent.completed, intent.done, intent.ran_program),
+                         (42, False, False))
+        self.assertEqual(self.calls, list(range(42)))
+        self.journal = intent.journal_data
+        progress, state = action(self.journal, self.journal_header, self.manifest,
+                                 self.hook_data, self.hook_header, bytes(self.flash))
+        self.assertEqual((progress.completed, progress.pending, state),
+                         (42, "terminal-intent", "erased"))
+        final = self.step()
+        self.assertEqual((final.completed, final.done, final.ran_program),
+                         (43, True, True))
+        self.assertEqual(self.calls[-1], 42)
+        repeated = step(self.manifest, self.hook_data, self.hook_header,
+                        final.journal_data, self.journal_header, self.flash,
+                        self.runner)
+        self.assertTrue(repeated.done)
+        self.assertFalse(repeated.ran_program)
+
+    def test_terminal_torn_token_resumes_before_magic(self):
+        self.advance_to_terminal()
+        self.journal = commit(self.journal, self.journal_header, self.manifest,
+                              self.hook_data, self.hook_header, bytes(self.flash),
+                              42, words=1)
+        progress, state = action(self.journal, self.journal_header, self.manifest,
+                                 self.hook_data, self.hook_header, bytes(self.flash))
+        self.assertEqual((progress.pending, state), ("terminal-word-prefix", "erased"))
+        address, magic = self.targets[42]
+        self.flash[16 + address:16 + address + len(magic)] = magic
+        with self.assertRaisesRegex(ValueError, "precedes intent"):
+            self.step()
+        self.flash[16 + address:16 + address + len(magic)] = b"\xff" * len(magic)
+        intent = self.step()
+        self.assertFalse(intent.ran_program)
+        self.assertEqual(intent.completed, 42)
+        self.journal = intent.journal_data
+        self.assertTrue(self.step().done)
+
+    def test_magic_before_intent_corrupt_magic_layout_and_prior_drift_refused(self):
+        self.advance_to_terminal()
+        address, magic = self.targets[42]
+        self.flash[16 + address:16 + address + len(magic)] = magic
+        with self.assertRaisesRegex(ValueError, "precedes intent"):
+            self.step()
+        self.flash[16 + address:16 + address + len(magic)] = b"\xff" * len(magic)
+        self.flash[16 + address] = 0
+        with self.assertRaisesRegex(ValueError, "corrupt"):
+            self.step()
+        self.flash[16 + address] = 0xff
+        changed = copy.deepcopy(self.manifest)
+        changed["layout"]["required_headers"] = [["0x3100", "0x12345678"]]
+        with self.assertRaises(ValueError):
+            self.step(manifest=changed)
+        self.journal = self.step().journal_data
+        self.flash[16 + self.targets[0][0]] ^= 1
+        with self.assertRaisesRegex(ValueError, "committed stage 0"):
+            self.step()
+
+    def test_crash_after_magic_write_recovers_from_persisted_intent(self):
+        self.advance_to_terminal()
+        self.journal = self.step().journal_data
+
+        def interrupted(stage, program, flash):
+            self.runner(stage, program, flash)
+            raise RuntimeError("power loss after magic")
+
+        with self.assertRaisesRegex(RuntimeError, "power loss"):
+            self.step(runner=interrupted)
+        final = self.step()
+        self.assertTrue(final.done)
+        self.assertFalse(final.ran_program)
+        self.assertEqual(self.calls[-1], 42)
+
 
 if __name__ == "__main__":
     unittest.main()

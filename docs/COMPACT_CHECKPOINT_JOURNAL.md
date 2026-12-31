@@ -10,21 +10,26 @@ the current 64-record scanner limit when added to the measured chain.
 
 ## Format and recovery
 
-`EVJOUR` has a 64-byte immutable prefix containing a format version, stage
+`EVJOUR` v2 has a 64-byte immutable prefix containing a format version, stage
 count, 32-byte manifest digest and CRC32. The remaining space holds up to
 120 eight-byte slots. Every slot starts erased (`FF`). For stage *i*, two
-four-byte words contain a digest-derived token. A complete token marks that
-stage committed. The parser accepts a single compatible torn slot after a
+four-byte words contain a digest-derived token. A complete token marks an
+ordinary stage committed. The last token is a **terminal intent**: it must
+be complete before the hook header magic is written. The parser accepts a
+single compatible torn slot after a
 contiguous run of complete slots. It rejects later programmed slots,
 incompatible bits, a commit word written before its token word, unexpected
 bytes outside the used slots, and record identity changes.
 
 The host model writes only by clearing flash bits. `commit()` verifies every
 committed stage target and the current target before writing a slot. A restart
-can finish a torn word only when the target has the expected bytes. A crash
-before commit means verifying the already-written target before marking it
-complete. The terminal `header-magic` stage needs the same ordering, including
-its old-record retirement guard.
+can finish an ordinary torn word only when the target has the expected bytes.
+A crash before commit means verifying the already-written target before
+marking it complete. The terminal `header-magic` stage is different: after
+all prior stages and the old-record retirement verify, persist its intent
+token while magic is erased, then write and verify the exact magic. A full
+intent token with erased magic is pending; full intent plus exact magic is
+done. Magic before intent, corrupt magic, or prior-stage drift is refused.
 
 The parser is address-independent: a GC-aware controller must rescan the
 Archive chain, find the single active `EVJOUR` by its header/name, and verify
@@ -73,8 +78,12 @@ Python-envelope record containing the 1,024-byte journal was guest-written,
 listed by the OS after cold boot, and preserved byte-for-byte through Reset
 RAM and a relocating GarbageCollect in a disposable stock guest. See the
 [guest evidence](COMPACT_JOURNAL_GUEST.md). The combined stage layout has not
-yet been rebuilt around that record. A guest progress-slot writer, verified
-stage execution, and a self-resuming controller remain untested. Do not
+yet been rebuilt around that record. The storage trial predates the v2
+terminal-intent protocol. A guest v2 progress writer, verified stage
+execution, and a self-resuming controller remain untested. An independent
+boot-handoff mechanism must discover the journal and resume or safely reject
+a pending intent after Reset RAM; the host controller cannot supply that boot
+path. Do not
 transfer this record to hardware or infer full installer GC survival from
 the storage trial.
 
@@ -89,9 +98,11 @@ one manifest stage at a time against a supplied mutable **synthetic** flash
 image. Before invoking its runner callback, it hashes that stage's program
 file and compares it to `program_sha256`. After the callback, it checks for
 changes outside the target, illegal flash bit increases, and incomplete or
-wrong output. Only then does it commit the journal slot. On reentry, it
-verifies every already-committed target. A complete target with an erased or
-torn slot is committed without rerunning the stage program.
+wrong output. Only then does it commit an ordinary journal slot. For the
+terminal stage it persists intent first, then invokes the header-magic writer
+on the next step. On reentry, it verifies every already-committed target. A
+complete ordinary target with an erased or torn slot is committed without
+rerunning the stage program.
 
 The outside-target check happens **after** the callback has mutated the byte
 array. It detects a bad synthetic run; it cannot prevent a bad program from

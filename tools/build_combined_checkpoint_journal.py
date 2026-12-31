@@ -17,7 +17,7 @@ from build_combined_checkpoint_plan import classify
 
 
 NAME = "EVJOUR"
-MAGIC = b"EVJRNL1\0"
+MAGIC = b"EVJRNL2\0"
 DATA_BYTES = 1024
 SLOTS_AT = 64
 SLOT_BYTES = 8
@@ -86,7 +86,7 @@ def binding(manifest: dict, hook_data: bytes, hook_header: bytes) -> tuple[bytes
         wanted.append((address, part))
         descriptors.append({"index": index, "label": label, "target_vma": address,
                             "bytes": length, "content_sha256": _sha(part)})
-    canonical = {"format": "EVJOUR-binding-v1", "new_data_vma": start,
+    canonical = {"format": "EVJOUR-binding-v2", "new_data_vma": start,
                  "new_header_vma": head,
                  "old_record_vma": int(manifest["old_record_vma"], 16),
                  "layout": manifest["layout"], "hook_data_sha256": _sha(hook_data),
@@ -101,7 +101,7 @@ def _build_record(manifest_digest: bytes, stage_count: int) -> tuple[bytes, byte
         raise ValueError("manifest digest or stage count differs")
     data = bytearray(b"\xff" * DATA_BYTES)
     data[:8] = MAGIC
-    struct.pack_into("<II", data, 8, 1, stage_count)
+    struct.pack_into("<II", data, 8, 2, stage_count)
     data[16:48] = manifest_digest
     struct.pack_into("<I", data, 48, zlib.crc32(data[:48]))
     data[52:SLOTS_AT] = b"\0" * (SLOTS_AT - 52)
@@ -135,6 +135,8 @@ def read(data: bytes, header: bytes, manifest: dict,
         observed = data[at:at + SLOT_BYTES]
         expected = _token(manifest_digest, index)
         if observed == expected:
+            if index == stage_count - 1:
+                return Progress(completed, "terminal-intent")
             completed += 1
             continue
         tail = data[at + SLOT_BYTES:SLOTS_AT + stage_count * SLOT_BYTES]
@@ -142,7 +144,7 @@ def read(data: bytes, header: bytes, manifest: dict,
                for j in range(0, len(tail), SLOT_BYTES)):
             raise ValueError("journal slots are out of order")
         if observed == ERASED:
-            return Progress(completed, "erased")
+            return Progress(completed, "terminal-erased" if index == stage_count - 1 else "erased")
         words = (observed[:4], observed[4:])
         wanted = (expected[:4], expected[4:])
         if words[0] == b"\xff" * 4 and words[1] != b"\xff" * 4:
@@ -150,8 +152,8 @@ def read(data: bytes, header: bytes, manifest: dict,
         if any((int.from_bytes(have, "little") & int.from_bytes(want, "little")) !=
                int.from_bytes(want, "little") for have, want in zip(words, wanted)):
             raise ValueError("journal contains incompatible programmed bits")
-        return Progress(completed, "word-prefix")
-    return Progress(completed, "done")
+        return Progress(completed, "terminal-word-prefix" if index == stage_count - 1 else "word-prefix")
+    raise AssertionError("terminal slot was not classified")
 
 
 def _commit(data: bytes, header: bytes, manifest: dict,
@@ -160,7 +162,8 @@ def _commit(data: bytes, header: bytes, manifest: dict,
     manifest_digest, wanted_stages = binding(manifest, hook_data, hook_header)
     stage_count = len(wanted_stages)
     progress = read(data, header, manifest, hook_data, hook_header)
-    if stage != progress.completed or not 1 <= words <= 2 or stage >= stage_count:
+    if (stage != progress.completed or not 1 <= words <= 2 or stage >= stage_count or
+            progress.pending == "terminal-intent"):
         raise ValueError("journal stage or write count differs")
     result = bytearray(data)
     at = SLOTS_AT + stage * SLOT_BYTES
@@ -180,25 +183,39 @@ def action(data: bytes, header: bytes, manifest: dict, hook_data: bytes,
     """Verify committed targets, then classify the first unfinished stage."""
     _, wanted = binding(manifest, hook_data, hook_header)
     progress = read(data, header, manifest, hook_data, hook_header)
+    terminal_address, terminal_target = wanted[-1]
+    terminal_observed = flash[flash_base + terminal_address:
+                              flash_base + terminal_address + len(terminal_target)]
+    terminal_state = classify(terminal_target, terminal_observed)
+    if terminal_state == "damaged":
+        raise ValueError("terminal header magic is corrupt")
+    if terminal_state == "complete" and progress.pending != "terminal-intent":
+        raise ValueError("terminal header magic precedes intent token")
     for index, (address, target) in enumerate(wanted):
         observed = flash[flash_base + address:flash_base + address + len(target)]
         if index < progress.completed:
             if observed != target:
                 raise ValueError(f"committed stage {index} output differs")
         elif index == progress.completed:
+            if index == len(wanted) - 1:
+                if terminal_state == "complete":
+                    return Progress(len(wanted), "done"), "done"
+                return progress, "erased"
             state = classify(target, observed)
             if state == "damaged" or progress.pending == "word-prefix" and state != "complete":
                 raise ValueError("uncommitted stage output differs")
             return progress, state
-    return progress, "done"
+    raise AssertionError("progress is outside stage range")
 
 
 def commit(data: bytes, header: bytes, manifest: dict, hook_data: bytes,
            hook_header: bytes, flash: bytes, stage: int, *, words: int = 2,
            flash_base: int = 16) -> bytes:
-    """Commit only when all prior targets and this stage's output verify."""
+    """Commit verified output, or terminal intent while magic is still erased."""
     progress, state = action(data, header, manifest, hook_data, hook_header,
                              flash, flash_base=flash_base)
-    if progress.completed != stage or state != "complete":
+    _, wanted = binding(manifest, hook_data, hook_header)
+    required_state = "erased" if stage == len(wanted) - 1 else "complete"
+    if progress.completed != stage or state != required_state:
         raise ValueError("stage output is not ready to checkpoint")
     return _commit(data, header, manifest, hook_data, hook_header, stage, words=words)
