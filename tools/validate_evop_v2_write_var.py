@@ -151,7 +151,8 @@ def symbol(obj: Path, name: str) -> int:
     return int(match.group(1), 16)
 
 
-def build_runner(output: Path) -> tuple[bytes, dict]:
+def build_runner(output: Path, *, write_helper: str = WRITE_HELPER,
+                 capabilities: str = "EVO_V2_CAP_LIST_REPLACE1") -> tuple[bytes, dict]:
     original = (ROOT / "payload/evo_program_runner.c").read_text(encoding="ascii")
     markers = ("#include \"evo_program.h\"", "        api->size = sizeof(*api);",
                "        api->read_var = 0;", "        api->write_var = 0;",
@@ -176,12 +177,12 @@ def build_runner(output: Path) -> tuple[bytes, dict]:
                                 "        api->write_var = 0;\n"
                                 "        evo_program_api_v2 *v2 = (evo_program_api_v2 *)api;\n"
                                 "        v2->version = EVO_PROGRAM_ABI_V2;\n"
-                                "        v2->capabilities = EVO_V2_CAP_LIST_REPLACE1;\n"
+                                f"        v2->capabilities = {capabilities};\n"
                                 "        v2->write_typed = (int32_t (*)(const char *, uint32_t,"
                                 " const void *, uint32_t, uint32_t))"
                                 f"(uintptr_t)0x{write_pointer:08x}u;")
         path = output / f"runner-{label}.c"
-        path.write_text(source + v8.HELPER + WRITE_HELPER, encoding="ascii")
+        path.write_text(source + v8.HELPER + write_helper, encoding="ascii")
         code, _ = compile_payload(path, output / label)
         obj = output / label / "payload.o"
         return code, symbol(obj, "runner_read_ram_typed"), symbol(obj, "runner_write_list1")
