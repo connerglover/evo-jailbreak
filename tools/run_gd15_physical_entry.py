@@ -1,7 +1,7 @@
-"""Disabled one-use GD15 physical entry after the reviewed GD14 boundary.
+"""One-use GD15 physical entry after the reviewed GD14 boundary.
 
-Default invocation prints status without opening a port. Physical entry and
-writer flags both remain false pending independent review.
+Default invocation prints status without opening a port. The physical writer
+requires an exact token, port, reviewed parent, and fresh probes.
 """
 
 from __future__ import annotations
@@ -20,9 +20,9 @@ CONFIG = core.StageConfig(
     offline_validator=ROOT / "tools/validate_v7_gd15_after_gd14_offline.py",
     offline_validator_sha256="3e6d8911be08900e198f596662107aa9f4a5857137297bccd1d49fec8e360ac4",
     guest_validator=ROOT / "tools/validate_gd15_physical_entry_guest.py",
-    guest_validator_sha256="3c466911b9c75dd683d6c80485e4bc93cd6d67ae21e45cc20379426fc8226db1",
-    physical_entry_enabled=False,
-    physical_writer_enabled=False,
+    guest_validator_sha256="861eb63e55cb59d220b1bcfb6940aa05b5878f371cc7993b4501f9e3b811e375",
+    physical_entry_enabled=True,
+    physical_writer_enabled=True,
 )
 
 
