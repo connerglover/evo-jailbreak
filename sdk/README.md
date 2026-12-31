@@ -37,6 +37,11 @@ The separate [RAM list update helper](../docs/EVOP_RAM_LIST_REPLACE.md)
 changes 1–8 existing integer values without allocating a new object. Its
 expected-value and fixed-shape guards passed disposable emulator controls.
 
+The optional [carrier registry](../docs/EVOP_REGISTRY.md) packages titles,
+icon references, and selected and idle colors for up to 64 archived EVOP/1
+programs. The source-built menu retains its legacy listing when no registry
+is installed. Independent Home tiles and full icon assets are future work.
+
 ## Goal workflow
 
 For the remaining GC, icon, and SDK work, use parallel agents for independent

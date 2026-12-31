@@ -1,0 +1,195 @@
+"""Guest-test per-carrier metadata on a saved dual-hook EVOP runner image."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import tempfile
+
+from PIL import Image
+
+from archive_checkpoint_scan import entries
+from audit_launcher_registry import ROOT, audit
+from build_evo_program import build as build_program
+from build_evop_registry import build as build_registry
+from evo_sdk import menu as build_menu
+from probe_evop_runner import boot, launch
+from validate_archive_wrap import HOME_SHA256, run
+from validate_layout_gc_recovery import GC_DONE_SHA256, GC_MENU_SHA256
+from validate_resident_gated_order import reset_ram
+from validate_resident_stage_gc import active_hashes
+
+
+SOURCE = ROOT / ".build/guest-resident-bundle-_vrw0dtl/working.flash"
+SOURCE_SHA256 = "25e6c9816166c7e81458c37b33e54856e11ee82e048dcd2b09426b8ab463a616"
+SIGNED = slice(16 + 0x380000, 16 + 0x680000)
+
+
+def digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def rgb565(value: int) -> tuple[int, int, int]:
+    return (((value >> 11) << 3) | ((value >> 11) >> 2),
+            (((value >> 5) & 63) << 2) | (((value >> 5) & 63) >> 4),
+            ((value & 31) << 3) | ((value & 31) >> 2))
+
+
+def send(output: Path, label: str, sender: Path, bundle: Path,
+         flash: Path, file: Path, name: str, mode: str) -> None:
+    run(output / f"send-{label}.txt", str(sender), str(bundle), str(flash),
+        str(file), name, str(output / f"send-{label}.state"), mode)
+
+
+def main() -> None:
+    source = SOURCE.read_bytes()
+    if digest(source) != SOURCE_SHA256 or not any(
+            e.name == "GCFIXC" and e.status == 255 for e in entries(source)):
+        raise RuntimeError("saved guest-installed dual-hook fixture changed")
+    bundle = ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2"
+    cli = ROOT.parent / "ti84evo-emu/target/release/evo-cli.exe"
+    sender = ROOT / "target/release/evo-jailbreak.exe"
+    audit(bundle)
+    output = Path(tempfile.mkdtemp(prefix="evop-registry-guest-", dir=ROOT / ".build"))
+    flash = output / "working.flash"
+    flash.write_bytes(source)
+    for name, file in (("COLTOG", "color_toggle.c"),
+                       ("NEWTEST", "green_panel.c")):
+        build_program(ROOT / "sdk/examples" / file, output / f"{name}.evop",
+                      output / f"{name}.py")
+        send(output, name, sender, bundle, flash, output / f"{name}.py",
+             name, "--archive")
+    build_menu(output)
+    send(output, "EVOMENU", sender, bundle, flash, output / "EVOMENU.8py2",
+         "EVOMENU", "--native-file")
+    config = {"programs": [
+        {"name": "COLTOG", "title": "COLOR TOGGLE", "icon": "CTICON",
+         "selected_rgb565": "0x07ff", "idle_rgb565": "0x035a",
+         "evop": "COLTOG.evop"},
+        {"name": "NEWTEST", "title": "GREEN PANEL", "icon": "GPICON",
+         "selected_rgb565": "0x07e0", "idle_rgb565": "0x03e0",
+         "evop": "NEWTEST.evop"},
+    ]}
+    (output / "registry.json").write_text(json.dumps(config, indent=2) + "\n")
+    manifest = build_registry(output / "registry.json", output)
+    send(output, "EVOREG", sender, bundle, flash, output / "EVOREG.8py2",
+         "EVOREG", "--native-file")
+    archived = flash.read_bytes()
+    if archived[SIGNED] != source[SIGNED] or len([e for e in entries(archived)
+                                                 if e.name == "EVOREG" and e.status == 255]) != 1:
+        raise RuntimeError("registry transfer changed signed image or Archive identity")
+    home = boot(output, "home", cli, bundle, flash)
+    menu = launch(output, "menu", cli, bundle, flash, home,
+                  "down down down down enter wait=300")
+    if (menu.getpixel((27, 55)) != rgb565(0x07ff) or
+            menu.getpixel((27, 79)) != rgb565(0x03e0)):
+        raise RuntimeError("registered colors did not render for separate carriers")
+    first = launch(output, "first", cli, bundle, flash, output / "menu.state",
+                   "up wait=300")
+    if first.getpixel((150, 80)) != (0, 255, 255):
+        raise RuntimeError("first registered carrier did not launch")
+    exited = launch(output, "first-exit", cli, bundle, flash,
+                    output / "first.state", "yequ wait=300")
+    if digest((output / "first-exit.png").read_bytes()) != HOME_SHA256:
+        raise RuntimeError("first registered carrier did not exit Home")
+    launch(output, "menu-again", cli, bundle, flash,
+           output / "first-exit.state", "down down down down enter wait=300")
+    second_menu = launch(output, "second-selected", cli, bundle, flash,
+                         output / "menu-again.state", "down wait=300")
+    if (second_menu.getpixel((27, 55)) != rgb565(0x035a) or
+            second_menu.getpixel((27, 79)) != rgb565(0x07e0)):
+        raise RuntimeError("registered selection colors did not change")
+    second = launch(output, "second", cli, bundle, flash,
+                    output / "second-selected.state", "up wait=300")
+    if second.getpixel((150, 100)) != (255, 255, 255):
+        raise RuntimeError("second registered carrier did not launch")
+    launch(output, "second-exit", cli, bundle, flash,
+           output / "second.state", "yequ wait=300")
+    before_gc = flash.read_bytes()
+    gc_menu = run(output / "gc-menu.txt", str(cli), "run", str(bundle),
+                  "--flash-file", str(flash), "--load-state",
+                  str(output / "second-exit.state"),
+                  "--keys", "2nd 0 " + "down " * 94 + "enter enter wait=300",
+                  "--max-cycles", "2400000000",
+                  "--save-state", str(output / "gc-menu.state"),
+                  "--screenshot", str(output / "gc-menu.png"))
+    if ("resets: 0 " not in gc_menu or
+            digest((output / "gc-menu.png").read_bytes()) != GC_MENU_SHA256):
+        raise RuntimeError("GC confirmation changed")
+    gc_done = run(output / "gc-done.txt", str(cli), "run", str(bundle),
+                  "--flash-file", str(flash), "--load-state",
+                  str(output / "gc-menu.state"), "--keys", "down enter wait=1000",
+                  "--max-cycles", "1000000000",
+                  "--save-state", str(output / "gc-done.state"),
+                  "--screenshot", str(output / "gc-done.png"))
+    compacted = flash.read_bytes()
+    if ("resets: 0 " not in gc_done or
+            digest((output / "gc-done.png").read_bytes()) != GC_DONE_SHA256 or
+            active_hashes(compacted) != active_hashes(before_gc) or
+            compacted[SIGNED] != source[SIGNED]):
+        raise RuntimeError("GC changed active Archive, signed images, or Home")
+    post_home = boot(output, "post-gc-home", cli, bundle, flash)
+    post_menu = launch(output, "post-gc-menu", cli, bundle, flash, post_home,
+                       "down down down down enter wait=300")
+    if (post_menu.getpixel((27, 55)) != rgb565(0x07ff) or
+            post_menu.getpixel((27, 79)) != rgb565(0x03e0)):
+        raise RuntimeError("GC changed registered menu metadata")
+    reset_bytes, reset_home = reset_ram(output, "registry-after-gc", flash,
+                                        post_home, bundle, cli)
+    if (active_hashes(reset_bytes) != active_hashes(before_gc) or
+            reset_bytes[SIGNED] != source[SIGNED]):
+        raise RuntimeError("Reset RAM changed registered Archive or signed images")
+    reset_report = run(output / "post-reset-menu.txt", str(cli), "run",
+                       str(bundle), "--flash-file", str(flash), "--load-state",
+                       str(reset_home), "--keys",
+                       "down down down down enter wait=300", "--max-cycles",
+                       "400000000", "--screenshot",
+                       str(output / "post-reset-menu.png"))
+    if "resets: 1 " not in reset_report:
+        raise RuntimeError("post-reset menu changed reset count")
+    reset_menu = Image.open(output / "post-reset-menu.png").convert("RGB")
+    if (reset_menu.getpixel((27, 55)) != rgb565(0x07ff) or
+            reset_menu.getpixel((27, 79)) != rgb565(0x03e0)):
+        raise RuntimeError("Reset RAM changed registered menu metadata")
+    stale = {"programs": [dict(row) for row in config["programs"]]}
+    stale["programs"][0]["evop"] = "NEWTEST.evop"
+    stale_dir = output / "stale-registry"
+    stale_dir.mkdir()
+    shutil.copyfile(output / "NEWTEST.evop", stale_dir / "NEWTEST.evop")
+    (stale_dir / "registry.json").write_text(json.dumps(stale) + "\n")
+    build_registry(stale_dir / "registry.json", stale_dir)
+    send(output, "stale-EVOREG", sender, bundle, flash,
+         stale_dir / "EVOREG.8py2", "EVOREG", "--native-file")
+    stale_home = boot(output, "stale-home", cli, bundle, flash)
+    launch(output, "stale-menu", cli, bundle, flash, stale_home,
+           "down down down down enter wait=300")
+    refused = launch(output, "stale-first", cli, bundle, flash,
+                     output / "stale-menu.state", "up wait=300")
+    if (refused.getpixel((150, 80)) != (0, 0, 165) or
+            digest((output / "stale-first.png").read_bytes()) ==
+            digest((output / "stale-menu.png").read_bytes())):
+        raise RuntimeError("stale registered carrier was not refused")
+    launch(output, "stale-select-second", cli, bundle, flash,
+           output / "stale-first.state", "down wait=300")
+    still_valid = launch(output, "stale-second", cli, bundle, flash,
+                         output / "stale-select-second.state", "up wait=300")
+    if still_valid.getpixel((150, 100)) != (255, 255, 255):
+        raise RuntimeError("valid registered carrier blocked by stale peer")
+    result = {"source_sha256": SOURCE_SHA256,
+              "registered_names": [row["name"] for row in manifest["programs"]],
+              "registry_sha256": manifest["wrapper_sha256"],
+              "distinct_metadata_rendered": True,
+              "both_v1_carriers_launched": True,
+              "gc_and_reset_preserved_registry_and_active_archive": True,
+              "stale_registration_refused_valid_peer_launched": True,
+              "signed_images_unchanged": True,
+              "scope": "saved guest-installed dual-hook runner; no physical USB",
+              "evidence_dir": str(output)}
+    (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n")
+    print(json.dumps(result, indent=2))
+
+
+if __name__ == "__main__":
+    main()
