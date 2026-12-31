@@ -2,10 +2,12 @@
 
 This is part of the active SDK goal. It is a design target, not a calculator-ready installer.
 
-The current [one-use Reset RAM guest prototype](V7_E_RESET_ONCE.md) consumes
-an Archive marker before requesting the OS reset. Replay after GarbageCollect
-refuses, but the reset still stops at a key prompt and no autonomous restart
-is installed on hardware.
+The [one-use Reset RAM guest prototype](V7_E_RESET_ONCE.md) consumes an
+Archive marker before requesting the OS reset. A later
+[transferable guest hook](V7_PROMPT_TRANSFERABLE_GUEST.md) dismisses the reset
+prompt. A separate RAM-only guest probe queues Home input once and opens the
+App without a key. These pieces have not yet resumed an archived installer or
+recorded durable completion, and none is installed on hardware.
 
 ## Intended flow
 
@@ -18,7 +20,7 @@ is installed on hardware.
 ## Remaining work
 
 - Turn the emulator's package-input and artifact index into a transferable package guarded for the physical calculator's current layout. The generated checkpoint is not a hardware deployment credential.
-- Make the boot hook restore **and launch** the archived installer after a Reset RAM that interrupts installation. A host-patched emulator hook now restores the controller automatically at first Home, but it does not execute the controller or provide a transferable package.
+- Make the boot hook restore **and launch** the archived installer after a Reset RAM that interrupts installation. The guest Home queue probe opens an App without a key, but it does not select or execute an archived controller or provide a transferable package.
 - Cover interruptions at every data and commit write boundary, and confirm that module cleanup keeps enough free RAM across the full sequence.
 - Build a package guarded for the calculator's current OS and Archive contents. Verify its preflight and backups before any hardware installation.
 
