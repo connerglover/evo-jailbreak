@@ -21,6 +21,7 @@ from package_resident_bundle_transfer import archived_wrapper, load_client
 
 HEADER = struct.Struct("<4sHHI")
 ENTRY = struct.Struct("<8s16s8sHHI")
+ICON_HEADER = struct.Struct("<4sBBBBI")
 NAME = re.compile(r"[A-Z][A-Z0-9_]{0,7}\Z")
 TITLE = re.compile(r"[A-Z0-9 _-]{1,16}\Z")
 MAX_PROGRAMS = 64
@@ -36,6 +37,33 @@ def color(value: object) -> int:
     return int(value, 16)
 
 
+def icon_source(binary: bytes) -> str:
+    return "#EVIC1\n" + "".join(
+        "#" + binary.hex()[at:at + 64] + "\n"
+        for at in range(0, len(binary) * 2, 64))
+
+
+def icon_pixels(path: Path) -> bytes:
+    from PIL import Image
+
+    image = Image.open(path).convert("RGB")
+    if image.size != (12, 12):
+        raise ValueError("registry menu icon PNGs must be 12x12")
+    pixels = image.get_flattened_data() if hasattr(image, "get_flattened_data") else image.getdata()
+    return b"".join(struct.pack("<H", ((red >> 3) << 11) |
+                                ((green >> 2) << 5) | (blue >> 3))
+                    for red, green, blue in pixels)
+
+
+def bounded_icon_path(base: Path, value: object) -> Path:
+    if not isinstance(value, str) or not value or Path(value).is_absolute():
+        raise ValueError("icon PNG path must be relative")
+    path = (base / value).resolve()
+    if not path.is_relative_to(base) or not path.is_file():
+        raise ValueError("icon PNG must exist inside the config directory")
+    return path
+
+
 def build(config: Path, output: Path) -> dict:
     settings = json.loads(config.read_text(encoding="utf-8"))
     rows = settings.get("programs") if isinstance(settings, dict) else None
@@ -45,6 +73,7 @@ def build(config: Path, output: Path) -> dict:
     packed_rows = []
     index_rows = []
     seen = set()
+    icon_assets: dict[str, bytes] = {}
     for row in rows:
         if not isinstance(row, dict):
             raise ValueError("each registry program must be an object")
@@ -59,6 +88,17 @@ def build(config: Path, output: Path) -> dict:
         idle = color(row.get("idle_rgb565"))
         if selected == idle:
             raise ValueError("selected and idle icon colors must differ")
+        selected_icon = row.get("selected_icon")
+        idle_icon = row.get("idle_icon")
+        if (selected_icon is None) != (idle_icon is None):
+            raise ValueError("selected_icon and idle_icon must be supplied together")
+        if selected_icon is not None:
+            if icon in icon_assets:
+                raise ValueError("icon asset name must be unique")
+            pixels = (icon_pixels(bounded_icon_path(base, selected_icon)) +
+                      icon_pixels(bounded_icon_path(base, idle_icon)))
+            icon_assets[icon] = ICON_HEADER.pack(b"EVIC", 1, 12, 12, 0,
+                                                 zlib.crc32(pixels)) + pixels
         relative = row.get("evop")
         if not isinstance(relative, str) or not relative or Path(relative).is_absolute():
             raise ValueError("evop must be a relative container path")
@@ -76,7 +116,9 @@ def build(config: Path, output: Path) -> dict:
                            "selected_rgb565": f"0x{selected:04x}",
                            "idle_rgb565": f"0x{idle:04x}",
                            "evop_sha256": hashlib.sha256(image).hexdigest(),
-                           "image_crc32": f"0x{checksum:08x}"})
+                           "image_crc32": f"0x{checksum:08x}",
+                           "icon_asset_sha256": hashlib.sha256(icon_assets[icon]).hexdigest()
+                           if icon in icon_assets else None})
     body = b"".join(packed_rows)
     binary = HEADER.pack(b"EVRG", 1, len(rows), zlib.crc32(body)) + body
     source = "#EVREG1\n" + "".join(
@@ -96,11 +138,19 @@ def build(config: Path, output: Path) -> dict:
         raise RuntimeError("registry Archive wrapper failed verification")
     packaged = output / "EVOREG.8py2"
     packaged.write_bytes(wrapper)
+    asset_wrappers = {}
+    for name, binary_icon in icon_assets.items():
+        asset_source = icon_source(binary_icon)
+        (output / f"{name}.py").write_text(asset_source, encoding="ascii")
+        asset_wrapper = archived_wrapper(client, name, asset_source.encode("ascii"))
+        (output / f"{name}.8py2").write_bytes(asset_wrapper)
+        asset_wrappers[name] = hashlib.sha256(asset_wrapper).hexdigest()
     result = {"format": "EVOREG/1", "programs": index_rows,
               "registry_bytes": len(binary),
               "registry_crc32": f"0x{zlib.crc32(body):08x}",
               "script_sha256": hashlib.sha256(script.read_bytes()).hexdigest(),
               "wrapper_sha256": hashlib.sha256(wrapper).hexdigest(),
+              "icon_wrapper_sha256": asset_wrappers,
               "scope": "offline registry package; no USB or calculator validation"}
     (output / "registry-manifest.json").write_text(
         json.dumps(result, indent=2) + "\n", encoding="utf-8")

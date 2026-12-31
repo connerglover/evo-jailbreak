@@ -12,6 +12,7 @@
 #define LAUNCH_EVENT ((volatile uint8_t *)0x20162100u)
 #define MAX_PROGRAMS 64u
 #define REGISTRY_BYTES (12u + MAX_PROGRAMS * 40u)
+#define ICON_BYTES (12u + 2u * 12u * 12u * 2u)
 
 static const uint8_t *carrier_data[MAX_PROGRAMS];
 static uint32_t carrier_bytes[MAX_PROGRAMS];
@@ -19,6 +20,7 @@ static char carrier_names[MAX_PROGRAMS][9];
 static uint32_t program_count;
 static uint32_t selected;
 static uint8_t registry_bytes[REGISTRY_BYTES];
+static uint8_t icon_bytes[ICON_BYTES];
 static uint8_t visible_map[MAX_PROGRAMS];
 static char visible_titles[MAX_PROGRAMS][17];
 static char visible_icons[MAX_PROGRAMS][9];
@@ -172,6 +174,69 @@ static uint32_t read32(const uint8_t *data) {
     return read16(data) | (read16(data + 2u) << 16);
 }
 
+static uint32_t crc32_bytes(const uint8_t *data, uint32_t length) {
+    uint32_t crc = 0xffffffffu;
+    for (uint32_t at = 0; at < length; ++at) {
+        crc ^= data[at];
+        for (uint32_t bit = 0; bit < 8u; ++bit)
+            crc = (crc >> 1) ^ ((crc & 1u) ? 0xedb88320u : 0u);
+    }
+    return crc ^ 0xffffffffu;
+}
+
+/* An icon is a comment-only Archive script with two 12x12 RGB565 bitmaps.
+ * Decode into one bounded scratch buffer on each draw, after Archive lookup.
+ * No pointer into Archive survives GC or Reset RAM.
+ */
+static uint32_t load_icon(const char *name) {
+    const uint8_t *data = 0;
+    uint32_t type = 0;
+    int32_t size = evo_archive_locate(name, &data, &type);
+    if (size < 0 || type != 17u || size < 48 || size > 2048) return 0;
+    uint32_t marker = 24u + data[16];
+    const char prefix[] = "#EVIC1\n";
+    if (data[16] < 1u || data[16] > 8u || marker + 9u >= (uint32_t)size ||
+            data[marker] != 2u) return 0;
+    for (uint32_t at = 0; at < 7u; ++at)
+        if (data[marker + 1u + at] != (uint8_t)prefix[at]) return 0;
+    if (data[marker + 8u] != '#') return 0;
+    uint32_t copied = 0, high = 16u;
+    for (uint32_t at = marker + 9u; at < (uint32_t)size; ++at) {
+        uint8_t ch = data[at];
+        uint32_t digit;
+        if (ch >= '0' && ch <= '9') digit = ch - '0';
+        else if (ch >= 'a' && ch <= 'f') digit = ch - 'a' + 10u;
+        else if (ch == '#' || ch == '\r' || ch == '\n' ||
+                 (ch == 0u && at + 1u == (uint32_t)size)) continue;
+        else return 0;
+        if (high == 16u) high = digit;
+        else {
+            if (copied == ICON_BYTES) return 0;
+            icon_bytes[copied++] = (uint8_t)((high << 4) | digit);
+            high = 16u;
+        }
+    }
+    return copied == ICON_BYTES && high == 16u &&
+           read32(icon_bytes) == 0x43495645u && icon_bytes[4] == 1u &&
+           icon_bytes[5] == 12u && icon_bytes[6] == 12u &&
+           icon_bytes[7] == 0u &&
+           crc32_bytes(icon_bytes + 12u, ICON_BYTES - 12u) ==
+               read32(icon_bytes + 8u);
+}
+
+static uint32_t draw_icon(const evo_program_api_v1 *api, uint32_t visible,
+                          uint16_t y) {
+    if (!api || !api->framebuffer || api->width < 36u ||
+            api->height < (uint32_t)y + 12u || !api->stride ||
+            !load_icon(visible_icons[visible])) return 0;
+    uint32_t image = selected == visible ? 12u : 12u + 288u;
+    for (uint32_t row = 0; row < 12u; ++row)
+        for (uint32_t col = 0; col < 12u; ++col)
+            api->framebuffer[((uint32_t)y + row) * api->stride + 24u + col] =
+                (uint16_t)read16(icon_bytes + image + 2u * (row * 12u + col));
+    return 1;
+}
+
 static uint32_t valid_name(const uint8_t *data, uint32_t max) {
     uint32_t ended = 0, length = 0;
     for (uint32_t at = 0; at < max; ++at) {
@@ -297,9 +362,10 @@ static void draw_menu(const evo_program_api_v1 *api, const char *message) {
     for (uint32_t row = 0; row < 7u && first + row < visible_count; ++row) {
         uint32_t at = first + row;
         if (registry_present) {
-            evo_fill_rect(api, 24, (uint16_t)(50u + row * 24u), 12, 12,
-                          at == selected ? visible_selected_colors[at] :
-                                           visible_idle_colors[at]);
+            if (!draw_icon(api, at, (uint16_t)(50u + row * 24u)))
+                evo_fill_rect(api, 24, (uint16_t)(50u + row * 24u), 12, 12,
+                              at == selected ? visible_selected_colors[at] :
+                                               visible_idle_colors[at]);
             draw_text(api, 48, (uint16_t)(48u + row * 24u),
                       visible_titles[at], at == selected ? 0xffe0u : 0xffffu);
         } else {

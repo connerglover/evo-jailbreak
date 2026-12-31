@@ -23,6 +23,8 @@ Create `registry.json` beside the built `.evop` files:
       "icon": "CTICON",
       "selected_rgb565": "0x07ff",
       "idle_rgb565": "0x035a",
+      "selected_icon": "CTICON-selected.png",
+      "idle_icon": "CTICON-idle.png",
       "evop": "COLTOG.evop"
     }
   ]
@@ -31,9 +33,11 @@ Create `registry.json` beside the built `.evop` files:
 
 Run `python tools/build_evop_registry.py registry.json --output dist`. The
 builder validates 1–64 entries, paths, names, colors and EVOP containers,
-then writes `dist/EVOREG.8py2` plus a hash manifest. Archive the carrier
-scripts, `EVOMENU.8py2`, and `EVOREG.8py2`. The registry is a comment-only
-Python variable and does not execute on transfer. The menu reads it at launch.
+then writes `dist/EVOREG.8py2`, `dist/CTICON.8py2`, and a hash manifest.
+The selected and idle PNGs must be 12×12 RGB images. Archive the carrier
+scripts, `EVOMENU.8py2`, registry, and icon asset packages. These packages
+are comment-only Python variables and do not execute on transfer. The menu
+reads the registry at launch and each icon asset when it draws a row.
 
 The menu limits selection to registered carriers. Missing carriers are hidden;
 a malformed registry refuses selection. With no registry, the existing menu
@@ -41,10 +45,19 @@ lists active `EVOP/1` carriers as before. The image CRC binds metadata to a
 specific EVOP image and detects stale packages; it is an integrity check, not
 a signature or trust boundary.
 
-The `icon` field reserves an Archive asset name. The current menu renders a
-12×12 color swatch for each carrier. It does not yet load that asset or create
-one Home tile per program. Those require a bounded icon asset format and an
-OS launcher registration path. The shared Home tile still starts EVOMENU.
+Each `EVIC/1` asset stores two 12×12 RGB565 bitmaps and a CRC32 in an
+Archive Python variable named by `icon`. The runtime bounds the source,
+checks its format and CRC, then draws the selected or idle image directly in
+the menu. If an icon asset is absent or invalid, the menu uses the registry's
+selected and idle solid colors. The image asset is decorative; the carrier
+CRC guard still controls launching.
+
+The shared Home tile still starts EVOMENU. OS 7.1.0.4421 has one available
+bounded launcher index, already occupied by EvoColor in the tested resident
+install. Its eight other bounded indices hold signed stock Apps. More Home
+tiles cannot be assigned independent launcher indices without a verified
+launcher change. [Home tile capacity](EVOP_HOME_TILE_CAPACITY.md) records the
+next emulator gates for multiplexing an existing index.
 
 `python tools/validate_evop_registry_guest.py` checks two v1 carriers and
 different menu metadata on a disposable guest-installed dual-hook flash. It

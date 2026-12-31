@@ -15,6 +15,7 @@ from audit_launcher_registry import ROOT, audit
 from build_evo_program import build as build_program
 from build_evop_registry import build as build_registry
 from evo_sdk import menu as build_menu
+from package_resident_bundle_transfer import archived_wrapper, load_client
 from probe_evop_runner import boot, launch
 from validate_archive_wrap import HOME_SHA256, run
 from validate_layout_gc_recovery import GC_DONE_SHA256, GC_MENU_SHA256
@@ -35,6 +36,15 @@ def rgb565(value: int) -> tuple[int, int, int]:
     return (((value >> 11) << 3) | ((value >> 11) >> 2),
             (((value >> 5) & 63) << 2) | (((value >> 5) & 63) >> 4),
             ((value & 31) << 3) | ((value & 31) >> 2))
+
+
+def icon_png(path: Path, accent: int, corner: int) -> None:
+    image = Image.new("RGB", (12, 12), rgb565(corner))
+    for y in range(12):
+        for x in range(12):
+            if abs(x - 5) + abs(y - 5) <= 4:
+                image.putpixel((x, y), rgb565(accent))
+    image.save(path)
 
 
 def send(output: Path, label: str, sender: Path, bundle: Path,
@@ -64,18 +74,37 @@ def main() -> None:
     build_menu(output)
     send(output, "EVOMENU", sender, bundle, flash, output / "EVOMENU.8py2",
          "EVOMENU", "--native-file")
+    legacy_home = boot(output, "legacy-home", cli, bundle, flash)
+    legacy_menu = launch(output, "legacy-menu", cli, bundle, flash,
+                         legacy_home, "down down down down enter wait=300")
+    if legacy_menu.getpixel((10, 10)) != (0, 0, 165):
+        raise RuntimeError("no-registry v1 menu fallback did not render")
+    legacy_first = launch(output, "legacy-first", cli, bundle, flash,
+                          output / "legacy-menu.state", "up wait=300")
+    if legacy_first.getpixel((150, 80)) != (0, 255, 255):
+        raise RuntimeError("no-registry v1 carrier did not launch")
+    for name, selected_color, idle_color in (
+            ("CTICON", 0x07ff, 0x035a),
+            ("GPICON", 0x07e0, 0x03e0)):
+        icon_png(output / f"{name}-selected.png", selected_color, 0x182d)
+        icon_png(output / f"{name}-idle.png", idle_color, 0x182d)
     config = {"programs": [
         {"name": "COLTOG", "title": "COLOR TOGGLE", "icon": "CTICON",
          "selected_rgb565": "0x07ff", "idle_rgb565": "0x035a",
+         "selected_icon": "CTICON-selected.png", "idle_icon": "CTICON-idle.png",
          "evop": "COLTOG.evop"},
         {"name": "NEWTEST", "title": "GREEN PANEL", "icon": "GPICON",
          "selected_rgb565": "0x07e0", "idle_rgb565": "0x03e0",
+         "selected_icon": "GPICON-selected.png", "idle_icon": "GPICON-idle.png",
          "evop": "NEWTEST.evop"},
     ]}
     (output / "registry.json").write_text(json.dumps(config, indent=2) + "\n")
     manifest = build_registry(output / "registry.json", output)
     send(output, "EVOREG", sender, bundle, flash, output / "EVOREG.8py2",
          "EVOREG", "--native-file")
+    for name in ("CTICON", "GPICON"):
+        send(output, name, sender, bundle, flash, output / f"{name}.8py2",
+             name, "--native-file")
     archived = flash.read_bytes()
     if archived[SIGNED] != source[SIGNED] or len([e for e in entries(archived)
                                                  if e.name == "EVOREG" and e.status == 255]) != 1:
@@ -83,8 +112,9 @@ def main() -> None:
     home = boot(output, "home", cli, bundle, flash)
     menu = launch(output, "menu", cli, bundle, flash, home,
                   "down down down down enter wait=300")
-    if (menu.getpixel((27, 55)) != rgb565(0x07ff) or
-            menu.getpixel((27, 79)) != rgb565(0x03e0)):
+    if (menu.getpixel((29, 55)) != rgb565(0x07ff) or
+            menu.getpixel((29, 79)) != rgb565(0x03e0) or
+            menu.getpixel((24, 50)) != rgb565(0x182d)):
         raise RuntimeError("registered colors did not render for separate carriers")
     first = launch(output, "first", cli, bundle, flash, output / "menu.state",
                    "up wait=300")
@@ -98,8 +128,8 @@ def main() -> None:
            output / "first-exit.state", "down down down down enter wait=300")
     second_menu = launch(output, "second-selected", cli, bundle, flash,
                          output / "menu-again.state", "down wait=300")
-    if (second_menu.getpixel((27, 55)) != rgb565(0x035a) or
-            second_menu.getpixel((27, 79)) != rgb565(0x07e0)):
+    if (second_menu.getpixel((29, 55)) != rgb565(0x035a) or
+            second_menu.getpixel((29, 79)) != rgb565(0x07e0)):
         raise RuntimeError("registered selection colors did not change")
     second = launch(output, "second", cli, bundle, flash,
                     output / "second-selected.state", "up wait=300")
@@ -133,8 +163,8 @@ def main() -> None:
     post_home = boot(output, "post-gc-home", cli, bundle, flash)
     post_menu = launch(output, "post-gc-menu", cli, bundle, flash, post_home,
                        "down down down down enter wait=300")
-    if (post_menu.getpixel((27, 55)) != rgb565(0x07ff) or
-            post_menu.getpixel((27, 79)) != rgb565(0x03e0)):
+    if (post_menu.getpixel((29, 55)) != rgb565(0x07ff) or
+            post_menu.getpixel((29, 79)) != rgb565(0x03e0)):
         raise RuntimeError("GC changed registered menu metadata")
     reset_bytes, reset_home = reset_ram(output, "registry-after-gc", flash,
                                         post_home, bundle, cli)
@@ -150,14 +180,18 @@ def main() -> None:
     if "resets: 1 " not in reset_report:
         raise RuntimeError("post-reset menu changed reset count")
     reset_menu = Image.open(output / "post-reset-menu.png").convert("RGB")
-    if (reset_menu.getpixel((27, 55)) != rgb565(0x07ff) or
-            reset_menu.getpixel((27, 79)) != rgb565(0x03e0)):
+    if (reset_menu.getpixel((29, 55)) != rgb565(0x07ff) or
+            reset_menu.getpixel((29, 79)) != rgb565(0x03e0)):
         raise RuntimeError("Reset RAM changed registered menu metadata")
     stale = {"programs": [dict(row) for row in config["programs"]]}
     stale["programs"][0]["evop"] = "NEWTEST.evop"
     stale_dir = output / "stale-registry"
     stale_dir.mkdir()
     shutil.copyfile(output / "NEWTEST.evop", stale_dir / "NEWTEST.evop")
+    for name in ("CTICON", "GPICON"):
+        for focus in ("selected", "idle"):
+            shutil.copyfile(output / f"{name}-{focus}.png",
+                            stale_dir / f"{name}-{focus}.png")
     (stale_dir / "registry.json").write_text(json.dumps(stale) + "\n")
     build_registry(stale_dir / "registry.json", stale_dir)
     send(output, "stale-EVOREG", sender, bundle, flash,
@@ -177,13 +211,41 @@ def main() -> None:
                          output / "stale-select-second.state", "up wait=300")
     if still_valid.getpixel((150, 100)) != (255, 255, 255):
         raise RuntimeError("valid registered carrier blocked by stale peer")
+    client = load_client()
+    rejected_screen = None
+    for label, source_text in (
+            ("malformed", "#EVREG1\n#0000\n"),
+            ("oversized", "#EVREG1\n#" + "00" * 4000 + "\n")):
+        package = output / f"{label}-EVOREG.8py2"
+        package.write_bytes(archived_wrapper(client, "EVOREG",
+                                             source_text.encode("ascii")))
+        send(output, label, sender, bundle, flash, package,
+             "EVOREG", "--native-file")
+        invalid_home = boot(output, f"{label}-home", cli, bundle, flash)
+        launch(output, f"{label}-menu", cli, bundle, flash, invalid_home,
+               "down down down down enter wait=300")
+        invalid_png = output / f"{label}-menu.png"
+        no_launch = launch(output, f"{label}-up", cli, bundle, flash,
+                           output / f"{label}-menu.state", "up wait=300")
+        if (digest(invalid_png.read_bytes()) !=
+                digest((output / f"{label}-up.png").read_bytes()) or
+                no_launch.getpixel((150, 80)) != (0, 0, 165)):
+            raise RuntimeError(f"{label} registry was not refused")
+        if rejected_screen is not None and digest(invalid_png.read_bytes()) != rejected_screen:
+            raise RuntimeError("malformed and oversized registry refusal differed")
+        rejected_screen = digest(invalid_png.read_bytes())
+    if flash.read_bytes()[SIGNED] != source[SIGNED]:
+        raise RuntimeError("registry negative controls changed signed images")
     result = {"source_sha256": SOURCE_SHA256,
               "registered_names": [row["name"] for row in manifest["programs"]],
               "registry_sha256": manifest["wrapper_sha256"],
               "distinct_metadata_rendered": True,
               "both_v1_carriers_launched": True,
+              "no_registry_v1_fallback_launched": True,
+              "archived_selected_idle_icon_art_rendered": True,
               "gc_and_reset_preserved_registry_and_active_archive": True,
               "stale_registration_refused_valid_peer_launched": True,
+              "malformed_and_oversized_registry_refused": True,
               "signed_images_unchanged": True,
               "scope": "saved guest-installed dual-hook runner; no physical USB",
               "evidence_dir": str(output)}

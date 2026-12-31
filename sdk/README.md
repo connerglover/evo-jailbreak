@@ -38,9 +38,9 @@ changes 1–8 existing integer values without allocating a new object. Its
 expected-value and fixed-shape guards passed disposable emulator controls.
 
 The optional [carrier registry](../docs/EVOP_REGISTRY.md) packages titles,
-icon references, and selected and idle colors for up to 64 archived EVOP/1
-programs. The source-built menu retains its legacy listing when no registry
-is installed. Independent Home tiles and full icon assets are future work.
+selected and idle icon art, and colors for up to 64 archived EVOP/1 programs.
+The source-built menu retains its legacy listing when no registry is installed.
+Independent Home tiles need further [launcher capacity checks](../docs/EVOP_HOME_TILE_CAPACITY.md).
 
 ## Goal workflow
 
