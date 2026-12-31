@@ -1,5 +1,9 @@
 # Portable v7 package gate (USB disabled)
 
+This gate's `GCRES` snapshot describes the earlier GCFIXB layout. For the
+reviewed GD17 / GD18 boundary, use the separate offline adapter in
+`docs/V7_PORTABLE_GD18_GATE.md`.
+
 `tools/run_v7_portable_usb.py --zip <portable-v7.zip>` verifies the new
 explicit-input package **offline**. It pins the whole ZIP SHA-256
 `8fda3bd47f57cc9bf82b98e64d95af83a942cd9fea48f05e70473b5225333951`
