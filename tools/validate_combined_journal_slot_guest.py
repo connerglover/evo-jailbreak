@@ -20,7 +20,7 @@ from build_combined_checkpoint_journal import (SLOTS_AT, binding, build_record,
                                                 read as read_journal)
 from validate_archive_wrap import KEYS, run
 from validate_combined_journal_archive_guest import (HOOK, MODEL, NAME, INNER_AT,
-                                                      os_record, sha)
+                                                      directory, os_record, sha)
 
 
 SOURCE = ROOT / ".build/journal-archive-guest-cuvjz422/working.flash"
@@ -177,6 +177,15 @@ def main() -> dict:
     if screen != EXPECTED_SCREENS["duplicate"]:
         raise RuntimeError("duplicate result differs")
     outcomes["duplicate"] = screen
+    completed_flash = output / "resume.flash"
+    cold_state = output / "completed-cold.state"
+    cold = run(output / "completed-cold.txt", str(cli), "run", str(bundle),
+               "--flash-file", str(completed_flash), "--max-cycles", "700000000",
+               "--save-state", str(cold_state))
+    if ("resets: 0 " not in cold or
+            completed_flash.read_bytes()[PERSISTENT] != complete[PERSISTENT]):
+        raise RuntimeError("cold boot changed the committed journal")
+    directory(output, "completed-cold", cli, bundle, completed_flash, cold_state)
     for label, mutated, program in (
         ("wrong-digest", bytearray(ready), full),
         ("stale-address", bytearray(ready), stale),
@@ -200,6 +209,7 @@ def main() -> dict:
               "stage_vma": hex(stage_at), "token_hex": token.hex(),
               "writer_sha256": sha(full.read_bytes()),
               "first_word_only": True, "resume_second_word_only": True,
+              "completed_cold_directory_visible": True,
               "duplicate_and_refusals_no_write": True,
               "screens": outcomes, "output": str(output)}
     (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n", "utf-8")

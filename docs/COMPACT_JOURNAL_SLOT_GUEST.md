@@ -28,7 +28,9 @@ The run at `.build/journal-slot-guest-ri9dgnqm/summary.json` observed:
 
 The host journal decoder classified the stopped slot as `word-prefix` and the
 completed slot as one committed stage with the next slot erased. Every trial
-kept signed images unchanged. The first-slot token was
+kept signed images unchanged. A cold boot after completion left persistent
+flash unchanged, and the OS USB directory still listed the archived journal.
+The first-slot token was
 `83d8363e8e6dd074`; the full writer Python SHA-256 was
 `644577b5825cce2251718c7aac112da089e7177762721ae59b3512d81d00c9e4`.
 
