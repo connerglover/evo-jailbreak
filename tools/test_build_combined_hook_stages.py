@@ -15,7 +15,7 @@ from archive_checkpoint_scan import ARCHIVE_TOP
 from build import compile_payload
 from build_combined_hook_stages import MeasuredLayout, build, validate
 from build_combined_checkpoint_plan import (action, build as checkpoint_plan,
-                                            classify, select)
+                                            classify, payloads, select)
 from build_segmented_app_installer import fnv1a
 
 
@@ -69,6 +69,34 @@ class CombinedStagesTest(unittest.TestCase):
             plan = checkpoint_plan(result, data, meta, source)
             self.assertEqual(len(plan["checkpoints"]), 59)
             self.assertEqual(plan["stage_count"], 58)
+            wanted = payloads(result, data, meta, source)
+            records = [(bytes.fromhex(c["data_hex"]), bytes.fromhex(c["header_hex"]))
+                       for c in plan["checkpoints"]]
+            for index in (0, 28, 55, 56, 57):
+                flash = bytearray(source)
+                for prior in range(index):
+                    address = int(result["stages"][prior]["target_vma"], 16)
+                    flash[16 + address:16 + address + len(wanted[prior])] = wanted[prior]
+                address = int(result["stages"][index]["target_vma"], 16)
+                self.assertEqual(action(plan, records[:index + 1], result, data,
+                                        meta, source, bytes(flash)), (index, "erased"))
+                if index in (0, 28, 55):
+                    count = 16 if index == 55 else 24
+                    flash[16 + address:16 + address + count] = wanted[index][:count]
+                    self.assertEqual(action(plan, records[:index + 1], result, data,
+                                            meta, source, bytes(flash)),
+                                     (index, "word-prefix"))
+                damaged = bytearray(flash)
+                damaged[16 + address] = 0 if wanted[index][0] != 0 else 1
+                with self.assertRaisesRegex(ValueError, "damaged"):
+                    action(plan, records[:index + 1], result, data,
+                           meta, source, bytes(damaged))
+                flash[16 + address:16 + address + len(wanted[index])] = wanted[index]
+                self.assertEqual(action(plan, records[:index + 1], result, data,
+                                        meta, source, bytes(flash)), (index, "complete"))
+                if index == 57:
+                    self.assertEqual(action(plan, records, result, data,
+                                            meta, source, bytes(flash)), (58, "done"))
             for stage in result["stages"]:
                 src = Path(stage["source"])
                 program = Path(stage["program"])
@@ -174,8 +202,10 @@ class CombinedStagesTest(unittest.TestCase):
                 action(plan, records[:1], manifest, data, meta, source, bytes(partial))
             for bad in ([records[0], records[0]], [records[1]],
                         [records[0], records[2]]):
-                with self.assertRaisesRegex(ValueError, "duplicate|gap"):
+                with self.assertRaisesRegex(ValueError, "duplicate|out-of-order"):
                     select(plan, bad)
+            with self.assertRaisesRegex(ValueError, "out-of-order"):
+                select(plan, [records[0], records[2], records[1]])
             wrong = dict(plan, manifest_sha256="0" * 64)
             with self.assertRaisesRegex(ValueError, "mismatched"):
                 select(wrong, records[:1])
@@ -183,6 +213,15 @@ class CombinedStagesTest(unittest.TestCase):
             altered[35] ^= 1
             with self.assertRaises(ValueError):
                 select(plan, [(bytes(altered), records[0][1])])
+            for key, value in (("old_record_vma", "0x12345678"),
+                               ("layout", {**manifest["layout"], "required_spans": [["0x1234", 4, "0x9999"]]})):
+                changed = {**manifest, key: value}
+                with self.assertRaisesRegex(ValueError, "binding differs"):
+                    action(plan, records[:1], changed, data, meta, source, source)
+            duplicated = {**manifest, "stages": [dict(item) for item in manifest["stages"]]}
+            duplicated["stages"][0]["label"] = "header-tail"
+            with self.assertRaisesRegex(ValueError, "stage order"):
+                checkpoint_plan(duplicated, data, meta, source)
             self.assertEqual(classify(b"ABCD", b"ABCD"), "complete")
 
 

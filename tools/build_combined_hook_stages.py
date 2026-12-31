@@ -180,8 +180,11 @@ def build(output: Path, source: bytes, data: bytes, header: bytes,
               "data_sha256": sha(data), "header_sha256": sha(header),
               "layout": {"old_header": f"0x{layout.old_header:08x}",
                          "old_length": layout.old_length,
-                         "required_headers": len(required),
-                         "required_spans": len(layout.required_spans)},
+                         "required_headers": [[f"0x{address:08x}", f"0x{fingerprint:08x}"]
+                                              for address, fingerprint in required],
+                         "required_spans": [[f"0x{address:08x}", size,
+                                             f"0x{fingerprint:08x}"]
+                                            for address, size, fingerprint in layout.required_spans]},
               "stages": stages}
     (output / "manifest.json").write_text(json.dumps(result, indent=2) + "\n",
                                            encoding="utf-8")

@@ -29,10 +29,11 @@ def payloads(manifest: dict, data: bytes, header: bytes, source: bytes) -> list[
             sha(header) != manifest["header_sha256"]):
         raise ValueError("source or combined hook differs from stage manifest")
     stages = manifest["stages"]
-    if not 1 <= len(stages) <= 230 or [s["index"] for s in stages] != list(range(len(stages))):
+    if not 4 <= len(stages) <= 230 or [s["index"] for s in stages] != list(range(len(stages))):
         raise ValueError("stages must have consecutive indices")
-    if [s["label"] for s in stages[-3:]] != ["header-tail", "retire-old-GCFIXC", "header-magic"]:
-        raise ValueError("stage ending or retirement order differs")
+    if [s["label"] for s in stages] != (["data"] * (len(stages) - 3) +
+                                        ["header-tail", "retire-old-GCFIXC", "header-magic"]):
+        raise ValueError("data and terminal stage order differs")
     start, free, old = (int(manifest[key], 16) for key in
                         ("new_data_vma", "new_header_vma", "old_record_vma"))
     if free != start + len(data) or len(header) != 44 or old < 0:
@@ -76,6 +77,10 @@ def build(manifest: dict, data: bytes, header: bytes, source: bytes) -> dict:
     binding = {"format": "EVCKPB-combined-v1", "source_sha256": manifest["source_sha256"],
                "data_sha256": manifest["data_sha256"],
                "header_sha256": manifest["header_sha256"],
+               "stage_manifest_sha256": sha(json.dumps(manifest, sort_keys=True,
+                                                 separators=(",", ":")).encode()),
+               "old_record_vma": manifest["old_record_vma"],
+               "layout": manifest["layout"],
                "stages": [{key: stage[key] for key in
                            ("index", "label", "target_vma", "bytes",
                             "source_sha256", "program_sha256")}
@@ -112,21 +117,16 @@ def read_checkpoint(data: bytes, header: bytes) -> tuple[bytes, int, int]:
 def select(plan: dict, records: list[tuple[bytes, bytes]]) -> int:
     if not records:
         raise ValueError("missing initial checkpoint")
-    seen = {}
-    for data, header in records:
+    for index, (data, header) in enumerate(records):
         digest, stage, sequence = read_checkpoint(data, header)
         if (data, header) != record(NAME, digest, stage, sequence):
             raise ValueError("damaged checkpoint record bytes")
         if digest.hex() != plan["manifest_sha256"]:
             raise ValueError("mismatched checkpoint manifest")
-        if (sequence in seen or stage > plan["stage_count"] or
-                sequence != FIRST_SEQUENCE + stage):
+        if (stage != index or stage > plan["stage_count"] or
+                sequence != FIRST_SEQUENCE + index):
             raise ValueError("duplicate or out-of-order checkpoint")
-        seen[sequence] = stage
-    ordered = sorted(seen)
-    if ordered != list(range(FIRST_SEQUENCE, ordered[-1] + 1)):
-        raise ValueError("checkpoint sequence has a gap")
-    return seen[ordered[-1]]
+    return len(records) - 1
 
 
 def classify(expected: bytes, observed: bytes) -> str:
