@@ -179,7 +179,14 @@ copy_app_info:
     str r1,[r0]
     /* Home may redraw the icon at any time. Decode from a RAM copy whose
      * palette the focus routine can change before each redraw. */
+#ifdef EVO_HOME18_ASSETS_GUEST
+    ldr r0,[r5,#16]
+    subs r0,r5,r0
+    movw r2,#6144
+    add r0,r2
+#else
     add.w r0,r7,#2048
+#endif
     ldr r1,=0x20163000
     mov.w r2,#512
 copy_icon:
@@ -188,6 +195,30 @@ copy_icon:
     subs r2,#1
     bne copy_icon
 #ifdef EVO_HOME18_GUEST
+#ifdef EVO_HOME18_ASSETS_GUEST
+    ldr r0,[r5,#16]
+    subs r0,r5,r0
+    movw r2,#8192
+    add r0,r2
+    ldr r1,=0x20163800
+    mov.w r2,#512
+copy_second_icon:
+    ldr r3,[r0],#4
+    str r3,[r1],#4
+    subs r2,#1
+    bne copy_second_icon
+    ldr r0,[r5,#16]
+    subs r0,r5,r0
+    movw r2,#10256
+    add r0,r2
+    ldr r1,=0x20164000
+    movs r2,#4
+copy_second_title:
+    ldr r3,[r0],#4
+    str r3,[r1],#4
+    subs r2,#1
+    bne copy_second_title
+#else
     /* Derive a second 64x64 RLE image from the pinned diamond asset. Its
      * original center becomes a smaller green diamond, while the former
      * outer ring becomes background. Both images stay in RAM through GC. */
@@ -228,6 +259,7 @@ second_next:
     ldr r1,=0x00006c65
     str r1,[r0,#8]
 #endif
+#endif
     ldr r1,=0x20163000
     ldr r0,=0x20140630
     str r1,[r0]
@@ -253,7 +285,11 @@ copy_locale:
     add.w r0,r0,#EVO_GC_TITLE_OFFSET
 #endif
     ldr r1,=0x20140640
+#ifdef EVO_HOME18_ASSETS_GUEST
+    movs r2,#4
+#else
     movs r2,#3
+#endif
 copy_title:
     ldr r3,[r0],#4
     str r3,[r1],#4

@@ -9,6 +9,7 @@ import struct
 from audit_launcher_registry import ROOT
 from build import compile_payload
 from build_gc_smartpad_ram_image import build as build_smartpad
+from evop_home_evic import HOME_ASSET_SLOT, convert as convert_evic
 from home_icon import from_png, hover_color_pair
 
 
@@ -32,7 +33,9 @@ def build(output_dir: Path, *, runner: bool = False,
           selected_icon_png: Path | None = None,
           idle_icon_png: Path | None = None,
           runner_image: bytes | None = None,
-          home18_guest: bool = False) -> tuple[bytes, bytes, dict]:
+          home18_guest: bool = False,
+          home18_guest_icons: tuple[bytes, bytes] | None = None,
+          home18_guest_titles: tuple[str, str] | None = None) -> tuple[bytes, bytes, dict]:
     output_dir.mkdir(parents=True, exist_ok=True)
     if (selected_icon_png is None) != (idle_icon_png is None):
         raise ValueError("provide both selected and idle icon PNGs")
@@ -43,6 +46,24 @@ def build(output_dir: Path, *, runner: bool = False,
     if home18_guest and (not runner or not restore_15 or checkpoint_manifest is None or
                          runner_image is not None):
         raise ValueError("18-tile guest mode requires source-built checkpoint runner")
+    asset_mode = home18_guest_icons is not None
+    if asset_mode != (home18_guest_titles is not None) or (asset_mode and
+            (not home18_guest or selected_icon_png is not None or
+             len(home18_guest_icons) != 2 or len(home18_guest_titles) != 2)):
+        raise ValueError("guest Home assets require two EVIC sources and two titles")
+    title_bytes = ()
+    home_assets = ()
+    home_hovers = ()
+    if asset_mode:
+        title_bytes = tuple(title.encode("ascii") + b"\0"
+                            for title in home18_guest_titles)
+        if any(len(title) > 16 or len(title) < 2 or
+               any(byte < 32 or byte > 126 for byte in title[:-1])
+               for title in title_bytes):
+            raise ValueError("guest Home titles must be 1..15 printable ASCII bytes")
+        converted = tuple(convert_evic(source) for source in home18_guest_icons)
+        home_assets = tuple(item[0] for item in converted)
+        home_hovers = tuple(item[2] for item in converted)
     if checkpoint_manifest is not None and (
             not restore_15 or not runner or len(checkpoint_manifest) != 32):
         raise ValueError("boot checkpoint selector needs a 32-byte manifest and Home repair")
@@ -54,7 +75,8 @@ def build(output_dir: Path, *, runner: bool = False,
             retire_gcfixd_prefix_fnv is not None or
             retire_gcfixe_prefix_fnv is not None) and not stub_gcfixc:
         raise ValueError("resident retirement requires the strict GCFIXC stub")
-    hover = (hover_color_pair(from_png(selected_icon_png), from_png(idle_icon_png))
+    hover = (home_hovers[0] if asset_mode else
+             hover_color_pair(from_png(selected_icon_png), from_png(idle_icon_png))
              if selected_icon_png is not None else
              {"corner": 0x182d, "selected": 0x07ff, "idle": 0x035a,
               "palette_offset": 12, "changed_pixels": 1080})
@@ -68,10 +90,16 @@ def build(output_dir: Path, *, runner: bool = False,
                                   output_dir / "provider",
                                   (("EVO_GC_RUNNER=1",) if runner else ()) +
                                   (("EVO_HOME18_GUEST=1",) if home18_guest else ()) +
+                                  (("EVO_HOME18_ASSETS_GUEST=1",) if asset_mode else ()) +
                                   (f"EVO_HOVER_CORNER=0x{hover['corner']:04x}",
                                    f"EVO_HOVER_SELECTED=0x{hover['selected']:04x}",
                                    f"EVO_HOVER_IDLE=0x{hover['idle']:04x}",
-                                   f"EVO_HOVER_PALETTE_OFFSET={hover['palette_offset']}"))
+                                   f"EVO_HOVER_PALETTE_OFFSET={hover['palette_offset']}") +
+                                  ((f"EVO_HOVER_SECOND_CORNER=0x{home_hovers[1]['corner']:04x}",
+                                    f"EVO_HOVER_SECOND_SELECTED=0x{home_hovers[1]['selected']:04x}",
+                                    f"EVO_HOVER_SECOND_IDLE=0x{home_hovers[1]['idle']:04x}",
+                                    f"EVO_HOVER_SECOND_PALETTE_OFFSET={home_hovers[1]['palette_offset']}")
+                                   if asset_mode else ()))
     if len(provider) % 4 or len(provider) > (272 if home18_guest else 224):
         raise RuntimeError("GCBOOT RAM icon provider is too large")
     runner_code = b""
@@ -102,7 +130,8 @@ def build(output_dir: Path, *, runner: bool = False,
         if len(selector) % 4 or len(selector) > 1024:
             raise RuntimeError("boot checkpoint selector exceeds its extension slot")
     title_offset, tick_offset, provider_offset = (
-        ((6128, 5120, 5856) if home18_guest else (6000, 5120, 5760))
+        ((10240 if asset_mode else 6128, 5120, 5856)
+         if home18_guest else (6000, 5120, 5760))
         if checkpoint_manifest is not None else
         (720, 736 if restore_15 else 800,
          1360 if restore_15 else 1300) if runner else
@@ -113,6 +142,8 @@ def build(output_dir: Path, *, runner: bool = False,
                                "EVO_GC_REFRESH_INLINE=1") +
                               (("EVO_GC_RUNNER=1",) if runner else ()) +
                               (("EVO_HOME18_GUEST=1",) if home18_guest else ()) +
+                              (("EVO_HOME18_ASSETS_GUEST=1",)
+                               if asset_mode else ()) +
                               (("EVO_HOME_RESTORE_15=1",) if restore_15 else ()))
     if len(tick) % 4:
         raise RuntimeError("SysTick size is not word-aligned")
@@ -128,6 +159,7 @@ def build(output_dir: Path, *, runner: bool = False,
                               ((f"EVO_GC_APP_INFO_OFFSET={app_info_offset}",)
                                if home18_guest else ()) +
                               (("EVO_HOME18_GUEST=1",) if home18_guest else ()) +
+                              (("EVO_HOME18_ASSETS_GUEST=1",) if asset_mode else ()) +
                               (("EVO_HOME_RESTORE_15=1",) if restore_15 else ()) +
                               ((f"EVO_GC_SELECTOR_WORDS={len(selector) // 4}",
                                 f"EVO_GC_SELECTOR_OFFSET={selector_offset}",
@@ -143,11 +175,16 @@ def build(output_dir: Path, *, runner: bool = False,
                                if retire_gcfixe_prefix_fnv is not None else ()))
     smartpad, smartpad_manifest = build_smartpad(
         ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2")
-    data_size = 6144 if selector else 4096 if runner else DATA_SIZE
+    data_size = 10272 if asset_mode else 6144 if selector else 4096 if runner else DATA_SIZE
     spans = [(32, 72, "stub"), (112, len(hook), "hook"),
-             (title_offset, 9, "title"), (tick_offset, len(tick), "tick"),
+             (title_offset, 16 if asset_mode else 9, "title"),
+             (tick_offset, len(tick), "tick"),
              (provider_offset, len(provider), "provider"),
              (SMARTPAD_OFFSET, len(smartpad), "SmartPad")]
+    if asset_mode:
+        spans.extend(((6144, HOME_ASSET_SLOT, "first Home art"),
+                      (8192, HOME_ASSET_SLOT, "second Home art"),
+                      (10256, 16, "second Home title")))
     if runner:
         spans.extend(((RUNNER_OFFSET, len(runner_code), "runner"),
                       (app_info_offset, 204, "App info")))
@@ -164,7 +201,13 @@ def build(output_dir: Path, *, runner: bool = False,
     data[32:104] = stub + b"\xff" * (72 - len(stub))
     struct.pack_into("<I", data, 104, 0x2009ABB9)
     data[112:112 + len(hook)] = hook
-    data[title_offset:title_offset + 9] = b"EvoColor\0"
+    if asset_mode:
+        data[title_offset:title_offset + 16] = title_bytes[0].ljust(16, b"\0")
+        data[10256:10272] = title_bytes[1].ljust(16, b"\0")
+        for address, asset in ((6144, home_assets[0]), (8192, home_assets[1])):
+            data[address:address + len(asset)] = asset
+    else:
+        data[title_offset:title_offset + 9] = b"EvoColor\0"
     data[tick_offset:tick_offset + len(tick)] = tick
     data[provider_offset:provider_offset + len(provider)] = provider
     if selector:
@@ -207,6 +250,13 @@ def build(output_dir: Path, *, runner: bool = False,
                 "scope": "host-built emulator prototype; not a hardware installer"}
     if home18_guest:
         manifest["home18_guest"] = True
+    if asset_mode:
+        manifest["home18_evic_sha256"] = [hashlib.sha256(x).hexdigest()
+                                           for x in home18_guest_icons]
+        manifest["home18_art_sha256"] = [hashlib.sha256(x).hexdigest()
+                                          for x in home_assets]
+        manifest["home18_hover"] = home_hovers
+        manifest["home18_titles"] = list(home18_guest_titles)
     return bytes(data), bytes(meta), manifest
 
 

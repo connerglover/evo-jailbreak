@@ -49,3 +49,7 @@ safe OS registration path. The guest variant is disabled in the physical
 builder's default path; no part of this overlay has run on the calculator.
 The [index-9 identity probe](EVOP_NATIVE_APP_IDENTITY.md) confirms that a
 second descriptor alone does not extend the OS launcher table.
+
+The later [EVIC guest checkpoint](EVOP_HOME18_EVIC_GUEST.md) builds both Home
+icons from separately archived selected and idle EVIC/1 assets. The binding
+is done while building its disposable boot record.

@@ -55,6 +55,18 @@ evo_icon_second:
 #ifndef EVO_HOVER_PALETTE_OFFSET
 #define EVO_HOVER_PALETTE_OFFSET 12
 #endif
+#ifndef EVO_HOVER_SECOND_CORNER
+#define EVO_HOVER_SECOND_CORNER EVO_HOVER_CORNER
+#endif
+#ifndef EVO_HOVER_SECOND_SELECTED
+#define EVO_HOVER_SECOND_SELECTED 0x07e0
+#endif
+#ifndef EVO_HOVER_SECOND_IDLE
+#define EVO_HOVER_SECOND_IDLE 0x03e0
+#endif
+#ifndef EVO_HOVER_SECOND_PALETTE_OFFSET
+#define EVO_HOVER_SECOND_PALETTE_OFFSET 12
+#endif
 .org 32
 .global evo_hover_draw
 .type evo_hover_draw,%function
@@ -76,6 +88,9 @@ evo_hover_draw:
     bne draw_done
     ldr r0,=0x20087a3a
     ldrh r1,[r0]
+#ifdef EVO_HOME18_ASSETS_GUEST
+    ldr r2,=EVO_HOVER_SECOND_CORNER
+#endif
     cmp r1,r2
     bne draw_done
     push {lr}
@@ -87,7 +102,11 @@ evo_hover_draw:
     ldr r1,=0x20140640
     cmp r7,#17
     it eq
+#ifdef EVO_HOME18_ASSETS_GUEST
+    ldreq r1,=0x20164000
+#else
     ldreq r1,=0x20163980
+#endif
     str r1,[r0]
     ldr r0,=0x200879ae
     ldr r1,=(0x20163000 + EVO_HOVER_PALETTE_OFFSET)
@@ -96,9 +115,9 @@ evo_hover_draw:
     movs r4,#16
     bl repaint_icon
     ldr r0,=0x20087a3a
-    ldr r1,=0x2016380c
-    ldr r2,=0x07e0
-    ldr r3,=0x03e0
+    ldr r1,=(0x20163800 + EVO_HOVER_SECOND_PALETTE_OFFSET)
+    ldr r2,=EVO_HOVER_SECOND_SELECTED
+    ldr r3,=EVO_HOVER_SECOND_IDLE
     movs r4,#17
     bl repaint_icon
     pop {pc}
