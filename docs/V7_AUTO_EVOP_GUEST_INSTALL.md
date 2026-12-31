@@ -20,12 +20,15 @@ with zero resets; the signed and Archive flash spans were unchanged. The
 emulator's trailing flash-file metadata changed, so whole-file SHA-256 is not
 the persistence check.
 
-This closes the guest transfer gap for the **default 1,340-byte EVCOMP
-carrier** hook image. The [boot handoff test](V7_AUTO_EVOP_BOOT_GUEST.md)
-previously used identical hook bytes but inserted them into copied flash on
-the host. The two checks are separate; an end-to-end trial that starts with
-the guest-installed hook and performs Reset RAM is still needed. These stages
-are tied to one emulator Archive layout and have no physical transfer path.
+The same validator accepts `--stage-resume-2520` for the 2,520-byte carrier
+variant. All 29 stages passed in
+`.build/v7-auto-evop-install-r214xqal/summary.json`; the resulting persistent
+flash matched its host fixture and signed bytes were unchanged. That installed
+flash then served as the input to the [single-stage Reset RAM test](V7_SINGLE_STAGE_RESUME_GUEST.md),
+which resumed one guarded GD data block. The default 1,340-byte carrier
+variant and the 2,520-byte stage-resume variant are distinct hook builds.
+Both are tied to one emulator Archive layout and have no physical transfer
+path.
 
 ## Interrupted first block
 

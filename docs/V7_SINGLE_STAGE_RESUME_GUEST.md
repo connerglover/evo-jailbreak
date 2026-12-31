@@ -39,8 +39,16 @@ proves restart from a changed free position for this single stage. It does
 not preserve unfinished bytes through compaction.
 
 This is an intermediate installation proof. The 7,168-byte hook was
-host-seeded; its guarded guest transfer is separate work. Only one data
-block is installed, with no new GCFIXF header. The checkpoint record still
+host-seeded in the first run. The integrated run used
+`python tools/validate_v7_auto_evop_install_guest.py --stage-resume-2520`
+to install that hook through 29 guarded guest stages, then
+`python tools/validate_v7_single_stage_resume_guest.py --guest-installed-hook .build/v7-auto-evop-install-r214xqal/working.flash`
+to transfer the checkpoint and carrier and resume GD00 after the OS Reset RAM
+menu. The full-write, prefix, conflict, damaged-checkpoint, damaged-marker,
+retry, auto-launch, and cold-boot controls passed; evidence is in
+`.build/v7-single-stage-resume-2b2g40bh/summary.json`. The integration test
+sets the one-bit EVRST arming marker on a disposable host copy before Reset
+RAM. Only one data block is installed, with no new GCFIXF header. The checkpoint record still
 names stage 0; the one-bit marker is the progress signal for this trial, not
 a general multi-stage checkpoint journal. Full-stage GarbageCollect,
 multi-stage relocation, and calculator hardware remain unverified. No COM4

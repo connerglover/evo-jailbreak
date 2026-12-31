@@ -6,6 +6,7 @@ validator never opens COM4 or modifies the sibling emulator checkout.
 
 from __future__ import annotations
 
+import argparse
 from collections import Counter
 import hashlib
 import json
@@ -136,6 +137,10 @@ def image_with_hook(source: bytes) -> bytearray:
 
 
 def main() -> dict:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--guest-installed-hook", type=Path,
+                        help="previously validated guest-installed 2520-carrier GCFIXC flash")
+    args = parser.parse_args()
     source = SOURCE.read_bytes()
     if sha(source) != SOURCE_SHA256:
         raise RuntimeError("pinned source fixture differs")
@@ -147,6 +152,21 @@ def main() -> dict:
     package = output / "package"
     carrier_manifest = build_carrier(package)
     image = image_with_hook(source)
+    if args.guest_installed_hook is not None:
+        installed = args.guest_installed_hook.resolve()
+        if not installed.is_relative_to((ROOT / ".build").resolve()):
+            raise RuntimeError("guest-installed hook fixture must be under .build")
+        guest = bytearray(installed.read_bytes())
+        expected_before = bytearray(image)
+        marker_at, value = marker(guest)
+        if value != ord("1"):
+            raise RuntimeError("guest-installed hook has an unexpected EVRST state")
+        expected_before[16 + marker_at] = ord("1")
+        if guest[16 + 0x380000:16 + 0x1000000] != \
+                expected_before[16 + 0x380000:16 + 0x1000000]:
+            raise RuntimeError("guest-installed hook differs from source-built fixture")
+        guest[16 + marker_at] = ord("0")
+        image = guest
     flash = output / "base.flash"
     flash.write_bytes(image)
     gd_source = active(source, "GCFIXD")
@@ -241,8 +261,12 @@ def main() -> dict:
             cold.read_bytes()[ARCHIVE] != cold_before[ARCHIVE] or
             cold.read_bytes()[SIGNED] != cold_before[SIGNED]):
         raise RuntimeError("completed GD00 stage auto-launched or rewrote on cold boot")
-    report = {"scope": "disposable guest, host-seeded hook, guest-transferred checkpoint/carrier",
+    report = {"scope": ("disposable guest, guest-installed hook, guest checkpoint/carrier"
+                        if args.guest_installed_hook else
+                        "disposable guest, host-seeded hook, guest-transferred checkpoint/carrier"),
               "output": str(output), "manifest_sha256": carrier_manifest["manifest_sha256"],
+              "guest_installed_hook": str(args.guest_installed_hook.resolve())
+              if args.guest_installed_hook else None,
               "checkpoint_record_fnv": carrier_manifest["checkpoint_record_fnv"],
               "carrier_archive_length": carrier_manifest["carrier_archive_length"],
               "stage_target": f"0x{target:08x}", "stage_bytes": 256,
