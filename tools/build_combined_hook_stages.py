@@ -1,0 +1,198 @@
+"""Build guarded Archive stages from an explicit combined hook and measured flash.
+
+This produces source and Python stage programs only. It does not transfer them.
+The caller must supply an independently measured layout for the exact source
+flash; guest and hardware behavior remain unvalidated by this builder.
+
+Layout JSON fields: source_sha256, free_header, old_data, old_header,
+old_length, old_record_fnv1a32, required_headers (all Archive headers as
+[address, FNV-1a32] pairs), and optional required_spans ([address, size,
+FNV-1a32] triples). Addresses and hashes may be integers or hex strings.
+"""
+
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
+import hashlib
+import json
+from pathlib import Path
+import struct
+
+from archive_checkpoint_scan import ARCHIVE_FLOOR, ARCHIVE_TOP, entries
+from build_gc_fix14 import Layout, retire_source
+from build_segmented_app_installer import fnv1a, make_stage
+from validate_archive_wrap import run
+from audit_launcher_registry import ROOT
+
+
+def sha(raw: bytes) -> str:
+    return hashlib.sha256(raw).hexdigest()
+
+
+@dataclass(frozen=True)
+class MeasuredLayout:
+    source_sha256: str
+    free_header: int
+    old_data: int
+    old_header: int
+    old_length: int
+    old_record_fnv1a32: int
+    required_headers: tuple[tuple[int, int], ...]
+    required_spans: tuple[tuple[int, int, int], ...] = ()
+
+    @classmethod
+    def from_json(cls, raw: dict) -> "MeasuredLayout":
+        def number(value: int | str) -> int:
+            return int(value, 0) if isinstance(value, str) else value
+
+        return cls(raw["source_sha256"], number(raw["free_header"]),
+                   number(raw["old_data"]), number(raw["old_header"]),
+                   number(raw["old_length"]), number(raw["old_record_fnv1a32"]),
+                   tuple((number(a), number(h)) for a, h in raw["required_headers"]),
+                   tuple((number(a), number(n), number(h))
+                         for a, n, h in raw.get("required_spans", ())))
+
+
+def validate(source: bytes, data: bytes, header: bytes,
+             layout: MeasuredLayout, chunk_size: int) -> tuple[int, bytes, bytes]:
+    if (not 4 <= chunk_size <= 1024 or chunk_size % 4 or
+            not data or len(data) % 4 or len(header) != 44 or
+            header[:5] != b"2TE#\xff" or
+            struct.unpack_from("<I", header, 16)[0] != len(data) or
+            header[24:28] != (12).to_bytes(4, "little") or
+            struct.unpack_from("<6H", header, 28) !=
+            tuple(0xE800 + ord(c) - ord("A") for c in "GCFIXC") or
+            header[40:44] != b"\0" * 4 or
+            data[20:28] != b"GCFIXC\0\0"):
+        raise ValueError("combined GCFIXC data/header pair is malformed")
+    if len(layout.source_sha256) != 64 or sha(source) != layout.source_sha256:
+        raise ValueError("source flash does not match measured SHA-256")
+    records = entries(source)
+    old = [item for item in records if item.name == "GCFIXC" and item.status == 255]
+    if (len(old) != 1 or any(item.name == "GCFIXC" for item in records if item != old[0]) or
+            (old[0].data, old[0].header, old[0].length) !=
+            (layout.old_data, layout.old_header, layout.old_length) or
+            old[0].data % 4 or old[0].length % 4 or
+            records[-1].data - 44 != layout.free_header):
+        raise ValueError("measured old hook or free Archive boundary differs")
+    old_record = source[16 + layout.old_data:16 + layout.old_header + 44]
+    if fnv1a(old_record) != layout.old_record_fnv1a32:
+        raise ValueError("measured old hook record differs")
+    addresses = [address for address, _ in layout.required_headers]
+    if len(addresses) != len(set(addresses)) or set(addresses) != {item.header for item in records}:
+        raise ValueError("required headers must cover every measured Archive record")
+    for address, fingerprint in layout.required_headers:
+        if fnv1a(source[16 + address:16 + address + 44]) != fingerprint:
+            raise ValueError(f"measured header differs at {address:#x}")
+    start = layout.free_header - len(data)
+    if (start < ARCHIVE_FLOOR or layout.free_header > ARCHIVE_TOP or
+            start % 4 or layout.free_header % 4 or
+            source[16 + start:16 + layout.free_header + 44] !=
+            b"\xff" * (len(data) + 44)):
+        raise ValueError("combined hook target is outside Archive or occupied")
+    for address, size, fingerprint in layout.required_spans:
+        if (size <= 0 or address < ARCHIVE_FLOOR or address + size > ARCHIVE_TOP + 44 or
+                not (address + size <= start or address >= layout.free_header + 44) or
+                fnv1a(source[16 + address:16 + address + size]) != fingerprint):
+            raise ValueError(f"measured protected span differs at {address:#x}")
+    return start, old_record, source[16 + layout.old_header:16 + layout.old_header + 44]
+
+
+def build(output: Path, source: bytes, data: bytes, header: bytes,
+          layout: MeasuredLayout, *, chunk_size: int = 256) -> dict:
+    if output.exists():
+        raise ValueError("output exists; use a fresh directory")
+    start, old_record, old_header = validate(source, data, header, layout, chunk_size)
+    output.mkdir(parents=True)
+    required = layout.required_headers
+    protected = ((layout.old_data, len(old_record), fnv1a(old_record)),
+                 *layout.required_spans)
+    stages = []
+    index = 0
+    for offset in range(0, len(data), chunk_size):
+        part = data[offset:offset + chunk_size]
+        if part == b"\xff" * len(part):
+            continue
+        suffix = b"\xff" * (len(data) - offset - len(part) + 44)
+        stages.append(make_stage(
+            output, index, "data", start + offset, part,
+            preflight=(start, offset, fnv1a(data[:offset])) if offset else None,
+            required_headers=required,
+            required_spans=(*protected,
+                            (start + offset + len(part), len(suffix), fnv1a(suffix)))))
+        index += 1
+    # The tail is invisible to the Archive scanner until the final magic word.
+    stages.append(make_stage(output, index, "header-tail", layout.free_header + 4,
+                             header[4:], preflight=(start, len(data), fnv1a(data)),
+                             required_headers=required,
+                             required_spans=protected))
+    index += 1
+    staged_header = b"\xff" * 4 + header[4:]
+    retire_layout = Layout(free_header=layout.free_header,
+                           old_header=layout.old_header,
+                           old_record_fnv=layout.old_record_fnv1a32,
+                           required_headers=required, old_name="GCFIXC",
+                           new_name="GCFIXC")
+    retirement = retire_source(
+        start, fnv1a(data), retire_layout, new_data_size=len(data),
+        old_data_size=layout.old_length,
+        staged_header_fingerprint=fnv1a(staged_header),
+        extra_required_spans=layout.required_spans)
+    retire_file = output / f"stage-{index:02d}-retire.S"
+    retire_program = output / f"stage-{index:02d}-retire.py"
+    retire_file.write_text(retirement, encoding="utf-8")
+    run(output / f"stage-{index:02d}-retire-build.txt", "python",
+        str(ROOT / "tools/build.py"), str(retire_file), "--output", str(retire_program))
+    stages.append({"index": index, "label": "retire-old-GCFIXC",
+                   "target_vma": f"0x{layout.old_header + 4:08x}", "bytes": 1,
+                   "source": str(retire_file), "source_sha256": sha(retire_file.read_bytes()),
+                   "program": str(retire_program),
+                   "program_sha256": sha(retire_program.read_bytes())})
+    index += 1
+    retired_header = bytearray(old_header)
+    retired_header[4] = 0
+    retired_record = bytearray(old_record)
+    retired_record[layout.old_length + 4] = 0
+    retired_required = tuple((address, fnv1a(retired_header) if address == layout.old_header
+                              else fingerprint) for address, fingerprint in required)
+    stages.append(make_stage(
+        output, index, "header-magic", layout.free_header, header[:4],
+        preflight=(start, len(data) + 44, fnv1a(data + staged_header)),
+        required_headers=retired_required,
+        required_spans=((layout.old_data, len(retired_record), fnv1a(retired_record)),
+                        *layout.required_spans)))
+    for stage in stages:
+        if "source_sha256" not in stage:
+            source_file = Path(stage["program"]).with_suffix(".S")
+            stage["source"] = str(source_file)
+            stage["source_sha256"] = sha(source_file.read_bytes())
+    result = {"scope": "source-built guarded stages; guest and hardware validation pending",
+              "source_sha256": layout.source_sha256,
+              "new_data_vma": f"0x{start:08x}",
+              "new_header_vma": f"0x{layout.free_header:08x}",
+              "old_record_vma": f"0x{layout.old_data:08x}",
+              "data_sha256": sha(data), "header_sha256": sha(header),
+              "layout": {"old_header": f"0x{layout.old_header:08x}",
+                         "old_length": layout.old_length,
+                         "required_headers": len(required),
+                         "required_spans": len(layout.required_spans)},
+              "stages": stages}
+    (output / "manifest.json").write_text(json.dumps(result, indent=2) + "\n",
+                                           encoding="utf-8")
+    return result
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source_flash", type=Path)
+    parser.add_argument("combined_data", type=Path)
+    parser.add_argument("combined_header", type=Path)
+    parser.add_argument("measured_layout", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--chunk-size", type=int, default=256)
+    args = parser.parse_args()
+    layout = MeasuredLayout.from_json(json.loads(args.measured_layout.read_text()))
+    print(json.dumps(build(args.output, args.source_flash.read_bytes(),
+                           args.combined_data.read_bytes(), args.combined_header.read_bytes(),
+                           layout, chunk_size=args.chunk_size), indent=2))

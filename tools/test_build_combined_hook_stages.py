@@ -1,0 +1,98 @@
+"""Synthetic host checks; the ARM compiler and guest are not used here."""
+
+import hashlib
+from pathlib import Path
+import struct
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from archive_checkpoint_scan import ARCHIVE_TOP
+from build_combined_hook_stages import MeasuredLayout, build, validate
+from build_segmented_app_installer import fnv1a
+
+
+def header(length: int) -> bytes:
+    raw = bytearray(b"\xff" * 44)
+    raw[:5] = b"2TE#\xff"
+    struct.pack_into("<I", raw, 12, 17)
+    struct.pack_into("<I", raw, 16, length)
+    struct.pack_into("<I", raw, 24, 12)
+    struct.pack_into("<8H", raw, 28,
+                     *(0xE800 + ord(c) - 65 for c in "GCFIXC"), 0, 0)
+    return bytes(raw)
+
+
+def fixture():
+    flash = bytearray(b"EVOFLASH" + b"\0" * 8 + b"\xff" * 0x1000000)
+    old_data = ARCHIVE_TOP - 512
+    old = bytearray(b"\xaa" * 512)
+    old[20:28] = b"GCFIXC\0\0"
+    flash[16 + old_data:16 + ARCHIVE_TOP] = old
+    flash[16 + ARCHIVE_TOP:16 + ARCHIVE_TOP + 44] = header(512)
+    data = bytearray(b"\xff" * 1024)
+    data[20:28] = b"GCFIXC\0\0"
+    data[256:260] = b"ABCD"
+    layout = MeasuredLayout(hashlib.sha256(flash).hexdigest(), old_data - 44,
+                            old_data, ARCHIVE_TOP, 512,
+                            fnv1a(bytes(old) + header(512)),
+                            ((ARCHIVE_TOP, fnv1a(header(512))),))
+    return bytes(flash), bytes(data), header(1024), layout
+
+
+def fake_compile(*args):
+    source = Path(args[3])
+    program = Path(args[5])
+    program.write_bytes(hashlib.sha256(source.read_bytes()).digest())
+
+
+class CombinedStagesTest(unittest.TestCase):
+    def test_stage_sources_and_hashes(self):
+        source, data, meta, layout = fixture()
+        with tempfile.TemporaryDirectory() as folder, \
+                patch("build_segmented_app_installer.run", fake_compile), \
+                patch("build_combined_hook_stages.run", fake_compile):
+            result = build(Path(folder) / "stages", source, data, meta, layout)
+            stages = result["stages"]
+            self.assertEqual([s["label"] for s in stages],
+                             ["data", "data", "header-tail",
+                              "retire-old-GCFIXC", "header-magic"])
+            for stage in stages:
+                self.assertEqual(stage["source_sha256"],
+                                 hashlib.sha256(Path(stage["source"]).read_bytes()).hexdigest())
+                self.assertEqual(stage["program_sha256"],
+                                 hashlib.sha256(Path(stage["program"]).read_bytes()).hexdigest())
+            first = Path(stages[0]["source"]).read_text()
+            second = Path(stages[1]["source"]).read_text()
+            retire = Path(stages[3]["source"]).read_text()
+            magic = Path(stages[4]["source"]).read_text()
+            self.assertIn("check_erased:", first)
+            self.assertIn("partial_occupied:", first)
+            self.assertIn("fingerprint_span_1:", first)
+            self.assertIn("fingerprint_next:", second)
+            self.assertIn("ldr r1,=556", retire)
+            self.assertIn("ldr r0,=0x00fffdd4", retire)
+            self.assertIn("bne wrong_layout", magic)
+            self.assertEqual([s["bytes"] for s in stages], [256, 256, 40, 1, 4])
+
+    def test_refuses_wrong_layout_and_occupied_span(self):
+        source, data, meta, layout = fixture()
+        with self.assertRaisesRegex(ValueError, "measured SHA"):
+            validate(source, data, meta, MeasuredLayout("0" * 64, *list(layout.__dict__.values())[1:]), 256)
+        occupied = bytearray(source)
+        occupied[16 + layout.free_header - len(data)] = 0
+        bad_layout = MeasuredLayout(hashlib.sha256(occupied).hexdigest(),
+                                    layout.free_header, layout.old_data,
+                                    layout.old_header, layout.old_length,
+                                    layout.old_record_fnv1a32, layout.required_headers)
+        with self.assertRaisesRegex(ValueError, "occupied"):
+            validate(bytes(occupied), data, meta, bad_layout, 256)
+        with self.assertRaisesRegex(ValueError, "required headers"):
+            validate(source, data, meta,
+                     MeasuredLayout(layout.source_sha256, layout.free_header,
+                                    layout.old_data, layout.old_header,
+                                    layout.old_length, layout.old_record_fnv1a32, ()), 256)
+
+
+if __name__ == "__main__":
+    unittest.main()

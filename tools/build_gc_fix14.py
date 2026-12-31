@@ -16,10 +16,7 @@ from pathlib import Path
 import struct
 
 from audit_launcher_registry import ROOT
-from build_gc_boot_record import build as build_record
 from build_segmented_app_installer import fnv1a, make_stage
-from probe_current_icon_gc import records
-from probe_gc_boot_app import active_payloads
 from validate_archive_wrap import run
 
 
@@ -55,7 +52,11 @@ ORIGINAL_LAYOUT = Layout(FREE_HEADER, OLD_HEADER, OLD_RECORD_FNV,
 def retire_source(new_start: int, new_data_fingerprint: int,
                   layout: Layout = ORIGINAL_LAYOUT,
                   new_data_size: int = 4096,
-                  extra_required_spans: tuple[tuple[int, int, int], ...] = ()) -> str:
+                  extra_required_spans: tuple[tuple[int, int, int], ...] = (),
+                  old_data_size: int = 4096,
+                  staged_header_fingerprint: int | None = None) -> str:
+    if staged_header_fingerprint is None:
+        staged_header_fingerprint = fnv1a(b"\xff" * 44)
     extra_checks = "".join(
         f"    ldr r0,=0x{address:08x}\n"
         f"    ldr r1,={size}\n"
@@ -64,7 +65,15 @@ def retire_source(new_start: int, new_data_fingerprint: int,
         "    cmp r2,r1\n"
         "    bne wrong_layout\n"
         for address, size, expected in extra_required_spans)
-    return f"""/* Retire the old GCBOOT after all replacement data is staged. */
+    header_checks = "".join(
+        f"    ldr r0,=0x{address:08x}\n"
+        "    movs r1,#44\n"
+        "    bl fingerprint\n"
+        f"    ldr r1,=0x{expected:08x}\n"
+        "    cmp r2,r1\n"
+        "    bne wrong_layout\n"
+        for address, expected in layout.required_headers if address != layout.old_header)
+    return f"""/* Retire the old {layout.old_name} after replacement data is staged. */
 .syntax unified
 .thumb
 .section .text,"ax",%progbits
@@ -84,6 +93,17 @@ evo_entry:
     ldr r2,=0xb08db5f0
     cmp r1,r2
     bne wrong_os
+    ldr r0,=0x003af12c
+    ldr r1,[r0]
+    ldr r2,=0x8010f8d0
+    cmp r1,r2
+    bne wrong_os
+    ldr r0,=0x00674350
+    ldr r1,[r0]
+    ldr r2,=0x96f3b83d
+    cmp r1,r2
+    bne wrong_os
+{header_checks}
     ldr r0,=0x{new_start:08x}
     ldr r1,={new_data_size}
     bl fingerprint
@@ -93,17 +113,18 @@ evo_entry:
     ldr r0,=0x{layout.free_header:08x}
     movs r1,#44
     bl fingerprint
-    ldr r1,=0x{fnv1a(b'\xff' * 44):08x}
+    ldr r1,=0x{staged_header_fingerprint:08x}
     cmp r2,r1
     bne wrong_layout
     ldr r0,=0x{layout.old_header + 4:08x}
     ldr r1,[r0]
     uxtb r2,r1
-    cbz r2,done_ok
+    cmp r2,#0
+    beq done_ok
     cmp r2,#255
     bne wrong_layout
-    ldr r0,=0x{layout.old_header - 4096:08x}
-    ldr r1,=4140
+    ldr r0,=0x{layout.old_header - old_data_size:08x}
+    ldr r1,={old_data_size + 44}
     bl fingerprint
     ldr r1,=0x{layout.old_record_fnv:08x}
     cmp r2,r1
@@ -158,6 +179,9 @@ done:
 
 def build(source_flash: Path, output: Path,
           layout: Layout = ORIGINAL_LAYOUT) -> dict:
+    from build_gc_boot_record import build as build_record
+    from probe_current_icon_gc import records
+    from probe_gc_boot_app import active_payloads
     output.mkdir(parents=True, exist_ok=True)
     image = source_flash.resolve().read_bytes()
     prior = records(image)

@@ -21,14 +21,7 @@ import tempfile
 
 from audit_launcher_registry import ROOT, audit
 from build import compile_payload
-from build_layout_app_installer import (BOOT_SEED_SHA256, HOLDER_SEED_SHA256,
-                                         checked_seed, parse_layout)
-from build_unsigned_app_image import build_image
-from home_icon import example_icon, from_png
-from relocate_stock_easydata import build_image as relocate_easydata
-from relocate_stock_smartpad import build_image as relocate_smartpad
 from validate_archive_wrap import run
-from validate_unsigned_archive_app import encoded
 
 
 STAGE_TEMPLATE = """/* One layout-specific Archive write. OS 7.1.0.4421 only. */
@@ -132,6 +125,11 @@ def fnv1a(data: bytes) -> int:
     return value
 
 
+def encoded(raw: bytes) -> str:
+    return "\n".join("    .byte " + ",".join(f"0x{x:02x}" for x in raw[i:i + 16])
+                     for i in range(0, len(raw), 16))
+
+
 def make_stage(output_dir: Path, index: int, label: str, target: int,
                contents: bytes, *, preflight: tuple[int, int, int] | None = None,
                required_headers: tuple[tuple[int, int], ...] = (),
@@ -212,6 +210,12 @@ def build_segmented(line: str, bundle: Path, output_dir: Path, *, source: Path |
                     stacked_icon_upgrade: bool = False,
                     icon_png: Path | None = None,
                     example_custom_icon: bool = False) -> dict:
+    from build_layout_app_installer import (BOOT_SEED_SHA256, HOLDER_SEED_SHA256,
+                                             checked_seed, parse_layout)
+    from build_unsigned_app_image import build_image
+    from home_icon import example_icon, from_png
+    from relocate_stock_easydata import build_image as relocate_easydata
+    from relocate_stock_smartpad import build_image as relocate_smartpad
     count, header = parse_layout(line)
     audit(bundle)
     if sum((stacked_existing_smartpad, stacked_original_with_smartpad,
