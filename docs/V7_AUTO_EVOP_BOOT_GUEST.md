@@ -31,6 +31,10 @@ hook is host-seeded into that copy; EVCOMP is transferred through the guest USB
 path and the guest OS Reset RAM menu is used. Neither command opens a physical
 USB port or writes calculator hardware.
 
+The same default hook image passed a separate
+[stage-by-stage guest installation](V7_AUTO_EVOP_GUEST_INSTALL.md). That test
+stops at the installed record; this boot test starts from host-seeded bytes.
+
 The positive trial in `.build/v7-auto-evop-boot-3_p5yii1` produced the green
 EVCOMP screen without any post-reset key input. EVRST changed only its ASCII
 `0` byte to a space in persistent Archive. The 13 original user records and
