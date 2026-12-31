@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import json
 from pathlib import Path
 import tempfile
@@ -17,12 +18,14 @@ from validate_resident_gated_order import reset_ram
 from validate_resident_stage_gc import active_hashes
 
 
-def users(image: bytes, names: set[str]) -> dict[str, str]:
-    found = {e.name: digest(image[16 + e.data:16 + e.header + 44])
-             for e in entries(image) if e.status == 255 and e.name in names}
-    if set(found) != names:
-        raise RuntimeError("one or more original user records missing")
-    return found
+def users(image: bytes) -> Counter[str]:
+    """All active raw records, including types whose name parser is blank."""
+    return Counter(digest(image[16 + e.data:16 + e.header + 44])
+                   for e in entries(image) if e.status == 255)
+
+
+def has_users(image: bytes, expected: Counter[str]) -> bool:
+    return expected <= users(image)
 
 
 def main() -> dict:
@@ -32,12 +35,12 @@ def main() -> dict:
     args = parser.parse_args()
     source = args.source_flash.read_bytes()
     final = args.final_flash.read_bytes()
-    names = {e.name for e in entries(source) if e.status == 255 and e.name != "GCFIXB"}
-    if len(names) != 13 or len([e for e in entries(final)
+    saved = Counter(digest(source[16 + e.data:16 + e.header + 44])
+                    for e in entries(source) if e.status == 255 and e.name != "GCFIXB")
+    if sum(saved.values()) != 13 or len([e for e in entries(final)
                                  if e.name == "GCFIXC" and e.status == 255]) != 1:
         raise RuntimeError("source users or final GCFIXC record missing")
-    expected_users = users(source, names)
-    if users(final, names) != expected_users or final[SIGNED] != source[SIGNED]:
+    if not has_users(final, saved) or final[SIGNED] != source[SIGNED]:
         raise RuntimeError("final source changed saved user or signed bytes")
     bundle = ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2"
     cli = ROOT.parent / "ti84evo-emu/target/release/evo-cli.exe"
@@ -76,7 +79,7 @@ def main() -> dict:
     compacted = flash.read_bytes()
     if ("resets: 0 " not in report or digest(done.read_bytes()) != GC_DONE_SHA256 or
             active_hashes(compacted) != active or compacted[SIGNED] != source[SIGNED] or
-            users(compacted, names) != expected_users):
+            not has_users(compacted, saved)):
         raise RuntimeError("GC lost active app, saved users, or signed bytes")
     post_state, post_home = output / "post-home.state", output / "post-home.png"
     report = run(output / "post-home.txt", str(cli), "run", str(bundle),
@@ -94,7 +97,7 @@ def main() -> dict:
         raise RuntimeError("post-GC Apps list failed")
     reset, _ = reset_ram(output, "post-gc", flash, post_state, bundle, cli)
     if (active_hashes(reset) != active or reset[SIGNED] != source[SIGNED] or
-            users(reset, names) != expected_users):
+            not has_users(reset, saved)):
         raise RuntimeError("post-GC Reset RAM lost active app or protected bytes")
     result = {"physical_dispatch_enabled": False,
               "source_guest_sha256": digest(source),

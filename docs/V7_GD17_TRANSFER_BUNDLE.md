@@ -39,7 +39,33 @@ then requires the GCFIXC callback to activate while retaining the original
 D record. The bundle groups describe the D completion, E append, and
 follow-up activation separately.
 
-The full fresh-root guest continuation, interruption, refusal, and GC
-controls are still running. Physical dispatch remains disabled. The saved
-physical exports describe user payloads, but they cannot prove the current
-device's hidden Archive bytes or stage prefix without fresh device checks.
+The ZIP was tested from a fresh guest output root. The first two D stages
+completed, then a separate `--resume` process verified their claims and
+continued the same image. `tools/validate_v7_gd17_transfer_controls.py`
+tested the packaged GD18 writer directly. A compatible host-seeded partial
+flash word completed, while an incompatible word wrote zero persistent
+bytes. Altering one saved backup copy, the guest user byte, or a signed byte
+was refused before output. A durable claim without `complete.json` was
+refused before any resumed transfer. Evidence:
+`.build/v7-gd17-transfer-controls-hyooz_j2/summary.json`.
+
+The resumed run completed all 67 D and E stages from the corrected guest,
+then transferred the packaged four-module follow-up. It activated GCFIXC,
+retired E, and kept the original D active. The 16-record pre-follow-up
+Archive had D at data VMA `0xfbd8e8` and E at `0xfba8bc`; the 22-record
+follow-up Archive added GCFIXC at `0xfaa2f8`. Evidence:
+`.build/v7-gd17-dual-transfer-guest-a/summary.json` and
+`.build/guest-resident-bundle-uig03xzl/working.flash`.
+
+`tools/validate_v7_gd17_transfer_gc.py` started with that final guest.
+Cold Home and the Apps list opened before and after one OS GarbageCollect;
+active record hashes, 13 original guest user-record hashes, and signed bytes
+were preserved. OS Reset RAM afterward preserved them again. Evidence:
+`.build/v7-gd17-transfer-gc-jowe60ih/summary.json`. The Archive scanner
+cannot name every variable type, so this check matches raw-record hashes
+rather than relying on parsed names.
+
+Physical dispatch remains disabled. The saved physical exports describe user
+payloads, but they cannot prove the current device's hidden Archive bytes
+or stage prefix without fresh device checks. The guest runner does not
+perform a hardware migration and is not a one-click calculator installer.
