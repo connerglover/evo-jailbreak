@@ -1,12 +1,27 @@
-# GD23 GDBK23 RAM transfer arming review
+# GD23 GDBK23 RAM transfer (spent, size guard stopped)
 
-The transfer-only host entry has `PHYSICAL_TRANSFER_ENABLED = True` for
-independent review. **This arming commit has not accessed COM4, deleted a
-calculator variable, or transferred GDBK23.** The CLI's default invocation
-is status only. The separate physical output is
+One guarded COM4 handoff deleted only the temporary RAM `GDNEXT`, then
+transferred the pinned read-only `GDBK23` program. The final directory guard
+expected size 4403, but the calculator reported size 4404 and the controller
+stopped without a receipt. Its one-use claim and lock are present; do not
+replay the handoff. A fresh passive directory showed the pinned device,
+13 Archive entries, and only `GDBK23` type 15 in RAM. A fresh read-only
+13-variable export matched the saved baseline.
+
+The exported RAM program has a valid checksum and contains the complete
+source-built 4403-byte AppVar, followed by one extra `0x62` byte outside its
+declared length. Its export SHA-256 is
+`ec0367dabae7e647a79ff32f61c17905c5e707f164f8f4086e715224beeb1a42`.
+The size expectation was wrong; the extra byte's origin is unconfirmed.
+The calculator owner has been asked to run only the present read-only probe
+once and report its result. GD23 flash state remains unverified.
+
+The transfer-only host entry has `PHYSICAL_TRANSFER_ENABLED = True`.
+The arming commit did not access COM4; the later physical attempt is recorded
+above. The CLI's default invocation is status only. The separate physical output is
 `.build/usb-control/gd23-assisted-gdbk23-transfer-2026-12-30-a`; its one-use
 lock is `.build/usb-control/GD23-assisted-gdbk23-transfer-one-use-lock.json`.
-Both must be absent at final review.
+Both now exist and block replay.
 
 The pre-arm source SHA-256 was
 `0014b6f0edbc888c02c3aef0cd4904e3c66bd27ee54dd78ddae781f340dd3706`.
