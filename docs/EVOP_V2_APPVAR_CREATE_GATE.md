@@ -34,3 +34,9 @@ identify the OS native-variable import or allocation-and-registration route,
 then validate name and type collisions, size limits, rollback after an
 interrupted create, GarbageCollect, Reset RAM, and v1 guest behavior on a
 source-built runner. Hardware is out of scope for these probes.
+
+For small persistent App-owned values in the emulator, use the separate
+banked Archive save API described in `docs/EVOP_BLOB_SAVE.md`. It has a bounded
+1,020-byte format, collision refusal, staged-write recovery controls, and
+GC/Reset RAM checks. It stores archived Python variables, not native OS
+AppVars, and does not satisfy this type-8 create gate.

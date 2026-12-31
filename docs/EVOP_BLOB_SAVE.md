@@ -73,3 +73,24 @@ until root publication, rejected the corrupt blob and unknown version, and
 left signed images unchanged. The project requires an installed runner fixture; running the SDK
 build alone does not install the boot hook. No hardware claim follows from
 these tests.
+
+## Additional storage controls
+
+- `python tools/validate_evop_blob_name_collision.py` installs a separate user
+  Python variable named `BLBMA`, then runs a guest blob write. Read and write
+  return `EVO_SAVE_CONFLICT` before the guest changes Archive or signed images;
+  the existing user record remains byte-for-byte intact. The OS can change
+  Archive during the preceding cold boot, so the write comparison uses the
+  post-boot flash snapshot.
+- `python tools/validate_evop_blob_initial_resume.py` starts with one complete
+  first-bank chunk but no root, modelling an interrupted first save. The guest
+  resumes the same value and publishes its root; it reads back after cold
+  boot, GarbageCollect, and OS Reset RAM. Pre-existing active Archive payloads
+  and signed images remain unchanged. The interrupted chunk is staged by the
+  host in a disposable flash copy, so this does not prove every guest flash
+  failure point is recoverable.
+
+This banked save is the verified emulator path for small persistent EVOP App
+data. Its records are archived Python variables in an `EVS1`/`EVB1` format;
+they are not native OS AppVars. The experimental EVOP v2 AppVar create
+capability remains disabled.
