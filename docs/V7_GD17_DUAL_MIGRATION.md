@@ -40,7 +40,18 @@ all 13 user records, and signed images. Evidence:
 `tools/validate_v7_physical_dual_guest.py` and
 `tools/validate_v7_gd17_dual_chain.py`.
 
-The chained E callback and GC/Reset checks are still running. These tools
-expose no physical port or unattended hardware writer. A future physical
-continuation still needs fresh read-only probes, backup comparison,
+From that chained E image, Reset RAM ran GD00 with marker `0x55`.
+EVSA–EVSD plus EVCKPA activated the E-bound GCFIXC follow-up while leaving
+the original D record active. A damaged EVSB returned marker `0x6b` and
+made zero GCFIXC writes. The Apps list opened before and after
+GarbageCollect; the active records, user bytes, and signed bytes survived
+GC and another Reset RAM. Evidence:
+`.build/v7-physical-E-callbacks-vceuix_w/summary.json`.
+
+These tools expose no physical port or unattended hardware writer. The
+GD17 guest flash is a saved emulator image anchored to the separately
+audited physical certificate, not a full physical flash dump. Its
+one-use claim test is an emulator controller control; it does not turn
+the 67-stage D/E sequence into a physical batch installer. A future
+hardware continuation needs fresh read-only probes, backup comparison,
 one-use stage review, and a separate hardware decision.
