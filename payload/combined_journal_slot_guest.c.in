@@ -1,0 +1,89 @@
+/* Disposable-emulator EVJOUR slot-zero writer. Never transfer to hardware.
+ * The generated program is bound to one OS, Archive position, whole record,
+ * combined-hook manifest, and completed first-stage output. It writes only
+ * two four-byte words, in order, and verifies each flash write.
+ */
+#include <stdint.h>
+
+#define TAG(x) (((x) << 1) | 1u)
+#define FLASH_WRITE ((uint32_t (*)(uint32_t, const void *, uint32_t))0x001038a9u)
+#define ARCHIVE_TOP 0x00ffffd4u
+#define ARCHIVE_FLOOR 0x00680000u
+#define RECORD_MAGIC 0x23455432u
+#define HEADER_AT @HEADER_AT@u
+#define DATA_BYTES @DATA_BYTES@u
+#define DATA_WORDS @DATA_WORDS@u
+#define SLOT_WORD @SLOT_WORD@u
+#define STAGE_AT @STAGE_AT@u
+#define STAGE_WORDS @STAGE_WORDS@u
+#define WORD0 @WORD0@u
+#define WORD1 @WORD1@u
+
+uint32_t evo_entry(void *self, uint32_t nargs, uint32_t nkw) {
+    (void)self; (void)nargs; (void)nkw;
+    volatile uint32_t wanted_header[11];
+    volatile uint32_t wanted_data[DATA_WORDS];
+    volatile uint32_t wanted_stage[STAGE_WORDS];
+@ASSIGNMENTS@
+    if (*(volatile uint32_t *)0x00382504u != 0xf0002500u ||
+        *(volatile uint32_t *)0x00384a5cu != 0xb08db5f0u)
+        return TAG(44);
+    if (HEADER_AT < ARCHIVE_FLOOR + DATA_BYTES ||
+        HEADER_AT > ARCHIVE_TOP || STAGE_AT < ARCHIVE_FLOOR ||
+        STAGE_AT + 4u * STAGE_WORDS > HEADER_AT - DATA_BYTES)
+        return TAG(46);
+    uint32_t cursor = ARCHIVE_TOP, found = 0;
+    for (uint32_t index = 0; index <= 64u; ++index) {
+        volatile uint32_t *head = (volatile uint32_t *)(uintptr_t)cursor;
+        uint32_t magic = head[0];
+        if (magic == 0xffffffffu) break;
+        if (index == 64u || magic != RECORD_MAGIC) return TAG(46);
+        uint32_t status = *(volatile uint8_t *)(uintptr_t)(cursor + 4u);
+        uint32_t length = head[4];
+        if ((status != 0u && status != 255u) || !length ||
+            length > 0x980000u || cursor < ARCHIVE_FLOOR + 44u)
+            return TAG(46);
+        uint32_t padded = (length + 3u) & ~3u;
+        if (padded > cursor - ARCHIVE_FLOOR - 44u) return TAG(46);
+        if (cursor == HEADER_AT) ++found;
+        if (status == 255u && head[7] == wanted_header[7] &&
+            head[8] == wanted_header[8] && head[9] == wanted_header[9] &&
+            head[10] == wanted_header[10] && cursor != HEADER_AT)
+            return TAG(46);
+        cursor -= padded + 44u;
+    }
+    if (found != 1u) return TAG(46);
+    volatile uint32_t *head = (volatile uint32_t *)(uintptr_t)HEADER_AT;
+    for (uint32_t i = 0; i < 11u; ++i)
+        if (head[i] != wanted_header[i]) return TAG(46);
+    volatile uint32_t *record =
+        (volatile uint32_t *)(uintptr_t)(HEADER_AT - DATA_BYTES);
+    for (uint32_t i = 0; i < DATA_WORDS; ++i)
+        if (i != SLOT_WORD && i != SLOT_WORD + 1u &&
+            record[i] != wanted_data[i]) return TAG(46);
+    volatile uint32_t *stage = (volatile uint32_t *)(uintptr_t)STAGE_AT;
+    for (uint32_t i = 0; i < STAGE_WORDS; ++i)
+        if (stage[i] != wanted_stage[i]) return TAG(48);
+    uint32_t first = record[SLOT_WORD], second = record[SLOT_WORD + 1u];
+    if (first == WORD0 && second == WORD1) return TAG(43);
+    if ((first != 0xffffffffu && first != WORD0) ||
+        (second != 0xffffffffu && second != WORD1) ||
+        (first == 0xffffffffu && second != 0xffffffffu))
+        return TAG(45);
+    if (first == 0xffffffffu) {
+        const uint32_t value = WORD0;
+        if (!FLASH_WRITE(HEADER_AT - DATA_BYTES + 4u * SLOT_WORD,
+                         &value, 4u) || record[SLOT_WORD] != WORD0)
+            return TAG(47);
+    }
+#ifdef STOP_AFTER_FIRST_WORD
+    return TAG(50);
+#endif
+    if (second == 0xffffffffu) {
+        const uint32_t value = WORD1;
+        if (!FLASH_WRITE(HEADER_AT - DATA_BYTES + 4u * (SLOT_WORD + 1u),
+                         &value, 4u) || record[SLOT_WORD + 1u] != WORD1)
+            return TAG(47);
+    }
+    return TAG(42);
+}
