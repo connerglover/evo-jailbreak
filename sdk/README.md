@@ -7,7 +7,7 @@ still an emulator prototype; these files are not a calculator release.
 | --- | --- | --- |
 | Reusable runner | The source-built v7 guest install and grouped follow-up boot a relocated runner; independent Archive carriers survive GarbageCollect and cold boot. | Hardware validation of v7. |
 | ABI and format | Versioned `EVOP/1` container and callback table, CRC, bounds, fixed-RAM linked mode at `0x20173000`, writable globals, and error-to-Home handling. An exact 32 KiB image passed an emulator lifecycle check. | Future compatibility and hardware validation. |
-| Libraries | RGB565 drawing, text, keys, ticks, Archive lookup, bounded typed RAM reads, opt-in bounded integer-list creation, append and replacement, and saved values through 1,020 bytes have emulator controls. | General RAM variable writes, broader OS services, and hardware validation remain. |
+| Libraries | RGB565 drawing, text, keys, ticks, Archive lookup, bounded typed RAM reads, opt-in bounded integer-list creation, append and replacement, and saved values through 1,020 bytes have emulator controls. An opt-in v2 callback replaces one guarded RAM List value. | General RAM variable writes, broader OS services, and hardware validation remain. |
 | Lifecycle | Guest USB replaced one EVOP carrier under the same name, launched the new code after GarbageCollect, and restored EvoColor fallback after deletion. Desktop update/remove commands export the old carrier first; backup restore has fake USB controls. | OS App management actions and hardware validation. |
 | Workflow | Project build, inspection, archived `.8py2` packaging, guarded USB send/update/remove/restore, menu packaging, emulator debugging, and a reproducible v7 offline installer ZIP. | Hardware send and debug instructions after controlled device validation. |
 
@@ -24,8 +24,10 @@ an Up callback followed by `EVO_PROGRAM_EXIT` in that same callback preserved
 Home exit, relaunch, native export, GarbageCollect, and recreation after Reset
 RAM. Continuing the callback after creation left a stale key event in the
 earlier control; see [the lifecycle tests](../docs/EVOP_RAM_LIFECYCLE.md).
-Other variable types and calculator hardware are untested. The general
-`write_var` callback remains null.
+Other variable types and calculator hardware are untested. The v1 `write_var`
+callback remains null. An opt-in [v2 RAM List write prototype](../docs/EVOP_V2_WRITE_VAR.md)
+has emulator create, update, GarbageCollect, Reset RAM, and v1 compatibility
+controls.
 The [write service boundary](../docs/EVOP_WRITE_VAR_POLICY.md) lists the
 supported opt-in RAM list operations and the checks required before a general
 callback can be enabled.

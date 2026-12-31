@@ -2,6 +2,11 @@
 
 This is part of the active SDK goal. It is a design target, not a calculator-ready installer.
 
+The current [one-use Reset RAM guest prototype](V7_E_RESET_ONCE.md) consumes
+an Archive marker before requesting the OS reset. Replay after GarbageCollect
+refuses, but the reset still stops at a key prompt and no autonomous restart
+is installed on hardware.
+
 ## Intended flow
 
 1. Transfer bounded installer stages as archived Python files and one launcher. A type-15 archived script is already importable in the emulator; type-18 `.8mp2` modules remain an option to evaluate.
