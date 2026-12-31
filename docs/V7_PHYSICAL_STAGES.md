@@ -1,6 +1,6 @@
 # V7 physical stage ledger
 
-The calculator reached `GDNEXT 83` after GD18. Each row links the audited
+The calculator reached `GDNEXT 84` after GD19. Each row links the audited
 one-use result and its saved parent boundary. Do not replay a completed stage.
 
 | Stage | Postflight | Result |
@@ -13,6 +13,8 @@ one-use result and its saved parent boundary. Do not replay a completed stage.
 | GD16 | `GDNEXT 81` | [Physical continuation](V7_GD16_PHYSICAL_RESULT.md) |
 | GD17 | `GDNEXT 82` | [Physical continuation](V7_GD17_PHYSICAL_RESULT.md) |
 | GD18 | `GDNEXT 83` | [Physical continuation](V7_GD18_PHYSICAL_RESULT.md) |
+| GD19 | `GDNEXT 84` | [Physical continuation](V7_GD19_PHYSICAL_RESULT.md) |
 
-The [GD18 entry](GD18_PHYSICAL_ENTRY.md) is spent and must not be replayed.
-GD19 needs a separate reviewed entry and fresh USB preflight.
+The [GD18](GD18_PHYSICAL_ENTRY.md) and [GD19](GD19_PHYSICAL_ENTRY.md) entries
+are spent and must not be replayed. GD20 needs a separate reviewed entry and
+fresh USB preflight.
