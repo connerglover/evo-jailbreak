@@ -2,6 +2,8 @@
 
 The [host model](../tools/build_combined_checkpoint_journal.py) replaces the
 59-record `EVCKPB` lane **as a design**, not as an installed guest component.
+An [emulator guest trial](COMPACT_JOURNAL_GUEST.md) has since validated one
+OS-wrapped journal record through Reset RAM and GarbageCollect.
 It fits 58 stage checkpoints in one 1,024-byte Archive data record plus a
 44-byte header. The old lane needs 59 additional Archive records and exceeds
 the current 64-record scanner limit when added to the measured chain.
@@ -65,13 +67,16 @@ Integration should follow this order:
 
 ## Current limits
 
-This is a **host format and recovery test**, not an installer. The proposed
-opaque type-17 payload has not been shown to be an OS-accepted archived
-variable; the existing Python record encoder includes a different data
-envelope. Guest flash writes, boot-time discovery, target re-verification,
-GC relocation, and on-device persistence remain unimplemented and untested
-for this journal. Do not transfer this record to hardware or infer that GC
-survival is fixed from the synthetic relocation test.
+This is a **host format and recovery model**, not an installer. A raw type-17
+payload cold-booted but was absent from the OS directory. A 1,064-byte
+Python-envelope record containing the 1,024-byte journal was guest-written,
+listed by the OS after cold boot, and preserved byte-for-byte through Reset
+RAM and a relocating GarbageCollect in a disposable stock guest. See the
+[guest evidence](COMPACT_JOURNAL_GUEST.md). The combined stage layout has not
+yet been rebuilt around that record. A guest progress-slot writer, verified
+stage execution, and a self-resuming controller remain untested. Do not
+transfer this record to hardware or infer full installer GC survival from
+the storage trial.
 
 Run `PYTHONPATH=tools python -m unittest tools.test_combined_checkpoint_journal`
 for the host interruption, corruption, order, duplicate and relocation
