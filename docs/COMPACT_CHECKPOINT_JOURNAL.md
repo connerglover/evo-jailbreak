@@ -86,20 +86,20 @@ Integration should follow this order:
 
 ## Current limits
 
-This is a **host format and recovery model**, not an installer. A raw type-17
-payload cold-booted but was absent from the OS directory. A 1,064-byte
-Python-envelope record containing the 1,024-byte journal was guest-written,
-listed by the OS after cold boot, and preserved byte-for-byte through Reset
-RAM and a relocating GarbageCollect in a disposable stock guest. See the
-[guest evidence](COMPACT_JOURNAL_GUEST.md). The combined stage layout has not
-yet been rebuilt around that record. The storage trial predates the v2
-terminal-intent protocol. A guest v2 progress writer, verified stage
-execution, and a self-resuming controller remain untested. An independent
-boot-handoff mechanism must discover the journal and resume or safely reject
-a pending intent after Reset RAM; the host controller cannot supply that boot
-path. Do not
-transfer this record to hardware or infer full installer GC survival from
-the storage trial.
+The 1,064-byte OS-wrapped journal survived cold boot, Reset RAM, and a
+relocating GarbageCollect in a disposable guest. See the
+[storage trial](COMPACT_JOURNAL_GUEST.md). A host-driven 43-stage run later
+committed its first 42 stages with guest writers, then stopped at the old v1
+final-slot writer after hook activation. See the
+[stopped run](COMBINED_JOURNAL_FULL_GUEST_BOUNDARY.md).
+
+The [v2 terminal guest trial](COMBINED_JOURNAL_TERMINAL_GUEST.md) writes the
+terminal-intent words before the header magic and verifies cold boot and
+refusal cases. It reconstructs the first 42 stage outputs and slots on the
+host, so it is not a full 43-stage guest install. An independent boot handoff
+must find a pending intent and finish or reject it after Reset RAM; the host
+controller cannot supply that boot path. The v2 terminal writer is bound to
+one measured emulator fixture and must not be transferred to hardware.
 
 Run `PYTHONPATH=tools python -m unittest tools.test_combined_checkpoint_journal`
 for the host interruption, corruption, order, duplicate and relocation
