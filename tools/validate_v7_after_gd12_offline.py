@@ -198,13 +198,9 @@ def main() -> dict:
             raise RuntimeError("GD13 replay refused for another reason") from exc
     else:
         raise RuntimeError("GD13 output replay was accepted")
-    try:
-        continuation.reviewed_parent(14)
-    except RuntimeError as exc:
-        if "not reviewed/pinned" not in str(exc):
-            raise RuntimeError("GD14 parent refused for another reason") from exc
-    else:
-        raise RuntimeError("GD14 ran without a reviewed GD13 certificate")
+    if continuation.reviewed_parent(14)["sha256"] != \
+            continuation.REVIEWED_PARENT_SHA256[14]:
+        raise RuntimeError("reviewed GD13 certificate no longer permits GD14")
     if (continuation.digest(continuation.GD12_BOUNDARY) != parent_before or
             original.verify_static() != original_before):
         raise RuntimeError("physical GD12 or original GD11 evidence changed")
@@ -215,7 +211,7 @@ def main() -> dict:
                "signed_region_unchanged": True,
                "wrong_preflight_backup_identity_stale_refused": True,
                "ambiguous_intent_preserved": True,
-               "GD14_requires_new_parent_pin": True,
+               "GD14_parent_pin_reviewed": True,
                "guest_limits": ["device info and 13 exports use pinned guest fixture",
                                 "RAM deletion is modeled by guest bridge",
                                 "physical serial timing is untested"],

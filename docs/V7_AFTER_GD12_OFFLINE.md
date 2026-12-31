@@ -3,11 +3,13 @@
 `tools/run_v7_after_gd12_offline.py` is a stage-indexed continuation for
 packaged GD13–GD47 data blocks. Its physical flag is **false**, and it has no
 port or writer CLI. It processes one index at a time and requires the exact
-reviewed certificate from the preceding block. The only pinned predecessor
-today is the physical GD12 boundary, SHA-256
+reviewed certificate from the preceding block. The chain starts at the
+physical GD12 boundary, SHA-256
 `55f3d4a94f7dcae6860443856be7d5e40f5f809afd9dbf7e689674a04782be39`.
-GD14 refuses until a distinct GD13 certificate is reviewed and its hash is
-added to the pin map. Later blocks follow the same rule; this does not
+The independently audited physical GD13 boundary is now pinned for GD14 at
+`59173ac4f2808a02d4030e7a6234ecb5f3f058e142fb97dd263ed30890febb5a`.
+GD15 refuses until the GD14 certificate is separately reviewed and pinned.
+Later blocks follow the same rule; this does not
 authorize a chain of unattended writes.
 
 For each index, the runner reads the v7 manifest, verifies the packaged
@@ -19,6 +21,8 @@ GD13's probe SHA-256 is
 `06c0c3e4fa2d0396f282289c86301f8fb0eef60b1e8f4f74b97dfeb802608735`;
 its writer SHA-256 is
 `ec564f2b39a2117f3a6330aafe3e1d6e65ab93085291bc86007a436c9c348d5d`.
+GD14's source-derived probe SHA-256 is
+`3e9f6ccc51e2f4994323d56059cd168b32dd3c68dddb8f932e44018737777eb3`.
 
 The offline runner requires the same device identity and package as its
 predecessor, a 13-export Archive check, fresh `GDNEXT (index + 64)` and
@@ -35,10 +39,20 @@ against disposable post-GD12 guest flash. GD13 returned `GDNEXT 77`,
 `GDBK13 42`, `NATIVE 42`, and `GDNEXT 78`. Exactly the GD13 256-byte target
 changed; the signed region and physical GD12/GD11 evidence were unchanged.
 Fake controls refused wrong status, block, backup count, changed backup,
-identity, stale probe, output replay, and unreviewed GD14. A simulated
+identity, stale probe, output replay, and an unreviewed next-stage parent. A simulated
 ambiguous writer kept the GD13 claim and produced no completion certificate.
 The guest models device info, the 13-export check, and RAM deletion; it
 does not establish physical serial timing or hardware GD13 behavior.
+
+`python tools/validate_v7_gd14_after_gd13_offline.py` checked the full
+GD12→GD13 parent chain, then ran GD14 through the same concrete guest adapter.
+It returned `GDNEXT 78`, `GDBK14 42`, `NATIVE 42`, and `GDNEXT 79`.
+Exactly the GD14 256-byte block changed; the signed region and physical
+GD13/GD12/GD11 evidence were unchanged. Fake controls refused a wrong GD13
+pin, wrong preflight or backup, stale probe, wrong identity, and output
+replay. An ambiguous writer kept its one-use claim. GD15 refused without a
+new reviewed GD14 certificate pin. These are disposable emulator results;
+GD14 has not run on the calculator.
 
 Before any physical stage, review the new generic controller and its fixed
 parent pin, independently recheck current Archive exports and the read-only
