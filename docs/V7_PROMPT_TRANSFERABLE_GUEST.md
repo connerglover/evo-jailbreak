@@ -91,3 +91,12 @@ descriptor. Both control runs left persistent flash byte-for-byte unchanged.
 Evidence: `.build/v7-prompt-ui-wrapper-x5glxxo8/summary.json`. This does not
 rule out a supported registration API or another UI-thread callback; it
 rules out this transient pointer replacement as a completion hook.
+
+A separate read-only dispatcher trace (`tools/probe_v7_prompt_dispatch_calls_guest.py`)
+observed five calls at `0x004482c4` while Enter advanced the prompt. All had
+SCB ICSR active exception `0`, including three calls using the static prompt
+descriptor `0x00555884`; the other descriptors were `0x00555bb4` and
+`0x005564c4`. The copied guest flash matched its input byte-for-byte.
+Evidence: `.build/v7-dispatch-calls-v0qirsyd/summary.json`. This confirms a
+thread-context dispatch exists, but no custom callback registration or safe
+way to invoke the archived controller through it has been established.
