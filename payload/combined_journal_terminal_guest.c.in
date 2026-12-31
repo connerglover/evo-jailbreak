@@ -1,0 +1,90 @@
+/* Disposable-emulator terminal intent writer. Never transfer to hardware.
+ * Commit the last EVJOUR token BEFORE activating the replacement hook.
+ * A reset after the token leaves the old/new hooks inactive; an independent
+ * boot handoff is still needed for autonomous continuation.
+ */
+#include <stdint.h>
+
+#define TAG(x) (((x) << 1) | 1u)
+#define FLASH_WRITE ((uint32_t (*)(uint32_t, const void *, uint32_t))0x001038a9u)
+#define ARCHIVE_TOP 0x00ffffd4u
+#define ARCHIVE_FLOOR 0x00680000u
+#define JOURNAL_HEADER @JOURNAL_HEADER@u
+#define JOURNAL_BYTES @JOURNAL_BYTES@u
+#define JOURNAL_WORDS @JOURNAL_WORDS@u
+#define SLOT_WORD @SLOT_WORD@u
+#define SLOT_ADDRESS (JOURNAL_HEADER - JOURNAL_BYTES + 4u * SLOT_WORD)
+#define HOOK_DATA @HOOK_DATA@u
+#define HOOK_BYTES @HOOK_BYTES@u
+#define HOOK_DATA_FNV @HOOK_DATA_FNV@u
+#define HOOK_HEADER @HOOK_HEADER@u
+#define BETWEEN_FNV @BETWEEN_FNV@u
+#define ABOVE_FNV @ABOVE_FNV@u
+#define HOOK_MAGIC @HOOK_MAGIC@u
+#define OLD_STATUS @OLD_STATUS@u
+#define TOKEN0 @TOKEN0@u
+#define TOKEN1 @TOKEN1@u
+
+static inline __attribute__((always_inline)) uint32_t fnv(uint32_t address, uint32_t size);
+
+uint32_t evo_entry(void *self, uint32_t nargs, uint32_t nkw) {
+    (void)self; (void)nargs; (void)nkw;
+    if (*(volatile uint32_t *)0x00382504u != 0xf0002500u ||
+        *(volatile uint32_t *)0x00384a5cu != 0xb08db5f0u)
+        return TAG(44);
+    if (JOURNAL_BYTES < 8u || JOURNAL_BYTES > ARCHIVE_TOP - ARCHIVE_FLOOR - 44u ||
+        JOURNAL_WORDS != JOURNAL_BYTES / 4u || SLOT_WORD >= JOURNAL_WORDS - 1u ||
+        JOURNAL_HEADER < ARCHIVE_FLOOR + JOURNAL_BYTES + 44u ||
+        JOURNAL_HEADER > ARCHIVE_TOP ||
+        HOOK_DATA < ARCHIVE_FLOOR || HOOK_HEADER < HOOK_DATA ||
+        HOOK_BYTES != HOOK_HEADER - HOOK_DATA ||
+        HOOK_HEADER > JOURNAL_HEADER - JOURNAL_BYTES - 44u ||
+        OLD_STATUS < JOURNAL_HEADER + 44u || OLD_STATUS > ARCHIVE_TOP + 43u)
+        return TAG(46);
+    volatile uint32_t *record =
+        (volatile uint32_t *)(uintptr_t)(JOURNAL_HEADER - JOURNAL_BYTES);
+    if (*(volatile uint8_t *)(uintptr_t)OLD_STATUS != 0u ||
+        fnv(HOOK_DATA, HOOK_BYTES) != HOOK_DATA_FNV ||
+        fnv(HOOK_HEADER + 4u, SLOT_ADDRESS - HOOK_HEADER - 4u) != BETWEEN_FNV ||
+        fnv(SLOT_ADDRESS + 8u, ARCHIVE_TOP + 44u - SLOT_ADDRESS - 8u) != ABOVE_FNV)
+        return TAG(48);
+    uint32_t first = record[SLOT_WORD], second = record[SLOT_WORD + 1u];
+    uint32_t magic = *(volatile uint32_t *)(uintptr_t)HOOK_HEADER;
+    if (magic == HOOK_MAGIC && first == TOKEN0 && second == TOKEN1)
+        return TAG(43);
+    if (magic != 0xffffffffu ||
+        (first != 0xffffffffu && first != TOKEN0) ||
+        (second != 0xffffffffu && second != TOKEN1) ||
+        (first == 0xffffffffu && second != 0xffffffffu))
+        return TAG(45);
+    if (first == 0xffffffffu) {
+        const uint32_t value = TOKEN0;
+        if (!FLASH_WRITE(SLOT_ADDRESS,
+                         &value, 4u) || record[SLOT_WORD] != TOKEN0)
+            return TAG(47);
+    }
+#ifdef STOP_AFTER_WORD0
+    return TAG(50);
+#endif
+    if (second == 0xffffffffu) {
+        const uint32_t value = TOKEN1;
+        if (!FLASH_WRITE(SLOT_ADDRESS + 4u,
+                         &value, 4u) || record[SLOT_WORD + 1u] != TOKEN1)
+            return TAG(47);
+    }
+#ifdef STOP_AFTER_WORD1
+    return TAG(51);
+#endif
+    const uint32_t value = HOOK_MAGIC;
+    if (!FLASH_WRITE(HOOK_HEADER, &value, 4u) ||
+        *(volatile uint32_t *)(uintptr_t)HOOK_HEADER != HOOK_MAGIC)
+        return TAG(47);
+    return TAG(42);
+}
+
+static inline __attribute__((always_inline)) uint32_t fnv(uint32_t address, uint32_t size) {
+    uint32_t hash = 0x811c9dc5u;
+    for (uint32_t i = 0; i < size; ++i)
+        hash = (hash ^ *(volatile uint8_t *)(uintptr_t)(address + i)) * 0x01000193u;
+    return hash;
+}
