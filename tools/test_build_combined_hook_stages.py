@@ -1,6 +1,7 @@
 """Synthetic host checks; the ARM compiler and guest are not used here."""
 
 import hashlib
+from dataclasses import replace
 from pathlib import Path
 import struct
 import tempfile
@@ -70,15 +71,25 @@ class CombinedStagesTest(unittest.TestCase):
             self.assertIn("partial_occupied:", first)
             self.assertIn("fingerprint_span_1:", first)
             self.assertIn("fingerprint_next:", second)
+            tail = Path(stages[2]["source"]).read_text()
+            self.assertIn(f"ldr r0,=0x{layout.free_header:08x}", tail)
+            self.assertIn(f"ldr r1,=0x{fnv1a(b'\xff' * 4):08x}", tail)
+            self.assertLess(tail.index(f"ldr r0,=0x{layout.free_header:08x}"),
+                            tail.index("same_next:"))
             self.assertIn("ldr r1,=556", retire)
             self.assertIn("ldr r0,=0x00fffdd4", retire)
             self.assertIn("bne wrong_layout", magic)
+            self.assertLess(magic.index("fingerprint_completed:"),
+                            magic.index("fingerprint_next:"))
+            self.assertLess(magic.index("stage_incomplete:"),
+                            magic.index("fingerprint_next:"))
+            self.assertIn(f"ldr r1,=0x{fnv1a(data + meta):08x}", magic)
             self.assertEqual([s["bytes"] for s in stages], [256, 256, 40, 1, 4])
 
     def test_refuses_wrong_layout_and_occupied_span(self):
         source, data, meta, layout = fixture()
         with self.assertRaisesRegex(ValueError, "measured SHA"):
-            validate(source, data, meta, MeasuredLayout("0" * 64, *list(layout.__dict__.values())[1:]), 256)
+            validate(source, data, meta, replace(layout, source_sha256="0" * 64), 256)
         occupied = bytearray(source)
         occupied[16 + layout.free_header - len(data)] = 0
         bad_layout = MeasuredLayout(hashlib.sha256(occupied).hexdigest(),
@@ -92,6 +103,11 @@ class CombinedStagesTest(unittest.TestCase):
                      MeasuredLayout(layout.source_sha256, layout.free_header,
                                     layout.old_data, layout.old_header,
                                     layout.old_length, layout.old_record_fnv1a32, ()), 256)
+        with self.assertRaisesRegex(ValueError, "mutable status"):
+            validate(source, data, meta,
+                     replace(layout, required_spans=((layout.old_header, 44,
+                        fnv1a(source[16 + layout.old_header:16 + layout.old_header + 44])),)),
+                     256)
 
 
 if __name__ == "__main__":

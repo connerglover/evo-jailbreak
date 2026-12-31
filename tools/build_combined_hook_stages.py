@@ -93,9 +93,10 @@ def validate(source: bytes, data: bytes, header: bytes,
         raise ValueError("combined hook target is outside Archive or occupied")
     for address, size, fingerprint in layout.required_spans:
         if (size <= 0 or address < ARCHIVE_FLOOR or address + size > ARCHIVE_TOP + 44 or
+                address <= layout.old_header + 4 < address + size or
                 not (address + size <= start or address >= layout.free_header + 44) or
                 fnv1a(source[16 + address:16 + address + size]) != fingerprint):
-            raise ValueError(f"measured protected span differs at {address:#x}")
+            raise ValueError(f"measured protected span differs or includes mutable status at {address:#x}")
     return start, old_record, source[16 + layout.old_header:16 + layout.old_header + 44]
 
 
@@ -126,7 +127,9 @@ def build(output: Path, source: bytes, data: bytes, header: bytes,
     stages.append(make_stage(output, index, "header-tail", layout.free_header + 4,
                              header[4:], preflight=(start, len(data), fnv1a(data)),
                              required_headers=required,
-                             required_spans=protected))
+                             required_spans=(*protected,
+                                             (layout.free_header, 4,
+                                              fnv1a(b"\xff" * 4)))))
     index += 1
     staged_header = b"\xff" * 4 + header[4:]
     retire_layout = Layout(free_header=layout.free_header,
@@ -159,6 +162,7 @@ def build(output: Path, source: bytes, data: bytes, header: bytes,
     stages.append(make_stage(
         output, index, "header-magic", layout.free_header, header[:4],
         preflight=(start, len(data) + 44, fnv1a(data + staged_header)),
+        completed_preflight=(start, len(data) + 44, fnv1a(data + header)),
         required_headers=retired_required,
         required_spans=((layout.old_data, len(retired_record), fnv1a(retired_record)),
                         *layout.required_spans)))

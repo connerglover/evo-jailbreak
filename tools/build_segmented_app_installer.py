@@ -133,7 +133,8 @@ def encoded(raw: bytes) -> str:
 def make_stage(output_dir: Path, index: int, label: str, target: int,
                contents: bytes, *, preflight: tuple[int, int, int] | None = None,
                required_headers: tuple[tuple[int, int], ...] = (),
-               required_spans: tuple[tuple[int, int, int], ...] = ()) -> dict:
+               required_spans: tuple[tuple[int, int, int], ...] = (),
+               completed_preflight: tuple[int, int, int] | None = None) -> dict:
     if not contents or target % 4 or len(contents) % 4:
         raise ValueError("staged Archive writes must be nonempty and four-byte aligned")
     source = output_dir / f"stage-{index:02d}-{label}.S"
@@ -168,6 +169,24 @@ def make_stage(output_dir: Path, index: int, label: str, target: int,
                            f"    ldr r1,=0x{fingerprint:08x}\n"
                            "    cmp r2,r1\n"
                            "    bne wrong_layout\n")
+    if completed_preflight:
+        address, size, fingerprint = completed_preflight
+        preflight_code += (f"    ldr r0,=0x{address:08x}\n"
+                           f"    ldr r1,={size}\n"
+                           "    ldr r2,=0x811c9dc5\n"
+                           "    ldr r3,=0x01000193\n"
+                           "fingerprint_completed:\n"
+                           "    ldrb r12,[r0],#1\n"
+                           "    eor r2,r2,r12\n"
+                           "    muls r2,r3\n"
+                           "    subs r1,#1\n"
+                           "    bne fingerprint_completed\n"
+                           f"    ldr r1,=0x{fingerprint:08x}\n"
+                           "    cmp r2,r1\n"
+                           "    bne stage_incomplete\n"
+                           "    movs r0,#85\n"
+                           "    pop {r4,pc}\n"
+                           "stage_incomplete:\n")
     if preflight:
         check_start, check_size, check_hash = preflight
         preflight_code += (f"    ldr r0,=0x{check_start:08x}\n"
