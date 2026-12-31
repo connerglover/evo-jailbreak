@@ -30,3 +30,6 @@ screenshot hashes and displayed results, event order, and every export.
 This verifies the observed stage result and visible Archive data. It does
 not provide a full calculator flash dump or establish later GarbageCollect
 or Reset RAM behavior. GD22 requires its own reviewed gate and fresh preflight.
+
+A separate [read-only postwrite probe](GD21_POSTREADBACK_PHYSICAL_RESULT.md)
+later returned `GDNEXT 86` and `GDBLOCK 44` with matching Archive exports.
