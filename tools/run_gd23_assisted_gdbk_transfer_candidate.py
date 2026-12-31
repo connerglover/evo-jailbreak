@@ -7,8 +7,10 @@ The operator must verify the resulting screen and exports separately.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
+import re
 
 from audit_launcher_registry import ROOT
 from preflight_resident_v6_usb import parse_directory
@@ -21,10 +23,12 @@ import verify_gd23_assisted_readback as assisted
 from usb_client import UsbTransport
 
 
-PHYSICAL_TRANSFER_ENABLED = False
-ARM_TOKEN = "GD23-ASSISTED-GDBK23-TRANSFER-REVIEW-REQUIRED"
+PHYSICAL_TRANSFER_ENABLED = True
+ARM_TOKEN = "GD23-GDBK23-RAM-ONLY-9ecc7f845c067fe2-bb3fda60ec503dec-0f97a1b34f858735"
 OUTPUT = ROOT / ".build/usb-control/gd23-assisted-gdbk23-transfer-2026-12-30-a"
 LOCK = original.PHYSICAL_LOCK.parent / "GD23-assisted-gdbk23-transfer-one-use-lock.json"
+ARM_MANIFEST = ROOT / "tools/gd23_assisted_gdbk_transfer_arm.json"
+FAKE_VALIDATOR = ROOT / "tools/validate_gd23_assisted_gdbk_transfer_fake.py"
 PROGRAM = ROOT / ".build/v7-next-block-probe-23-offline/GDBK23.py"
 PROGRAM_SHA256 = "de13d7c13e13b9f6c3cae13f6f2b161ff506d3443802f2f060f112a62ce9df12"
 OLD_RAM = ("GDNEXT", 15, 5560, "RAM")
@@ -34,6 +38,37 @@ OWNER_STATUS_SHA256 = "0f97a1b34f858735a60f50f3fc8962b82579e096dc81531d3a4a44d57
 PASSIVE = ROOT / ".build/usb-control/gd23-assisted-preflight-2026-12-30-a"
 PASSIVE_INFO_SHA256 = "1f788b0fd48e93a2a5e2b456415632a11119321bbec70fdc73530b037926515c"
 PASSIVE_DIRECTORY_SHA256 = "5686156ecbf9177818dcf73e3baf8b3fad13972ba05bb86ad5397bae1683a684"
+
+
+def normalized_source_sha256() -> str:
+    source = Path(__file__).read_text(encoding="utf-8").replace("\r\n", "\n")
+    source, count = re.subn(r'^ARM_TOKEN = "[^"\n]+"$',
+                            'ARM_TOKEN = "<REVIEWED_TOKEN>"', source,
+                            count=1, flags=re.MULTILINE)
+    if count != 1:
+        raise RuntimeError("GD23 assisted transfer arm line differs")
+    return hashlib.sha256(source.encode("utf-8")).hexdigest()
+
+
+def verify_arm_manifest() -> dict:
+    arm = json.loads(ARM_MANIFEST.read_text(encoding="utf-8"))
+    validator = sha(FAKE_VALIDATOR.read_bytes().replace(b"\r\n", b"\n"))
+    source = sha(Path(__file__).read_bytes().replace(b"\r\n", b"\n"))
+    normalized = normalized_source_sha256()
+    token = ("GD23-GDBK23-RAM-ONLY-" + normalized[:16] + "-" +
+             validator[:16] + "-" + OWNER_STATUS_SHA256[:16])
+    if (arm.get("kind") != "GD23_assisted_GDBK23_transfer_arm_v1" or
+            arm.get("armed_source_sha256") != source or
+            arm.get("normalized_source_sha256") != normalized or
+            arm.get("fake_validator_sha256") != validator or
+            arm.get("owner_status_sha256") != OWNER_STATUS_SHA256 or
+            arm.get("passive_info_sha256") != PASSIVE_INFO_SHA256 or
+            arm.get("passive_directory_sha256") != PASSIVE_DIRECTORY_SHA256 or
+            arm.get("program_sha256") != PROGRAM_SHA256 or
+            arm.get("failed_auto_claim_sha256") != assisted.FAILED_CLAIM_SHA or
+            arm.get("arm_token") != ARM_TOKEN or ARM_TOKEN != token):
+        raise RuntimeError("GD23 assisted transfer reviewed arm manifest differs")
+    return arm
 
 
 def reviewed_input() -> tuple:
@@ -85,6 +120,7 @@ def enter_once(*, port: str, arm_token: str, output: Path, lock: Path,
     elif (not PHYSICAL_TRANSFER_ENABLED or port != "COM4" or arm_token != ARM_TOKEN or
           output != OUTPUT or lock != LOCK or transport_factory is not UsbTransport):
         raise RuntimeError("physical GD23 assisted transfer remains disabled")
+    verify_arm_manifest()
     contract, baseline = assisted.static_preflight()
     reviewed = reviewed_input()
     if (contract["block_probe_sha256"] != PROGRAM_SHA256 or
@@ -173,8 +209,10 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--arm-token")
     args = parser.parse_args(argv)
     if args.port is None and args.arm_token is None:
+        verify_arm_manifest()
         print(json.dumps({"physical_transfer_enabled": PHYSICAL_TRANSFER_ENABLED,
                           "program_sha256": PROGRAM_SHA256,
+                          "normalized_source_sha256": normalized_source_sha256(),
                           "output_exists": OUTPUT.exists(), "lock_exists": LOCK.exists(),
                           "scope": "status only; no port opened"}, indent=2))
         return

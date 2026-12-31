@@ -1,0 +1,13 @@
+{
+  "kind": "GD23_assisted_GDBK23_transfer_arm_v1",
+  "prearm_source_sha256": "0014b6f0edbc888c02c3aef0cd4904e3c66bd27ee54dd78ddae781f340dd3706",
+  "armed_source_sha256": "8585a68bba088a666b0d756a406681d470c997e51030a9603eaef5c5791284e4",
+  "normalized_source_sha256": "9ecc7f845c067fe229b21e7db430bfdf524a0d5f804b3416cba263a9fda64c16",
+  "fake_validator_sha256": "bb3fda60ec503dec6a7ea730ebfdfd5bc1ba77549be4755109ad6358727edde8",
+  "owner_status_sha256": "0f97a1b34f858735a60f50f3fc8962b82579e096dc81531d3a4a44d57a276782",
+  "passive_info_sha256": "1f788b0fd48e93a2a5e2b456415632a11119321bbec70fdc73530b037926515c",
+  "passive_directory_sha256": "5686156ecbf9177818dcf73e3baf8b3fad13972ba05bb86ad5397bae1683a684",
+  "program_sha256": "de13d7c13e13b9f6c3cae13f6f2b161ff506d3443802f2f060f112a62ce9df12",
+  "failed_auto_claim_sha256": "23fce512e09bc80c3b15f1fd022c1e9f3dcad56f811821b811faa99b7a614323",
+  "arm_token": "GD23-GDBK23-RAM-ONLY-9ecc7f845c067fe2-bb3fda60ec503dec-0f97a1b34f858735"
+}

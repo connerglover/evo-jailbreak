@@ -63,8 +63,9 @@ class FakeTransport:
 
 
 def main() -> dict:
-    if candidate.PHYSICAL_TRANSFER_ENABLED:
-        raise RuntimeError("GD23 assisted physical transfer is armed")
+    if not candidate.PHYSICAL_TRANSFER_ENABLED:
+        raise RuntimeError("reviewed GD23 assisted transfer is not armed")
+    candidate.verify_arm_manifest()
     fixed_before = (candidate.OUTPUT.exists(), candidate.LOCK.exists())
     original_paths = (candidate.assisted.FAILED / "claim.json",
                       candidate.assisted.FAILED / "evidence/events.jsonl",
@@ -130,16 +131,24 @@ def main() -> dict:
                 raise
         else:
             raise RuntimeError(f"{label} replayed")
-    no_port = subprocess.run(("python", str(ROOT / "tools/run_gd23_assisted_gdbk_transfer_candidate.py"),
-                              "--port", "COM4", "--arm-token", candidate.ARM_TOKEN),
-                             cwd=ROOT, capture_output=True, text=True)
-    if no_port.returncode == 0 or "remains disabled" not in no_port.stderr:
-        raise RuntimeError("disabled assisted transfer accepted COM4")
+    for port, token in (("WRONG-PORT", candidate.ARM_TOKEN),
+                        ("COM4", "WRONG-TOKEN")):
+        refused = subprocess.run(("python", str(ROOT / "tools/run_gd23_assisted_gdbk_transfer_candidate.py"),
+                                  "--port", port, "--arm-token", token),
+                                 cwd=ROOT, capture_output=True, text=True)
+        if refused.returncode == 0 or "exact reviewed COM4 port" not in refused.stderr:
+            raise RuntimeError("armed assisted transfer accepted wrong port or token")
+    status = subprocess.run(("python", str(ROOT / "tools/run_gd23_assisted_gdbk_transfer_candidate.py")),
+                            cwd=ROOT, capture_output=True, text=True, check=True)
+    if not json.loads(status.stdout)["physical_transfer_enabled"]:
+        raise RuntimeError("armed no-port status did not report enabled gate")
     if ((candidate.OUTPUT.exists(), candidate.LOCK.exists()) != fixed_before or
             tuple(sha(p.read_bytes()) for p in original_paths) != original_hashes):
         raise RuntimeError("fake transfer changed physical evidence")
-    summary = {"physical_transfer_enabled": False,
+    summary = {"physical_transfer_enabled": True,
                "state": "AWAITING_OWNER_Y_EQUALS",
+               "arm_manifest_sha256": sha(candidate.ARM_MANIFEST.read_bytes()),
+               "normalized_source_sha256": candidate.normalized_source_sha256(),
                "program_sha256": candidate.PROGRAM_SHA256,
                "one_exact_GDNEXT_RAM_delete": True,
                "one_GDBK23_RAM_transfer": True,
@@ -148,6 +157,8 @@ def main() -> dict:
                "wrong_identity_directory_export_timeout_claims_refused": True,
                "one_use_replay_refused": True,
                "physical_paths_unchanged": True,
+               "wrong_port_token_refused": True,
+               "armed_no_port_status_passed": True,
                "scope": "disposable fake transport; no COM4",
                "evidence_dir": str(root)}
     (root / "summary.json").write_text(json.dumps(summary, indent=2) + "\n",

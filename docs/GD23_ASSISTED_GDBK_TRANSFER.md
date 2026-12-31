@@ -10,10 +10,10 @@ Those files are pinned before a new lock can be created. The owner photo is
 not a GDBK23 target readback. The original GD23 writer and failed
 automatic reconciliation claims and locks remain spent.
 
-`tools/run_gd23_assisted_gdbk_transfer_candidate.py` is a **disabled**
-one-use host entry. Its default command reports status without opening a
-port. A later reviewed physical arm must pin adapter and fake-validator
-sources and the exact current directory.
+`tools/run_gd23_assisted_gdbk_transfer_candidate.py` is a one-use host entry.
+Its default command reports status without opening a port. Its current
+arming state and source pins are documented in
+[GD23_ASSISTED_GDBK_ARM.md](GD23_ASSISTED_GDBK_ARM.md).
 The candidate uses no screenshot API and sends no calculator key presses.
 
 The bounded physical sequence, if independently armed, is:
