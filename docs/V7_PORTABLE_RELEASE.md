@@ -69,3 +69,7 @@ stages still lack a transferable boot-time resume path; see
 The existing physical `run_resident_v7_usb.py` controller pins the older ZIP
 hash and does not accept this portable ZIP. Its package gate must be reviewed
 separately before any calculator transfer; this command has no USB mode.
+
+The [offline desktop-controller bridge](V7_PORTABLE_INSTALLER_BRIDGE.md) now
+checks the portable ZIP and its saved-export backup through a fake preflight.
+It does not enable physical transfer.
