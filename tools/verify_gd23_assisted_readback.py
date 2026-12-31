@@ -115,10 +115,10 @@ def verify_supplied_evidence(evidence: Path) -> dict:
         raise RuntimeError("assisted readback exports changed during probes")
     if decode_status(evidence / "status.png") != 88 or \
             decode_block(evidence / "block.png") != 44:
-        raise RuntimeError("assisted readback is not GDNEXT88 and GDBK23=44")
+        raise RuntimeError("assisted readback is not GDNEXT88 and GDBLOCK44")
     return {"state": "USER_ASSISTED_EVIDENCE_MATCHES",
             "physical_completion": "REQUIRES_CAPTURE_CHRONOLOGY_REVIEW",
-            "GDNEXT": 88, "GDBK23": 44, "archive_exports": 13,
+            "GDNEXT": 88, "GDBLOCK": 44, "archive_exports": 13,
             "status_program_sha256": contract["status_sha256"],
             "block_program_sha256": contract["block_probe_sha256"],
             "status_screen_sha256": sha((evidence / "status.png").read_bytes()),
