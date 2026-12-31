@@ -7,50 +7,10 @@ from pathlib import Path
 import tempfile
 
 from audit_launcher_registry import ROOT
-from plan_v7_gd19_dual_dispatch import (GD19_BOUNDARY_SHA, GD19_PATH,
+from plan_v7_gd19_dual_dispatch import (DisposableFakeTransport, GD19_BOUNDARY_SHA,
                                         PHYSICAL_DISPATCH_ENABLED, execute_one_fake,
                                         independent_lock, physical_baselines, plan,
-                                        read_bundle, sha,
-                                        stage_folder)
-
-
-class FakeTransport:
-    fake_only = True
-
-    def __init__(self, baseline: dict[str, bytes], *, fail_writer: bool = False):
-        self.baseline = baseline
-        self.status_value = 84
-        self.fail_writer = fail_writer
-        self.written: dict[str, bytes] = {}
-        self.export_calls = 0
-
-    def identity_sha256(self) -> str:
-        return json.loads((GD19_PATH / "boundary.json").read_text())["device_identity_sha256"]
-
-    def ram_python_names(self) -> list[str]:
-        return []
-
-    def export_all(self) -> dict[str, bytes]:
-        self.export_calls += 1
-        return dict(self.baseline)
-
-    def status(self) -> int:
-        return self.status_value
-
-    def block_erased(self, stage: dict) -> bool:
-        return stage["id"] not in self.written
-
-    def block_sha256(self, stage: dict) -> str:
-        return sha(self.written.get(stage["id"], b"\xff" * stage["bytes"]))
-
-    def writer(self, stage: dict, program: bytes, expected: bytes) -> int:
-        if self.fail_writer:
-            raise TimeoutError("simulated transfer result ambiguity")
-        if stage["id"] in self.written or not program or len(expected) != 256:
-            raise RuntimeError("fake target or program differs")
-        self.written[stage["id"]] = expected
-        self.status_value += 1
-        return 42
+                                        read_bundle, remaining_stages, sha, stage_folder)
 
 
 def main() -> dict:
@@ -58,7 +18,7 @@ def main() -> dict:
     baseline = physical_baselines(manifest)
     output = Path(tempfile.mkdtemp(prefix="v7-gd19-dual-fake-", dir=ROOT / ".build"))
     normal = output / "normal"
-    fake = FakeTransport(baseline)
+    fake = DisposableFakeTransport(baseline)
     first = plan(normal, {})
     if first["status"] != "READY_FAKE_ONLY" or first["stage"] != "d:20":
         raise RuntimeError("audited GD19 boundary did not lead to d:20")
@@ -103,7 +63,7 @@ def main() -> dict:
     if plan(lost_root, {})["status"] != "AMBIGUOUS":
         raise RuntimeError("independent lock did not block lost stage folder")
     try:
-        execute_one_fake(lost_root, FakeTransport(baseline), {})
+        execute_one_fake(lost_root, DisposableFakeTransport(baseline), {})
     except RuntimeError as exc:
         if "AMBIGUOUS" not in str(exc):
             raise
@@ -111,7 +71,7 @@ def main() -> dict:
         raise RuntimeError("lost stage folder enabled replay")
 
     altered_evidence = output / "altered-evidence"
-    altered_fake = FakeTransport(baseline)
+    altered_fake = DisposableFakeTransport(baseline)
     receipt = execute_one_fake(altered_evidence, altered_fake, {})
     result_path = altered_evidence / "000-d-20/result.json"
     result_data = json.loads(result_path.read_text())
@@ -125,7 +85,7 @@ def main() -> dict:
         raise RuntimeError("altered receipt evidence was accepted")
 
     ambiguous_root = output / "ambiguous"
-    failed = FakeTransport(baseline, fail_writer=True)
+    failed = DisposableFakeTransport(baseline, fault="writer_timeout")
     try:
         execute_one_fake(ambiguous_root, failed, {})
     except TimeoutError:
@@ -146,7 +106,7 @@ def main() -> dict:
     drift_root = output / "drift"
     changed = dict(baseline)
     changed["EzDcSave"] = bytes([changed["EzDcSave"][0] ^ 1]) + changed["EzDcSave"][1:]
-    drift = FakeTransport(changed)
+    drift = DisposableFakeTransport(changed)
     try:
         execute_one_fake(drift_root, drift, {})
     except RuntimeError as exc:
@@ -158,7 +118,7 @@ def main() -> dict:
         raise RuntimeError("changed export reached claim or writer")
 
     wrong_root = output / "wrong-status"
-    wrong = FakeTransport(baseline)
+    wrong = DisposableFakeTransport(baseline)
     wrong.status_value = 83
     try:
         execute_one_fake(wrong_root, wrong, {})
@@ -170,15 +130,8 @@ def main() -> dict:
     if wrong_root.exists() or wrong.written:
         raise RuntimeError("stale status reached claim or writer")
 
-    class PostDrift(FakeTransport):
-        def export_all(self) -> dict[str, bytes]:
-            data = super().export_all()
-            if self.status_value > 84:
-                data["EzDcSave"] = bytes([data["EzDcSave"][0] ^ 1]) + data["EzDcSave"][1:]
-            return data
-
     post_root = output / "post-drift"
-    post_drift = PostDrift(baseline)
+    post_drift = DisposableFakeTransport(baseline, fault="post_export_drift")
     try:
         execute_one_fake(post_root, post_drift, {})
     except RuntimeError as exc:
@@ -191,14 +144,8 @@ def main() -> dict:
             (post_root / "000-d-20/complete.json").exists()):
         raise RuntimeError("postwriter drift did not retain ambiguous claim")
 
-    class WrongTarget(FakeTransport):
-        def writer(self, stage: dict, program: bytes, expected: bytes) -> int:
-            result = super().writer(stage, program, expected)
-            self.written[stage["id"]] = b"\0" * len(expected)
-            return result
-
     wrong_target_root = output / "wrong-target"
-    wrong_target = WrongTarget(baseline)
+    wrong_target = DisposableFakeTransport(baseline, fault="wrong_target")
     try:
         execute_one_fake(wrong_target_root, wrong_target, {})
     except RuntimeError as exc:
@@ -210,11 +157,55 @@ def main() -> dict:
             (wrong_target_root / "000-d-20/complete.json").exists()):
         raise RuntimeError("wrong target did not retain ambiguous claim")
 
-    class NotFake(FakeTransport):
-        fake_only = False
+    # Traverse every reviewed D data stage, then place a forged completed
+    # folder and review pin at the first unreviewed header stage. The planner
+    # must reject the stage kind before it examines that caller-controlled data.
+    all_root = output / "to-unreviewed-header"
+    all_fake = DisposableFakeTransport(baseline)
+    all_reviewed: dict[str, dict] = {}
+    remaining = remaining_stages(manifest)
+    if len(remaining) != 65 or remaining[18]["id"] != "d:48":
+        raise RuntimeError("first unreviewed stage layout changed")
+    for stage in remaining[:18]:
+        all_fake.status_value = stage["index"] + 64
+        decision = plan(all_root, all_reviewed)
+        if decision["status"] != "READY_FAKE_ONLY" or decision["stage"] != stage["id"]:
+            raise RuntimeError(f"reviewed stage order changed at {stage['id']}")
+        result = execute_one_fake(all_root, all_fake, all_reviewed)
+        if result["status"] != "AWAIT_REVIEW":
+            raise RuntimeError(f"{stage['id']} did not wait for review")
+        all_reviewed[stage["id"]] = {
+            "kind": "independent_fake_review_v1", "stage": stage["id"],
+            "certificate_sha256": result["certificate_sha256"],
+            "preflight_sha256": result["preflight_sha256"],
+            "result_sha256": result["result_sha256"]}
+    if (plan(all_root, all_reviewed)["status"] != "UNREVIEWED_GUARD" or
+            plan(all_root, all_reviewed)["stage"] != "d:48"):
+        raise RuntimeError("unreviewed D header did not stop the batch")
+    forged = stage_folder(all_root, 18, remaining[18])
+    forged.mkdir()
+    (forged / "complete.json").write_text('{"stage":"d:48"}\n')
+    independent_lock(all_root, 18, remaining[18]).write_text("forged lock\n")
+    forged_review = dict(all_reviewed)
+    forged_review["d:48"] = {"kind": "independent_fake_review_v1",
+                             "stage": "d:48", "certificate_sha256": "0" * 64,
+                             "preflight_sha256": "0" * 64,
+                             "result_sha256": "0" * 64}
+    if plan(all_root, forged_review)["status"] != "UNREVIEWED_STAGE_CLAIM":
+        raise RuntimeError("forged unreviewed completion was traversed")
+
+    class DuckTransport:
+        fake_only = True
+
+        def __init__(self, wrapped: DisposableFakeTransport):
+            self.wrapped = wrapped
+
+        def __getattr__(self, name: str):
+            return getattr(self.wrapped, name)
 
     try:
-        execute_one_fake(output / "physical-refused", NotFake(baseline), {})
+        execute_one_fake(output / "physical-refused",
+                         DuckTransport(DisposableFakeTransport(baseline)), {})
     except RuntimeError as exc:
         if "physical dispatch" not in str(exc):
             raise
@@ -234,6 +225,7 @@ def main() -> dict:
               "stale_status_refused_before_claim": True,
               "postwriter_export_drift_ambiguous": True,
               "wrong_target_bytes_ambiguous": True,
+              "unreviewed_completed_header_refused": True,
               "nonfake_transport_refused": True,
               "scope": "fake transport only; no COM4 or physical writer",
               "evidence_dir": str(output)}

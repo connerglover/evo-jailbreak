@@ -12,7 +12,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-from typing import Protocol
 import zipfile
 
 from audit_launcher_registry import ROOT
@@ -141,6 +140,12 @@ def plan(root: Path, reviewed: dict[str, dict], *, package: Path = PACKAGE_PATH,
     for ordinal, stage in enumerate(stages):
         folder = stage_folder(root, ordinal, stage)
         lock = independent_lock(root, ordinal, stage)
+        # No receipt, even one with caller-supplied review hashes, can turn an
+        # unreviewed stage kind into a completed predecessor.
+        if not reviewed_guard(stage):
+            return {"status": ("UNREVIEWED_STAGE_CLAIM" if folder.exists() or lock.exists()
+                               else "UNREVIEWED_GUARD"), "stage": stage["id"],
+                    "completed": completed, "physical_dispatch_enabled": False}
         claim, done = folder / "claim.json", folder / "complete.json"
         prefile, resultfile = folder / "preflight.json", folder / "result.json"
         if folder.exists() or lock.exists():
@@ -209,9 +214,6 @@ def plan(root: Path, reviewed: dict[str, dict], *, package: Path = PACKAGE_PATH,
         if existing_physical_claim(stage):
             return {"status": "EXISTING_PHYSICAL_CLAIM", "stage": stage["id"],
                     "completed": completed, "physical_dispatch_enabled": False}
-        if not reviewed_guard(stage):
-            return {"status": "UNREVIEWED_GUARD", "stage": stage["id"],
-                    "completed": completed, "physical_dispatch_enabled": False}
         return {"status": "READY_FAKE_ONLY", "stage": stage["id"],
                 "ordinal": ordinal, "parent_sha256": parent_sha,
                 "completed": completed, "physical_dispatch_enabled": False}
@@ -219,28 +221,66 @@ def plan(root: Path, reviewed: dict[str, dict], *, package: Path = PACKAGE_PATH,
             "physical_dispatch_enabled": False}
 
 
-class FakeOnlyTransport(Protocol):
-    fake_only: bool
-    def identity_sha256(self) -> str: ...
-    def ram_python_names(self) -> list[str]: ...
-    def export_all(self) -> dict[str, bytes]: ...
-    def status(self) -> int: ...
-    def block_erased(self, stage: dict) -> bool: ...
-    def block_sha256(self, stage: dict) -> str: ...
-    def writer(self, stage: dict, program: bytes, expected: bytes) -> int: ...
+class DisposableFakeTransport:
+    """Exact-type in-memory model; no port, file transfer, or device handle."""
+
+    __slots__ = ("baseline", "status_value", "fault", "written", "export_calls")
+
+    def __init__(self, baseline: dict[str, bytes], *, fault: str | None = None):
+        if fault not in (None, "writer_timeout", "post_export_drift", "wrong_target"):
+            raise ValueError("unsupported fake fault")
+        self.baseline = dict(baseline)
+        self.status_value = 84
+        self.fault = fault
+        self.written: dict[str, bytes] = {}
+        self.export_calls = 0
+
+    def identity_sha256(self) -> str:
+        return json.loads((GD19_PATH / "boundary.json").read_text())["device_identity_sha256"]
+
+    def ram_python_names(self) -> list[str]:
+        return []
+
+    def export_all(self) -> dict[str, bytes]:
+        self.export_calls += 1
+        data = dict(self.baseline)
+        if self.fault == "post_export_drift" and self.status_value > 84:
+            data["EzDcSave"] = bytes([data["EzDcSave"][0] ^ 1]) + data["EzDcSave"][1:]
+        return data
+
+    def status(self) -> int:
+        return self.status_value
+
+    def block_erased(self, stage: dict) -> bool:
+        return stage["id"] not in self.written
+
+    def block_sha256(self, stage: dict) -> str:
+        return sha(self.written.get(stage["id"], b"\xff" * stage["bytes"]))
+
+    def writer(self, stage: dict, program: bytes, expected: bytes) -> int:
+        if self.fault == "writer_timeout":
+            raise TimeoutError("simulated transfer result ambiguity")
+        if stage["id"] in self.written or not program or len(expected) != 256:
+            raise RuntimeError("fake target or program differs")
+        self.written[stage["id"]] = (b"\0" * len(expected)
+                                     if self.fault == "wrong_target" else expected)
+        self.status_value = stage["index"] + 65
+        return 42
 
 
-def check_exports(transport: FakeOnlyTransport, baseline: dict[str, bytes]) -> dict[str, str]:
+def check_exports(transport: DisposableFakeTransport,
+                  baseline: dict[str, bytes]) -> dict[str, str]:
     fresh = transport.export_all()
     if set(fresh) != set(baseline) or any(fresh[n] != baseline[n] for n in baseline):
         raise RuntimeError("fresh 13-variable export differs from physical baseline")
     return {n: sha(fresh[n]) for n in sorted(fresh)}
 
 
-def execute_one_fake(root: Path, transport: FakeOnlyTransport, reviewed: dict[str, dict],
+def execute_one_fake(root: Path, transport: DisposableFakeTransport,
+                     reviewed: dict[str, dict],
                      package: Path = PACKAGE_PATH) -> dict:
     """One fake stage only; deliberately no physical transport argument."""
-    if PHYSICAL_DISPATCH_ENABLED or getattr(transport, "fake_only", False) is not True:
+    if PHYSICAL_DISPATCH_ENABLED or type(transport) is not DisposableFakeTransport:
         raise RuntimeError("physical dispatch remains disabled")
     decision = plan(root, reviewed, package=package)
     if decision["status"] != "READY_FAKE_ONLY":
