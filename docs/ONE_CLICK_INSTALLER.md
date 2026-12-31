@@ -6,8 +6,10 @@ The [one-use Reset RAM guest prototype](V7_E_RESET_ONCE.md) consumes an
 Archive marker before requesting the OS reset. A later
 [transferable guest hook](V7_PROMPT_TRANSFERABLE_GUEST.md) dismisses the reset
 prompt. A separate RAM-only guest probe queues Home input once and opens the
-App without a key. These pieces have not yet resumed an archived installer or
-recorded durable completion, and none is installed on hardware.
+App without a key. A foreground guest carrier records durable completion and
+stops automatic prompt dismissal after GarbageCollect. These pieces have not
+yet been joined into an archived installer resume path, and none is installed
+on hardware.
 
 ## Intended flow
 
