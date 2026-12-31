@@ -100,3 +100,13 @@ descriptor `0x00555884`; the other descriptors were `0x00555bb4` and
 Evidence: `.build/v7-dispatch-calls-v0qirsyd/summary.json`. This confirms a
 thread-context dispatch exists, but no custom callback registration or safe
 way to invoke the archived controller through it has been established.
+
+An alternate thread-context handoff may be a normal OS App launch after Home.
+The existing ISR-safe queue already posts Enter to dismiss the prompt, so
+the next research step is to post guarded Home navigation to a dedicated
+installer App. A read-only guest dispatch probe found distinct Home key
+tokens: Down `0xe005` and Enter `0xe41c`; both left persistent flash
+unchanged (`tools/probe_v7_home_key_events_guest.py`, evidence
+`.build/v7-home-events-ekl971wv/summary.json`). These tokens alone are not
+complete queue messages. Automatic navigation, a thread-context App entry,
+one-use completion write, and controller resume have not been validated.
