@@ -33,7 +33,9 @@ def digest(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-def build(output: Path) -> dict:
+def build(output: Path, *, carrier_length: int = 1340) -> dict:
+    if not 1024 <= carrier_length <= 8192 or carrier_length % 4:
+        raise ValueError("guest EVCOMP record length must be aligned and 1024..8192")
     if output.exists():
         raise RuntimeError("output exists; use a fresh disposable directory")
     source = SOURCE.read_bytes()
@@ -88,6 +90,7 @@ def build(output: Path) -> dict:
     helper_object = output / "helper.o"
     subprocess.run(("arm-none-eabi-gcc", "-x", "assembler-with-cpp",
                     "-mcpu=cortex-m33", "-mthumb", "-I", str(ROOT / "payload"),
+                    f"-DEVO_EVCOMP_LENGTH={carrier_length}",
                     "-c", str(ROOT / "payload/reset_prompt_auto_evop_bank_guest.S"),
                     "-o", str(helper_object)), check=True)
     symbols = subprocess.check_output(("arm-none-eabi-nm", str(helper_object)), text=True)
@@ -186,6 +189,7 @@ def build(output: Path) -> dict:
         "new_record_header": f"0x{free_header:08x}",
         "new_data_sha256": digest(data),
         "new_header_sha256": digest(header),
+        "carrier_length": carrier_length,
         "tick_bytes": len(new_tick), "helper_bytes": len(helper),
         "stages": stages,
     }
@@ -198,5 +202,6 @@ if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--carrier-length", type=int, default=1340)
     args = parser.parse_args()
-    print(json.dumps(build(args.output), indent=2))
+    print(json.dumps(build(args.output, carrier_length=args.carrier_length), indent=2))

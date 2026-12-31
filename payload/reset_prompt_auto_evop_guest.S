@@ -5,6 +5,9 @@
 .syntax unified
 .thumb
 .section .text,"ax",%progbits
+#ifndef EVO_EVCOMP_LENGTH
+#define EVO_EVCOMP_LENGTH 1340
+#endif
 #ifndef EVO_PROMPT_BANK
 .global evo_entry
 .type evo_entry,%function
@@ -147,7 +150,7 @@ archive_scan:
     cmp r3,r2
     bne chain
     ldr r3,[r5,#16]
-    ldr r2,=1340
+    ldr r2,=EVO_EVCOMP_LENGTH
     cmp r3,r2
     bne archive_next
     ldrb r3,[r5,#4]
