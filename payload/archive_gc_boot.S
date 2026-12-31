@@ -30,7 +30,9 @@ retire_scan:
     cmp r0,r1
     bne retire_next
     ldr r0,[r6,#36]
-#ifdef EVO_GC_RETIRE_OLD_GCFIXD
+#ifdef EVO_GC_RETIRE_OLD_GCFIXE
+    ldr r1,=0xe804e817
+#elif defined(EVO_GC_RETIRE_OLD_GCFIXD)
     ldr r1,=0xe803e817
 #else
     ldr r1,=0xe801e817

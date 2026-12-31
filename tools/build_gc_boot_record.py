@@ -28,6 +28,7 @@ def build(output_dir: Path, *, runner: bool = False,
           stub_gcfixc: bool = False,
           retire_gcfixb_prefix_fnv: int | None = None,
           retire_gcfixd_prefix_fnv: int | None = None,
+          retire_gcfixe_prefix_fnv: int | None = None,
           selected_icon_png: Path | None = None,
           idle_icon_png: Path | None = None,
           runner_image: bytes | None = None) -> tuple[bytes, bytes, dict]:
@@ -41,11 +42,14 @@ def build(output_dir: Path, *, runner: bool = False,
     if checkpoint_manifest is not None and (
             not restore_15 or not runner or len(checkpoint_manifest) != 32):
         raise ValueError("boot checkpoint selector needs a 32-byte manifest and Home repair")
-    if retire_gcfixb_prefix_fnv is not None and retire_gcfixd_prefix_fnv is not None:
+    if sum(value is not None for value in (retire_gcfixb_prefix_fnv,
+                                           retire_gcfixd_prefix_fnv,
+                                           retire_gcfixe_prefix_fnv)) > 1:
         raise ValueError("select only one old resident hook name")
     if (retire_gcfixb_prefix_fnv is not None or
-            retire_gcfixd_prefix_fnv is not None) and not stub_gcfixc:
-        raise ValueError("GCFIXB retirement requires the strict GCFIXC stub")
+            retire_gcfixd_prefix_fnv is not None or
+            retire_gcfixe_prefix_fnv is not None) and not stub_gcfixc:
+        raise ValueError("resident retirement requires the strict GCFIXC stub")
     hover = (hover_color_pair(from_png(selected_icon_png), from_png(idle_icon_png))
              if selected_icon_png is not None else
              {"corner": 0x182d, "selected": 0x07ff, "idle": 0x035a,
@@ -121,7 +125,10 @@ def build(output_dir: Path, *, runner: bool = False,
                                if retire_gcfixb_prefix_fnv is not None else ()) +
                               ((f"EVO_GC_RETIRE_OLD_PREFIX_FNV=0x{retire_gcfixd_prefix_fnv:08x}",
                                 "EVO_GC_RETIRE_OLD_GCFIXD=1")
-                               if retire_gcfixd_prefix_fnv is not None else ()))
+                               if retire_gcfixd_prefix_fnv is not None else ()) +
+                              ((f"EVO_GC_RETIRE_OLD_PREFIX_FNV=0x{retire_gcfixe_prefix_fnv:08x}",
+                                "EVO_GC_RETIRE_OLD_GCFIXE=1")
+                               if retire_gcfixe_prefix_fnv is not None else ()))
     smartpad, smartpad_manifest = build_smartpad(
         ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2")
     data_size = 6144 if selector else 4096 if runner else DATA_SIZE

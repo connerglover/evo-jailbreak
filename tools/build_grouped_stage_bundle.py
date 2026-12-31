@@ -20,7 +20,7 @@ def build(source_flash: bytes, output: Path,
           retired_4k_fnv: int | None = None,
           old_name: str = "GCFIXB",
           legacy_runner: bool = False) -> dict:
-    if old_name not in ("GCFIXB", "GCFIXD"):
+    if old_name not in ("GCFIXB", "GCFIXD", "GCFIXE"):
         raise ValueError("unsupported resident hook name")
     hook = [e for e in entries(source_flash)
             if e.name == old_name and e.status == 255 and e.length == 12288]
@@ -39,7 +39,8 @@ def build(source_flash: bytes, output: Path,
                                  runner_image=legacy_image,
                                  stub_gcfixc=True,
                                  retire_gcfixb_prefix_fnv=(prefix if old_name == "GCFIXB" else None),
-                                 retire_gcfixd_prefix_fnv=(prefix if old_name == "GCFIXD" else None))
+                                 retire_gcfixd_prefix_fnv=(prefix if old_name == "GCFIXD" else None),
+                                 retire_gcfixe_prefix_fnv=(prefix if old_name == "GCFIXE" else None))
     data = bytearray(record)
     data[20:28] = b"GCFIXC\0\0"
     header = bytearray(header)
