@@ -40,6 +40,28 @@ target before and after writing, the full relevant Archive chain and free
 pointer, and the existing one-use physical boundary review. The saved user
 exports cannot substitute for target readback or prove raw Archive headers.
 
+`tools/validate_v7_gd19_probe_evidence.py` now provides a **read-only**
+evidence adapter for those 18 blocks. It rebuilds each GDBK probe from the
+pinned D bytes, checks the writer and target hashes against the portable ZIP,
+and validates saved GDNEXT/GDBK screenshots with OCR, timestamps, and ordered
+USB transfer/run/capture events. It checks all 39 stage exports against the
+saved 13-variable physical content baseline and requires a separately pinned
+physical certificate hash through the existing reviewed parent chain. The
+postwrite GDBK receipt requires result `44` (complete), the source-built probe
+hash, event chronology, and the exact parent certificate hash. The adapter
+does not itself capture screenshots or export from a calculator.
+
+The saved GD20 physical boundary revalidated at SHA-256
+`077118c8cbbc1c948cdc15f4bb594d3632c88f5d6426e0f277375bc6dbbd7fb7`.
+Its original stage evidence contains prewrite GDBK `42` and postwrite GDNEXT
+`85`, but **no separate postwrite GDBK `44` capture**. It therefore does not
+satisfy this stronger readback receipt. A disposable guest postwrite GDBK20
+did return `44` and changed no persistent flash; damaged screenshot, duplicate
+capture event, and wrong certificate binding were refused. Evidence:
+`.build/v7-gd19-readback-guest-o_b8__bq/summary.json`. The guest fixture's
+readback was later than its writer, so its test uses a modeled fresh time
+boundary and does not establish a physical timely capture. No COM4 was used.
+
 D header-tail, header-magic, and B retirement require separate probes for
 the completed 12 KiB D data hash, erased 44-byte header, old B status,
 record count, pointer, and one-way activation order. Each E block needs an
