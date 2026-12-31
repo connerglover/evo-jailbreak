@@ -9,19 +9,23 @@ The physical GCFIXC builder and its pinned data SHA-256 are unchanged.
 `tools/validate_evop_home_auto_guest.py` starts from copied emulator flash,
 host-seeds that record, transfers `COLTOG`, `NEWTEST`, `EVOMENU`, two EVIC
 icons, the registry, checkpoint, and carrier with guest USB, then exercises
-Home and Reset RAM. The first two full trials passed exact selected and idle
-icon pixels and both program launches before reset. The third trial at
-`.build/evop-home-auto-8ddcag_d/` also passed those checks and reached the
-automatic Home launch path after Reset RAM, but did **not** run GD00: the
-`EVRST` marker stayed `0` and the target bytes stayed erased. The screenshot
-`combined-auto-auto.png` shows Home. The validator therefore exits with
-`carrier did not auto-open after Reset RAM`; this combined variant is **not a
-working installer**.
+Home and Reset RAM. The first three full trials passed exact selected and idle
+icon pixels and both program launches before reset, but did not run GD00
+afterward. The guest menu found `EVCOMP`; its `load_program()` then compared
+the installer's CRC against the first user App's registry CRC and returned
+Home. The guest-only installer route now skips that unrelated registry check
+while retaining the EVOP container CRC and the carrier's checkpoint and hook
+guards.
 
-The standalone 2,520-byte carrier and runtime icon variants have separate
-passing tests. The combined Home18 menu changes the launch path used by the
-one-stage test, so those independent results cannot be treated as a combined
-pass. The experimental menu override is compiled only with
-`EVO_AUTO_EVCOMP_GUEST`; it has no physical deployment mode. Next diagnosis
-must establish whether the Home launch reaches that override and whether it
-loads `EVCOMP` before changing any calculator package.
+The corrected combined run at `.build/evop-home-auto-kfwrl4a2/summary.json`
+passed exact selected and idle artwork and both example launches before and
+after Reset RAM. Reset RAM automatically opened `EVCOMP`, wrote the exact
+first 256 bytes of GD00, and completed the one-use `EVRST` marker. The signed
+image span was unchanged. This is a host-seeded, one-stage emulator proof;
+the 14,080-byte combined hook has not been installed through guarded guest
+stages or run on calculator hardware.
+
+The experimental menu override is compiled only with
+`EVO_AUTO_EVCOMP_GUEST`; it has no physical deployment mode. The combined
+run has not yet covered GarbageCollect, icon replacement, or a multi-stage
+interruption. Keep the physical package unchanged.

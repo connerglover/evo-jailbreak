@@ -466,6 +466,10 @@ uint32_t evop_menu_handler(const evo_program_api_v1 *api,
                 visible_map[0] = (uint8_t)match;
                 visible_count = 1u;
                 selected = 0u;
+                /* EVCOMP is intentionally absent from the two-row user
+                 * registry. Keep the EVOP container CRC check, but do not
+                 * compare it with the unrelated first user row's CRC. */
+                registry_present = 0;
                 uint32_t length = load_program();
                 if (length > 1u) {
                     *(volatile uint32_t *)0x20140510u = 0x484f4d45u;
