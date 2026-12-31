@@ -48,7 +48,8 @@ def assignments(name: str, raw: bytes) -> str:
 def build_writer(output: Path, name: str, header_at: int, data: bytes,
                  header: bytes, stage_at: int, stage: bytes, token: bytes,
                  *, stop: bool = False, slot_index: int = 0) -> Path:
-    if len(data) != 1064 or len(header) != 44 or len(stage) % 4 or len(token) != 8:
+    if (len(data) != 1064 or len(header) != 44 or
+            (len(stage) != 1 and (not stage or len(stage) % 4)) or len(token) != 8):
         raise ValueError("writer geometry differs")
     stage_count = struct.unpack_from("<I", data, INNER_AT + 12)[0]
     if not 0 <= slot_index < stage_count or stage_count > 120:
@@ -58,12 +59,14 @@ def build_writer(output: Path, name: str, header_at: int, data: bytes,
         "@HEADER_AT@": f"0x{header_at:08x}", "@DATA_BYTES@": str(len(data)),
         "@DATA_WORDS@": str(len(data) // 4),
         "@SLOT_WORD@": str((INNER_AT + SLOTS_AT + slot_index * 8) // 4),
-        "@STAGE_AT@": f"0x{stage_at:08x}", "@STAGE_WORDS@": str(len(stage) // 4),
+        "@STAGE_AT@": f"0x{stage_at:08x}", "@STAGE_BYTES@": str(len(stage)),
+        "@STAGE_WORDS@": str(max(1, len(stage) // 4)),
+        "@STAGE_BYTE_VALUE@": str(stage[0]),
         "@WORD0@": f"0x{int.from_bytes(token[:4], 'little'):08x}",
         "@WORD1@": f"0x{int.from_bytes(token[4:], 'little'):08x}",
         "@ASSIGNMENTS@": "\n".join((assignments("wanted_header", header),
                                      assignments("wanted_data", data),
-                                     assignments("wanted_stage", stage))),
+                                     assignments("wanted_stage", stage if len(stage) != 1 else stage + b"\0" * 3))),
     }
     code = TEMPLATE.read_text("utf-8")
     for key, value in replacements.items():
@@ -71,8 +74,9 @@ def build_writer(output: Path, name: str, header_at: int, data: bytes,
             raise RuntimeError(f"missing or repeated template field {key}")
         code = code.replace(key, value)
     source.write_text(code, "utf-8")
-    payload, _ = compile_payload(source, output / f"{name}-build",
-                                 ("STOP_AFTER_FIRST_WORD",) if stop else ())
+    defines = ((("STOP_AFTER_FIRST_WORD",) if stop else ()) +
+               (("STAGE_SINGLE_BYTE",) if len(stage) == 1 else ()))
+    payload, _ = compile_payload(source, output / f"{name}-build", defines)
     loader = (ROOT / "loader/template.py").read_text("utf-8")
     if loader.count("    print('NATIVE', entry())") != 1:
         raise RuntimeError("loader output changed")

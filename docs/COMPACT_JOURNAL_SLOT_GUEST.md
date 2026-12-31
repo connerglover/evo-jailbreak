@@ -34,6 +34,15 @@ The first-slot token was
 `83d8363e8e6dd074`; the full writer Python SHA-256 was
 `644577b5825cce2251718c7aac112da089e7177762721ae59b3512d81d00c9e4`.
 
+The writer generator now accepts a selected slot index and checks stage target
+bounds by absolute non-overlap with `EVJOUR`. It also has an explicit
+single-byte read-back mode for the old-hook retirement stage; the slot itself
+still uses only four-byte flash writes. A fresh first-slot rerun after this
+change passed the same seven controls at
+`.build/journal-slot-guest-rafjw37t/summary.json`. The retirement mode compiled
+for the measured one-byte target; its guest execution is part of the later
+full-stage trial, not evidence from this first-slot control.
+
 Run `python tools/validate_combined_journal_slot_guest.py` from the repository
 root with the ignored pinned fixtures and authorized OS bundle present.
 
