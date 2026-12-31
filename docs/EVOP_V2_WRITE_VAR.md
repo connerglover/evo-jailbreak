@@ -18,8 +18,12 @@ helper creates the test list, so creation is outside this v2 service.
 Run `python tools/validate_evop_v2_write_var.py` to build a disposable 12 KiB
 Archive record and guest program. The test requires the local emulator CLI,
 the bundled OS 7.1.0.4421 image, ARM compiler, and sender. It checks native
-USB exports at value 42 before an explicit Down key and value 99 afterward.
-It then checks the list after GarbageCollect, confirms Reset RAM removes it,
+USB exports at value 42 before and after a separate Down-key refusal phase,
+then at value 99 after the permitted update on `Y=`. The refusal phase checks
+wrong expected value, type, size, token shape, Archive name collision, name
+case, and operation. The unchanged native export proves these refusals did not
+partially alter the RAM list. The validator then checks the list after
+GarbageCollect, confirms Reset RAM removes it,
 reopens the archived guest, compares active Archive payloads and signed images,
 and runs the existing v1 Color Toggle carrier on the same v2 runner.
 

@@ -74,7 +74,8 @@ int32_t evo_entry(const evo_program_api_v1 *api, const uint8_t *event, void *out
     if (!api || api->magic != EVO_PROGRAM_API_MAGIC ||
             api->size < sizeof(evo_program_api_v1)) return EVO_PROGRAM_BAD_ARGUMENT;
     int32_t value = read_one(api);
-    if (event && (event[0] || evo_key_token(event) == 0xe005u)) {
+    if (event && (event[0] || evo_key_token(event) == 0xe005u ||
+                  evo_key_token(event) == 0xe0c8u)) {
         int32_t failure = 0;
         const evo_program_api_v2 *v2 = (const evo_program_api_v2 *)api;
         if (api->size < sizeof(*v2) || v2->version != EVO_PROGRAM_ABI_V2 ||
@@ -112,9 +113,12 @@ int32_t evo_entry(const evo_program_api_v1 *api, const uint8_t *event, void *out
                                         pair, sizeof(pair), 99u)
                          != EVO_PROGRAM_BAD_ARGUMENT || read_one(api) != 42)
                 failure = 8;
-            else if (evo_write_typed_v2(api, "EVNEW", EVO_RAM_VAR_LIST,
-                                        pair, sizeof(pair), EVO_V2_OP_REPLACE_EXPECTED)
-                         != 1 || read_one(api) != 99)
+        }
+        if (failure == 0 && value == 42 && evo_key_token(event) == 0xe0c8u) {
+            uint16_t pair[2] = {42u, 99u};
+            if (evo_write_typed_v2(api, "EVNEW", EVO_RAM_VAR_LIST,
+                                   pair, sizeof(pair), EVO_V2_OP_REPLACE_EXPECTED)
+                    != 1 || read_one(api) != 99)
                 failure = 9;
             else if (evo_write_typed_v2(api, "EVNEW", EVO_RAM_VAR_LIST,
                                         pair, sizeof(pair), EVO_V2_OP_REPLACE_EXPECTED)
@@ -298,15 +302,17 @@ def main() -> None:
         raise RuntimeError("native list export is not the created value 42")
     opened = step(output, "before-update", cli, bundle, flash, created,
                   "down down down down enter wait=300", (0, 0, 255))
-    updated = step(output, "update", cli, bundle, flash, opened,
-                   "down wait=300", (0, 255, 0))
+    refused = step(output, "refusal", cli, bundle, flash, opened,
+                   "down wait=300", (0, 0, 255))
+    refused_export = export_list(output, "refused", cli, bundle, flash, refused)
+    if refused_export != created_export:
+        raise RuntimeError("refused v2 writes changed the native RAM list")
+    updated = step(output, "update-and-exit", cli, bundle, flash, refused,
+                   "yequ wait=300", screen_sha=HOME_SHA256)
     updated_export = export_list(output, "updated", cli, bundle, flash, updated)
     if updated_export != bytes.fromhex("e500630001001f00d90000"):
         raise RuntimeError("native list export is not the updated value 99")
-    home = step(output, "exit", cli, bundle, flash, updated,
-                "yequ wait=300")
-    if digest((output / "exit.png").read_bytes()) != HOME_SHA256:
-        raise RuntimeError("v2 update did not exit Home")
+    home = updated
     archived_payloads = active_payloads(flash.read_bytes())
     menu = step(output, "gc-menu", cli, bundle, flash, home,
                 "2nd 0 " + "down " * 94 + "enter enter wait=300",
@@ -365,7 +371,7 @@ def main() -> None:
                "runner_api_ram": f"0x{V2_API_RAM:08x}",
                "versioned_v2_table": True,
                "create_then_replace1": True,
-               "negative_controls_and_readback": True,
+               "negative_controls_and_native_export_rollback": True,
                "native_export_changed_once_then_survived_gc": True,
                "reset_ram_removed_list_and_app_reopened": True,
                "active_archive_payloads_unchanged": True,

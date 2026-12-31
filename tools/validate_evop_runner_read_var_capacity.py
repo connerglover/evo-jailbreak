@@ -152,13 +152,13 @@ def build_flash(output: Path, runner: bytes) -> tuple[Path, dict]:
         OLD_INFO_OFFSET:OLD_INFO_OFFSET + APP_INFO_BYTES]
 
     hook_source = (ROOT / "payload/archive_gc_boot.S").read_text(encoding="ascii")
-    marker = "    add.w r0,r0,#3824"
+    marker = "#define EVO_GC_APP_INFO_OFFSET 3824"
     if hook_source.count(marker) != 1:
         raise RuntimeError("App info source in boot hook changed")
     new_hook = output / "archive_gc_boot_v8.S"
-    new_hook.write_text(hook_source.replace(
-        marker, f"    add.w r0,r0,#{info_offset}"), encoding="ascii")
+    new_hook.write_text(hook_source, encoding="ascii")
     defines = (
+        f"EVO_GC_APP_INFO_OFFSET={info_offset}",
         f"EVO_GC_TICK_WORDS={meta['tick_bytes'] // 4}",
         f"EVO_GC_PROVIDER_WORDS={meta['provider_bytes'] // 4}",
         f"EVO_GC_TITLE_OFFSET={meta['title_offset']}",
