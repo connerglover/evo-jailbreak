@@ -14,8 +14,9 @@ import zipfile
 
 from PIL import Image
 
-from audit_launcher_registry import BOUNDED_LOOKUPS, PACKAGE_TO_VMA, ROOT, audit
+from audit_launcher_registry import BOUNDED_LOOKUPS, PACKAGE_TO_VMA, ROOT, audit, word
 from probe_launcher_capacity import read_ram
+from probe_apps_menu_regression import FIXED_APPS_LIST_SHA256, KEYS as APPS_KEYS
 from trace_boot_validation import rsp_packet
 from validate_archive_wrap import run
 from validate_resident_stage_gc import active_hashes
@@ -91,6 +92,19 @@ def main() -> dict:
     if any(package[address - PACKAGE_TO_VMA:address - PACKAGE_TO_VMA + 4] != guard
            for address, guard in zip(BOUNDED_LOOKUPS, guards)):
         raise RuntimeError("one of the three index-above-8 refusal branches changed")
+    if package[0x3827A0 - PACKAGE_TO_VMA:0x3827A6 - PACKAGE_TO_VMA] != \
+            bytes.fromhex("b9f1090f6ad0"):
+        raise RuntimeError("Apps enumerator no longer stops at index 9")
+    literal = bytes.fromhex("c0750a20")
+    references = []
+    cursor = 0
+    while (cursor := package.find(literal, cursor)) >= 0:
+        references.append(cursor + PACKAGE_TO_VMA)
+        cursor += 4
+    if references != [0x38289C, 0x39F570, 0x3A2F18, 0x44B68C]:
+        raise RuntimeError("launcher-table literal reference set changed")
+    if word(package, 0x0054FDC8 + 0x20) != 0:
+        raise RuntimeError("Archive App type initializer changed")
     output = Path(tempfile.mkdtemp(prefix="evop-identity-index9-", dir=ROOT / ".build"))
     flash = output / "working.flash"
     shutil.copyfile(FIXTURE / "working.flash", flash)
@@ -113,13 +127,25 @@ def main() -> dict:
             image.getpixel((10, 10)) == (0, 255, 0) or
             sha(test_screen.read_bytes()) != INDEX9_HOME_SHA256):
         raise RuntimeError("index 9 did not remain on Home without a reset")
+    apps_screen = output / "index9-apps-list.png"
+    apps_report = run(output / "index9-apps-list.txt", str(cli), "run", str(bundle),
+                      "--flash-file", str(flash), "--load-state", str(patched),
+                      "--keys", APPS_KEYS, "--max-cycles", "2200000000",
+                      "--screenshot", str(apps_screen))
+    if ("resets: 0 " not in apps_report or
+            sha(apps_screen.read_bytes()) != FIXED_APPS_LIST_SHA256):
+        raise RuntimeError("index-9 descriptor changed the one-identity Apps list")
     after = flash.read_bytes()
     if (active_hashes(after) != active_hashes(source) or after[SIGNED] != source[SIGNED]):
         raise RuntimeError("RAM-only index-9 probe changed Archive or signed images")
     return {"firmware": firmware["os_version"], "bounded_indices": list(range(9)),
+            "launcher_table_literal_references": [hex(address) for address in references],
+            "app_archive_type_initializer_null": True,
             "baseline_greenpanel": True,
             "index9_remained_on_home_without_reset": True,
             "index9_screen_sha256": sha(test_screen.read_bytes()),
+            "apps_list_unchanged_one_evo_identity": True,
+            "apps_list_screen_sha256": sha(apps_screen.read_bytes()),
             "archive_and_signed_unchanged": True,
             "scope": "disposable emulator RAM-only App-event probe; no physical builder",
             "evidence_dir": str(output)}
