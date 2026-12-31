@@ -20,11 +20,13 @@ from build_evop_home_auto_guest import build as build_hook
 from build_v7_stage_resume_evop_guest import build as build_carrier
 from evo_sdk import package_carrier
 from evop_home_evic import convert
+from probe_apps_menu_regression import KEYS as APPS_KEYS, FIXED_APPS_LIST_SHA256
 from probe_evop_home18_dispatch_guest import send
 from validate_evop_home18_persistent_guest import (assert_dispatch, assert_home,
                                                     guest_run)
 from validate_evop_home_runtime_guest import registry
 from validate_evop_home18_evic_guest import check_art
+from validate_layout_gc_recovery import GC_DONE_SHA256, GC_MENU_SHA256
 from validate_resident_stage_gc import active_hashes
 from validate_v7_single_stage_resume_guest import (active, free_header, marker,
                                                     reset_and_auto_open)
@@ -142,12 +144,56 @@ def main() -> dict:
                           flash, cold, 0, live_assets)
     after_programs = assert_dispatch(output, "combined-after-auto", cli,
                                      bundle, flash, cold, 0)
+    after_auto = flash.read_bytes()
+    completed_hashes = active_hashes(after_auto)
+    if after_auto[SIGNED] != source[SIGNED]:
+        raise RuntimeError("automatic stage changed signed images")
+    gc_menu, gc_menu_screen = guest_run(
+        output, "combined-gc-menu", cli, bundle, flash, cold,
+        keys="2nd 0 " + "down " * 94 + "enter enter wait=300",
+        cycles=2400000000)
+    if sha(gc_menu_screen.read_bytes()) != GC_MENU_SHA256:
+        raise RuntimeError("combined GarbageCollect menu differs")
+    _, gc_done_screen = guest_run(
+        output, "combined-gc-done", cli, bundle, flash, gc_menu,
+        keys="down enter wait=1000", cycles=1000000000)
+    compacted = flash.read_bytes()
+    if (sha(gc_done_screen.read_bytes()) != GC_DONE_SHA256 or
+            active_hashes(compacted) != completed_hashes or
+            compacted[SIGNED] != source[SIGNED] or
+            marker(compacted)[1] != ord(" ")):
+        raise RuntimeError("combined GarbageCollect changed active records or marker")
+    after_gc, _ = guest_run(output, "combined-after-gc-home", cli, bundle, flash)
+    assert_home(cli, bundle, flash, after_gc)
+    gc_art = check_art(output, "combined-after-gc", cli, bundle, flash,
+                       after_gc, 0, live_assets)
+    gc_programs = assert_dispatch(output, "combined-after-gc", cli,
+                                  bundle, flash, after_gc, 0)
+    _, apps_screen = guest_run(
+        output, "combined-after-gc-apps", cli, bundle, flash,
+        output / "combined-after-gc-art-second.state",
+        keys=APPS_KEYS, cycles=2200000000)
+    if (sha(apps_screen.read_bytes()) != FIXED_APPS_LIST_SHA256 or
+            active_hashes(flash.read_bytes()) != completed_hashes or
+            flash.read_bytes()[SIGNED] != source[SIGNED]):
+        raise RuntimeError("combined Apps list or persistent data differs")
+    final_cold, _ = guest_run(output, "combined-final-cold", cli, bundle, flash)
+    assert_home(cli, bundle, flash, final_cold)
+    final_art = check_art(output, "combined-final-cold", cli, bundle, flash,
+                          final_cold, 0, live_assets)
+    if (marker(flash.read_bytes())[1] != ord(" ") or
+            active_hashes(flash.read_bytes()) != completed_hashes):
+        raise RuntimeError("combined cold boot rewrote completed stage")
     result = {"scope": "host-seeded combined guest hook; no hardware",
               "output": str(output), "hook": hook_manifest,
               "carrier_length": carrier["carrier_archive_length"],
               "before_art": art, "before_programs": programs,
               "auto_screens": screens, "after_art": after_art,
-              "after_programs": after_programs, "signed_unchanged": True}
+              "after_programs": after_programs, "after_gc_art": gc_art,
+              "after_gc_programs": gc_programs,
+              "final_cold_art": final_art,
+              "gc_apps_cold_active_hashes_preserved": True,
+              "signed_unchanged": True}
     (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n")
     return result
 

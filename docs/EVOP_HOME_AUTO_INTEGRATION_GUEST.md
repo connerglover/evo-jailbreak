@@ -27,5 +27,22 @@ stages or run on calculator hardware.
 
 The experimental menu override is compiled only with
 `EVO_AUTO_EVCOMP_GUEST`; it has no physical deployment mode. The combined
-run has not yet covered GarbageCollect, icon replacement, or a multi-stage
-interruption. Keep the physical package unchanged.
+run has not yet covered icon replacement or a multi-stage interruption.
+
+## GarbageCollect boundary
+
+The extended combined validator attempts OS GarbageCollect after GD00. Its
+`.build/evop-home-auto-xf4mv5id/` run reset RAM during compaction, displayed
+`RAM Cleared`, and left an invalid Archive header at `0xfa6770`. The emulator
+logged `NOCP` on erased instruction bytes at `0x00faa600`. A separate copied
+flash control at `.build/probe-combined-gc-before/` used the same 14,080-byte
+hook with the one-use marker completed and GD00's target still erased. It
+also reset during GarbageCollect and left an invalid Archive header at
+`0xfa6778`. This isolates the failure from the staged GD00 bytes. The exact
+hook data SHA-256 in that pre-stage control was
+`3495f9fbd69b55cf67decd5df716962182158aa097f46d70865822129ea21b50`.
+
+The combined hook is **not GarbageCollect safe**. The validator intentionally
+fails if GarbageCollect resets or changes active Archive hashes. The passing
+standalone icon and auto-stage variants do not establish the combined hook's
+GC behavior. Keep the physical package unchanged.
