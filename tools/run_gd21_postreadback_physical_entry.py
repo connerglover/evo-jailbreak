@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import asdict
+import hashlib
 import json
 from pathlib import Path
+import re
 import time
 
 from audit_launcher_registry import ROOT
@@ -29,9 +31,43 @@ BOUNDARY = GD19_PATH.parent / "GD21/boundary.json"
 BOUNDARY_SHA256 = "d6b3f683c51749fb77971de57488db3e901be785ef447c82a998fcf463fc5e85"
 PHYSICAL_OUTPUT = GD19_PATH.parent / "GD21-postreadback"
 PHYSICAL_LOCK = original.BASE / "GD21-postreadback-one-use-lock.json"
-PHYSICAL_ENTRY_ENABLED = False
-PHYSICAL_READBACK_ENABLED = False
-ARM_TOKEN = "GD21-POSTREADBACK-ONE-USE-REVIEW-REQUIRED"
+PHYSICAL_ENTRY_ENABLED = True
+PHYSICAL_READBACK_ENABLED = True
+ARM_TOKEN = "GD21-POSTREADBACK-ONE-USE-f0cc48d734f3726e-2ce4ebe53f9f3a5c-d6b3f683c51749fb"
+PREARM_ADAPTER_SHA256 = "b35337ac8c633e4872d25ac058cbdacb79fe043f639c6935ad3be8bc72a7d7dd"
+GUEST_VALIDATION_FLASH = ROOT / ".build/gd21-entry-guest-la1v7n8q/success/evidence/working.flash"
+GUEST_VALIDATION_SHA256 = "2ce4ebe53f9f3a5ca60ef4a8d740ab6678c350cc327abc5a8e0cb1aff6a3248e"
+ARM_MANIFEST = ROOT / "tools/gd21_postreadback_arm.json"
+
+
+def normalized_adapter_sha256() -> str:
+    source = Path(__file__).read_text(encoding="utf-8").replace("\r\n", "\n")
+    source, count = re.subn(r'^ARM_TOKEN = "[^"\n]+"$',
+                            'ARM_TOKEN = "<REVIEWED_TOKEN>"', source,
+                            count=1, flags=re.MULTILINE)
+    if count != 1:
+        raise RuntimeError("GD21 readback arm token source line differs")
+    return hashlib.sha256(source.encode("utf-8")).hexdigest()
+
+
+def verify_arm_manifest() -> dict:
+    arm = json.loads(ARM_MANIFEST.read_text(encoding="utf-8"))
+    expected_token = ("GD21-POSTREADBACK-ONE-USE-" +
+                      arm["normalized_adapter_sha256"][:16] + "-" +
+                      GUEST_VALIDATION_SHA256[:16] + "-" +
+                      BOUNDARY_SHA256[:16])
+    if (arm.get("kind") != "GD21_postreadback_arm_v1" or
+            arm.get("prearm_adapter_sha256") != PREARM_ADAPTER_SHA256 or
+            arm.get("armed_adapter_sha256") != hashlib.sha256(
+                Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest() or
+            arm.get("normalized_adapter_sha256") != normalized_adapter_sha256() or
+            arm.get("guest_validation_flash_sha256") != GUEST_VALIDATION_SHA256 or
+            arm.get("boundary_sha256") != BOUNDARY_SHA256 or
+            arm.get("arm_token") != ARM_TOKEN or ARM_TOKEN != expected_token or
+            hashlib.sha256(GUEST_VALIDATION_FLASH.read_bytes()).hexdigest() !=
+            GUEST_VALIDATION_SHA256):
+        raise RuntimeError("GD21 readback reviewed arm manifest or guest source differs")
+    return arm
 
 
 class PhysicalReadbackBackend(offline.StageBackend):
@@ -45,6 +81,7 @@ class PhysicalReadbackBackend(offline.StageBackend):
 
 
 def static_preflight() -> tuple[dict, dict, dict]:
+    verify_arm_manifest()
     manifest = read_bundle()
     saved = physical_baselines(manifest)
     contract = source_contract(STAGE, manifest)
@@ -160,9 +197,12 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--arm-token")
     args = parser.parse_args(argv)
     if args.port is None and args.arm_token is None:
+        verify_arm_manifest()
         print(json.dumps({"physical_entry_enabled": PHYSICAL_ENTRY_ENABLED,
                           "physical_readback_enabled": PHYSICAL_READBACK_ENABLED,
                           "boundary_sha256": BOUNDARY_SHA256,
+                          "reviewed_adapter_sha256": normalized_adapter_sha256(),
+                          "guest_validation_flash_sha256": GUEST_VALIDATION_SHA256,
                           "physical_output_exists": PHYSICAL_OUTPUT.exists(),
                           "physical_lock_exists": PHYSICAL_LOCK.exists(),
                           "scope": "status only; no port opened"}, indent=2))

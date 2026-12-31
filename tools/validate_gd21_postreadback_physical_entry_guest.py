@@ -46,8 +46,9 @@ def forbidden_serial(*_args, **_kwargs):
 
 
 def main() -> dict:
-    if entry.PHYSICAL_ENTRY_ENABLED or entry.PHYSICAL_READBACK_ENABLED:
-        raise RuntimeError("physical GD21 readback flags unexpectedly armed")
+    if not entry.PHYSICAL_ENTRY_ENABLED or not entry.PHYSICAL_READBACK_ENABLED:
+        raise RuntimeError("reviewed GD21 readback flags are not armed")
+    entry.verify_arm_manifest()
     fixed_before = (entry.PHYSICAL_OUTPUT.exists(), entry.PHYSICAL_LOCK.exists())
     source = SOURCE.read_bytes()
     output = Path(tempfile.mkdtemp(prefix="gd21-readback-entry-guest-", dir=ROOT / ".build"))
@@ -121,21 +122,30 @@ def main() -> dict:
                         raise
                 else:
                     raise RuntimeError("wrong port/token reached physical backend")
-    no_port = subprocess.run(("python", str(ROOT / "tools/run_gd21_postreadback_physical_entry.py"),
-                              "--port", "COM4", "--arm-token", entry.ARM_TOKEN),
-                             cwd=ROOT, capture_output=True, text=True)
-    if no_port.returncode == 0 or "remains disabled" not in no_port.stderr:
-        raise RuntimeError("disabled CLI accepted COM4")
+    for port, token in (("WRONG-PORT", entry.ARM_TOKEN),
+                        ("COM4", "WRONG-TOKEN")):
+        refused = subprocess.run(("python", str(ROOT / "tools/run_gd21_postreadback_physical_entry.py"),
+                                  "--port", port, "--arm-token", token),
+                                 cwd=ROOT, capture_output=True, text=True)
+        if refused.returncode == 0 or "exact reviewed COM4 port" not in refused.stderr:
+            raise RuntimeError("armed CLI accepted a wrong port or token")
+    status = subprocess.run(("python", str(ROOT / "tools/run_gd21_postreadback_physical_entry.py")),
+                            cwd=ROOT, capture_output=True, text=True, check=True)
+    if not json.loads(status.stdout)["physical_readback_enabled"]:
+        raise RuntimeError("armed no-port status did not report enabled gate")
     if (entry.PHYSICAL_OUTPUT.exists(), entry.PHYSICAL_LOCK.exists()) != fixed_before:
         raise RuntimeError("guest test touched fixed physical paths")
-    summary = {"physical_entry_enabled": False, "physical_readback_enabled": False,
+    summary = {"physical_entry_enabled": True, "physical_readback_enabled": True,
                "physical_boundary_sha256": entry.BOUNDARY_SHA256,
+               "arm_manifest_sha256": entry.offline.digest(entry.ARM_MANIFEST),
+               "armed_adapter_sha256": entry.normalized_adapter_sha256(),
                "GDNEXT": 86, "GDBK21": 44, "archive_exports": 13,
                "guest_persistent_flash_unchanged": True,
                "timeout_wrong_status_wrong_block_backup_drift_claims_retained": True,
                "replay_refused": True,
                "wrong_port_token_refused_with_enabled_flags": True,
-               "disabled_CLI_COM4_refused": True,
+               "armed_CLI_wrong_port_token_refused": True,
+               "armed_no_port_status_passed": True,
                "physical_fixed_paths_unchanged": True,
                "scope": "disposable guest and no-port controls; no COM4",
                "evidence_dir": str(output)}
