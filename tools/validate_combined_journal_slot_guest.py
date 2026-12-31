@@ -13,7 +13,7 @@ from pathlib import Path
 import struct
 import tempfile
 
-from archive_checkpoint_scan import entries
+from archive_checkpoint_scan import ARCHIVE_FLOOR, ARCHIVE_TOP, entries
 from audit_launcher_registry import ROOT, audit
 from build import bytes_literal, compile_payload
 from build_combined_checkpoint_journal import (SLOTS_AT, binding, build_record,
@@ -51,6 +51,14 @@ def build_writer(output: Path, name: str, header_at: int, data: bytes,
     if (len(data) != 1064 or len(header) != 44 or
             (len(stage) != 1 and (not stage or len(stage) % 4)) or len(token) != 8):
         raise ValueError("writer geometry differs")
+    data_start = header_at - len(data)
+    if (not ARCHIVE_FLOOR + len(data) <= header_at <= ARCHIVE_TOP or
+            header_at % 4 or
+            not ARCHIVE_FLOOR <= stage_at <= ARCHIVE_TOP + 44 or
+            len(stage) > ARCHIVE_TOP + 44 - stage_at or
+            not (stage_at >= header_at + 44 or
+                 (stage_at <= data_start and len(stage) <= data_start - stage_at))):
+        raise ValueError("journal header or stage target is outside guarded Archive bounds")
     stage_count = struct.unpack_from("<I", data, INNER_AT + 12)[0]
     if not 0 <= slot_index < stage_count or stage_count > 120:
         raise ValueError("journal slot index differs")

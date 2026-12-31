@@ -32,9 +32,11 @@ uint32_t evo_entry(void *self, uint32_t nargs, uint32_t nkw) {
         return TAG(44);
     if (HEADER_AT < ARCHIVE_FLOOR + DATA_BYTES ||
         HEADER_AT > ARCHIVE_TOP || STAGE_AT < ARCHIVE_FLOOR ||
-        STAGE_AT + STAGE_BYTES > ARCHIVE_TOP + 44u ||
-        !(STAGE_AT + STAGE_BYTES <= HEADER_AT - DATA_BYTES ||
-          STAGE_AT >= HEADER_AT + 44u))
+        STAGE_AT > ARCHIVE_TOP + 44u ||
+        STAGE_BYTES > ARCHIVE_TOP + 44u - STAGE_AT ||
+        !(STAGE_AT >= HEADER_AT + 44u ||
+          (STAGE_AT <= HEADER_AT - DATA_BYTES &&
+           STAGE_BYTES <= HEADER_AT - DATA_BYTES - STAGE_AT)))
         return TAG(46);
     uint32_t cursor = ARCHIVE_TOP, found = 0;
     for (uint32_t index = 0; index <= 64u; ++index) {

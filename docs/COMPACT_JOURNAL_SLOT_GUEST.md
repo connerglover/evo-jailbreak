@@ -43,6 +43,12 @@ change passed the same seven controls at
 for the measured one-byte target; its guest execution is part of the later
 full-stage trial, not evidence from this first-slot control.
 
+After that trial, the generator gained host-side Archive bounds checks and a
+subtraction-based guest bound to refuse addresses that could wrap a 32-bit
+addition. `tools/test_combined_journal_slot_bounds.py` rejects malformed and
+journal-overlapping targets before compilation. This last bounds change has
+host-test evidence only; a matching guest regression has not yet run.
+
 Run `python tools/validate_combined_journal_slot_guest.py` from the repository
 root with the ignored pinned fixtures and authorized OS bundle present.
 
