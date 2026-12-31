@@ -8,7 +8,9 @@ Layout JSON fields: source_sha256, free_header, old_data, old_header,
 old_length, old_record_fnv1a32, required_headers (all Archive headers as
 [address, FNV-1a32] pairs), and required_spans ([address, size, FNV-1a32]
 triples covering every other Archive payload). Addresses and hashes may be
-integers or hex strings.
+integers or hex strings. An explicit mutable_journal_data address permits one
+active wrapped EVJOUR whose digest, CRC and commit slots are excluded from
+stage fingerprints; the controller must authenticate that journal separately.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ import struct
 import sys
 
 from archive_checkpoint_scan import ARCHIVE_FLOOR, ARCHIVE_TOP, entries
+from build_combined_checkpoint_journal import DATA_BYTES as JOURNAL_BYTES, SLOTS_AT, SLOT_BYTES, MAX_STAGES
 from build_gc_fix14 import Layout, retire_source
 from build_segmented_app_installer import fnv1a, make_stage
 from validate_archive_wrap import run
@@ -42,6 +45,7 @@ class MeasuredLayout:
     old_record_fnv1a32: int
     required_headers: tuple[tuple[int, int], ...]
     required_spans: tuple[tuple[int, int, int], ...] = ()
+    mutable_journal_data: int | None = None
 
     @classmethod
     def from_json(cls, raw: dict) -> "MeasuredLayout":
@@ -53,7 +57,9 @@ class MeasuredLayout:
                    number(raw["old_length"]), number(raw["old_record_fnv1a32"]),
                    tuple((number(a), number(h)) for a, h in raw["required_headers"]),
                    tuple((number(a), number(n), number(h))
-                         for a, n, h in raw.get("required_spans", ())))
+                         for a, n, h in raw.get("required_spans", ())),
+                   number(raw["mutable_journal_data"])
+                   if raw.get("mutable_journal_data") is not None else None)
 
 
 def validate(source: bytes, data: bytes, header: bytes,
@@ -102,8 +108,32 @@ def validate(source: bytes, data: bytes, header: bytes,
                 not (address + size <= start or address >= layout.free_header + 44) or
                 fnv1a(source[16 + address:16 + address + size]) != fingerprint):
             raise ValueError(f"measured protected span differs or includes mutable status at {address:#x}")
+    journal = None
+    if layout.mutable_journal_data is not None:
+        candidates = [item for item in records
+                      if item.name == "EVJOUR" and item.status == 255 and
+                      item.type_id == 17 and item.length == 36 + JOURNAL_BYTES + 4 and
+                      item.data == layout.mutable_journal_data]
+        if len(candidates) != 1 or sum(item.name == "EVJOUR" for item in records) != 1:
+            raise ValueError("one active wrapped EVJOUR record is required")
+        journal = candidates[0]
+        body = source[16 + journal.data:16 + journal.data + journal.length]
+        if (body[36:44] != b"EVJRNL1\0" or
+                struct.unpack_from("<I", body, 44)[0] != 1 or
+                not 1 <= struct.unpack_from("<I", body, 48)[0] <= MAX_STAGES):
+            raise ValueError("wrapped EVJOUR static prefix differs")
+        count = struct.unpack_from("<I", body, 48)[0]
+        static = {(journal.data, 52), (journal.data + 88, 12),
+                  (journal.data + 36 + SLOTS_AT + count * SLOT_BYTES,
+                   journal.length - 36 - SLOTS_AT - count * SLOT_BYTES)}
+        guarded = {(address, size) for address, size, _ in layout.required_spans}
+        if not static <= guarded or any(
+                address < journal.data + journal.length and address + size > journal.data
+                and (address, size) not in static
+                for address, size, _ in layout.required_spans):
+            raise ValueError("EVJOUR mutable windows must remain outside static guards")
     required_payloads = {(item.data, item.length) for item in records
-                         if item != old[0] and item.length}
+                         if item != old[0] and item != journal and item.length}
     guarded_payloads = {(address, size) for address, size, _ in layout.required_spans}
     if not required_payloads <= guarded_payloads:
         raise ValueError("required spans must cover every other Archive payload")
@@ -181,19 +211,22 @@ def build(output: Path, source: bytes, data: bytes, header: bytes,
             source_file = Path(stage["program"]).with_suffix(".S")
             stage["source"] = str(source_file)
             stage["source_sha256"] = sha(source_file.read_bytes())
+    layout_result = {"old_header": f"0x{layout.old_header:08x}",
+                     "old_length": layout.old_length,
+                     "required_headers": [[f"0x{address:08x}", f"0x{fingerprint:08x}"]
+                                          for address, fingerprint in required],
+                     "required_spans": [[f"0x{address:08x}", size,
+                                         f"0x{fingerprint:08x}"]
+                                        for address, size, fingerprint in layout.required_spans]}
+    if layout.mutable_journal_data is not None:
+        layout_result["mutable_journal_data"] = f"0x{layout.mutable_journal_data:08x}"
     result = {"scope": "source-built guarded stages; guest and hardware validation pending",
               "source_sha256": layout.source_sha256,
               "new_data_vma": f"0x{start:08x}",
               "new_header_vma": f"0x{layout.free_header:08x}",
               "old_record_vma": f"0x{layout.old_data:08x}",
               "data_sha256": sha(data), "header_sha256": sha(header),
-              "layout": {"old_header": f"0x{layout.old_header:08x}",
-                         "old_length": layout.old_length,
-                         "required_headers": [[f"0x{address:08x}", f"0x{fingerprint:08x}"]
-                                              for address, fingerprint in required],
-                         "required_spans": [[f"0x{address:08x}", size,
-                                             f"0x{fingerprint:08x}"]
-                                            for address, size, fingerprint in layout.required_spans]},
+              "layout": layout_result,
               "stages": stages}
     (output / "manifest.json").write_text(json.dumps(result, indent=2) + "\n",
                                            encoding="utf-8")
