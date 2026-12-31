@@ -31,7 +31,8 @@ def build(output_dir: Path, *, runner: bool = False,
           retire_gcfixe_prefix_fnv: int | None = None,
           selected_icon_png: Path | None = None,
           idle_icon_png: Path | None = None,
-          runner_image: bytes | None = None) -> tuple[bytes, bytes, dict]:
+          runner_image: bytes | None = None,
+          home18_guest: bool = False) -> tuple[bytes, bytes, dict]:
     output_dir.mkdir(parents=True, exist_ok=True)
     if (selected_icon_png is None) != (idle_icon_png is None):
         raise ValueError("provide both selected and idle icon PNGs")
@@ -39,6 +40,9 @@ def build(output_dir: Path, *, runner: bool = False,
         raise ValueError("15-entry Home repair requires the runner layout")
     if runner_image is not None and not runner:
         raise ValueError("runner image requires the runner layout")
+    if home18_guest and (not runner or not restore_15 or checkpoint_manifest is None or
+                         runner_image is not None):
+        raise ValueError("18-tile guest mode requires source-built checkpoint runner")
     if checkpoint_manifest is not None and (
             not restore_15 or not runner or len(checkpoint_manifest) != 32):
         raise ValueError("boot checkpoint selector needs a 32-byte manifest and Home repair")
@@ -63,6 +67,7 @@ def build(output_dir: Path, *, runner: bool = False,
     provider, _ = compile_payload(ROOT / "payload/archive_gc_icon_provider.S",
                                   output_dir / "provider",
                                   (("EVO_GC_RUNNER=1",) if runner else ()) +
+                                  (("EVO_HOME18_GUEST=1",) if home18_guest else ()) +
                                   (f"EVO_HOVER_CORNER=0x{hover['corner']:04x}",
                                    f"EVO_HOVER_SELECTED=0x{hover['selected']:04x}",
                                    f"EVO_HOVER_IDLE=0x{hover['idle']:04x}",
@@ -73,11 +78,13 @@ def build(output_dir: Path, *, runner: bool = False,
     if runner:
         if runner_image is None:
             runner_code, _ = compile_payload(ROOT / "payload/evo_program_runner.c",
-                                             output_dir / "runner")
+                                             output_dir / "runner",
+                                             ("EVO_HOME18_GUEST=1",) if home18_guest else ())
         else:
             runner_code = runner_image
         if len(runner_code) > 1024 or len(runner_code) % 4:
             raise RuntimeError("EVOP runner does not fit GCBOOT extension")
+    app_info_offset = 3856 if home18_guest else APP_INFO_OFFSET
     selector = b""
     selector_offset = 4096
     selector_ram = 0x20170000
@@ -95,7 +102,8 @@ def build(output_dir: Path, *, runner: bool = False,
         if len(selector) % 4 or len(selector) > 1024:
             raise RuntimeError("boot checkpoint selector exceeds its extension slot")
     title_offset, tick_offset, provider_offset = (
-        (6000, 5120, 5760) if checkpoint_manifest is not None else
+        ((6080, 5120, 5856) if home18_guest else (6000, 5120, 5760))
+        if checkpoint_manifest is not None else
         (720, 736 if restore_15 else 800,
          1360 if restore_15 else 1300) if runner else
         (TITLE_OFFSET, TICK_OFFSET, PROVIDER_OFFSET))
@@ -104,6 +112,7 @@ def build(output_dir: Path, *, runner: bool = False,
                               ("EVO_HOME_ICON_PROVIDER_RAM=0x20140634",
                                "EVO_GC_REFRESH_INLINE=1") +
                               (("EVO_GC_RUNNER=1",) if runner else ()) +
+                              (("EVO_HOME18_GUEST=1",) if home18_guest else ()) +
                               (("EVO_HOME_RESTORE_15=1",) if restore_15 else ()))
     if len(tick) % 4:
         raise RuntimeError("SysTick size is not word-aligned")
@@ -116,6 +125,8 @@ def build(output_dir: Path, *, runner: bool = False,
                                f"EVO_GC_PROVIDER_OFFSET={provider_offset}") +
                               ((f"EVO_GC_RUNNER_WORDS={len(runner_code) // 4}",)
                                if runner else ()) +
+                              ((f"EVO_GC_APP_INFO_OFFSET={app_info_offset}",)
+                               if home18_guest else ()) +
                               (("EVO_HOME_RESTORE_15=1",) if restore_15 else ()) +
                               ((f"EVO_GC_SELECTOR_WORDS={len(selector) // 4}",
                                 f"EVO_GC_SELECTOR_OFFSET={selector_offset}",
@@ -138,7 +149,7 @@ def build(output_dir: Path, *, runner: bool = False,
              (SMARTPAD_OFFSET, len(smartpad), "SmartPad")]
     if runner:
         spans.extend(((RUNNER_OFFSET, len(runner_code), "runner"),
-                      (APP_INFO_OFFSET, 204, "App info")))
+                      (app_info_offset, 204, "App info")))
     if selector:
         spans.append((selector_offset, len(selector), "selector"))
     spans.sort()
@@ -167,9 +178,9 @@ def build(output_dir: Path, *, runner: bool = False,
         info[:9] = b"EvoColor\0"
         struct.pack_into("<I", info, 28, 0xA9C2)
         info[92:104] = b"7.1.0.4421\0\0"
-        data[APP_INFO_OFFSET:APP_INFO_OFFSET + 8] = struct.pack(
+        data[app_info_offset:app_info_offset + 8] = struct.pack(
             "<HHI", 0x4800, 0x4770, APP_INFO_RAM + 8)
-        data[APP_INFO_OFFSET + 8:APP_INFO_OFFSET + 204] = info
+        data[app_info_offset + 8:app_info_offset + 204] = info
     meta = bytearray(seed[112:])
     struct.pack_into("<I", meta, 16, data_size)
     struct.pack_into("<8H", meta, 28,
@@ -187,12 +198,14 @@ def build(output_dir: Path, *, runner: bool = False,
                 "title_offset": title_offset, "tick_offset": tick_offset,
                 "provider_offset": provider_offset,
                 "runner_bytes": len(runner_code),
-                "app_info_offset": APP_INFO_OFFSET if runner else None,
+                "app_info_offset": app_info_offset if runner else None,
                 "app_info_bytes": 196 if runner else 0,
                 "smartpad_ram": smartpad_manifest,
                 "data_sha256": hashlib.sha256(data).hexdigest(),
                 "header_sha256": hashlib.sha256(meta).hexdigest(),
                 "scope": "host-built emulator prototype; not a hardware installer"}
+    if home18_guest:
+        manifest["home18_guest"] = True
     return bytes(data), bytes(meta), manifest
 
 

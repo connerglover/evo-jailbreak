@@ -14,6 +14,26 @@
 int evo_entry(const uint8_t *event, void *out) {
     if (!event) return 0;
     if (event[0]) {
+#ifdef EVO_HOME18_GUEST
+        /* The OS delivers a second launch event after Home tears down its
+         * screen. The guest menu has already loaded the selected carrier.
+         * Forward that event once to the loaded image so its initial drawing
+         * survives Home's final redraw. This path is not in hardware builds.
+         */
+        volatile uint32_t *pending = (volatile uint32_t *)0x20140510u;
+        if (RUNNER_STATE[0] == 1u && *pending == 0x484f4d45u) {
+            *pending = 0u;
+            int (*loaded)(const evo_program_api_v1 *, const uint8_t *, void *) =
+                (int (*)(const evo_program_api_v1 *, const uint8_t *, void *))
+                (uintptr_t)(0x20173000u | 1u);
+            int result = loaded(RUNNER_API, event, out);
+            if (result == EVO_PROGRAM_CONTINUE) return 0;
+            RUNNER_STATE[0] = 0;
+            if (out) *(volatile uint16_t *)out = 0xec07u;
+            return 1;
+        }
+        *pending = 0u;
+#endif
         RUNNER_STATE[0] = 0;
         uint32_t record = ARCHIVE_TOP;
         uint32_t found = 0;

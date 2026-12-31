@@ -205,15 +205,68 @@ copy_grid:
     ldr r4,=EVO_HOME_ICON_PROVIDER
     str r4,[r2,#-4]
 #endif
+#ifdef EVO_HOME18_GUEST
+    /* Guest-only experiment: alias launcher index 0 in the next bounded
+     * descriptor, then expose a five-row grid with two final-row tiles. */
+    ldr r1,=0x200a74d0
+    ldr r2,=0x200a74e0
+    movs r3,#4
+home18_source:
+    ldr r4,[r1],#4
+    str r4,[r2],#4
+    subs r3,#1
+    bne home18_source
+    ldr r1,=0x200e6480
+    ldr r2,=0x200e6490
+    movs r3,#4
+home18_grid:
+    ldr r4,[r1],#4
+    str r4,[r2],#4
+    subs r3,#1
+    bne home18_grid
+    ldr r1,=0x200a74f0
+    movs r4,#18
+    strh r4,[r1]
+    ldr r1,=0x200e6508
+    strh r4,[r1]
+    ldr r4,=0x00050002
+    str r4,[r1,#4]
+#else
     ldr r1,=0x200e6508
     movs r4,#17
     strh r4,[r1]
     ldr r4,=0x00050001
     str r4,[r1,#4]
+#endif
     ldr r1,=0x200a7f98
     ldr r2,=0x2012a000
     str r2,[r1]
 chain:
+#ifdef EVO_HOME18_GUEST
+    /* Remember the focus before Home clears the grid on index-0 launch. */
+    ldr r0,=0x200e6508
+    ldrh r1,[r0]
+    cmp r1,#18
+    bne home18_latch_done
+    ldr r0,=0x200e650c
+    ldr r1,[r0]
+    ldr r2,=0x00050002
+    cmp r1,r2
+    bne home18_latch_done
+    ldr r0,=0x200e6504
+    ldrh r1,[r0]
+    cmp r1,#16
+    beq home18_capture
+    cmp r1,#17
+    beq home18_capture
+    /* Clear stale focus while Home is still live. Once Home tears down the
+     * grid, the count/shape guard above keeps the last origin intact. */
+    movs r1,#0
+home18_capture:
+    ldr r0,=0x2014050c
+    str r1,[r0]
+home18_latch_done:
+#endif
 #ifdef EVO_GC_REFRESH_INLINE
     pop {r0-r7}
 #else

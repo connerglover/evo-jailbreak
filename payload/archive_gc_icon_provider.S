@@ -54,7 +54,11 @@ evo_hover_draw:
     mov r7,r1
     ldr r0,=0x200e6508
     ldrh r1,[r0]
+#ifdef EVO_HOME18_GUEST
+    cmp r1,#18
+#else
     cmp r1,#17
+#endif
     bne draw_done
     ldr r0,=0x200879ae   /* pixel (23,167): 0x2006d800 + 2*(167*320+23) */
     ldrh r1,[r0]

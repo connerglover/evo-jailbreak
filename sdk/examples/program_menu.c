@@ -437,6 +437,24 @@ uint32_t evop_menu_handler(const evo_program_api_v1 *api,
         registry_present = registry == 1;
         registry_bad = registry < 0;
         if (registry_bad) visible_count = 0;
+#ifdef EVO_HOME18_GUEST
+        /* Guest-only index-0 alias experiment. SysTick captured the Home
+         * selection before the OS cleared its grid on App launch. Consume
+         * one of exactly two registered rows, or refuse to dispatch.
+         */
+        uint32_t origin = *(volatile uint32_t *)0x2014050cu;
+        *(volatile uint32_t *)0x2014050cu = 0u;
+        if (origin == 16u || origin == 17u) {
+            if (!registry_present || visible_count != 2u) return EVO_PROGRAM_EXIT;
+            selected = origin - 16u;
+            uint32_t length = load_program();
+            if (length > 1u) {
+                *(volatile uint32_t *)0x20140510u = 0x484f4d45u;
+                return length;
+            }
+            return EVO_PROGRAM_EXIT;
+        }
+#endif
         draw_menu(api, 0);
         return EVO_PROGRAM_CONTINUE;
     }

@@ -157,9 +157,12 @@ copy_record:
 #ifdef EVO_GC_RUNNER_WORDS
     /* The Apps memory-management list invokes launcher callback 4 and copies
      * 196 information bytes. Give it a RAM-resident descriptor and callback. */
+#ifndef EVO_GC_APP_INFO_OFFSET
+#define EVO_GC_APP_INFO_OFFSET 3824
+#endif
     ldr r0,[r5,#16]
     subs r0,r5,r0
-    add.w r0,r0,#3824
+    add.w r0,r0,#EVO_GC_APP_INFO_OFFSET
     ldr r1,=0x20140660
     movs r2,#51
 copy_app_info:
