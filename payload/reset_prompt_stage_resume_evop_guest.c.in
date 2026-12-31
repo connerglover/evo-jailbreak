@@ -1,0 +1,131 @@
+/* Disposable emulator only: one manifest-bound GD data stage in foreground.
+ * @CHECKPOINT_LABEL@ is a transferred EVCKPB record, not mutable RAM state.
+ */
+#include "evo_program.h"
+
+#define FLASH_WRITE ((uint32_t (*)(uint32_t, const void *, uint32_t))0x001038a9u)
+#define ARCHIVE_TOP 0x00ffffd4u
+#define ARCHIVE_FLOOR 0x00680000u
+#define STAGE_IMAGE_LENGTH 12288u
+#define CHECKPOINT_FNV @CHECKPOINT_FNV@u
+#define HOOK_FNV @HOOK_FNV@u
+
+static const uint32_t wanted[64] = {
+@STAGE_WORDS@
+};
+
+static uint32_t fnv(const volatile uint8_t *data, uint32_t length) {
+    uint32_t value = 0x811c9dc5u;
+    for (uint32_t at = 0; at < length; ++at) {
+        value ^= data[at];
+        value *= 0x01000193u;
+    }
+    return value;
+}
+
+typedef struct {
+    volatile uint32_t *marker_word;
+    uint32_t free_header;
+} stage_layout;
+
+static uint32_t locate(stage_layout *layout) {
+    uint32_t cursor = ARCHIVE_TOP;
+    volatile uint32_t *hook = 0;
+    volatile uint32_t *marker = 0;
+    volatile uint32_t *checkpoint = 0;
+    uint32_t ended = 0;
+    for (uint32_t count = 0; count < 128u; ++count) {
+        if (cursor < ARCHIVE_FLOOR + 44u) return 0;
+        volatile uint32_t *const header = (volatile uint32_t *)(uintptr_t)cursor;
+        if (header[0] == 0xffffffffu) { ended = 1u; break; }
+        if (header[0] != 0x23455432u) return 0;
+        uint32_t length = header[4];
+        if (!length || length > cursor - ARCHIVE_FLOOR - 44u) return 0;
+        uint32_t padded = (length + 3u) & ~3u;
+        if (padded < length || padded > cursor - ARCHIVE_FLOOR - 44u) return 0;
+        uint32_t active = ((volatile uint8_t *)header)[4] == 255u;
+        if (active && header[3] == 17u) {
+            if (length == 7168u && header[6] == 16u &&
+                    header[7] == 0xe802e806u && header[8] == 0xe808e805u &&
+                    header[9] == 0xe802e817u) {
+                if (hook) return 0;
+                hook = header;
+            }
+            if (length == 56u && header[6] == 10u &&
+                    header[7] == 0xe815e804u && header[8] == 0xe812e811u &&
+                    header[9] == 0xe813u) {
+                if (marker) return 0;
+                marker = header;
+            }
+            if (length == 124u && header[6] == 12u &&
+                    header[7] == @CHECK_WORD0@u &&
+                    header[8] == @CHECK_WORD1@u &&
+                    header[9] == @CHECK_WORD2@u) {
+                if (checkpoint || fnv((volatile uint8_t *)(uintptr_t)
+                        (cursor - 124u), 168u) != CHECKPOINT_FNV) return 0;
+                checkpoint = header;
+            }
+        }
+        cursor -= padded + 44u;
+    }
+    if (!ended || !hook || !marker || !checkpoint ||
+            (uint32_t)(uintptr_t)hook + 100u !=
+                    (uint32_t)(uintptr_t)marker ||
+            fnv((volatile uint8_t *)(uintptr_t)
+                    ((uint32_t)(uintptr_t)hook - 7168u), 7168u) != HOOK_FNV ||
+            cursor < ARCHIVE_FLOOR + STAGE_IMAGE_LENGTH + 44u) return 0;
+    const volatile uint8_t *const marker_data =
+        (const volatile uint8_t *)(uintptr_t)
+        ((uint32_t)(uintptr_t)marker - 56u);
+    if (marker_data[49] != '0' && marker_data[49] != ' ') return 0;
+    layout->marker_word = (volatile uint32_t *)(uintptr_t)(marker_data + 48u);
+    layout->free_header = cursor;
+    return 1;
+}
+
+static uint32_t run_stage(stage_layout *layout) {
+    uint32_t target = layout->free_header - STAGE_IMAGE_LENGTH;
+    volatile uint32_t *const words = (volatile uint32_t *)(uintptr_t)target;
+    uint32_t first_erased = 64u;
+    for (uint32_t at = 0; at < 64u; ++at) {
+        uint32_t actual = words[at];
+        if (actual != wanted[at]) { first_erased = at; break; }
+    }
+    for (uint32_t at = first_erased; at < 64u; ++at)
+        if (words[at] != 0xffffffffu) return 0;
+    for (uint32_t at = target + 256u; at < layout->free_header + 44u; ++at)
+        if (*(volatile uint8_t *)(uintptr_t)at != 255u) return 0;
+    if (*layout->marker_word == 0x20202020u)
+        return first_erased == 64u ? 2u : 0u;
+    if (*layout->marker_word != 0x20203020u) return 0;
+    if (first_erased != 64u) {
+        if (!FLASH_WRITE(target + first_erased * 4u, wanted + first_erased,
+                         256u - first_erased * 4u)) return 0;
+    }
+    for (uint32_t at = 0; at < 64u; ++at)
+        if (words[at] != wanted[at]) return 0;
+    const uint32_t complete = 0x20202020u;
+    if (!FLASH_WRITE((uint32_t)(uintptr_t)layout->marker_word, &complete, 4u) ||
+            *layout->marker_word != complete) return 0;
+    return 1;
+}
+
+int32_t evo_entry(const evo_program_api_v1 *api, const uint8_t *event, void *out) {
+    (void)out;
+    if (!api || api->magic != EVO_PROGRAM_API_MAGIC ||
+            api->size < sizeof(evo_program_api_v1))
+        return EVO_PROGRAM_BAD_ARGUMENT;
+    if (event && event[0]) {
+        uint32_t ipsr;
+        __asm__ volatile ("mrs %0, ipsr" : "=r" (ipsr));
+        stage_layout layout;
+        uint32_t status = ipsr == 0u && locate(&layout) ?
+                run_stage(&layout) : 0u;
+        uint16_t color = status == 1u ? 0x07ffu :
+                         status == 2u ? 0x07e0u : 0xf800u;
+        evo_fill_rect(api, 0u, 0u, api->width, api->height, color);
+    } else if (evo_key_token(event) == 0xe0c8u) {
+        return EVO_PROGRAM_EXIT;
+    }
+    return EVO_PROGRAM_CONTINUE;
+}

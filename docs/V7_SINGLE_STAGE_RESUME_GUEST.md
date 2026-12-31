@@ -1,0 +1,33 @@
+# One guarded GD stage after Reset RAM (guest proof)
+
+`tools/build_v7_stage_resume_evop_guest.py` builds an archived EVOP/1 carrier
+and an `EVCKPB` checkpoint for a disposable OS 7.1.0.4421 emulator fixture.
+The checkpoint's full SHA-256 manifest is the pinned 12,288-byte GCFIXD data
+image; its next-stage field is 0 and its sequence is 25. The carrier checks
+the exact active checkpoint record, its 7,168-byte GCFIXC hook, the adjacent
+consumed `EVRST` marker, and an erased target span before writing.
+
+The stage writes the actual first 256 data bytes of the pinned GCFIXD image
+(SHA-256 `9f92bc367c5637f4f65ac2051eff1ee77750d241dc0a3c555ab70d0d7a88cdec`)
+into a new free staging span. It accepts a matching word prefix, requires the
+remaining words and suffix erased, reads the block back, then clears one
+`EVRST` bit as a durable completion marker. A retry checks the completed
+block and makes no Archive write. A conflicting word or changed checkpoint
+refuses without writing Archive.
+
+`python tools/validate_v7_single_stage_resume_guest.py` transfers `EVCKPB`
+and `EVCOMP` with guest USB onto copied flash. Its disposable run at
+`.build/v7-single-stage-resume-hv8nkmsl/summary.json` passed a full write,
+host-staged 64-byte prefix resume, conflict and damaged-checkpoint refusals,
+and idempotent retry. In a separate path, the OS Reset RAM menu ran and the
+host-seeded boot hook opened `EVCOMP` without a post-reset key. The foreground
+carrier wrote the same block and completion bit. Both paths left signed
+images and other Archive bytes unchanged.
+
+This is an intermediate installation proof. The 7,168-byte hook was
+host-seeded; its guarded guest transfer is separate work. Only one data
+block is installed, with no new GCFIXF header. That staged data is outside
+an active Archive record, so GarbageCollect during installation is not
+covered. The checkpoint record still names stage 0; the one-bit marker is
+the progress signal for this trial, not a general multi-stage checkpoint
+journal. No calculator hardware or COM4 was accessed.
