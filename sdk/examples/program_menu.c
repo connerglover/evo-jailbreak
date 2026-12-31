@@ -444,6 +444,37 @@ uint32_t evop_menu_handler(const evo_program_api_v1 *api,
          */
         uint32_t origin = *(volatile uint32_t *)0x2014050cu;
         *(volatile uint32_t *)0x2014050cu = 0u;
+#ifdef EVO_AUTO_EVCOMP_GUEST
+        /* The one-use Reset RAM helper selects the first Home tile. Route
+         * that launch to the exact installer carrier while EVRST is armed;
+         * the carrier itself checks the checkpoint and hook fingerprint. */
+        {
+            uint32_t hook_header = *(volatile uint32_t *)0x2014063cu;
+            if (hook_header >= ARCHIVE_FLOOR + 44u &&
+                    *(volatile uint8_t *)(uintptr_t)(hook_header + 93u) == '0') {
+                uint32_t match = MAX_PROGRAMS;
+                for (uint32_t at = 0; at < program_count; ++at) {
+                    const char *name = carrier_names[at];
+                    if (name[0] == 'E' && name[1] == 'V' &&
+                            name[2] == 'C' && name[3] == 'O' &&
+                            name[4] == 'M' && name[5] == 'P' && !name[6]) {
+                        if (match != MAX_PROGRAMS) return EVO_PROGRAM_EXIT;
+                        match = at;
+                    }
+                }
+                if (match == MAX_PROGRAMS) return EVO_PROGRAM_EXIT;
+                visible_map[0] = (uint8_t)match;
+                visible_count = 1u;
+                selected = 0u;
+                uint32_t length = load_program();
+                if (length > 1u) {
+                    *(volatile uint32_t *)0x20140510u = 0x484f4d45u;
+                    return length;
+                }
+                return EVO_PROGRAM_EXIT;
+            }
+        }
+#endif
         if (origin == 16u || origin == 17u) {
             if (!registry_present || visible_count != 2u) return EVO_PROGRAM_EXIT;
             selected = origin - 16u;

@@ -8,6 +8,9 @@
 #ifndef EVO_EVCOMP_LENGTH
 #define EVO_EVCOMP_LENGTH 1340
 #endif
+#ifndef EVO_GCFIXC_LENGTH
+#define EVO_GCFIXC_LENGTH 7168
+#endif
 #ifndef EVO_PROMPT_BANK
 .global evo_entry
 .type evo_entry,%function
@@ -56,7 +59,7 @@ evo_entry:
     bne chain
     ldr r3,[r2,#16]
 #ifdef EVO_PROMPT_ARCHIVE_HELPER
-    ldr r4,=7168
+    ldr r4,=EVO_GCFIXC_LENGTH
 #else
     ldr r4,=6144
 #endif

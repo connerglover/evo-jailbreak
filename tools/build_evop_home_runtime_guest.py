@@ -25,7 +25,8 @@ def sha(value: bytes) -> str:
     return hashlib.sha256(value).hexdigest()
 
 
-def build(output: Path, sources: tuple[bytes, bytes]) -> tuple[bytes, bytes, dict]:
+def build(output: Path, sources: tuple[bytes, bytes], *,
+          tick_words: int | None = None) -> tuple[bytes, bytes, dict]:
     if output.exists():
         raise RuntimeError("use a fresh disposable build directory")
     output.mkdir(parents=True)
@@ -60,7 +61,7 @@ def build(output: Path, sources: tuple[bytes, bytes]) -> tuple[bytes, bytes, dic
     tick_bytes = prior["tick_bytes"]
     hook, _ = compile_payload(
         ROOT / "payload/archive_gc_boot.S", output / "hook",
-        (f"EVO_GC_TICK_WORDS={tick_bytes // 4}",
+        (f"EVO_GC_TICK_WORDS={tick_words if tick_words is not None else tick_bytes // 4}",
          f"EVO_GC_PROVIDER_WORDS={len(provider) // 4}",
          "EVO_GC_TITLE_OFFSET=10240", "EVO_GC_TICK_OFFSET=5120",
          f"EVO_GC_PROVIDER_OFFSET={provider_offset}",

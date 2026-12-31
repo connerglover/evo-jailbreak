@@ -34,7 +34,7 @@ def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def build(output: Path) -> dict:
+def build(output: Path, *, hook_data: bytes | None = None) -> dict:
     if output.exists():
         raise RuntimeError("use a fresh disposable output directory")
     source = SOURCE.read_bytes()
@@ -47,10 +47,12 @@ def build(output: Path) -> dict:
     target = source[16 + old[0].data:16 + old[0].header]
     if sha(target) != STAGE_SOURCE_SHA256 or sha(target[:256]) != STAGE_FIRST_SHA256:
         raise RuntimeError("pinned GD00 stage content differs")
-    hook = HOOK_PACKAGE / "GCFIXC.data.bin"
-    hook_data = hook.read_bytes()
-    if len(hook_data) != 7168 or sha(hook_data) != HOOK_DATA_SHA256:
-        raise RuntimeError("source-built auto-EVOP hook differs")
+    if hook_data is None:
+        hook_data = (HOOK_PACKAGE / "GCFIXC.data.bin").read_bytes()
+        if len(hook_data) != 7168 or sha(hook_data) != HOOK_DATA_SHA256:
+            raise RuntimeError("source-built auto-EVOP hook differs")
+    elif len(hook_data) < 7168 or len(hook_data) > 16384 or len(hook_data) % 4:
+        raise RuntimeError("guest hook length is outside the bounded record")
     manifest = hashlib.sha256(target).digest()
     data, header = record(CHECKPOINT_NAME, manifest,
                           CHECKPOINT_STAGE, CHECKPOINT_SEQUENCE)
@@ -66,6 +68,7 @@ def build(output: Path) -> dict:
         "@CHECKPOINT_LABEL@": CHECKPOINT_NAME,
         "@CHECKPOINT_FNV@": f"0x{fnv1a(data + header):08x}",
         "@HOOK_FNV@": f"0x{fnv1a(hook_data):08x}",
+        "@HOOK_LENGTH@": str(len(hook_data)),
         "@CHECK_WORD0@": f"0x{check_words[0]:08x}",
         "@CHECK_WORD1@": f"0x{check_words[1]:08x}",
         "@CHECK_WORD2@": f"0x{check_words[2]:08x}",
@@ -105,7 +108,7 @@ def build(output: Path) -> dict:
                    "checkpoint_record_fnv": f"0x{fnv1a(data + header):08x}",
                    "checkpoint_data_sha256": sha(data),
                    "carrier_archive_length": len(record_data),
-                   "hook_data_sha256": HOOK_DATA_SHA256})
+                   "hook_data_sha256": sha(hook_data)})
     (output / "manifest.json").write_text(json.dumps(result, indent=2) + "\n")
     return result
 
