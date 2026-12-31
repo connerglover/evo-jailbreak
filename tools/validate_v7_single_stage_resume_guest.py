@@ -179,7 +179,8 @@ def main() -> dict:
     cases = (("complete", None, (0, 255, 0)),
              ("prefix", gd_data[:64], (0, 255, 0)),
              ("conflict", b"\x00\x00\x00\x00", (255, 0, 0)),
-             ("bad_checkpoint", None, (255, 0, 0)))
+             ("bad_checkpoint", None, (255, 0, 0)),
+             ("bad_marker", None, (255, 0, 0)))
     for name, staged, expected_color in cases:
         case_flash = output / f"{name}.flash"
         shutil.copyfile(flash, case_flash)
@@ -189,6 +190,9 @@ def main() -> dict:
             case_flash.write_bytes(prior)
         if name == "bad_checkpoint":
             prior[16 + checkpoint.data + 38] = ord("z")
+            case_flash.write_bytes(prior)
+        if name == "bad_marker":
+            prior[16 + active(sent, "EVRST").data + 40] = ord("x")
             case_flash.write_bytes(prior)
         snapshots[name] = boot_and_open(output, name, cli, bundle,
                                         case_flash, expected_color=expected_color)
@@ -225,6 +229,18 @@ def main() -> dict:
             auto_after[ARCHIVE] != (output / "complete.flash").read_bytes()[ARCHIVE] or
             auto_after[SIGNED] != auto_before[SIGNED]):
         raise RuntimeError("automatic boot continuation did not match foreground GD00")
+    cold = output / "auto-cold.flash"
+    shutil.copyfile(auto, cold)
+    cold_before = cold.read_bytes()
+    cold_screen = output / "auto-cold.png"
+    cold_report = run(output / "auto-cold.txt", str(cli), "run", str(bundle),
+                      "--flash-file", str(cold), "--max-cycles", "700000000",
+                      "--screenshot", str(cold_screen))
+    if ("resets: 0 " not in cold_report or
+            sha(cold_screen.read_bytes()) != HOME_SHA256 or
+            cold.read_bytes()[ARCHIVE] != cold_before[ARCHIVE] or
+            cold.read_bytes()[SIGNED] != cold_before[SIGNED]):
+        raise RuntimeError("completed GD00 stage auto-launched or rewrote on cold boot")
     report = {"scope": "disposable guest, host-seeded hook, guest-transferred checkpoint/carrier",
               "output": str(output), "manifest_sha256": carrier_manifest["manifest_sha256"],
               "checkpoint_record_fnv": carrier_manifest["checkpoint_record_fnv"],
@@ -232,6 +248,7 @@ def main() -> dict:
               "stage_target": f"0x{target:08x}", "stage_bytes": 256,
               "stage_sha256": STAGE_FIRST_SHA256,
               "cases": snapshots, "reset_auto_screens": auto_screens,
+              "completed_cold_home_sha256": sha(cold_screen.read_bytes()),
               "signed_unchanged": True,
               "original_active_hashes": sorted(Counter(
                   sha(source[16 + item.data:16 + item.header + 44])

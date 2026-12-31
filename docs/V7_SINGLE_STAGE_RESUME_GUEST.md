@@ -2,6 +2,8 @@
 
 `tools/build_v7_stage_resume_evop_guest.py` builds an archived EVOP/1 carrier
 and an `EVCKPB` checkpoint for a disposable OS 7.1.0.4421 emulator fixture.
+The carrier is 2,520 Archive data bytes; the paired guest hook is built with
+`python tools/build_v7_auto_evop_hook_guest.py --carrier-length 2520`.
 The checkpoint's full SHA-256 manifest is the pinned 12,288-byte GCFIXD data
 image; its next-stage field is 0 and its sequence is 25. The carrier checks
 the exact active checkpoint record, its 7,168-byte GCFIXC hook, the adjacent
@@ -12,17 +14,19 @@ The stage writes the actual first 256 data bytes of the pinned GCFIXD image
 into a new free staging span. It accepts a matching word prefix, requires the
 remaining words and suffix erased, reads the block back, then clears one
 `EVRST` bit as a durable completion marker. A retry checks the completed
-block and makes no Archive write. A conflicting word or changed checkpoint
-refuses without writing Archive.
+block and makes no Archive write. A conflicting word, changed checkpoint, or
+damaged `EVRST` marker refuses without writing Archive. Active records with
+duplicate relevant names or wrong lengths also fail closed.
 
 `python tools/validate_v7_single_stage_resume_guest.py` transfers `EVCKPB`
 and `EVCOMP` with guest USB onto copied flash. Its disposable run at
-`.build/v7-single-stage-resume-hv8nkmsl/summary.json` passed a full write,
-host-staged 64-byte prefix resume, conflict and damaged-checkpoint refusals,
-and idempotent retry. In a separate path, the OS Reset RAM menu ran and the
-host-seeded boot hook opened `EVCOMP` without a post-reset key. The foreground
-carrier wrote the same block and completion bit. Both paths left signed
-images and other Archive bytes unchanged.
+`.build/v7-single-stage-resume-r0r8nis7/summary.json` passed a full write,
+host-staged 64-byte prefix resume, conflict, damaged-checkpoint and
+damaged-marker refusals, and idempotent retry. In a separate path, the OS
+Reset RAM menu ran and the host-seeded boot hook opened `EVCOMP` without a
+post-reset key. The foreground carrier wrote the same block and completion
+bit. A subsequent cold boot returned Home without another Archive write.
+All paths left signed images and unrelated Archive bytes unchanged.
 
 This is an intermediate installation proof. The 7,168-byte hook was
 host-seeded; its guarded guest transfer is separate work. Only one data
