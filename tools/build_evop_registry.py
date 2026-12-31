@@ -46,9 +46,10 @@ def icon_source(binary: bytes) -> str:
 def icon_pixels(path: Path) -> bytes:
     from PIL import Image
 
-    image = Image.open(path).convert("RGB")
-    if image.size != (12, 12):
-        raise ValueError("registry menu icon PNGs must be 12x12")
+    with Image.open(path) as original:
+        if original.size != (12, 12):
+            raise ValueError("registry menu icon PNGs must be 12x12")
+        image = original.convert("RGB")
     pixels = image.get_flattened_data() if hasattr(image, "get_flattened_data") else image.getdata()
     return b"".join(struct.pack("<H", ((red >> 3) << 11) |
                                 ((green >> 2) << 5) | (blue >> 3))

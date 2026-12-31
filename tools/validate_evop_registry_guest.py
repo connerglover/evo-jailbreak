@@ -13,7 +13,7 @@ from PIL import Image
 from archive_checkpoint_scan import entries
 from audit_launcher_registry import ROOT, audit
 from build_evo_program import build as build_program
-from build_evop_registry import build as build_registry
+from build_evop_registry import build as build_registry, icon_pixels
 from evo_sdk import menu as build_menu
 from package_resident_bundle_transfer import archived_wrapper, load_client
 from probe_evop_runner import boot, launch
@@ -88,6 +88,15 @@ def main() -> None:
             ("GPICON", 0x07e0, 0x03e0)):
         icon_png(output / f"{name}-selected.png", selected_color, 0x182d)
         icon_png(output / f"{name}-idle.png", idle_color, 0x182d)
+    wrong_size = output / "wrong-size.png"
+    Image.new("RGB", (13, 12)).save(wrong_size)
+    try:
+        icon_pixels(wrong_size)
+    except ValueError as error:
+        if "12x12" not in str(error):
+            raise
+    else:
+        raise RuntimeError("wrong-size icon PNG was accepted")
     config = {"programs": [
         {"name": "COLTOG", "title": "COLOR TOGGLE", "icon": "CTICON",
          "selected_rgb565": "0x07ff", "idle_rgb565": "0x035a",
@@ -164,7 +173,9 @@ def main() -> None:
     post_menu = launch(output, "post-gc-menu", cli, bundle, flash, post_home,
                        "down down down down enter wait=300")
     if (post_menu.getpixel((29, 55)) != rgb565(0x07ff) or
-            post_menu.getpixel((29, 79)) != rgb565(0x03e0)):
+            post_menu.getpixel((29, 79)) != rgb565(0x03e0) or
+            post_menu.getpixel((24, 50)) != rgb565(0x182d) or
+            post_menu.getpixel((24, 74)) != rgb565(0x182d)):
         raise RuntimeError("GC changed registered menu metadata")
     reset_bytes, reset_home = reset_ram(output, "registry-after-gc", flash,
                                         post_home, bundle, cli)
@@ -181,8 +192,21 @@ def main() -> None:
         raise RuntimeError("post-reset menu changed reset count")
     reset_menu = Image.open(output / "post-reset-menu.png").convert("RGB")
     if (reset_menu.getpixel((29, 55)) != rgb565(0x07ff) or
-            reset_menu.getpixel((29, 79)) != rgb565(0x03e0)):
+            reset_menu.getpixel((29, 79)) != rgb565(0x03e0) or
+            reset_menu.getpixel((24, 50)) != rgb565(0x182d) or
+            reset_menu.getpixel((24, 74)) != rgb565(0x182d)):
         raise RuntimeError("Reset RAM changed registered menu metadata")
+    client = load_client()
+    bad_icon = output / "bad-CTICON.8py2"
+    bad_icon.write_bytes(archived_wrapper(client, "CTICON", b"#EVIC1\n#00\n"))
+    send(output, "bad-CTICON", sender, bundle, flash, bad_icon,
+         "CTICON", "--native-file")
+    bad_icon_home = boot(output, "bad-icon-home", cli, bundle, flash)
+    bad_icon_menu = launch(output, "bad-icon-menu", cli, bundle, flash,
+                           bad_icon_home, "down down down down enter wait=300")
+    if (bad_icon_menu.getpixel((24, 50)) != rgb565(0x07ff) or
+            bad_icon_menu.getpixel((24, 74)) != rgb565(0x182d)):
+        raise RuntimeError("malformed icon did not use color fallback independently")
     stale = {"programs": [dict(row) for row in config["programs"]]}
     stale["programs"][0]["evop"] = "NEWTEST.evop"
     stale_dir = output / "stale-registry"
@@ -211,7 +235,6 @@ def main() -> None:
                          output / "stale-select-second.state", "up wait=300")
     if still_valid.getpixel((150, 100)) != (255, 255, 255):
         raise RuntimeError("valid registered carrier blocked by stale peer")
-    client = load_client()
     rejected_screen = None
     for label, source_text in (
             ("malformed", "#EVREG1\n#0000\n"),
@@ -243,6 +266,7 @@ def main() -> None:
               "both_v1_carriers_launched": True,
               "no_registry_v1_fallback_launched": True,
               "archived_selected_idle_icon_art_rendered": True,
+              "malformed_icon_fell_back_without_affecting_peer": True,
               "gc_and_reset_preserved_registry_and_active_archive": True,
               "stale_registration_refused_valid_peer_launched": True,
               "malformed_and_oversized_registry_refused": True,

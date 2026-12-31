@@ -52,6 +52,12 @@ the menu. If an icon asset is absent or invalid, the menu uses the registry's
 selected and idle solid colors. The image asset is decorative; the carrier
 CRC guard still controls launching.
 
+The disposable guest validator checks the icon's corner and diamond pixels
+before and after GarbageCollect and Reset RAM, so a solid-color fallback
+cannot pass as image rendering. It also replaces one icon with malformed
+data and checks that only that row uses its fallback. A wrong-size PNG is
+refused during packaging before image conversion.
+
 The shared Home tile still starts EVOMENU. OS 7.1.0.4421 has one available
 bounded launcher index, already occupied by EvoColor in the tested resident
 install. Its eight other bounded indices hold signed stock Apps. More Home

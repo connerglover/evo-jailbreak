@@ -26,10 +26,22 @@ index, title, redraw and exit handling, or a second icon provider. The
 current code gates exact 16-to-17 count and a five-row, one-tile shape.
 The next 16-byte source and grid slots were zero in the saved guest state.
 
-A bounded emulator experiment can test whether a second descriptor aliases
-launcher index 0 while the Home selection index distinguishes the two tiles.
-It needs explicit evidence for selection dispatch, two independent icon and
-title pointers, Apps-list access, App exit, GarbageCollect relocation,
+`tools/probe_evop_home_18_guest.py` copied the seventeenth descriptors into
+those two unused slots, set both counts to 18 and shape to `0x00050002`, all
+in a disposable saved guest's RAM. Home drew two fifth-row tiles. Moving
+Right changed Home's selection from index 16 to 17 without a reset. Both
+tiles reached the same index-0 App callback. At callback entry, the selection
+word was zero for both, and the callback registers, event buffer, and App
+argument bytes were identical. Home clears the only observed origin field
+before dispatch; reading it inside the existing callback cannot choose a
+carrier. The nine launcher pointers, active Archive payloads, and signed
+images stayed unchanged in this RAM-only experiment.
+
+A possible next experiment is a SysTick latch: capture Home's selection index
+while the 18-item grid is visible, then validate and consume that value at
+the index-0 callback before Home clears its state. This is unproved. It needs
+explicit evidence for race-free dispatch, two independent icon and title
+pointers, Apps-list access, App exit, GarbageCollect relocation,
 Reset RAM, cold boot, and unchanged signed App pointers and images. The
 dispatcher must reject unknown indices and absent carriers, and must never
 cache Archive pointers across compaction. Until those gates pass, the shared
