@@ -18,6 +18,11 @@ hook data SHA-256 `f1c9f807c6237e9077450b31486a9b462b0f1a1b3ee00c23eca8c4ac2dcc2
 and EVCOMP carrier SHA-256 `7a520c0ab30e29fd26240dfc66a65a8be34da6218040dd82d2774eed4c499997`.
 The trial's validator pins `.build/v7-auto-evop-candidate-c`; generated files
 are disposable and ignored by Git.
+For a different archived controller, the guest builder accepts
+`--carrier-length N` for a word-aligned 1,024–8,192-byte record. The default
+1,340-byte build retains the pinned hook hash above. A 2,284-byte trial built
+an 844-byte helper whose Archive length check was disassembled at the new
+value; this parameter does not bind the carrier's contents.
 
 Run `python tools/probe_v7_auto_evop_boot_guest.py` for the consumed marker,
 then `python tools/probe_v7_auto_evop_boot_guest.py --leave-marker-unconsumed`
