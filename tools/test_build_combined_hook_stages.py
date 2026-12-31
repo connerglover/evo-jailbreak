@@ -14,6 +14,8 @@ from unittest.mock import patch
 from archive_checkpoint_scan import ARCHIVE_TOP
 from build import compile_payload
 from build_combined_hook_stages import MeasuredLayout, build, validate
+from build_combined_checkpoint_plan import (action, build as checkpoint_plan,
+                                            classify, select)
 from build_segmented_app_installer import fnv1a
 
 
@@ -64,6 +66,9 @@ class CombinedStagesTest(unittest.TestCase):
             self.assertEqual(result["data_sha256"], hashlib.sha256(data).hexdigest())
             self.assertEqual(result["header_sha256"], hashlib.sha256(meta).hexdigest())
             self.assertEqual(json.loads((output / "manifest.json").read_text()), result)
+            plan = checkpoint_plan(result, data, meta, source)
+            self.assertEqual(len(plan["checkpoints"]), 59)
+            self.assertEqual(plan["stage_count"], 58)
             for stage in result["stages"]:
                 src = Path(stage["source"])
                 program = Path(stage["program"])
@@ -138,6 +143,47 @@ class CombinedStagesTest(unittest.TestCase):
                      replace(layout, required_spans=((layout.old_header, 44,
                         fnv1a(source[16 + layout.old_header:16 + layout.old_header + 44])),)),
                      256)
+
+    def test_checkpoint_progression_and_prefix_resume(self):
+        source, data, meta, layout = fixture()
+        with tempfile.TemporaryDirectory() as folder, \
+                patch("build_segmented_app_installer.run", fake_compile), \
+                patch("build_combined_hook_stages.run", fake_compile):
+            manifest = build(Path(folder) / "stages", source, data, meta, layout)
+            plan = checkpoint_plan(manifest, data, meta, source)
+            records = [(bytes.fromhex(c["data_hex"]), bytes.fromhex(c["header_hex"]))
+                       for c in plan["checkpoints"]]
+            self.assertEqual(select(plan, records[:2]), 1)
+            with self.assertRaisesRegex(ValueError, "completed stage 0"):
+                action(plan, records[:2], manifest, data, meta, source, source)
+            self.assertEqual(action(plan, records[:1], manifest, data, meta,
+                                    source, source), (0, "erased"))
+            first = manifest["stages"][0]
+            address = int(first["target_vma"], 16)
+            partial = bytearray(source)
+            partial[16 + address:16 + address + 24] = data[:24]
+            self.assertEqual(action(plan, records[:1], manifest, data, meta,
+                                    source, bytes(partial)), (0, "word-prefix"))
+            partial[16 + address:16 + address + 256] = data[:256]
+            self.assertEqual(action(plan, records[:1], manifest, data, meta,
+                                    source, bytes(partial)), (0, "complete"))
+            self.assertEqual(action(plan, records[:2], manifest, data, meta,
+                                    source, bytes(partial)), (1, "erased"))
+            partial[16 + address + 4] = 0
+            with self.assertRaisesRegex(ValueError, "damaged"):
+                action(plan, records[:1], manifest, data, meta, source, bytes(partial))
+            for bad in ([records[0], records[0]], [records[1]],
+                        [records[0], records[2]]):
+                with self.assertRaisesRegex(ValueError, "duplicate|gap"):
+                    select(plan, bad)
+            wrong = dict(plan, manifest_sha256="0" * 64)
+            with self.assertRaisesRegex(ValueError, "mismatched"):
+                select(wrong, records[:1])
+            altered = bytearray(records[0][0])
+            altered[35] ^= 1
+            with self.assertRaises(ValueError):
+                select(plan, [(bytes(altered), records[0][1])])
+            self.assertEqual(classify(b"ABCD", b"ABCD"), "complete")
 
 
 if __name__ == "__main__":
