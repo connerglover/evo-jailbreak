@@ -6,6 +6,9 @@ USB result screenshot failed with a serial device error. The claim, marker,
 and one-use lock are present; `boundary.json` is absent. Do not invoke this
 entry again or treat GD23 as a GD24 parent until a separately reviewed
 read-only reconciliation establishes its target state and user-data retention.
+The calculator owner subsequently read `GDNEXT 88` on the display. This is
+a user-reported postflight observation, not a captured USB screenshot or a
+target-block readback.
 
 GD23 is pinned to the committed physical GD22 boundary SHA-256 `9229d5452033e0a469761177b98800d11fa9ecfc6db9145f49485ab9ec172ee6` and offline checkpoint `8a33c82`.
 
