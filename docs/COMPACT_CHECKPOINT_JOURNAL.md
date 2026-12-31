@@ -81,3 +81,23 @@ the storage trial.
 Run `PYTHONPATH=tools python -m unittest tools.test_combined_checkpoint_journal`
 for the host interruption, corruption, order, duplicate and relocation
 controls.
+
+## Host controller oracle
+
+The [host controller](../tools/run_combined_checkpoint_journal_host.py) runs
+one manifest stage at a time against a supplied mutable **synthetic** flash
+image. Before invoking its runner callback, it hashes that stage's program
+file and compares it to `program_sha256`. After the callback, it checks for
+changes outside the target, illegal flash bit increases, and incomplete or
+wrong output. Only then does it commit the journal slot. On reentry, it
+verifies every already-committed target. A complete target with an erased or
+torn slot is committed without rerunning the stage program.
+
+The outside-target check happens **after** the callback has mutated the byte
+array. It detects a bad synthetic run; it cannot prevent a bad program from
+writing physical flash. A callback that raises can leave partial synthetic
+flash and an unadvanced journal, just as an interrupted hardware write could.
+This oracle does not provide hardware-safe execution, OS Archive acceptance,
+or a one-click guest installer. Run
+`PYTHONPATH=tools python -m unittest tools.test_run_combined_checkpoint_journal_host`
+for its 43-stage synthetic controls.
