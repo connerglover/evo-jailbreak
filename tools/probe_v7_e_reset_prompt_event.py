@@ -86,6 +86,30 @@ def main() -> dict:
             registers != {0: 0xE41C, 15: 0x444410} or
             event_flash.read_bytes()[PROTECTED] != source[PROTECTED]):
         raise RuntimeError("Enter event dispatcher token differs")
+    listener_flash = output / "listener.flash"
+    shutil.copyfile(SOURCE, listener_flash)
+    listener_state = output / "listener.state"
+    listener_report = run(output / "listener.txt", str(cli), "run", str(bundle),
+                          "--flash-file", str(listener_flash), "--load-state",
+                          str(STATE), "--keys", "enter wait=300", "--break",
+                          "00481738", "--max-cycles", "300000000",
+                          "--save-state", str(listener_state))
+    listener_regs = read_registers(cli, bundle, listener_flash, listener_state,
+                                   (0, 15))
+    message = read_ram(cli, bundle, listener_flash, listener_state,
+                       {"event": (listener_regs[0], 8)})["event"]
+    silent_flash = output / "listener-idle.flash"
+    shutil.copyfile(SOURCE, silent_flash)
+    silent_report = run(output / "listener-idle.txt", str(cli), "run",
+                        str(bundle), "--flash-file", str(silent_flash),
+                        "--load-state", str(STATE), "--keys", "wait=300",
+                        "--break", "00481738", "--max-cycles", "300000000")
+    if ("stop: breakpoint pc=0x00481738" not in listener_report or
+            listener_regs[15] != 0x481738 or message[4:6] != b"\x1c\xe4" or
+            "stop: breakpoint" in silent_report or
+            listener_flash.read_bytes()[PROTECTED] != source[PROTECTED] or
+            silent_flash.read_bytes()[PROTECTED] != source[PROTECTED]):
+        raise RuntimeError("Enter listener or no-key control differs")
     idle_ram = read_ram(cli, bundle, output / "idle.flash", idle_state,
                         {"selector": (0x20140658, 4), "tick": (0x20140500, 4),
                          "vector": (0xE000ED08, 4)})
@@ -110,6 +134,9 @@ def main() -> dict:
         "input_write_pc": "0x0039f65e",
         "event_dispatch_pc": "0x00444410",
         "enter_event_token": "0xe41c",
+        "observed_ui_listener_pc": "0x00481738",
+        "listener_message_token": "0xe41c",
+        "no_key_listener_silent": True,
         "resident_selector_tag": f"0x{selector:08x}",
         "resident_tick_count_idle": ticks[0],
         "resident_tick_count_entered": ticks[1],
