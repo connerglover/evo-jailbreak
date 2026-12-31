@@ -17,7 +17,7 @@ import cbor2
 from archive_checkpoint_scan import entries
 from audit_launcher_registry import ROOT, audit
 from build import bytes_literal, compile_payload
-from build_combined_checkpoint_journal import build_record, read as read_journal
+from build_combined_checkpoint_journal_v1 import build_record, read as read_journal
 from validate_ram_reset_menu import SCREENS as RESET_SCREENS
 from validate_archive_wrap import HOME_SHA256, KEYS, run
 from validate_layout_gc_recovery import GC_DONE_SHA256, GC_MENU_SHA256

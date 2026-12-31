@@ -9,7 +9,7 @@ import shutil
 
 from archive_checkpoint_scan import entries
 from audit_launcher_registry import ROOT
-from build_combined_checkpoint_journal import build_record, read as read_journal
+from build_combined_checkpoint_journal_v1 import build_record, read as read_journal
 from probe_apps_menu_regression import KEYS as APPS_KEYS, FIXED_APPS_LIST_SHA256
 from validate_combined_hook_install_guest import HOOK
 from validate_combined_hook_postflight_guest import icon_crop

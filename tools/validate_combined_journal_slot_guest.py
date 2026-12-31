@@ -16,7 +16,7 @@ import tempfile
 from archive_checkpoint_scan import ARCHIVE_FLOOR, ARCHIVE_TOP, entries
 from audit_launcher_registry import ROOT, audit
 from build import bytes_literal, compile_payload
-from build_combined_checkpoint_journal import (SLOTS_AT, binding, build_record,
+from build_combined_checkpoint_journal_v1 import (SLOTS_AT, binding, build_record,
                                                 read as read_journal)
 from validate_archive_wrap import KEYS, run
 from validate_combined_journal_archive_guest import (HOOK, MODEL, NAME, INNER_AT,

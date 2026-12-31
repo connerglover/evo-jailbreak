@@ -6,7 +6,7 @@ import struct
 import unittest
 
 from archive_checkpoint_scan import entries
-from build_combined_checkpoint_journal import _build_record
+from build_combined_checkpoint_journal_v1 import _build_record
 from build_combined_hook_stages import validate
 from build_v7_auto_evop_hook_guest import SOURCE, SOURCE_SHA256
 from validate_combined_hook_install_guest import HOOK

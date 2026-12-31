@@ -14,7 +14,7 @@ import tempfile
 
 from archive_checkpoint_scan import entries
 from audit_launcher_registry import ROOT, audit
-from build_combined_checkpoint_journal import _build_record, binding, build_record, read as read_journal
+from build_combined_checkpoint_journal_v1 import _build_record, binding, build_record, read as read_journal
 from build_combined_hook_stages import build as build_stages
 from build_segmented_app_installer import fnv1a, make_stage
 from build_v7_auto_evop_hook_guest import SOURCE, SOURCE_SHA256

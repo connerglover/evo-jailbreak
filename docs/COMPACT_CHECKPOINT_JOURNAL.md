@@ -4,8 +4,9 @@ The [host model](../tools/build_combined_checkpoint_journal.py) replaces the
 59-record `EVCKPB` lane **as a design**, not as an installed guest component.
 An [emulator guest trial](COMPACT_JOURNAL_GUEST.md) has since validated one
 OS-wrapped journal record through Reset RAM and GarbageCollect.
-It fits 58 stage checkpoints in one 1,024-byte Archive data record plus a
-44-byte header. The old lane needs 59 additional Archive records and exceeds
+It fits 58 stage checkpoints in one 1,024-byte inner journal; the tested OS
+Python envelope makes a 1,064-byte Archive record plus a 44-byte header.
+The old lane needs 59 additional Archive records and exceeds
 the current 64-record scanner limit when added to the measured chain.
 
 ## Format and recovery
@@ -36,6 +37,19 @@ Archive chain, find the single active `EVJOUR` by its header/name, and verify
 the immutable manifest binding before using its slots. The host tests copy
 the record to different synthetic offsets; they do not establish OS
 GarbageCollect behavior.
+
+## Version boundary
+
+The saved `journal-first-install-wahdqwgc` guest trial uses `EVJRNL1`, prefix
+version 1 and the `EVJOUR-binding-v1` digest. Its final slot means a completed
+stage, because that trial preceded the terminal-intent handoff. Historical
+validators import the frozen
+[v1 model](../tools/build_combined_checkpoint_journal_v1.py) explicitly.
+Current builders and the host controller use `EVJRNL2`, prefix version 2 and
+`EVJOUR-binding-v2`; they reject the saved v1 record. Never reinterpret v1
+slot 42 as v2 terminal intent or use the legacy model for a new package.
+The pinned artifact regression is
+`PYTHONPATH=tools python -m unittest tools.test_combined_checkpoint_journal_legacy`.
 
 ## Binding without a hash cycle
 
