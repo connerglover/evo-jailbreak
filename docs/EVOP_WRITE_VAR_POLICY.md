@@ -29,13 +29,17 @@ writer or calculator hardware behavior.
 
 ## Gate for a general callback
 
-Keep the ABI 1 table layout and null callback until an implementation defines
-an unambiguous typed request. The current `name,data,size` signature does not
+The [proposed typed RAM request](EVOP_TYPED_WRITE_CONTRACT.md) now fixes a
+versioned wire format, three bounded operations, expected-value and collision
+rules, and a host-only refusal model. It does not enable a guest callback.
+
+Keep the ABI 1 table layout and null callback until a guest implementation
+validates this typed request against the live OS object and demonstrates its
+write and failure lifecycle. The current `name,data,size` signature does not
 say whether `data` is Python source, an OS expression token stream, a native
-transfer record, or raw bytes. The service must specify type, name encoding,
-maximum size, collision policy, replacement atomicity, and error results
-before enabling the pointer. A versioned request envelope or ABI 2 is needed
-if those fields cannot be represented without ambiguity in ABI 1.
+transfer record, or raw bytes. The proposed envelope resolves that ambiguity
+for three operations, but a future ABI entry and result codes still need guest
+validation before any callback is enabled.
 ABI 2 keeps the v1 `write_var` slot null and gates its experimental typed
 operations independently; it does not supply a general create or update
 service.
