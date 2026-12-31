@@ -118,8 +118,8 @@ def validate(source: bytes, data: bytes, header: bytes,
             raise ValueError("one active wrapped EVJOUR record is required")
         journal = candidates[0]
         body = source[16 + journal.data:16 + journal.data + journal.length]
-        if (body[36:44] != b"EVJRNL1\0" or
-                struct.unpack_from("<I", body, 44)[0] != 1 or
+        journal_signature = (body[36:44], struct.unpack_from("<I", body, 44)[0])
+        if (journal_signature not in ((b"EVJRNL1\0", 1), (b"EVJRNL2\0", 2)) or
                 not 1 <= struct.unpack_from("<I", body, 48)[0] <= MAX_STAGES):
             raise ValueError("wrapped EVJOUR static prefix differs")
         count = struct.unpack_from("<I", body, 48)[0]
