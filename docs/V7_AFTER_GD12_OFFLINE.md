@@ -14,7 +14,9 @@ The independently audited physical GD15 boundary is pinned for GD16 at
 `cd4268223f3f59ee26b818340c7aee547481f0ca474c8d56c7d71f7f26477785`.
 The independently audited physical GD16 boundary is pinned for GD17 at
 `fd44dabe18895cfa9f013b8e4a02a656434a5551156d4db60530c3cec3d1a8e7`.
-GD18 refuses until the GD17 certificate is separately reviewed and pinned.
+The independently audited physical GD17 boundary is pinned for GD18 at
+`5af47b8860b2613e9386404ccc94710044570750699c1c52a8c8ac3861916570`.
+GD19 refuses until the GD18 certificate is separately reviewed and pinned.
 Later blocks follow the same rule; this does not
 authorize a chain of unattended writes.
 
@@ -39,6 +41,10 @@ GD17's source-derived probe SHA-256 is
 `297f6cf58d3caf43c14d87b344520b6bb3d1067bf9adab3874453756eed5de7e`;
 its packaged writer SHA-256 is
 `111642a28444df61c273326acc07640808378b3f0c6a1a4543691d84b7783e28`.
+GD18's source-derived probe SHA-256 is
+`8b01eb5322014a197d9f975e6164389551e462f6feaa86ad7050e861ec3e28c5`;
+its packaged writer SHA-256 is
+`97adb39a34583a7e050ee4ade9720bab924a2cc3f2e98331976b48f79264a227`.
 
 The offline runner requires the same device identity and package as its
 predecessor, a 13-export Archive check, fresh `GDNEXT (index + 64)` and
@@ -95,12 +101,21 @@ GD12→GD16 parent chain and ran GD17 in a disposable guest. It returned
 256-byte target changed; the signed region and physical predecessor
 evidence were unchanged. Wrong parent, preflight, backup, identity, stale,
 replay, and ambiguous-writer controls passed. The ambiguous case retained
-its claim. GD18 refused without a reviewed GD17 certificate. GD17 has not
-run on the calculator.
+its claim. GD18 refused until the GD17 certificate was separately reviewed
+and pinned. GD17 calculator execution was independently audited later.
+
+`python tools/validate_v7_gd18_after_gd17_offline.py` checked the full
+GD12→GD17 physical certificate chain and ran GD18 in a disposable guest.
+It returned `GDNEXT 82`, `GDBK18 42`, `NATIVE 42`, and `GDNEXT 83`.
+Exactly the GD18 256-byte block changed; the signed region and physical
+predecessor evidence stayed unchanged. Wrong parent, status, block, backup,
+identity, stale, replay, and ambiguous-writer controls passed. The ambiguous
+case retained its one-use claim. GD19 refused without a separately reviewed
+GD18 certificate. This does not establish physical GD18 behavior.
 
 ## Batch feasibility
 
-A **disposable emulator-only** batch can avoid source edits between GD17
+A **disposable emulator-only** batch can avoid source edits between GD18
 and GD47: derive each stage/probe from the pinned package manifest, create
 its own one-use output, validate the new claim, marker, screen OCR/hashes,
 event order, package/device identity, and fresh-at-write timing, then pass
