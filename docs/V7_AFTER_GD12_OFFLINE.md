@@ -12,7 +12,9 @@ The independently audited physical GD14 boundary is pinned for GD15 at
 `a5d3c08000d9f6de121eb123e76a09de32bfbb2f95419f39405fcd75c213a78c`.
 The independently audited physical GD15 boundary is pinned for GD16 at
 `cd4268223f3f59ee26b818340c7aee547481f0ca474c8d56c7d71f7f26477785`.
-GD17 refuses until the GD16 certificate is separately reviewed and pinned.
+The independently audited physical GD16 boundary is pinned for GD17 at
+`fd44dabe18895cfa9f013b8e4a02a656434a5551156d4db60530c3cec3d1a8e7`.
+GD18 refuses until the GD17 certificate is separately reviewed and pinned.
 Later blocks follow the same rule; this does not
 authorize a chain of unattended writes.
 
@@ -33,6 +35,10 @@ GD16's source-derived probe SHA-256 is
 `0596d27c536b2d9406e491902e2e71a3610429066567450157e8d98586de59e1`;
 its packaged writer SHA-256 is
 `87a2af266fea37ba53629b5d130606a8f07584cab84037781f5790ce64c5db7d`.
+GD17's source-derived probe SHA-256 is
+`297f6cf58d3caf43c14d87b344520b6bb3d1067bf9adab3874453756eed5de7e`;
+its packaged writer SHA-256 is
+`111642a28444df61c273326acc07640808378b3f0c6a1a4543691d84b7783e28`.
 
 The offline runner requires the same device identity and package as its
 predecessor, a 13-export Archive check, fresh `GDNEXT (index + 64)` and
@@ -81,7 +87,29 @@ guest adapter. It returned `GDNEXT 80`, `GDBK16 42`, `NATIVE 42`, and
 and physical predecessor evidence were unchanged. Wrong GD15 pin, status,
 block, backup, identity, stale probe, and replay controls refused. An
 ambiguous writer kept its claim. GD17 refused without a reviewed GD16
-certificate pin. GD16 has not run on the calculator.
+certificate pin. The GD16 calculator boundary was audited separately.
+
+`python tools/validate_v7_gd17_after_gd16_offline.py` checked the full
+GD12→GD16 parent chain and ran GD17 in a disposable guest. It returned
+`GDNEXT 81`, `GDBK17 42`, `NATIVE 42`, and `GDNEXT 82`. Exactly the GD17
+256-byte target changed; the signed region and physical predecessor
+evidence were unchanged. Wrong parent, preflight, backup, identity, stale,
+replay, and ambiguous-writer controls passed. The ambiguous case retained
+its claim. GD18 refused without a reviewed GD17 certificate. GD17 has not
+run on the calculator.
+
+## Batch feasibility
+
+A **disposable emulator-only** batch can avoid source edits between GD17
+and GD47: derive each stage/probe from the pinned package manifest, create
+its own one-use output, validate the new claim, marker, screen OCR/hashes,
+event order, package/device identity, and fresh-at-write timing, then pass
+that exact certificate hash to the next stage in an append-only batch
+manifest. Check each flash delta and signed region before advancing. Stop
+on the first absent or ambiguous boundary. The current reviewed-parent map
+deliberately requires a separately audited hash for each **physical** stage;
+the emulator batch must use a separate explicit guest path and cannot
+silently populate that physical map.
 
 Before any physical stage, review the new generic controller and its fixed
 parent pin, independently recheck current Archive exports and the read-only
