@@ -17,14 +17,12 @@ contiguous run of complete slots. It rejects later programmed slots,
 incompatible bits, a commit word written before its token word, unexpected
 bytes outside the used slots, and record identity changes.
 
-The host model writes only by clearing flash bits. A restart can finish a
-torn word, provided a separate stage verifier confirms the target stage has
-the expected bytes. A complete journal slot must also be checked against the
-target before continuing. The checkpoint must be committed **after** the
-target stage is verified. A crash before that commit means rerunning the
-stage verifier and safely completing an already-written target. The terminal
-`header-magic` stage needs the same ordering, including its old-record
-retirement guard.
+The host model writes only by clearing flash bits. `commit()` verifies every
+committed stage target and the current target before writing a slot. A restart
+can finish a torn word only when the target has the expected bytes. A crash
+before commit means verifying the already-written target before marking it
+complete. The terminal `header-magic` stage needs the same ordering, including
+its old-record retirement guard.
 
 The parser is address-independent: a GC-aware controller must rescan the
 Archive chain, find the single active `EVJOUR` by its header/name, and verify
@@ -46,17 +44,24 @@ Integration should follow this order:
 1. Reserve the journal's single Archive record and the final hook span in a
    measured, erased layout. Fix their addresses before generating stage
    programs.
-2. Build the final hook bytes and stage targets for that layout. Derive a
-   canonical journal digest from immutable hook bytes, ordered stage labels,
-   target addresses, lengths and content hashes. Do not include a hash of
-   the journal, a mutable slot, or a stage program that embeds that digest.
+2. Build the final hook bytes and stage targets for that layout. The host
+   `binding()` function derives the journal digest from immutable hook bytes,
+   the measured layout, old-record position, ordered stage labels, target
+   addresses, lengths and content hashes. It validates the geometry and
+   stage hashes from the combined-stage manifest. It deliberately excludes
+   the manifest's source hash and stage program/source hashes. The layout
+   passed to `binding()` must contain immutable measurements only; do not add
+   a hash of the journal, a mutable slot, or a stage program embedding the
+   digest there.
 3. Encode the digest in the journal prefix. Build stage programs and a guest
    controller that verify the current flash and the journal identity at every
    step. Stage-program source hashes may live in an outer host package
    manifest, which is checked by the PC before transfer.
 4. Write journal data, header tail, then header magic last. Confirm the OS
    recognizes and preserves the record before writing any combined-hook
-   stage. Have the guest controller rescan after every GC or reset.
+   stage. Have the guest controller rescan after every GC or reset. If GC
+   changes a stage target or old-record position, stop and rebuild/reverify
+   the binding; the host model refuses an automatic resume at stale targets.
 
 ## Current limits
 

@@ -9,8 +9,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import hashlib
+import json
 import struct
 import zlib
+
+from build_combined_checkpoint_plan import classify
 
 
 NAME = "EVJOUR"
@@ -36,7 +39,64 @@ def _token(digest: bytes, index: int) -> bytes:
     return result
 
 
-def build_record(manifest_digest: bytes, stage_count: int) -> tuple[bytes, bytes]:
+def _sha(raw: bytes) -> str:
+    return hashlib.sha256(raw).hexdigest()
+
+
+def binding(manifest: dict, hook_data: bytes, hook_header: bytes) -> tuple[bytes, list[tuple[int, bytes]]]:
+    """Bind immutable stage content and geometry, excluding source/program hashes."""
+    stages = manifest["stages"]
+    count = len(stages)
+    if not 1 <= count <= MAX_STAGES or len(hook_header) != 44 or len(hook_data) % 4:
+        raise ValueError("stage count or hook geometry differs")
+    if _sha(hook_data) != manifest["data_sha256"] or _sha(hook_header) != manifest["header_sha256"]:
+        raise ValueError("hook bytes differ from stage manifest")
+    start = int(manifest["new_data_vma"], 16)
+    head = int(manifest["new_header_vma"], 16)
+    old = int(manifest["layout"]["old_header"], 16)
+    if start + len(hook_data) != head or int(manifest["old_record_vma"], 16) < 0:
+        raise ValueError("hook position differs")
+    if [stage["index"] for stage in stages] != list(range(count)) or [
+        stage["label"] for stage in stages
+    ] != ["data"] * (count - 3) + ["header-tail", "retire-old-GCFIXC", "header-magic"]:
+        raise ValueError("stage order differs")
+    wanted = []
+    next_data = 0
+    descriptors = []
+    for index, stage in enumerate(stages):
+        address, length, label = int(stage["target_vma"], 16), stage["bytes"], stage["label"]
+        if label == "data":
+            offset = address - start
+            if offset < next_data or offset < 0 or length <= 0 or length % 4 or offset % 4 or offset + length > len(hook_data) or hook_data[next_data:offset] != b"\xff" * (offset - next_data):
+                raise ValueError("data stage geometry differs")
+            part = hook_data[offset:offset + length]
+            next_data = offset + length
+        elif label == "header-tail" and address == head + 4 and length == 40:
+            if hook_data[next_data:] != b"\xff" * (len(hook_data) - next_data):
+                raise ValueError("unwritten hook data is not erased")
+            part = hook_header[4:]
+        elif label == "retire-old-GCFIXC" and address == old + 4 and length == 1:
+            part = b"\0"
+        elif label == "header-magic" and address == head and length == 4:
+            part = hook_header[:4]
+        else:
+            raise ValueError("terminal stage geometry differs")
+        if stage.get("content_sha256", _sha(part)) != _sha(part):
+            raise ValueError(f"stage {index} content hash differs")
+        wanted.append((address, part))
+        descriptors.append({"index": index, "label": label, "target_vma": address,
+                            "bytes": length, "content_sha256": _sha(part)})
+    canonical = {"format": "EVJOUR-binding-v1", "new_data_vma": start,
+                 "new_header_vma": head,
+                 "old_record_vma": int(manifest["old_record_vma"], 16),
+                 "layout": manifest["layout"], "hook_data_sha256": _sha(hook_data),
+                 "hook_header_sha256": _sha(hook_header), "stages": descriptors}
+    digest = hashlib.sha256(json.dumps(canonical, sort_keys=True,
+                                        separators=(",", ":")).encode()).digest()
+    return digest, wanted
+
+
+def _build_record(manifest_digest: bytes, stage_count: int) -> tuple[bytes, bytes]:
     if len(manifest_digest) != 32 or not 1 <= stage_count <= MAX_STAGES:
         raise ValueError("manifest digest or stage count differs")
     data = bytearray(b"\xff" * DATA_BYTES)
@@ -48,15 +108,22 @@ def build_record(manifest_digest: bytes, stage_count: int) -> tuple[bytes, bytes
     return bytes(data), _header(len(data))
 
 
+def build_record(manifest: dict, hook_data: bytes, hook_header: bytes) -> tuple[bytes, bytes]:
+    digest, wanted = binding(manifest, hook_data, hook_header)
+    return _build_record(digest, len(wanted))
+
+
 @dataclass(frozen=True)
 class Progress:
     completed: int
     pending: str
 
 
-def read(data: bytes, header: bytes, manifest_digest: bytes,
-         stage_count: int) -> Progress:
-    blank, expected_header = build_record(manifest_digest, stage_count)
+def read(data: bytes, header: bytes, manifest: dict,
+         hook_data: bytes, hook_header: bytes) -> Progress:
+    manifest_digest, wanted_stages = binding(manifest, hook_data, hook_header)
+    stage_count = len(wanted_stages)
+    blank, expected_header = _build_record(manifest_digest, stage_count)
     if (header != expected_header or len(data) != DATA_BYTES or
             data[:SLOTS_AT] != blank[:SLOTS_AT] or
             data[SLOTS_AT + stage_count * SLOT_BYTES:] !=
@@ -87,10 +154,12 @@ def read(data: bytes, header: bytes, manifest_digest: bytes,
     return Progress(completed, "done")
 
 
-def commit(data: bytes, header: bytes, manifest_digest: bytes,
-           stage_count: int, stage: int, *, words: int = 2) -> bytes:
-    """Model one or both monotonic word writes; caller verifies stage output."""
-    progress = read(data, header, manifest_digest, stage_count)
+def _commit(data: bytes, header: bytes, manifest: dict,
+            hook_data: bytes, hook_header: bytes, stage: int, *, words: int = 2) -> bytes:
+    """Model one or both monotonic word writes after target verification."""
+    manifest_digest, wanted_stages = binding(manifest, hook_data, hook_header)
+    stage_count = len(wanted_stages)
+    progress = read(data, header, manifest, hook_data, hook_header)
     if stage != progress.completed or not 1 <= words <= 2 or stage >= stage_count:
         raise ValueError("journal stage or write count differs")
     result = bytearray(data)
@@ -102,5 +171,34 @@ def commit(data: bytes, header: bytes, manifest_digest: bytes,
         if have & target != target:
             raise ValueError("journal write would require setting flash bits")
         result[at + offset:at + offset + 4] = target.to_bytes(4, "little")
-    read(bytes(result), header, manifest_digest, stage_count)
+    read(bytes(result), header, manifest, hook_data, hook_header)
     return bytes(result)
+
+
+def action(data: bytes, header: bytes, manifest: dict, hook_data: bytes,
+           hook_header: bytes, flash: bytes, *, flash_base: int = 16) -> tuple[Progress, str]:
+    """Verify committed targets, then classify the first unfinished stage."""
+    _, wanted = binding(manifest, hook_data, hook_header)
+    progress = read(data, header, manifest, hook_data, hook_header)
+    for index, (address, target) in enumerate(wanted):
+        observed = flash[flash_base + address:flash_base + address + len(target)]
+        if index < progress.completed:
+            if observed != target:
+                raise ValueError(f"committed stage {index} output differs")
+        elif index == progress.completed:
+            state = classify(target, observed)
+            if state == "damaged" or progress.pending == "word-prefix" and state != "complete":
+                raise ValueError("uncommitted stage output differs")
+            return progress, state
+    return progress, "done"
+
+
+def commit(data: bytes, header: bytes, manifest: dict, hook_data: bytes,
+           hook_header: bytes, flash: bytes, stage: int, *, words: int = 2,
+           flash_base: int = 16) -> bytes:
+    """Commit only when all prior targets and this stage's output verify."""
+    progress, state = action(data, header, manifest, hook_data, hook_header,
+                             flash, flash_base=flash_base)
+    if progress.completed != stage or state != "complete":
+        raise ValueError("stage output is not ready to checkpoint")
+    return _commit(data, header, manifest, hook_data, hook_header, stage, words=words)
