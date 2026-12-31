@@ -25,3 +25,16 @@ previously used identical hook bytes but inserted them into copied flash on
 the host. The two checks are separate; an end-to-end trial that starts with
 the guest-installed hook and performs Reset RAM is still needed. These stages
 are tied to one emulator Archive layout and have no physical transfer path.
+
+## Interrupted first block
+
+Stage zero now fingerprints the erased suffix **after** its 256-byte target.
+The stage's own word-prefix check handles its target, so an interrupted
+complete-word prefix can resume. The earlier whole-target preflight refused
+such a prefix before reaching that check.
+`python tools/validate_v7_auto_evop_stage0_resume_guest.py` checked a
+64-byte prefix, a conflicting target word, an occupied byte deeper in the
+reserved span, and an already complete block on disposable guest flash.
+Only the partial-prefix case wrote remaining target bytes; none reset or
+changed signed flash. Evidence:
+`.build/v7-auto-evop-stage0-z9ey4jxq/summary.json`.

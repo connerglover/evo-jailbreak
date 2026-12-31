@@ -127,8 +127,11 @@ def build(output: Path, *, carrier_length: int = 1340) -> dict:
         part = bytes(data[offset:offset + 256])
         if part == b"\xff" * 256:
             continue
-        preflight = ((new_start, EXTENDED_LENGTH + 44,
-                      fnv1a(b"\xff" * (EXTENDED_LENGTH + 44))) if offset == 0
+        # The stage's own prefix/erased check covers its 256-byte target.
+        # Fingerprint only the untouched suffix so a power loss after a
+        # complete-word prefix in stage zero can resume safely.
+        preflight = ((new_start + 256, EXTENDED_LENGTH + 44 - 256,
+                      fnv1a(b"\xff" * (EXTENDED_LENGTH + 44 - 256))) if offset == 0
                      else (new_start, offset, fnv1a(data[:offset])))
         stages.append(make_stage(stages_dir, offset // 256, "data", new_start + offset,
                                  part, preflight=preflight,
