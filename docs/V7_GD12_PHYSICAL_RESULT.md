@@ -26,5 +26,5 @@ evidence marker; do not repeat `GD12`.
 This verifies the measured physical stage result, next-stage status, and
 visible Archive exports. The calculator's full flash was not dumped; exact
 target-only flash changes and unchanged signed bytes were checked in a
-separate disposable emulator trial. GD13 remains unrun and needs its own
-fresh probes, one-use claim, and reviewed continuation gate.
+separate disposable emulator trial. GD13 subsequently passed its own guarded
+physical continuation; see [its result](V7_GD13_PHYSICAL_RESULT.md).
