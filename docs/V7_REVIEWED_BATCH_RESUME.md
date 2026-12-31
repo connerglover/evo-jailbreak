@@ -9,3 +9,5 @@ The frozen `run_v7_data_stage_entry_core.py` performs the per-stage checks: exac
 Physical certificate hashes include screenshots and times, so the next hash cannot be reviewed and pinned before the current stage runs. An unattended multi-stage writer would have to accept a newly created certificate as its own review. This controller therefore stops after every new completed stage, and any ambiguous writer leaves its one-use evidence for separate read-only reconciliation. GD43–GD47 currently have no packaged 256-byte data writers and yield `UNPACKAGED`.
 
 `python tools/validate_v7_reviewed_batch_resume_fake.py` checks missing wrapper, unreviewed parent, unsupported stage, partial output, absent review pin, bad hash, bad chain, removed claim, removed lock, one-stage guest stop, replay refusal, and disabled physical mode. These are model controls; they do not establish physical USB behavior.
+
+The GD17 entry guest validator also runs one concrete stage through this planner against a disposable flash copy, then stops at `AWAIT_REVIEW`. Its negative controls include a damaged GD17 target block. The physical batch path remains disabled.
