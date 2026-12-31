@@ -36,7 +36,7 @@ def write_json(path: Path, value: dict) -> None:
 
 
 def materialize(build_dir: Path, source_flash: Path, installed_d: Path,
-                installed_c: Path) -> dict:
+                installed_c: Path, package_root: Path = ROOT) -> dict:
     verify_build(build_dir)
     source, d_image, c_image = (path.read_bytes() for path in
                                 (source_flash, installed_d, installed_c))
@@ -64,9 +64,10 @@ def materialize(build_dir: Path, source_flash: Path, installed_d: Path,
         raise RuntimeError("guest GCFIXC does not match v7 grouped record")
     if wrappers["transfer_order"] != ORDER:
         raise RuntimeError("v7 checkpoint-first wrapper order changed")
-    stage_dir = ROOT / ".build" / STAGE_NAME
-    bundle_dir = ROOT / ".build" / BUNDLE_NAME
-    if stage_dir.exists() or bundle_dir.exists() or LOCAL_INDEX.exists():
+    index_path = package_root / ".build" / INDEX_NAME
+    stage_dir = package_root / ".build" / STAGE_NAME
+    bundle_dir = package_root / ".build" / BUNDLE_NAME
+    if stage_dir.exists() or bundle_dir.exists() or index_path.exists():
         raise RuntimeError("v7 package already exists; inspect before rebuilding")
     stage_dir.mkdir(parents=True)
     (stage_dir / "bundle").mkdir()
@@ -125,22 +126,26 @@ def materialize(build_dir: Path, source_flash: Path, installed_d: Path,
     for directory in (stage_dir, bundle_dir):
         for path in sorted(directory.rglob("*")):
             if path.is_file() and path.suffix in (".py", ".bin", ".json", ".8py2", ".c"):
-                files[path.relative_to(ROOT).as_posix()] = digest(path.read_bytes())
+                files[path.relative_to(package_root).as_posix()] = digest(path.read_bytes())
     result = {"format": "evo-resident-v7-local-package",
               "source_build_index_sha256": digest((build_dir / "v7-index.json").read_bytes()),
               "source_flash_sha256": digest(source),
               "guest_installed_d_sha256": digest(d_image),
               "guest_installed_c_sha256": digest(c_image),
-              "stage_package": str(stage_dir), "bundle_package": str(bundle_dir),
+              "stage_package": (str(stage_dir) if package_root == ROOT else
+                                f".build/{STAGE_NAME}"),
+              "bundle_package": (str(bundle_dir) if package_root == ROOT else
+                                 f".build/{BUNDLE_NAME}"),
               "stage_count": len(staged["stages"]), "transfer_order": ORDER,
               "files": files,
               "scope": "local emulator candidate; no hardware transfer or install mode"}
-    write_json(LOCAL_INDEX, result)
+    write_json(index_path, result)
     return result
 
 
-def verify_local() -> dict:
-    index = json.loads(LOCAL_INDEX.read_text(encoding="utf-8"))
+def verify_local(package_root: Path = ROOT) -> dict:
+    index_path = package_root / ".build" / INDEX_NAME
+    index = json.loads(index_path.read_text(encoding="utf-8"))
     files = index.get("files")
     if (index.get("format") != "evo-resident-v7-local-package" or
             index.get("stage_count") != 41 or index.get("transfer_order") != ORDER or
@@ -150,33 +155,34 @@ def verify_local() -> dict:
     for name, expected in files.items():
         path = Path(name)
         if (not name.startswith(allowed) or path.is_absolute() or
-                ".." in path.parts or digest((ROOT / path).read_bytes()) != expected):
+                ".." in path.parts or digest((package_root / path).read_bytes()) != expected):
             raise RuntimeError(f"v7 local file differs: {name}")
-    stage = json.loads((ROOT / ".build" / STAGE_NAME / "manifest.json").read_text())
-    bundle = json.loads((ROOT / ".build" / BUNDLE_NAME / "manifest.json").read_text())
+    stage = json.loads((package_root / ".build" / STAGE_NAME / "manifest.json").read_text())
+    bundle = json.loads((package_root / ".build" / BUNDLE_NAME / "manifest.json").read_text())
     if (stage["target_data_sha256"] != bundle["source_hook_data_sha256"] or
             bundle["transfer_order"] != ORDER or
             len(stage["stages"]) != 41 or len(bundle["records"]) != 5):
         raise RuntimeError("v7 stages or wrappers disagree")
     for item in stage["stages"]:
-        if digest((ROOT / item["program"]).read_bytes()) != item["program_sha256"]:
+        if digest((package_root / item["program"]).read_bytes()) != item["program_sha256"]:
             raise RuntimeError(f"v7 stage {item['index']} changed")
     for item in bundle["records"]:
-        if digest((ROOT / item["wrapper"]).read_bytes()) != item["wrapper_sha256"]:
+        if digest((package_root / item["wrapper"]).read_bytes()) != item["wrapper_sha256"]:
             raise RuntimeError(f"v7 wrapper {item['name']} changed")
     return {"files": len(files), "stages": 41, "transfer_order": ORDER,
             "scope": index["scope"]}
 
 
-def pack(output: Path) -> dict:
-    verified = verify_local()
+def pack(output: Path, package_root: Path = ROOT) -> dict:
+    verified = verify_local(package_root)
     if output.exists():
         raise RuntimeError(f"v7 ZIP already exists: {output}")
-    index = json.loads(LOCAL_INDEX.read_text(encoding="utf-8"))
+    index_path = package_root / ".build" / INDEX_NAME
+    index = json.loads(index_path.read_text(encoding="utf-8"))
     output.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for name in [INDEX_NAME, *sorted(index["files"])]:
-            raw = LOCAL_INDEX.read_bytes() if name == INDEX_NAME else (ROOT / name).read_bytes()
+            raw = index_path.read_bytes() if name == INDEX_NAME else (package_root / name).read_bytes()
             info = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
@@ -210,6 +216,7 @@ def verify_zip(path: Path) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build-dir", type=Path)
+    parser.add_argument("--package-root", type=Path, default=ROOT)
     parser.add_argument("--source-flash", type=Path)
     parser.add_argument("--installed-d", type=Path)
     parser.add_argument("--installed-c", type=Path)
@@ -217,21 +224,23 @@ def main() -> None:
     parser.add_argument("--pack-local", type=Path)
     parser.add_argument("--verify-zip", type=Path)
     args = parser.parse_args()
+    package_root = args.package_root.resolve()
     modes = [args.verify_local, bool(args.pack_local), bool(args.verify_zip)]
     if sum(modes) > 1:
         parser.error("select one verification or packing mode")
     if any(modes):
         if any((args.build_dir, args.source_flash, args.installed_d, args.installed_c)):
             parser.error("verification and packing take no build inputs")
-        result = (pack(args.pack_local.resolve()) if args.pack_local else
+        result = (pack(args.pack_local.resolve(), package_root) if args.pack_local else
                   verify_zip(args.verify_zip.resolve()) if args.verify_zip else
-                  verify_local())
+                  verify_local(package_root))
     else:
         if not all((args.build_dir, args.source_flash, args.installed_d,
                     args.installed_c)):
             parser.error("materialization needs build, source, and both guest flashes")
         result = materialize(args.build_dir.resolve(), args.source_flash.resolve(),
-                             args.installed_d.resolve(), args.installed_c.resolve())
+                             args.installed_d.resolve(), args.installed_c.resolve(),
+                             package_root)
     print(json.dumps(result, indent=2))
 
 

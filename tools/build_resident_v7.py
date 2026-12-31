@@ -40,7 +40,8 @@ def write_json(path: Path, value: dict) -> None:
 
 
 def build(v6_build: Path, source_flash: Path, installed_d: Path,
-          installed_c: Path, v6_wrapper_package: Path, output: Path) -> dict:
+          installed_c: Path, v6_wrapper_package: Path, output: Path,
+          v6_package: Path | None = None) -> dict:
     if output.exists():
         raise RuntimeError(f"v7 build output already exists: {output}")
     verify_v6(v6_build)
@@ -58,7 +59,9 @@ def build(v6_build: Path, source_flash: Path, installed_d: Path,
             wrappers["source_hook_data_sha256"] != v6_manifest["target_data_sha256"] or
             wrappers["transfer_order"] != ["EVSA", "EVSB", "EVSC", "EVSD", "EVCKPA"]):
         raise RuntimeError("v6 stage and wrapper provenance differs")
-    if digest((ROOT / ".build/evo-sdk-release-v6-candidate.zip").read_bytes()) != \
+    if v6_package is None:
+        v6_package = ROOT / ".build/evo-sdk-release-v6-candidate.zip"
+    if digest(v6_package.read_bytes()) != \
             V6_PACKAGE_SHA256:
         raise RuntimeError("immutable v6 package ZIP differs")
     output.mkdir(parents=True)
@@ -245,12 +248,14 @@ def main() -> None:
     parser.add_argument("--installed-d", type=Path)
     parser.add_argument("--installed-c", type=Path)
     parser.add_argument("--v6-wrappers", type=Path)
+    parser.add_argument("--v6-package", type=Path)
     parser.add_argument("--output-dir", type=Path)
     parser.add_argument("--verify", type=Path)
     args = parser.parse_args()
     if args.verify:
         if any((args.v6_build, args.source_flash, args.installed_d,
-                args.installed_c, args.v6_wrappers, args.output_dir)):
+                args.installed_c, args.v6_wrappers, args.v6_package,
+                args.output_dir)):
             parser.error("--verify takes no build inputs")
         result = verify(args.verify.resolve())
     else:
@@ -259,7 +264,8 @@ def main() -> None:
             parser.error("build needs all six input paths")
         result = build(args.v6_build.resolve(), args.source_flash.resolve(),
                        args.installed_d.resolve(), args.installed_c.resolve(),
-                       args.v6_wrappers.resolve(), args.output_dir.resolve())
+                       args.v6_wrappers.resolve(), args.output_dir.resolve(),
+                       args.v6_package.resolve() if args.v6_package else None)
     print(json.dumps(result, indent=2))
 
 
