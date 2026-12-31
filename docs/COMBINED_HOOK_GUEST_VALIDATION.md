@@ -11,6 +11,7 @@ Run from the repository root:
 ```powershell
 python tools/validate_combined_hook_install_guest.py
 python tools/validate_combined_hook_postflight_guest.py <output directory printed above>
+python tools/validate_combined_hook_reset_gc_guest.py <output directory printed above>
 ```
 
 The first command builds guarded stages from pinned local data and a copied
@@ -27,6 +28,16 @@ resume stays inside the first stage. It then checks cold Home, distinct and
 stable selected/idle EvoColor icons, GarbageCollect's active Archive and
 signed-image integrity, post-GC cold Home and icon, and the Apps list.
 
+The Reset RAM continuation check copies the completed guest-installed flash,
+transfers a matching EVCKPB checkpoint and EVCOMP carrier in the emulator,
+then arms EVRST and invokes the OS Reset RAM menu. On the pinned run, the
+first 256 GD00 bytes appeared at `0x00fa8914`, the marker was consumed, and
+all 244 changed persistent bytes were confined to that block and marker.
+The post-resume GarbageCollect retained all active Archive records and signed
+bytes. Both cold Home states passed the 18-tile RAM assertion. Selected and
+idle icons remained distinct and unchanged, and the Apps list opened. Its
+confirmed output was `.build/combined-hook-reset-gc-0y0ed40c`.
+
 On the pinned disposable run, all 43 guest stages passed. Manifest SHA-256:
 `8fc69bfff9e9efbd657b8b2e64dc1336f97e07501934311b59a35019fc3cc56d`.
 GarbageCollect menu and completion screens matched the expected controls;
@@ -35,3 +46,5 @@ the post-GC Apps list SHA-256 was
 
 These checks use the emulator and copied local flash only. They do not validate
 a calculator-side installation or the one-click flow on physical hardware.
+The guest-installed 43-stage input package predates the newer per-record payload
+guards, so this run does not validate those guards in the full Reset RAM flow.
