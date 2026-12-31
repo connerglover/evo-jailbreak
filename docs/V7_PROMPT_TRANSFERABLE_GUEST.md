@@ -79,3 +79,15 @@ callback. A guest breakpoint at RAM `0x20140540` after Home observed SCB ICSR
 `.build/prompt-draw-thread/`. The next experiment must identify an OS queued
 work or UI-thread callback that runs after the prompt is dismissed, then
 verify a single marker completion and archived-controller invocation there.
+
+A RAM-only wrapper trial also ruled out replacing the visible prompt listener
+pointer. `tools/probe_v7_prompt_ui_listener_wrapper_guest.py` patches a
+disposable descriptor and wrapper in guest RAM, presses Enter, and watches the
+listener pointer. The screen reaches Home, but the wrapper counter stays zero:
+the OS restores the static flash descriptor at `0x200a846c` from
+`0x20140f00` to `0x00555884` at PC `0x00449d84` before dispatch. The
+dispatcher calls the original callback at `0x00481739` from that flash
+descriptor. Both control runs left persistent flash byte-for-byte unchanged.
+Evidence: `.build/v7-prompt-ui-wrapper-x5glxxo8/summary.json`. This does not
+rule out a supported registration API or another UI-thread callback; it
+rules out this transient pointer replacement as a completion hook.
