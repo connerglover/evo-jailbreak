@@ -8,7 +8,6 @@ successor. This module has no USB or serial backend.
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
 import hashlib
 import json
 import os
@@ -18,6 +17,7 @@ import zipfile
 
 from audit_launcher_registry import ROOT
 from run_v7_gd17_transfer_guest import verify_package
+from run_gd11_recovery_physical_candidate import sync_directory
 
 
 PHYSICAL_DISPATCH_ENABLED = False
@@ -34,12 +34,17 @@ def sha(data: bytes) -> str:
 
 
 def create_once(path: Path, item: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("x", encoding="utf-8") as stream:
         json.dump(item, stream, sort_keys=True, indent=2)
         stream.write("\n")
         stream.flush()
         os.fsync(stream.fileno())
+    sync_directory(path.parent)
+
+
+def mkdir_once(path: Path) -> None:
+    path.mkdir(exist_ok=False)
+    sync_directory(path.parent)
 
 
 def read_bundle(package: Path = PACKAGE_PATH, boundary: Path = GD19_PATH / "boundary.json") -> dict:
@@ -102,6 +107,20 @@ def stage_folder(root: Path, ordinal: int, stage: dict) -> Path:
     return root / f"{ordinal:03d}-{stage['id'].replace(':', '-')}"
 
 
+def independent_lock(root: Path, ordinal: int, stage: dict) -> Path:
+    """Sibling to the run root, so a lost stage folder cannot erase the lock."""
+    return root.parent / f"{root.name}-{ordinal:03d}-{stage['id'].replace(':', '-')}-one-use-lock.json"
+
+
+def expected_target_sha(stage: dict, package: Path) -> str:
+    if stage["label"] != "data" or stage["group"] != "d":
+        raise RuntimeError("stage target hash needs a reviewed probe contract")
+    with zipfile.ZipFile(package) as archive:
+        data = archive.read("d/GCFIXD.data.bin")
+    start = stage["index"] * 256
+    return sha(data[start:start + stage["bytes"]])
+
+
 def existing_physical_claim(stage: dict) -> bool:
     if stage["group"] != "d" or stage["label"] != "data":
         return False
@@ -111,7 +130,7 @@ def existing_physical_claim(stage: dict) -> bool:
              f"GD{index:02d}-after-GD{index-1:02d}-one-use-entry-lock.json").exists())
 
 
-def plan(root: Path, reviewed: dict[str, str], *, package: Path = PACKAGE_PATH,
+def plan(root: Path, reviewed: dict[str, dict], *, package: Path = PACKAGE_PATH,
          boundary: Path = GD19_PATH / "boundary.json",
          evidence: Path = GD19_PATH / "evidence") -> dict:
     manifest = read_bundle(package, boundary)
@@ -121,26 +140,68 @@ def plan(root: Path, reviewed: dict[str, str], *, package: Path = PACKAGE_PATH,
     completed = []
     for ordinal, stage in enumerate(stages):
         folder = stage_folder(root, ordinal, stage)
+        lock = independent_lock(root, ordinal, stage)
         claim, done = folder / "claim.json", folder / "complete.json"
-        if folder.exists():
-            if not claim.is_file() or not done.is_file():
+        prefile, resultfile = folder / "preflight.json", folder / "result.json"
+        if folder.exists() or lock.exists():
+            if (not lock.is_file() or not folder.is_dir() or
+                    not claim.is_file() or not done.is_file() or
+                    not prefile.is_file() or not resultfile.is_file()):
                 return {"status": "AMBIGUOUS", "stage": stage["id"],
                         "completed": completed, "physical_dispatch_enabled": False}
             receipt = json.loads(done.read_text())
+            claim_data = json.loads(claim.read_text())
+            lock_data = json.loads(lock.read_text())
+            pre = json.loads(prefile.read_text())
+            result = json.loads(resultfile.read_text())
             certificate_sha = sha(done.read_bytes())
+            pre_sha, result_sha = sha(prefile.read_bytes()), sha(resultfile.read_bytes())
             expected = manifest["input"]["physical_backup_exports"]
             expected_exports = {n: expected[n]["sha256"] for n in expected}
-            if (receipt.get("stage") != stage["id"] or
+            if (lock_data != {"stage": stage["id"], "parent_sha256": parent_sha,
+                              "bundle_sha256": PACKAGE_SHA} or
+                    claim_data.get("stage") != stage["id"] or
+                    claim_data.get("parent_sha256") != parent_sha or
+                    claim_data.get("bundle_sha256") != PACKAGE_SHA or
+                    claim_data.get("program_sha256") != stage["program_sha256"] or
+                    claim_data.get("preflight_sha256") != pre_sha or
+                    pre.get("stage") != stage["id"] or
+                    pre.get("identity_sha256") != json.loads(boundary.read_text())[
+                        "device_identity_sha256"] or
+                    pre.get("status") != stage["index"] + 64 or
+                    pre.get("erased_target_sha256") != sha(b"\xff" * stage["bytes"]) or
+                    pre.get("exports_first") != expected_exports or
+                    pre.get("exports_second") != expected_exports or
+                    result.get("stage") != stage["id"] or
+                    result.get("writer_result") != 42 or
+                    result.get("target_sha256") != expected_target_sha(stage, package) or
+                    result.get("next_status") != stage["index"] + 65 or
+                    result.get("post_exports") != expected_exports or
+                    receipt.get("stage") != stage["id"] or
                     receipt.get("parent_sha256") != parent_sha or
                     receipt.get("claim_sha256") != sha(claim.read_bytes()) or
                     receipt.get("bundle_sha256") != PACKAGE_SHA or
+                    receipt.get("lock_sha256") != sha(lock.read_bytes()) or
+                    receipt.get("preflight_sha256") != pre_sha or
+                    receipt.get("result_sha256") != result_sha or
+                    receipt.get("target_sha256") != result["target_sha256"] or
                     receipt.get("post_exports") != expected_exports or
                     receipt.get("next_status") != stage["index"] + 65):
                 return {"status": "BAD_CERTIFICATE", "stage": stage["id"],
                         "completed": completed, "physical_dispatch_enabled": False}
-            if reviewed.get(stage["id"]) != certificate_sha:
+            review = reviewed.get(stage["id"])
+            if review is None:
                 return {"status": "AWAIT_REVIEW", "stage": stage["id"],
                         "certificate_sha256": certificate_sha,
+                        "preflight_sha256": pre_sha,
+                        "result_sha256": result_sha,
+                        "completed": completed, "physical_dispatch_enabled": False}
+            if review != {"kind": "independent_fake_review_v1",
+                           "stage": stage["id"],
+                           "certificate_sha256": certificate_sha,
+                           "preflight_sha256": pre_sha,
+                           "result_sha256": result_sha}:
+                return {"status": "BAD_REVIEW_RECEIPT", "stage": stage["id"],
                         "completed": completed, "physical_dispatch_enabled": False}
             parent_sha = certificate_sha
             completed.append(stage["id"])
@@ -176,7 +237,7 @@ def check_exports(transport: FakeOnlyTransport, baseline: dict[str, bytes]) -> d
     return {n: sha(fresh[n]) for n in sorted(fresh)}
 
 
-def execute_one_fake(root: Path, transport: FakeOnlyTransport, reviewed: dict[str, str],
+def execute_one_fake(root: Path, transport: FakeOnlyTransport, reviewed: dict[str, dict],
                      package: Path = PACKAGE_PATH) -> dict:
     """One fake stage only; deliberately no physical transport argument."""
     if PHYSICAL_DISPATCH_ENABLED or getattr(transport, "fake_only", False) is not True:
@@ -194,16 +255,29 @@ def execute_one_fake(root: Path, transport: FakeOnlyTransport, reviewed: dict[st
             transport.block_sha256(stage) != sha(b"\xff" * stage["bytes"])):
         raise RuntimeError("identity, RAM, status, or target probe differs")
     first = check_exports(transport, baseline)
-    if transport.ram_python_names() or check_exports(transport, baseline) != first:
+    second = check_exports(transport, baseline)
+    if transport.ram_python_names() or second != first:
         raise RuntimeError("prewriter RAM or backup export changed")
     ordinal = decision["ordinal"]
     folder = stage_folder(root, ordinal, stage)
-    folder.mkdir(parents=True, exist_ok=False)
-    create_once(folder / "entry-lock.json", {"stage": stage["id"],
+    if not root.parent.is_dir():
+        raise RuntimeError("durable lock parent must already exist")
+    lock = independent_lock(root, ordinal, stage)
+    create_once(lock, {"stage": stage["id"],
               "parent_sha256": decision["parent_sha256"], "bundle_sha256": PACKAGE_SHA})
+    if not root.exists():
+        mkdir_once(root)
+    mkdir_once(folder)
+    preflight = {"stage": stage["id"],
+                 "identity_sha256": transport.identity_sha256(),
+                 "status": transport.status(),
+                 "erased_target_sha256": transport.block_sha256(stage),
+                 "exports_first": first, "exports_second": second}
+    create_once(folder / "preflight.json", preflight)
     create_once(folder / "claim.json", {"stage": stage["id"],
               "parent_sha256": decision["parent_sha256"], "bundle_sha256": PACKAGE_SHA,
-              "program_sha256": stage["program_sha256"], "pre_exports": first})
+              "program_sha256": stage["program_sha256"],
+              "preflight_sha256": sha((folder / "preflight.json").read_bytes())})
     # Any exception after claim leaves the stage ambiguous. Never replay it.
     with zipfile.ZipFile(package) as archive:
         program = archive.read(stage["program"])
@@ -213,17 +287,24 @@ def execute_one_fake(root: Path, transport: FakeOnlyTransport, reviewed: dict[st
         raise RuntimeError("packaged stage program or target bytes differ")
     if transport.writer(stage, program, wanted) != 42:
         raise RuntimeError("fake writer result differs; claim remains")
-    if (transport.block_sha256(stage) != sha(wanted) or
-            transport.status() != stage["index"] + 65 or
-            transport.ram_python_names() or
-            check_exports(transport, baseline) != first):
+    target_sha = transport.block_sha256(stage)
+    next_status = transport.status()
+    post_exports = check_exports(transport, baseline)
+    if (target_sha != sha(wanted) or next_status != stage["index"] + 65 or
+            transport.ram_python_names() or post_exports != first):
         raise RuntimeError("postwriter status, RAM, or 13 exports differ; claim remains")
+    create_once(folder / "result.json", {"stage": stage["id"],
+                "writer_result": 42, "target_sha256": target_sha,
+                "next_status": next_status, "post_exports": post_exports})
     create_once(folder / "complete.json", {"stage": stage["id"],
                 "parent_sha256": decision["parent_sha256"],
                 "bundle_sha256": PACKAGE_SHA,
+                "lock_sha256": sha(lock.read_bytes()),
                 "claim_sha256": sha((folder / "claim.json").read_bytes()),
-                "target_sha256": sha(wanted), "post_exports": first,
-                "next_status": stage["index"] + 65})
+                "preflight_sha256": sha((folder / "preflight.json").read_bytes()),
+                "result_sha256": sha((folder / "result.json").read_bytes()),
+                "target_sha256": target_sha, "post_exports": post_exports,
+                "next_status": next_status})
     return plan(root, reviewed, package=package)
 
 

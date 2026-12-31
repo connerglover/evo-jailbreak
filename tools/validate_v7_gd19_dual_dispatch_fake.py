@@ -9,7 +9,8 @@ import tempfile
 from audit_launcher_registry import ROOT
 from plan_v7_gd19_dual_dispatch import (GD19_BOUNDARY_SHA, GD19_PATH,
                                         PHYSICAL_DISPATCH_ENABLED, execute_one_fake,
-                                        physical_baselines, plan, read_bundle, sha,
+                                        independent_lock, physical_baselines, plan,
+                                        read_bundle, sha,
                                         stage_folder)
 
 
@@ -72,11 +73,18 @@ def main() -> dict:
             raise
     else:
         raise RuntimeError("stage d:20 replay reached fake writer")
-    reviewed = {"d:20": done20["certificate_sha256"]}
+    reviewed = {"d:20": {"kind": "independent_fake_review_v1", "stage": "d:20",
+                           "certificate_sha256": done20["certificate_sha256"],
+                           "preflight_sha256": done20["preflight_sha256"],
+                           "result_sha256": done20["result_sha256"]}}
     ready21 = plan(normal, reviewed)
     if (ready21["status"] != "READY_FAKE_ONLY" or ready21["stage"] != "d:21" or
-            ready21["parent_sha256"] != reviewed["d:20"]):
+            ready21["parent_sha256"] != reviewed["d:20"]["certificate_sha256"]):
         raise RuntimeError("review pin did not bind d:21 to d:20 certificate")
+    hash_only = {"d:20": {"kind": "independent_fake_review_v1", "stage": "d:20",
+                          "certificate_sha256": done20["certificate_sha256"]}}
+    if plan(normal, hash_only)["status"] != "BAD_REVIEW_RECEIPT":
+        raise RuntimeError("certificate hash without evidence hashes was accepted")
     done21 = execute_one_fake(normal, fake, reviewed)
     if (done21["status"] != "AWAIT_REVIEW" or done21["stage"] != "d:21" or
             set(fake.written) != {"d:20", "d:21"}):
@@ -85,6 +93,36 @@ def main() -> dict:
     if (not first_claim.exists() or sha(first_claim.read_bytes()) !=
             json.loads(first_claim.with_name("complete.json").read_text())["claim_sha256"]):
         raise RuntimeError("one-use claim does not bind first completion")
+
+    # A directory and its inside claim can disappear together after a host
+    # crash. The separately fsynced sibling lock must still block replay.
+    lost_root = output / "lost-stage-folder"
+    lost_stage = manifest["stages"][2]
+    lost_lock = independent_lock(lost_root, 0, lost_stage)
+    lost_lock.write_text("simulated durable lock before directory creation\n")
+    if plan(lost_root, {})["status"] != "AMBIGUOUS":
+        raise RuntimeError("independent lock did not block lost stage folder")
+    try:
+        execute_one_fake(lost_root, FakeTransport(baseline), {})
+    except RuntimeError as exc:
+        if "AMBIGUOUS" not in str(exc):
+            raise
+    else:
+        raise RuntimeError("lost stage folder enabled replay")
+
+    altered_evidence = output / "altered-evidence"
+    altered_fake = FakeTransport(baseline)
+    receipt = execute_one_fake(altered_evidence, altered_fake, {})
+    result_path = altered_evidence / "000-d-20/result.json"
+    result_data = json.loads(result_path.read_text())
+    result_data["next_status"] = 999
+    result_path.write_text(json.dumps(result_data) + "\n")
+    if plan(altered_evidence, {"d:20": {
+            "kind": "independent_fake_review_v1", "stage": "d:20",
+            "certificate_sha256": receipt["certificate_sha256"],
+            "preflight_sha256": receipt["preflight_sha256"],
+            "result_sha256": receipt["result_sha256"]}})["status"] != "BAD_CERTIFICATE":
+        raise RuntimeError("altered receipt evidence was accepted")
 
     ambiguous_root = output / "ambiguous"
     failed = FakeTransport(baseline, fail_writer=True)
@@ -188,6 +226,9 @@ def main() -> dict:
               "saved_physical_exports": len(baseline),
               "first_two_fake_stages": ["d:20", "d:21"],
               "separate_claims_and_review_pins": True,
+              "hash_only_review_refused": True,
+              "lost_stage_folder_independent_lock_refused": True,
+              "altered_result_evidence_refused": True,
               "ambiguous_writer_replay_refused": True,
               "changed_export_refused_before_claim": True,
               "stale_status_refused_before_claim": True,
