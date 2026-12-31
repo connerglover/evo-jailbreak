@@ -47,3 +47,5 @@ from the focused second tile without changing its stock screenshot. Adding
 another native App identity requires a separately audited launcher slot or a
 safe OS registration path. The guest variant is disabled in the physical
 builder's default path; no part of this overlay has run on the calculator.
+The [index-9 identity probe](EVOP_NATIVE_APP_IDENTITY.md) confirms that a
+second descriptor alone does not extend the OS launcher table.
