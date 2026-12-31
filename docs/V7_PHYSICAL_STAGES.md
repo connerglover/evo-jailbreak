@@ -6,6 +6,10 @@ one-use claim and lock exist; no GD23 boundary has been established.
 Do not replay GD23 or start GD24.
 The separate read-only GD23 reconciliation attempt also stopped before its
 first probe ran; its own claim and lock are preserved for manual review.
+The later [owner-assisted readback](V7_GD23_OWNER_READBACK.md) reports
+`GDNEXT 88` and `GDBLOCK 44`, with all 13 visible Archive exports matching
+baseline. GD23 remains provisional because its automatic postflight failed
+and the block result has no saved photo.
 
 | Stage | Postflight | Result |
 | --- | --- | --- |
