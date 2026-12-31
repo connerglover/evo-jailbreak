@@ -10,8 +10,11 @@ App without a key. A foreground guest carrier records durable completion and
 stops automatic prompt dismissal after GarbageCollect. A
 [host-seeded guest trial](V7_AUTO_EVOP_BOOT_GUEST.md) joined the boot queue and
 foreground callback: Reset RAM opened the archived carrier without a key and
-completed its marker. The carrier still does not execute an installer stage,
-and the hook has not been installed by the guarded stages or on hardware.
+completed its marker. A later [single-stage trial](V7_SINGLE_STAGE_RESUME_GUEST.md)
+also resumed one manifest-bound GD data block in that foreground carrier;
+GarbageCollect discarded an unfinished prefix, after which the carrier
+restarted at the new free position. The multi-stage installer and hardware
+path remain open.
 
 ## Intended flow
 
@@ -24,7 +27,7 @@ and the hook has not been installed by the guarded stages or on hardware.
 ## Remaining work
 
 - Turn the emulator's package-input and artifact index into a transferable package guarded for the physical calculator's current layout. The generated checkpoint is not a hardware deployment credential.
-- Make the boot hook restore **and launch** the archived installer after a Reset RAM that interrupts installation. The host-seeded guest hook now opens a dedicated archived EVOP carrier, but that carrier does not execute a saved GD stage and the hook has not passed a guest stage-by-stage installation.
+- Make the boot hook restore **and launch** the archived installer after a Reset RAM that interrupts installation. A host-seeded guest hook opens a dedicated archived EVOP carrier and the carrier executes one saved GD data stage. The full stage sequence and its completion record have not been validated from a guest-installed hook.
 - Cover interruptions at every data and commit write boundary, and confirm that module cleanup keeps enough free RAM across the full sequence.
 - Build a package guarded for the calculator's current OS and Archive contents. Verify its preflight and backups before any hardware installation.
 
