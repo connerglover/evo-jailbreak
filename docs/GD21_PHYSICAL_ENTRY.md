@@ -1,8 +1,12 @@
-# GD21 physical entry (armed, unspent)
+# GD21 physical entry (spent)
+
+The one-use entry completed on hardware. See the
+[audited physical result](V7_GD21_PHYSICAL_RESULT.md). Do not run this entry
+again.
 
 GD21 is pinned to the independently audited physical GD20 boundary SHA-256 `077118c8cbbc1c948cdc15f4bb594d3632c88f5d6426e0f277375bc6dbbd7fb7` and offline checkpoint `0851d58`.
 
-The [GD21 wrapper](../tools/run_gd21_physical_entry.py) uses the frozen [stage-indexed core](../tools/run_v7_data_stage_entry_core.py). Both physical flags are armed for independent review. The default command reports status without opening a port; exact token and port gates are required before constructing a physical backend. The guest test creates no physical GD21 output or one-use lock.
+The [GD21 wrapper](../tools/run_gd21_physical_entry.py) uses the frozen [stage-indexed core](../tools/run_v7_data_stage_entry_core.py). Both physical flags were armed after independent review. The default command reports status without opening a port; exact token and port gates were required before constructing a physical backend. The physical output and one-use lock are now present.
 
 The core requires pinned source and package data, the complete reviewed parent chain, device identity, empty Python RAM, 13 Archive exports, fresh GDNEXT85/GDBK21=42, a durable one-use marker and claim before the writer, NATIVE42, and GDNEXT86 postflight. An ambiguous writer result retains its claim and is never replayed automatically.
 
