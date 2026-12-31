@@ -48,11 +48,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if file.variable.kind != 8 || file.variable.archived {
         return Err("fixture must be a RAM AppVar".into());
     }
+    if env::var_os("EVO_TRACE_WARMUP").is_some() {
+        let mut warmup_progress = |_| ControlFlow::Continue(());
+        Connect::new(&mut machine, &mut warmup_progress)?.finish()?;
+        let stop = machine.run(100_000_000);
+        if !matches!(stop, StopReason::CycleLimit | StopReason::Idle) {
+            return Err(format!("warmup stopped: {stop:?}").into());
+        }
+    }
     machine.set_watchpoints(vec![WatchRange {
         start: watch,
         len: 4,
         kinds: WatchKinds { write: true, ..WatchKinds::default() },
     }])?;
+    if let Ok(break_text) = env::var("EVO_TRACE_BREAK") {
+        let address = u32::from_str_radix(break_text.trim_start_matches("0x"), 16)? & !1;
+        machine.breakpoints.insert(address);
+    }
     let mut progress = |_| ControlFlow::Continue(());
     let connection = Connect::new(&mut machine, &mut progress);
     if connection.is_err() {

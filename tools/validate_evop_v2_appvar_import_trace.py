@@ -25,10 +25,14 @@ def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def trace(flash: Path, address: str, expected: str) -> str:
+def trace(flash: Path, address: str, expected: str, *, warmup: bool = False) -> str:
+    environment = os.environ.copy()
+    if warmup:
+        environment["EVO_TRACE_WARMUP"] = "1"
     result = subprocess.run(
         [str(TRACER), str(flash), str(APPVAR), address],
-        cwd=ROOT, text=True, capture_output=True, timeout=120, check=True,
+        cwd=ROOT, env=environment, text=True, capture_output=True,
+        timeout=120, check=True,
     )
     if expected not in result.stdout:
         raise AssertionError(f"{address}: expected {expected!r}; got {result.stdout[:600]!r}")
@@ -51,6 +55,8 @@ def main() -> None:
             ("0x2017d0e4", "phase=connect outcome=calculator stopped: Watchpoint"),
         ):
             print(trace(test_flash, address, expected))
+        print(trace(test_flash, "0x2017d0e4",
+                    "pc=0x00387646 lr=0x00387489", warmup=True))
         if digest(test_flash) != baseline:
             raise AssertionError("emulator trace changed disposable flash")
     if digest(FLASH) != baseline:
