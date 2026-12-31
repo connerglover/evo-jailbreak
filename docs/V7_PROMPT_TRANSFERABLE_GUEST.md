@@ -72,3 +72,10 @@ restored in source. A completed marker needs a safe callback after the
 prompt transition in thread context. The current `GCFIXC` selector reports
 checkpoint `0x02002e0f` in RAM, but its controller marker remains zero at
 Home; the archived controller does not run automatically.
+
+The frequently invoked Home hover routine is also unsuitable as that
+callback. A guest breakpoint at RAM `0x20140540` after Home observed SCB ICSR
+`0x0000080f`: active exception 15, SysTick. Its read-only trace is in
+`.build/prompt-draw-thread/`. The next experiment must identify an OS queued
+work or UI-thread callback that runs after the prompt is dismissed, then
+verify a single marker completion and archived-controller invocation there.
