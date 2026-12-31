@@ -107,6 +107,13 @@ on the calculator; the current installed hook still uses its older bytes.
 
 ## Installation boundary
 
+The [two-carrier EVIC/1 guest build](EVOP_HOME18_EVIC_GUEST.md) converts two
+archived, CRC-checked icon pairs into separate Home art and titles. Its selected
+and idle pixels matched both assets before and after GarbageCollect, Reset RAM,
+and cold boot in the emulator. The conversion is part of building the guest
+boot record: changing an EVIC variable alone does not update a Home tile, and
+this build has not been installed on a calculator.
+
 `tools/build_segmented_app_installer.py --icon-png icon.png` builds a custom
 icon for its supported synthetic layouts. The current calculator has a
 separately installed icon. A new PNG requires a newly validated staged
