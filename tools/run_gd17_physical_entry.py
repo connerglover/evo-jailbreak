@@ -1,7 +1,7 @@
-"""Disabled one-use GD17 physical entry after the reviewed GD16 boundary.
+"""One-use GD17 physical entry after the reviewed GD16 boundary.
 
-Default invocation prints status without opening a port. The two physical
-flags remain false pending independent review.
+Default invocation prints status without opening a port. The physical writer
+requires an exact token, port, reviewed parent, and fresh probes.
 """
 
 from __future__ import annotations
@@ -18,9 +18,9 @@ CONFIG = core.StageConfig(
     offline_validator=ROOT / "tools/validate_v7_gd17_after_gd16_offline.py",
     offline_validator_sha256="5142649cf93ca2966f9fde7b1a257040ddda99f255dd99d4a13f44c86d21c6be",
     guest_validator=ROOT / "tools/validate_gd17_physical_entry_guest.py",
-    guest_validator_sha256="ee3caa43c46df63f004a6abbe16a1468aac98371a18ba9ba7560d2001ecfc2ea",
-    physical_entry_enabled=False,
-    physical_writer_enabled=False,
+    guest_validator_sha256="204a8fe7e24ad84004861fb9ee652cd9147674e7fbd3318ae9024f66d78bcfbc",
+    physical_entry_enabled=True,
+    physical_writer_enabled=True,
 )
 
 

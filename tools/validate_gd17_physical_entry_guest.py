@@ -54,8 +54,8 @@ def forbidden_serial(*_args, **_kwargs):
 
 def main() -> dict:
     config = entry.CONFIG
-    if config.physical_entry_enabled or config.physical_writer_enabled:
-        raise RuntimeError("GD17 physical flags must remain disabled")
+    if not config.physical_entry_enabled or not config.physical_writer_enabled:
+        raise RuntimeError("reviewed GD17 physical flags are not armed")
     source = SOURCE.read_bytes()
     if hashlib.sha256(source).hexdigest() != SOURCE_SHA256:
         raise RuntimeError("post-GD16 guest source changed")
@@ -165,18 +165,22 @@ def main() -> dict:
     with redirect_stdout(status_text), redirect_stderr(io.StringIO()):
         entry.main([])
     status = json.loads(status_text.getvalue())
-    if status.get("physical_entry_enabled") or status.get("physical_writer_enabled"):
-        raise RuntimeError("disabled no-port status misreported")
+    if not status.get("physical_entry_enabled") or not status.get("physical_writer_enabled"):
+        raise RuntimeError("armed no-port status misreported")
     with (patch.object(recovery, "serial_python", forbidden_serial),
           patch.object(recovery, "ensure_client", forbidden_serial)):
-        for args in (("--port", "UNUSED", "--arm-token", "WRONG-TOKEN"),
-                     ("--port", "WRONG-PORT", "--arm-token", config.token)):
+        for args, expected in (
+                (("--port", "UNUSED", "--arm-token", "WRONG-TOKEN"),
+                 "exact reviewed stage arm token"),
+                (("--port", "WRONG-PORT", "--arm-token", config.token),
+                 "physical stage entry and writer remain disabled")):
             try:
                 entry.main(list(args))
-            except SystemExit:
-                pass
+            except RuntimeError as exc:
+                if expected not in str(exc):
+                    raise RuntimeError("armed CLI refused for another reason") from exc
             else:
-                raise RuntimeError("disabled CLI reached a backend")
+                raise RuntimeError("armed CLI reached a backend")
     if (entry.core.digest(offline.stage_output(16) / "boundary.json") != parent_before or
             original.verify_static() != original_before or
             (config.output.exists(), config.entry_lock.exists()) != fixed_before):
@@ -188,9 +192,9 @@ def main() -> dict:
                "backup_exports": 13,
                "persistent_delta": "exactly GD17 256-byte block",
                "signed_region_unchanged": True,
-               "disabled_no_port_wrong_token_wrong_port_stale_wrong_status_corrupt_target_replay_refused": True,
+               "armed_no_port_wrong_token_wrong_port_stale_wrong_status_corrupt_target_replay_refused": True,
                "ambiguous_writer_claim_retained": True,
-               "physical_writer_enabled": False,
+               "physical_writer_enabled": True,
                "batch_stopped_for_review": True,
                "guest_limits": ["identity and 13 exports use pinned guest fixture",
                                 "RAM deletion is modeled by guest bridge",
