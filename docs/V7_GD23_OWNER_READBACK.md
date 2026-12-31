@@ -29,3 +29,11 @@ the interrupted automatic postflight chronology or a photo-backed block
 result. Keep GD23 **provisional** and do not replay its writer or start GD24.
 The disabled, one-use RAM cleanup candidate for `GDBK23` remains off; it
 requires separately reviewed evidence and will not write flash.
+
+`python tools/verify_gd23_post_report_saved.py` rechecks the saved GD23
+one-use claim, the `GDNEXT 88` photo, the source-matched `GDBK23` export,
+the post-report directory, and all 13 raw Archive exports without opening
+USB. It returns `POST_REPORT_FILES_MATCH` and explicitly leaves GD23
+provisional. A changed-export control was refused. The owner's `GDBLOCK 44`
+line is still a conversation report, so this offline check cannot certify
+that line or authorize GD24.
