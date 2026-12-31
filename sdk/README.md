@@ -12,6 +12,11 @@ the physical runner. These files are not a calculator release.
 | Lifecycle | Guest USB replaced one EVOP carrier under the same name, launched the new code after GarbageCollect, and restored EvoColor fallback after deletion. Desktop update/remove commands export the old carrier first; backup restore has fake USB controls. | OS App management actions and hardware validation. |
 | Workflow | Project build, inspection, archived `.8py2` packaging, guarded USB send/update/remove/restore, menu packaging, emulator debugging, and a reproducible v7 offline installer ZIP. | Hardware send and debug instructions after controlled device validation. |
 
+The [combined-runner EVOP/1 conformance gate](../docs/EVOP_ABI_COMBINED_GUEST.md)
+checks a new linked program, malformed containers, error-to-Home handling,
+GarbageCollect relaunch, and the exact 32 KiB image limit on copied emulator
+flash. It does not exercise the physical runner.
+
 The desktop USB installer checks and resumes guarded GCFIXD stages, then
 transfers archived GCFIXC modules. Its v7 package passed 41 guest stages,
 four refusal controls, status boundaries, five wrapper transfers, compact
