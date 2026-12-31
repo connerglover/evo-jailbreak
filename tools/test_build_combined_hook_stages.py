@@ -2,13 +2,17 @@
 
 import hashlib
 from dataclasses import replace
+import json
 from pathlib import Path
+import shutil
 import struct
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
 
 from archive_checkpoint_scan import ARCHIVE_TOP
+from build import compile_payload
 from build_combined_hook_stages import MeasuredLayout, build, validate
 from build_segmented_app_installer import fnv1a
 
@@ -24,21 +28,22 @@ def header(length: int) -> bytes:
     return bytes(raw)
 
 
-def fixture():
+def fixture(data_size=1024, full=False):
     flash = bytearray(b"EVOFLASH" + b"\0" * 8 + b"\xff" * 0x1000000)
     old_data = ARCHIVE_TOP - 512
     old = bytearray(b"\xaa" * 512)
     old[20:28] = b"GCFIXC\0\0"
     flash[16 + old_data:16 + ARCHIVE_TOP] = old
     flash[16 + ARCHIVE_TOP:16 + ARCHIVE_TOP + 44] = header(512)
-    data = bytearray(b"\xff" * 1024)
+    data = bytearray(((i * 37 + 11) & 255 for i in range(data_size)) if full
+                     else b"\xff" * data_size)
     data[20:28] = b"GCFIXC\0\0"
     data[256:260] = b"ABCD"
     layout = MeasuredLayout(hashlib.sha256(flash).hexdigest(), old_data - 44,
                             old_data, ARCHIVE_TOP, 512,
                             fnv1a(bytes(old) + header(512)),
                             ((ARCHIVE_TOP, fnv1a(header(512))),))
-    return bytes(flash), bytes(data), header(1024), layout
+    return bytes(flash), bytes(data), header(data_size), layout
 
 
 def fake_compile(*args):
@@ -48,6 +53,31 @@ def fake_compile(*args):
 
 
 class CombinedStagesTest(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("arm-none-eabi-gcc") and
+                         shutil.which("arm-none-eabi-readelf"), "GNU ARM toolchain absent")
+    def test_real_compiler_all_stages_for_14080_bytes(self):
+        source, data, meta, layout = fixture(14080, full=True)
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "stages"
+            result = build(output, source, data, meta, layout)
+            self.assertEqual(len(result["stages"]), 58)
+            self.assertEqual(result["data_sha256"], hashlib.sha256(data).hexdigest())
+            self.assertEqual(result["header_sha256"], hashlib.sha256(meta).hexdigest())
+            self.assertEqual(json.loads((output / "manifest.json").read_text()), result)
+            for stage in result["stages"]:
+                src = Path(stage["source"])
+                program = Path(stage["program"])
+                self.assertEqual(hashlib.sha256(src.read_bytes()).hexdigest(),
+                                 stage["source_sha256"])
+                self.assertEqual(hashlib.sha256(program.read_bytes()).hexdigest(),
+                                 stage["program_sha256"])
+                payload, _ = compile_payload(src, output / program.stem)
+                self.assertLessEqual(len(payload), 32768)
+                relocation = subprocess.check_output(
+                    ("arm-none-eabi-readelf", "-r",
+                     str(output / program.stem / "payload.o")), text=True)
+                self.assertIn("There are no relocations", relocation)
+
     def test_stage_sources_and_hashes(self):
         source, data, meta, layout = fixture()
         with tempfile.TemporaryDirectory() as folder, \

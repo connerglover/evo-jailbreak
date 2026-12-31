@@ -17,6 +17,7 @@ import hashlib
 import json
 from pathlib import Path
 import struct
+import sys
 import tempfile
 
 from audit_launcher_registry import ROOT, audit
@@ -210,7 +211,7 @@ def make_stage(output_dir: Path, index: int, label: str, target: int,
             raise RuntimeError(f"stage placeholder missing: {key}")
         assembly = assembly.replace(key, replacement)
     source.write_text(assembly, encoding="utf-8")
-    run(output_dir / f"stage-{index:02d}-{label}-build.txt", "python",
+    run(output_dir / f"stage-{index:02d}-{label}-build.txt", sys.executable,
         str(ROOT / "tools/build.py"), str(source), "--output", str(program))
     return {"index": index, "label": label, "target_vma": f"0x{target:08x}",
             "bytes": len(contents), "content_sha256": hashlib.sha256(contents).hexdigest(),

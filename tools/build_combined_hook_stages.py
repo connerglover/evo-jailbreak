@@ -18,6 +18,7 @@ import hashlib
 import json
 from pathlib import Path
 import struct
+import sys
 
 from archive_checkpoint_scan import ARCHIVE_FLOOR, ARCHIVE_TOP, entries
 from build_gc_fix14 import Layout, retire_source
@@ -145,7 +146,7 @@ def build(output: Path, source: bytes, data: bytes, header: bytes,
     retire_file = output / f"stage-{index:02d}-retire.S"
     retire_program = output / f"stage-{index:02d}-retire.py"
     retire_file.write_text(retirement, encoding="utf-8")
-    run(output / f"stage-{index:02d}-retire-build.txt", "python",
+    run(output / f"stage-{index:02d}-retire-build.txt", sys.executable,
         str(ROOT / "tools/build.py"), str(retire_file), "--output", str(retire_program))
     stages.append({"index": index, "label": "retire-old-GCFIXC",
                    "target_vma": f"0x{layout.old_header + 4:08x}", "bytes": 1,
