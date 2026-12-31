@@ -43,3 +43,19 @@ evidence pins, and a `--port COM4` argument. It does not prove that the
 physical GD23 block was written. The current candidate has no USB backend.
 The suite passed at `.build/gd23-ambiguity-guest-_h7fn6i4/summary.json`;
 the physical state remained `AWAITING_READBACK`.
+
+## Disabled USB adapter
+
+`tools/run_gd23_reconciliation_physical_entry.py` implements the same
+read-only sequence with a concrete USB backend, but both physical flags are
+`False` and its token is `REVIEW-REQUIRED`. Its default command is status
+only. It uses a new `GD23-reconciliation` output and a separate one-use lock;
+the original GD23 claim, lock, and incomplete stage folder stay in place.
+The adapter writes a separate readback receipt only after source-built
+screenshots, event order, identity, empty Python RAM, and all 13 baseline
+exports pass. It has no writer method and does not create the original
+`GD23/boundary.json`. Independent review and an explicit arming change are
+required before any physical USB invocation.
+The disabled adapter's disposable success and refusal suite passed at
+`.build/gd23-reconcile-entry-guest-iah47_zm/summary.json`; the original
+claim/event/lock hashes and all fixed physical paths remained unchanged.
