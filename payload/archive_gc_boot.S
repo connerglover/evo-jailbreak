@@ -260,6 +260,20 @@ second_next:
     str r1,[r0,#8]
 #endif
 #endif
+#ifdef EVO_HOME18_RUNTIME_EVIC_GUEST
+    /* Rebuild both Home icon RAM buffers from active EVIC Archive records.
+     * The guest-only decoder validates both before replacing either. */
+    ldr r0,[r5,#16]
+    subs r0,r5,r0
+    movw r2,#EVO_GC_EVIC_LOADER_OFFSET
+    add r0,r2
+    adds r0,#1
+    ldr r1,=0x20164830
+    str r0,[r1]
+    mov r3,r0
+    movs r0,#0
+    blx r3
+#endif
     ldr r1,=0x20163000
     ldr r0,=0x20140630
     str r1,[r0]

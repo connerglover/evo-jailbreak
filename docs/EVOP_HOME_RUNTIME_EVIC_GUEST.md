@@ -1,0 +1,36 @@
+# Archive resident Home icons (guest experiment)
+
+`tools/build_evop_home_runtime_guest.py` builds a disposable GCFIXC variant that
+loads the active `CTICON` and `GPICON` EVIC/1 Python variables from Archive on
+boot. Both records must be present, valid, and uniquely named. The loader checks
+their Archive headers, Python wrappers, EVIC dimensions, CRC32, and selected
+versus idle accent. It converts the 12×12 pixels to 64×64 Home icon assets in
+RAM. If either record fails validation, both icons use the built-in fallback
+pair. This prevents a mixed icon pair after a partial replacement.
+
+The guest Home provider changes the accent with selection. It also repaints the
+two RAM assets when Home replaces the tiles with stock artwork during a redraw.
+The icon files remain ordinary Archive variables: a guest USB delete or
+replacement takes effect on the next boot without rebuilding GCFIXC.
+
+Run the disposable emulator check with:
+
+```powershell
+python tools/validate_evop_home_runtime_guest.py
+```
+
+The check transfers EVIC files with the guest USB protocol and verifies exact
+selected and idle pixels, replacement, missing and damaged record fallback,
+GarbageCollect, Reset RAM, cold boot, App launches, Apps-list access, active
+Archive hashes, and unchanged signed images. Its summary is written under
+`.build/evop-home-runtime-*/summary.json`. This is emulator evidence only; no
+calculator installation package is produced.
+
+## Integration boundary
+
+This runtime icon GCFIXC and the 7,168-byte auto-EVOP/stage-resume GCFIXC are
+separate, mutually exclusive guest variants. They have not been linked or
+validated together. Passing each variant's own tests does not establish a
+combined icon, GC, and installer lifecycle. The builder verifies that the
+pinned physical GCFIXC SHA-256 remains
+`bfc9624bc997d9a5e4c32fcc44a8c7ea72968eb91b069c3b40513fd5a0a913ba`.

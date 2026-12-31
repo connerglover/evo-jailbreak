@@ -83,16 +83,32 @@ evo_hover_draw:
     bne draw_done
     ldr r0,=0x200879ae
     ldrh r1,[r0]
+#ifdef EVO_HOME18_RUNTIME_EVIC_GUEST
+    ldr r2,=0x20164800
+    ldrh r2,[r2]
+#else
     ldr r2,=EVO_HOVER_CORNER
+#endif
     cmp r1,r2
+#ifdef EVO_HOME18_RUNTIME_EVIC_GUEST
+    bne draw_restore
+#else
     bne draw_done
+#endif
     ldr r0,=0x20087a3a
     ldrh r1,[r0]
-#ifdef EVO_HOME18_ASSETS_GUEST
+#ifdef EVO_HOME18_RUNTIME_EVIC_GUEST
+    ldr r2,=0x20164808
+    ldrh r2,[r2]
+#elif defined(EVO_HOME18_ASSETS_GUEST)
     ldr r2,=EVO_HOVER_SECOND_CORNER
 #endif
     cmp r1,r2
+#ifdef EVO_HOME18_RUNTIME_EVIC_GUEST
+    bne draw_restore
+#else
     bne draw_done
+#endif
     push {lr}
     ldr r1,=0x200e6504
     ldrh r7,[r1]
@@ -109,18 +125,47 @@ evo_hover_draw:
 #endif
     str r1,[r0]
     ldr r0,=0x200879ae
+#ifdef EVO_HOME18_RUNTIME_EVIC_GUEST
+    ldr r5,=0x20164800
+    ldrh r1,[r5,#6]
+    ldr r2,=0x20163000
+    add r1,r2
+    ldrh r2,[r5,#2]
+    ldrh r3,[r5,#4]
+#else
     ldr r1,=(0x20163000 + EVO_HOVER_PALETTE_OFFSET)
     ldr r2,=EVO_HOVER_SELECTED
     ldr r3,=EVO_HOVER_IDLE
+#endif
     movs r4,#16
     bl repaint_icon
     ldr r0,=0x20087a3a
+#ifdef EVO_HOME18_RUNTIME_EVIC_GUEST
+    ldr r5,=0x20164808
+    ldrh r1,[r5,#6]
+    ldr r2,=0x20163800
+    add r1,r2
+    ldrh r2,[r5,#2]
+    ldrh r3,[r5,#4]
+#else
     ldr r1,=(0x20163800 + EVO_HOVER_SECOND_PALETTE_OFFSET)
     ldr r2,=EVO_HOVER_SECOND_SELECTED
     ldr r3,=EVO_HOVER_SECOND_IDLE
+#endif
     movs r4,#17
     bl repaint_icon
     pop {pc}
+#ifdef EVO_HOME18_RUNTIME_EVIC_GUEST
+draw_restore:
+    push {r0-r7,lr}
+    sub sp,#4
+    movs r0,#1
+    ldr r1,=0x20164830
+    ldr r1,[r1]
+    blx r1
+    add sp,#4
+    pop {r0-r7,pc}
+#endif
 repaint_icon:
     cmp r7,r4
     ite eq
@@ -218,7 +263,9 @@ draw_done:
 
 #ifdef EVO_GC_RUNNER
 /* ABI tick source: the already chained SysTick counter. */
-#ifdef EVO_HOME18_GUEST
+#ifdef EVO_HOME18_RUNTIME_EVIC_GUEST
+.org 768
+#elif defined(EVO_HOME18_GUEST)
 .org 240
 #else
 .org 160
