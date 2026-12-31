@@ -37,7 +37,21 @@ hardware evidence. The current one-use request cannot promise an unattended
 return to Home or automatic resumption of a Python controller, which Reset
 RAM deletes.
 
-The next experiment is a disposable thread-context callback after listener
-registration, or an OS-supported ISR-safe event queue. It must
+`python tools/probe_v7_e_prompt_thread_context_guest.py` then compared the
+actual Enter dispatcher with the waiting prompt. Both are in Thread mode
+(`IPSR=0`), but the waiting stack pointer is `0x2003a428` and the real Enter
+dispatcher uses `0x2009aa90`. The no-key guest executed no input-task
+instructions in a bounded five-million-cycle trace. A debugger-forced call
+from the idle Thread-mode stack reached neither listener `0x00481738` nor
+Home; it left the prompt, consumed marker, and protected flash intact with
+one total reset. Evidence:
+`.build/v7-E-prompt-context-h4t5bxa7/summary.json`. This negative control
+does not emulate an OS-scheduled input task. The emulator's keypad row
+registers are read-only to guest writes, so a RAM hook cannot create a
+hardware key press by writing the keypad matrix.
+
+The next experiment needs an OS-supported way to wake the keypad/UI task
+with a queued event, or a proven callback that runs in that task after the
+prompt listener is registered. It must
 prove one Home transition, no reset loop, `EVRST` replay refusal, and exact
 Archive and signed-image retention before any hardware package is built.
