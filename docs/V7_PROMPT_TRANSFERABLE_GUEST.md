@@ -143,7 +143,9 @@ relaunch was idempotent. GarbageCollect moved the marker byte to
 post-GC relaunch found it without writing. A later OS Reset RAM stopped at
 the ordinary **RAM Cleared / PRESS ANY KEY** prompt until the guest supplied
 Enter. The original first 13 active Archive record hashes remained present.
-Evidence: `.build/v7-prompt-completion-1bhrungq/summary.json`.
+The Archive scan rejects oversized lengths before alignment can wrap.
+The full lifecycle was rerun after that guard change. Evidence:
+`.build/v7-prompt-completion-rulmtu_g/summary.json`.
 
 The carrier was opened with emulator keys in this lifecycle test. The
 RAM-only no-key queue proof above does not establish a transferable guarded

@@ -41,8 +41,9 @@ static volatile uint32_t *find_marker(void) {
         if (header[0] == 0xffffffffu) { ended = 1u; break; }
         if (header[0] != 0x23455432u) return 0;
         uint32_t size = header[4];
+        if (!size || size > cursor - ARCHIVE_FLOOR - 44u) return 0;
         uint32_t padded = (size + 3u) & ~3u;
-        if (!size || padded > cursor - ARCHIVE_FLOOR - 44u) return 0;
+        if (padded < size || padded > cursor - ARCHIVE_FLOOR - 44u) return 0;
         if (((volatile uint8_t *)header)[4] == 255u && header[3] == 17u) {
             if (size == 56u && header[6] == 10u &&
                     header[7] == 0xe815e804u && header[8] == 0xe812e811u &&
