@@ -19,7 +19,7 @@ from audit_launcher_registry import ROOT
 from build_v7_auto_evop_hook_guest import SOURCE
 from probe_apps_menu_regression import KEYS as APPS_KEYS, FIXED_APPS_LIST_SHA256
 from validate_archive_wrap import KEYS as PYTHON_KEYS, run
-from validate_evop_home18_persistent_guest import guest_run
+from validate_evop_home18_persistent_guest import assert_home, guest_run
 from validate_layout_gc_recovery import GC_DONE_SHA256, GC_MENU_SHA256
 from validate_layout_app_installer import INSTALL_SHA256, screenshot_matches
 from validate_resident_stage_gc import active_hashes
@@ -27,8 +27,6 @@ from validate_resident_stage_gc import active_hashes
 
 SIGNED = slice(16 + 0x380000, 16 + 0x680000)
 PERSISTENT = slice(16 + 0x380000, 16 + 0x1000000)
-COLD_HOME_SHA256 = "c35db1a28f0b956201620b3dff56f8c14ec9745cf35b08df2ae746f6f263cdfa"
-POST_GC_HOME_SHA256 = "113d2b3019be90b213f201f8217127b5fa7e5ecf44f2cb03c03e9a3289f6d6fe"
 
 
 def sha(raw: bytes) -> str:
@@ -88,8 +86,8 @@ def main(output: Path) -> dict:
     if installed[SIGNED] != source[SIGNED]:
         raise RuntimeError("installed guest signed bytes differ")
     home, home_screen = guest_run(output, "installed-cold-home", cli, bundle, flash)
-    if (sha(home_screen.read_bytes()) != COLD_HOME_SHA256 or
-            flash.read_bytes()[PERSISTENT] != installed[PERSISTENT]):
+    assert_home(cli, bundle, flash, home)
+    if flash.read_bytes()[PERSISTENT] != installed[PERSISTENT]:
         raise RuntimeError("installed hook cold boot changed flash or Home")
     selected, selected_screen = guest_run(
         output, "installed-icon-selected", cli, bundle, flash, home,
@@ -119,8 +117,8 @@ def main(output: Path) -> dict:
             active_hashes(compacted) != baseline or compacted[SIGNED] != source[SIGNED]):
         raise RuntimeError("GarbageCollect changed active Archive or signed bytes")
     cold, cold_screen = guest_run(output, "installed-post-gc-cold", cli, bundle, flash)
-    if (sha(cold_screen.read_bytes()) != POST_GC_HOME_SHA256 or
-            compacted[SIGNED] != flash.read_bytes()[SIGNED]):
+    assert_home(cli, bundle, flash, cold)
+    if compacted[SIGNED] != flash.read_bytes()[SIGNED]:
         raise RuntimeError("post-GarbageCollect cold boot changed Home or signed bytes")
     _, after_screen = guest_run(
         output, "installed-post-gc-icon", cli, bundle, flash, cold,
