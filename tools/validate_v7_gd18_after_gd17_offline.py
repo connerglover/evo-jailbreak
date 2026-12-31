@@ -113,13 +113,8 @@ def main() -> dict:
             raise RuntimeError("wrong GD17 pin was accepted")
     finally:
         continuation.REVIEWED_PARENT_SHA256[18] = saved_pin
-    try:
-        continuation.reviewed_parent(19)
-    except RuntimeError as exc:
-        if "not reviewed/pinned" not in str(exc):
-            raise RuntimeError("GD19 parent refused for another reason") from exc
-    else:
-        raise RuntimeError("GD19 ran without a reviewed GD18 certificate")
+    if continuation.reviewed_parent(19)["sha256"] != continuation.REVIEWED_PARENT_SHA256[19]:
+        raise RuntimeError("reviewed GD18 certificate differs")
     if (continuation.digest(continuation.stage_output(17) / "boundary.json") != parent_before or
             original.verify_static() != original_before):
         raise RuntimeError("physical GD17 or original GD11 evidence changed")
@@ -130,7 +125,7 @@ def main() -> dict:
                "signed_region_unchanged": True,
                "wrong_parent_preflight_backup_identity_stale_refused": True,
                "ambiguous_intent_preserved": True,
-               "GD19_requires_new_parent_pin": True,
+               "GD19_parent_pin_reviewed": True,
                "guest_limits": ["device info and 13 exports use pinned guest fixture",
                                 "RAM deletion is modeled by guest bridge",
                                 "physical serial timing is untested"],
