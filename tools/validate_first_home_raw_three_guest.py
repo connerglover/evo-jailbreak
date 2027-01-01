@@ -41,16 +41,24 @@ CALLBACK_AT = 28000
 WRAPPER_AT = 4552
 MARKER = 0x2014065c
 MANIFEST_NAME = "COMBHS"
-HASH_CHARS = 3 * 64
-TOKEN_CHARS = 3 * 16
-SIZE_CHARS = 3 * 4
 DIGEST_CHARS = 64
 
 
-def manifest_record(values: tuple[str, str, str, str] | None = None):
+def names_for(stages: int) -> tuple[str, ...]:
+    if stages not in (3, 4):
+        raise ValueError("three or four raw stages required")
+    return tuple(f"COMB{chr(ord('A') + i)}" for i in range(stages))
+
+
+def manifest_record(values: tuple[str, str, str, str] | None = None,
+                    *, stages: int = 3):
+    names_for(stages)
     hashes, tokens, sizes, digest = values or (
-        "0" * HASH_CHARS, "0" * TOKEN_CHARS,
-        "0" * SIZE_CHARS, "0" * DIGEST_CHARS)
+        "0" * (stages * 64), "0" * (stages * 16),
+        "0" * (stages * 4), "0" * DIGEST_CHARS)
+    if tuple(map(len, (hashes, tokens, sizes, digest))) != (
+            stages * 64, stages * 16, stages * 4, DIGEST_CHARS):
+        raise ValueError("manifest field lengths differ")
     source = (f"H='{hashes}'\nT='{tokens}'\nS='{sizes}'\nD='{digest}'\n").encode("ascii")
     for extra in range(4):
         try:
@@ -93,16 +101,21 @@ evo_entry:
 
 def controller_source(records, offsets, journal_data: int, manifest_data: int,
                       manifest_offsets: tuple[int, int, int, int]) -> str:
+    stages = len(records)
+    names_for(stages)
+    if len(offsets) != stages:
+        raise ValueError("carrier offsets differ")
     # Compile with zero digest words. Every expected full-record SHA and token
     # is loaded from the host-seeded COMBHS record at boot, not embedded in E.
     zeros = [(address, b"\0" * len(record)) for address, record in records]
     source = sha_source(zeros[:2])
-    address, record = zeros[2]
-    constants = [address, len(record)] + [0] * 8
+    constants = []
+    for address, record in zeros[2:]:
+        constants.extend((address, len(record), *([0] * 8)))
     extra = "\\n".join("    .word " + ",".join(f"0x{x:08x}" for x in constants[i:i + 4])
                       for i in range(0, len(constants), 4))
-    source = source.replace("2:\\n", extra + "\\n2:\\n").replace("m<2", "m<3")
-    if source.count("m<3") != 1:
+    source = source.replace("2:\\n", extra + "\\n2:\\n").replace("m<2", f"m<{stages}")
+    if source.count(f"m<{stages}") != 1:
         raise RuntimeError("SHA template changed")
     source = source.replace(
         "if (h[i]!=params[m*10+2+i]) return 91;",
@@ -140,7 +153,7 @@ static __attribute__((always_inline)) inline uint32_t hexshort(const volatile ui
                           + " && ".join(f"header[{7+i}]==0x{value:08x}u"
                                          for i, value in enumerate(row))
                           + f") ++found[{index}];")
-    manifest_bytes, manifest_header, _ = manifest_record()
+    manifest_bytes, manifest_header, _ = manifest_record(stages=stages)
     manifest_head = manifest_data + len(manifest_bytes)
     manifest_words = [int.from_bytes(manifest_header[at:at+4], "little")
                       for at in (28, 32, 36, 40)]
@@ -149,7 +162,7 @@ static __attribute__((always_inline)) inline uint32_t hexshort(const volatile ui
     h, t, s, d = manifest_offsets
     chain = f'''
     /* Full Archive chain and one active copy of each exact carrier. */
-    uint32_t cursor=0x00ffffd4u, found[3]={{0u,0u,0u}},
+    uint32_t cursor=0x00ffffd4u, found[{stages}]={{{','.join('0u' for _ in records)}}},
              manifest_found=0u, free_at=0u;
     for(uint32_t n=0;n<128u;++n) {{
         const volatile uint32_t *header=(const volatile uint32_t *)cursor;
@@ -166,7 +179,7 @@ static __attribute__((always_inline)) inline uint32_t hexshort(const volatile ui
         }}
         cursor-=padded+44u;
     }}
-    if(!free_at || found[0]!=1u || found[1]!=1u || found[2]!=1u ||
+    if(!free_at || {' || '.join(f'found[{i}]!=1u' for i in range(stages))} ||
        manifest_found!=1u) return 91;
     const volatile uint8_t *expected=(const volatile uint8_t*)0x{manifest_data+h:08x}u;
     const volatile uint8_t *tokens=(const volatile uint8_t*)0x{manifest_data+t:08x}u;
@@ -191,13 +204,13 @@ static __attribute__((always_inline)) inline uint32_t hexshort(const volatile ui
     if((crc^0xffffffffu)!=((const volatile uint32_t*)j)[12]) return 99;
     for(uint32_t i=52u;i<64u;++i) if(j[i]!=0u) return 99;
     for(uint32_t i=64u+43u*8u;i<1024u;++i) if(j[i]!=255u) return 99;
-    uint32_t progress=3u, gap=0u;
+    uint32_t progress={stages}u, gap=0u;
     for(uint32_t i=0;i<43u;++i) {{
         const volatile uint8_t *slot=j+64u+i*8u;
         uint32_t erased=1u,match=1u,first=1u;
         for(uint32_t k=0;k<8u;++k) {{
             if(slot[k]!=255u) erased=0u;
-            if(i<3u) {{
+            if(i<{stages}u) {{
                 uint32_t hi=digit(tokens[i*16u+k*2u]);
                 uint32_t lo=digit(tokens[i*16u+k*2u+1u]);
                 if(hi>15u||lo>15u) return 99;
@@ -205,7 +218,7 @@ static __attribute__((always_inline)) inline uint32_t hexshort(const volatile ui
                 if(k<4u && slot[k]!=(hi<<4|lo)) first=0u;
             }}
         }}
-        if(i>=3u) {{if(!erased) return 99; continue;}}
+        if(i>={stages}u) {{if(!erased) return 99; continue;}}
         if(!gap && match) continue;
         if(!gap && (erased || first)) {{progress=i;gap=1u;continue;}}
         if(!erased) return 99;
@@ -216,9 +229,9 @@ static __attribute__((always_inline)) inline uint32_t hexshort(const volatile ui
     source = source.replace(marker, marker + chain)
     execute = f'''
     volatile uint8_t *code=(volatile uint8_t*)0x20173000u;
-    for(uint32_t m=progress;m<3u;++m) {{
+    for(uint32_t m=progress;m<{stages}u;++m) {{
         uint32_t count=hexshort(sizes+m*4u);
-        uint32_t at=m==0u?{offsets[0]}u:(m==1u?{offsets[1]}u:{offsets[2]}u);
+        uint32_t at={' : '.join(f'm=={i}u?{offsets[i]}u' for i in range(stages-1))} : {offsets[-1]}u;
         if(count==0u||count>4096u) return 95;
         const volatile uint8_t *hex=(const volatile uint8_t*)(params[m*10]+at);
         for(uint32_t i=0;i<count;++i) {{
@@ -246,7 +259,8 @@ static __attribute__((always_inline)) inline uint32_t hexshort(const volatile ui
     return source.replace(tail, execute)
 
 
-def seeded_source(output: Path, source: bytes, *, controller: bytes = b""):
+def seeded_source(output: Path, source: bytes, *, controller: bytes = b"",
+                  stages: int = 3):
     (output / "e-base").mkdir(parents=True)
     e_base, e_header, _ = candidate(source, output / "e-base")
     if len(e_base) != 12288 or e_base[544:548] != bytes.fromhex("40f21702"):
@@ -266,20 +280,22 @@ def seeded_source(output: Path, source: bytes, *, controller: bytes = b""):
     free = entries(source)[-1].data - 44
     e_data = free - E_BYTES
     free = append(image, free, bytes(e), bytes(e_head))
-    blank, mhead, offsets = manifest_record()
+    blank, mhead, offsets = manifest_record(stages=stages)
     manifest_data = free - len(blank)
     append(image, free, blank, mhead)
     return bytes(image), e_data, manifest_data, offsets
 
 
-def prepare(output: Path, source: bytes, hook_data: bytes, hook_header: bytes):
+def prepare(output: Path, source: bytes, hook_data: bytes, hook_header: bytes,
+            *, stages: int = 3):
+    carrier_names = names_for(stages)
     provisional_source, e_data, manifest_data, manifest_offsets = seeded_source(
-        output / "provisional", source)
+        output / "provisional", source, stages=stages)
     # Only the fixed carrier and journal geometry is needed to compile E.
     # Avoid compiling 43 stages against placeholder E bytes.
     free = entries(provisional_source)[-1].data - 44
     records, offsets = [], []
-    for name in ("COMBA", "COMBB", "COMBC"):
+    for name in carrier_names:
         data, header, offset = carrier(name, b"\xff" * 3000)
         address = free - len(data)
         records.append((address, data + header))
@@ -294,26 +310,26 @@ def prepare(output: Path, source: bytes, hook_data: bytes, hook_header: bytes):
     c_file.write_text(c_source, encoding="ascii")
     controller, _ = compile_payload(c_file, output / "controller-build")
     final_source, final_e, final_manifest, final_offsets = seeded_source(
-        output / "final", source, controller=controller)
+        output / "final", source, controller=controller, stages=stages)
     if (final_e, final_manifest, final_offsets) != (e_data, manifest_data, manifest_offsets):
         raise RuntimeError("final E or manifest changed geometry")
     (flash, manifest, actual_journal, digest, targets,
      actual_records, actual_offsets, payloads) = fixture(
-        output / "final-fixture", final_source, hook_data, hook_header)
+        output / "final-fixture", final_source, hook_data, hook_header, carrier_names)
     if (actual_journal, [(a, len(r)) for a, r in actual_records], actual_offsets) != (
             journal_data, [(a, len(r)) for a, r in records], offsets):
         raise RuntimeError("E/controller changed carrier or journal geometry")
     values = ("".join(hashlib.sha256(raw).hexdigest() for _, raw in actual_records),
-              "".join(_token(digest, i).hex() for i in range(3)),
+              "".join(_token(digest, i).hex() for i in range(stages)),
               "".join(f"{len(p):04x}" for p in payloads), digest.hex())
-    filled, filled_head, new_offsets = manifest_record(values)
-    old_manifest, old_head, _ = manifest_record()
+    filled, filled_head, new_offsets = manifest_record(values, stages=stages)
+    old_manifest, old_head, _ = manifest_record(stages=stages)
     if len(filled) != len(old_manifest) or filled_head != old_head or new_offsets != manifest_offsets:
         raise RuntimeError("filled COMBHS record changed geometry")
     result = bytearray(flash)
     result[16+manifest_data:16+manifest_data+len(filled)] = filled
     result = bytes(result)
-    layout = scoped_layout(result, journal_data)
+    layout = scoped_layout(result, journal_data, carrier_names)
     validate_stages(result, hook_data, hook_header, layout, 256)
     rebuilt = build_stages(output / "filled-stages", result, hook_data, hook_header, layout)
     if binding(rebuilt, hook_data, hook_header)[0] != digest:
@@ -342,7 +358,9 @@ def boot_case(output: Path, label: str, image: bytes, cli: Path, bundle: Path) -
             "screen_sha256": hashlib.sha256(screen.read_bytes()).hexdigest()}
 
 
-def load_fixture(previous: Path, hook_data: bytes, hook_header: bytes):
+def load_fixture(previous: Path, hook_data: bytes, hook_header: bytes,
+                 *, stages: int = 3):
+    carrier_names = names_for(stages)
     seeded = (previous / "host-seeded-before-boot.flash").read_bytes()
     manifest = json.loads((previous / "final-fixture/installed-carrier-stages/manifest.json")
                           .read_text("utf-8"))
@@ -351,18 +369,19 @@ def load_fixture(previous: Path, hook_data: bytes, hook_header: bytes):
     if seeded[16+journal_data+INNER_AT+16:16+journal_data+INNER_AT+48] != digest:
         raise RuntimeError("saved fixture journal binding differs")
     carriers = [next(r for r in entries(seeded) if r.name == name)
-                for name in ("COMBA", "COMBB", "COMBC")]
+                for name in carrier_names]
     records = [(r.data, seeded[16+r.data:16+r.header+44]) for r in carriers]
     manifest_item = next(r for r in entries(seeded) if r.name == MANIFEST_NAME)
-    sizes_at = manifest_record()[2][2]
+    sizes_at = manifest_record(stages=stages)[2][2]
     sizes = seeded[16+manifest_item.data+sizes_at:
-                   16+manifest_item.data+sizes_at+SIZE_CHARS].decode("ascii")
-    payloads = [b"\0" * int(sizes[i:i+4], 16) for i in range(0, SIZE_CHARS, 4)]
+                   16+manifest_item.data+sizes_at+stages*4].decode("ascii")
+    payloads = [b"\0" * int(sizes[i:i+4], 16) for i in range(0, stages*4, 4)]
     controller = (previous / "controller-build/payload.bin").read_bytes()
     return seeded, manifest, journal_data, digest, targets, records, payloads, len(controller)
 
 
-def main(reuse_fixture: Path | None = None):
+def main(reuse_fixture: Path | None = None, *, stages: int = 3):
+    names_for(stages)
     source = SOURCE.read_bytes()
     if sha(source) != SOURCE_SHA256:
         raise RuntimeError("pinned OS 7.1 source differs")
@@ -373,25 +392,27 @@ def main(reuse_fixture: Path | None = None):
     bundle = ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2"
     cli = ROOT.parent / "ti84evo-emu/target/release/evo-cli.exe"
     audit(bundle)
-    output = Path(tempfile.mkdtemp(prefix="first-home-raw-three-", dir=ROOT / ".build"))
+    label = "three" if stages == 3 else "four"
+    output = Path(tempfile.mkdtemp(prefix=f"first-home-raw-{label}-", dir=ROOT / ".build"))
     print("OUTPUT", output, flush=True)
     if reuse_fixture is None:
-        parts = prepare(output, source, hook_data, hook_header)
+        parts = prepare(output, source, hook_data, hook_header, stages=stages)
     else:
-        parts = load_fixture(reuse_fixture, hook_data, hook_header)
+        parts = load_fixture(reuse_fixture, hook_data, hook_header, stages=stages)
     seeded, manifest, journal_data, digest, targets, records, payloads, code_bytes = parts
     (output / "host-seeded-before-boot.flash").write_bytes(seeded)
     expected = bytearray(seeded)
-    for index in range(3):
+    for index in range(stages):
         address, part = targets[index]
         expected[16+address:16+address+len(part)] = part
         slot = journal_data + INNER_AT + SLOTS_AT + index*8
         expected[16+slot:16+slot+8] = _token(digest, index)
     cases = {}
-    for label, progress in (("progress0", 0), ("progress1", 1), ("progress2", 2),
-                            ("progress3", 3), ("torn1", 1), ("tampered-carrier", 0),
-                            ("tampered-manifest", 0), ("duplicate-manifest", 0),
-                            ("tampered-journal", 0)):
+    cases_to_run = tuple((f"progress{i}", i) for i in range(stages + 1)) + (
+        ("torn1", 1), ("tampered-carrier", 0), ("tampered-last-carrier", 0),
+        ("tampered-manifest", 0),
+        ("duplicate-manifest", 0), ("tampered-journal", 0))
+    for label, progress in cases_to_run:
         image = bytearray(seeded)
         for i in range(progress):
             address, part = targets[i]
@@ -405,9 +426,11 @@ def main(reuse_fixture: Path | None = None):
             image[16+slot:16+slot+4] = _token(digest, 1)[:4]
         if label == "tampered-carrier":
             image[16+records[0][0]+100] ^= 1
+        if label == "tampered-last-carrier":
+            image[16+records[-1][0]+100] ^= 1
         if label == "tampered-manifest":
             manifest_item = next(r for r in entries(image) if r.name == MANIFEST_NAME)
-            hashes_at = manifest_record()[2][0]
+            hashes_at = manifest_record(stages=stages)[2][0]
             at = 16+manifest_item.data+hashes_at
             image[at] = ord("0") if image[at] != ord("0") else ord("1")
         if label == "duplicate-manifest":
@@ -446,7 +469,7 @@ def main(reuse_fixture: Path | None = None):
             progress_state, stage_state = action(inner(after, journal_data),
                 model_header(after[16+journal_header:16+journal_header+44]),
                 manifest, hook_data, hook_header, after)
-            if (progress_state.completed, stage_state) != (3, "erased") or case["marker"] != 85:
+            if (progress_state.completed, stage_state) != (stages, "erased") or case["marker"] != 85:
                 raise RuntimeError(f"{label}: first-Home journal progress or callback differs")
             completed = progress_state.completed
         if label == "progress0":
@@ -466,7 +489,7 @@ def main(reuse_fixture: Path | None = None):
                 "one_expected_reset": True,
                 "home_source": case["reset_ram"]["home_source"],
                 "persistent_exact": True}
-    result = {"scope": "host-seeded pre-GC first-Home raw three-stage resume; emulator only",
+    result = {"scope": f"host-seeded pre-GC first-Home raw {stages}-stage resume; emulator only",
               "output": str(output), "controller_bytes": code_bytes,
               "stage_bytes": [len(p) for p in payloads],
               "cases": cases, "terminal_magic_executed": False,

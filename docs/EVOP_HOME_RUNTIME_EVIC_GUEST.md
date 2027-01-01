@@ -26,6 +26,15 @@ Archive hashes, and unchanged signed images. Its summary is written under
 `.build/evop-home-runtime-*/summary.json`. This is emulator evidence only; no
 calculator installation package is produced.
 
+The separate `tools/validate_evop_home_evic_scan_capacity.py <fixture>`
+control appends ordinary Archive records until the chain has 66 headers,
+cold-boots that disposable flash, and checks both selected/idle art and the
+runtime decoder's RAM output. It covers the former 64-header scan boundary;
+the source fixture is an output directory from the command above. This does
+not test a 43-stage installer or the calculator's physical Archive limit.
+The older 64-record decoder fixture fails this control at the first icon's
+pixel 411, so the capacity check detects the original fallback behavior.
+
 ## Integration boundary
 
 This runtime icon GCFIXC and the 7,168-byte auto-EVOP/stage-resume GCFIXC are

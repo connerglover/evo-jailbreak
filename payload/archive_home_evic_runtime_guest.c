@@ -120,7 +120,9 @@ int evo_entry(uint32_t mode) {
     uint32_t icon_length[2] = {0, 0};
     uint32_t cursor = ARCHIVE_TOP;
     uint32_t ended = 0;
-    for (uint32_t record = 0; record < 64u; ++record) {
+    /* Each valid record moves cursor down at least 48 bytes. The address
+     * bound also permits icon lookup after a large archived installer. */
+    while (cursor >= ARCHIVE_FLOOR) {
         const uint8_t *header = (const uint8_t *)(uintptr_t)cursor;
         uint32_t magic = rd32(header);
         if (magic == 0xffffffffu) { ended = 1u; break; }

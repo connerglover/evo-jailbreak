@@ -149,10 +149,12 @@ def validate(source: bytes, data: bytes, header: bytes,
     if excluded:
         names = {name for _, _, name in excluded}
         if (names not in ({"COMBA", "COMBB"}, {"COMBA", "COMBB", "COMBC"},
-                          {"COMBA", "COMBB", "COMBC", "COMBHS"}) or
+                          {"COMBA", "COMBB", "COMBC", "COMBHS"},
+                          {"COMBA", "COMBB", "COMBC", "COMBD"},
+                          {"COMBA", "COMBB", "COMBC", "COMBD", "COMBHS"}) or
                 len(excluded) != len(names) or
                 len({(address, size) for address, size, _ in excluded}) != len(names)):
-            raise ValueError("exact COMBA/COMBB pair or COMBA/COMBB/COMBC trio required")
+            raise ValueError("exact COMBA/COMBB pair, trio, or four-carrier set required")
         for address, size, name in excluded:
             matches = [item for item in records if item.name == name]
             if (len(matches) != 1 or matches[0].type_id != 17 or

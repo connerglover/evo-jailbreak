@@ -47,11 +47,17 @@ This remains a host-seeded emulator checkpoint; the first-Home controller and
 full sequence are still open.
 A [first-Home three-stage control](FIRST_HOME_RAW_THREE_CONTROL.md) now resumes
 the host-seeded carriers from journal progress 0, 1, 2, or a torn token on a
-cold boot. Its manifest is unsigned, the fixture is pre-GarbageCollect, and
+cold boot. Its manifest is unsigned, and the fixture is pre-GarbageCollect.
 That fixture tested Reset RAM only after completion.
 A [same-flash pending-reset control](PENDING_FIRST_HOME_RESET_CONTROL.md) now
 passes for progress 1 and a torn token in the emulator. It uses debugger RAM
 deferral to create the test state; guest installation and hardware remain open.
+The matching [pending-GarbageCollect control](PENDING_FIRST_HOME_GC_REFUSAL.md)
+preserved active records and signed images, then refused to resume after the
+journal moved. Recovery across GarbageCollect during an unfinished install
+still needs relocatable stages and a location-independent journal binding.
+The [host Archive scan](ARCHIVE_HOST_SCAN_CAPACITY.md) now accepts more than
+64 records; guest scanners and the full carrier sequence need separate checks.
 
 ## Intended flow
 

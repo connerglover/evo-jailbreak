@@ -69,27 +69,30 @@ def append(flash: bytearray, free: int, data: bytes, header: bytes) -> int:
     return address - 44
 
 
-def scoped_layout(flash: bytes, journal_data: int):
+def scoped_layout(flash: bytes, journal_data: int,
+                  carrier_names: tuple[str, ...] = ("COMBA", "COMBB", "COMBC")):
     layout = immutable_layout(flash, journal_data)
     carriers = tuple((row.data, row.length, row.name) for row in entries(flash)
-                     if row.name in ("COMBA", "COMBB", "COMBC", "COMBHS"))
+                     if row.name in (*carrier_names, "COMBHS"))
     names = {name for _, _, name in carriers}
     if (len(carriers) != len(names) or names not in
-            ({"COMBA", "COMBB", "COMBC"},
-             {"COMBA", "COMBB", "COMBC", "COMBHS"})):
-        raise RuntimeError("exact carrier trio missing")
+            (set(carrier_names), set(carrier_names) | {"COMBHS"})):
+        raise RuntimeError("exact carrier set missing")
     spans = tuple(span for span in layout.required_spans
                   if (span[0], span[1]) not in {(a, n) for a, n, _ in carriers})
     return replace(layout, required_spans=spans,
                    excluded_installer_payloads=carriers)
 
 
-def fixture(output: Path, source: bytes, hook_data: bytes, hook_header: bytes):
+def fixture(output: Path, source: bytes, hook_data: bytes, hook_header: bytes,
+            carrier_names: tuple[str, ...] = ("COMBA", "COMBB", "COMBC")):
     stage_count = 43
+    if len(carrier_names) not in (3, 4) or len(set(carrier_names)) != len(carrier_names):
+        raise ValueError("three or four unique raw carriers required")
     flash = bytearray(source)
     free = entries(source)[-1].data - 44
     carrier_rows = []
-    for name in ("COMBA", "COMBB", "COMBC"):
+    for name in carrier_names:
         data, header, _ = carrier(name, b"\xff" * 3000)
         start = free - len(data)
         free = append(flash, free, data, header)
@@ -101,7 +104,7 @@ def fixture(output: Path, source: bytes, hook_data: bytes, hook_header: bytes):
     journal_data = free - len(provisional)
     free = append(flash, free, provisional, jheader)
     preliminary_flash = bytes(flash)
-    layout = scoped_layout(preliminary_flash, journal_data)
+    layout = scoped_layout(preliminary_flash, journal_data, carrier_names)
     try:
         validate_stages(preliminary_flash, hook_data, hook_header,
                         replace(layout, excluded_installer_payloads=()), 256)
@@ -119,11 +122,11 @@ def fixture(output: Path, source: bytes, hook_data: bytes, hook_header: bytes):
         raise RuntimeError("journal two-pass geometry differs")
     flash[16 + journal_data:16 + journal_data + len(final_data)] = final_data
     manifest = build_stages(output / "final-stages", bytes(flash), hook_data,
-                            hook_header, scoped_layout(bytes(flash), journal_data))
+                            hook_header, scoped_layout(bytes(flash), journal_data, carrier_names))
     if binding(manifest, hook_data, hook_header)[0] != digest:
         raise RuntimeError("journal binding changed between passes")
-    if [row["source_sha256"] for row in manifest["stages"][:3]] != [
-            row["source_sha256"] for row in preliminary["stages"][:3]]:
+    if [row["source_sha256"] for row in manifest["stages"][:len(carrier_names)]] != [
+            row["source_sha256"] for row in preliminary["stages"][:len(carrier_names)]]:
         raise RuntimeError("combined stages changed between passes")
     payloads = []
     records = []
@@ -147,13 +150,13 @@ def fixture(output: Path, source: bytes, hook_data: bytes, hook_header: bytes):
     final_flash = bytes(flash)
     # Body replacement cannot change binding or stage assembly. Every header,
     # user payload and immutable journal span remains bound by the stage.
-    final_layout = scoped_layout(final_flash, journal_data)
+    final_layout = scoped_layout(final_flash, journal_data, carrier_names)
     validate_stages(final_flash, hook_data, hook_header, final_layout, 256)
     final_manifest = build_stages(output / "installed-carrier-stages", final_flash,
                                   hook_data, hook_header, final_layout)
     if (binding(final_manifest, hook_data, hook_header)[0] != digest or
-            [row["source_sha256"] for row in final_manifest["stages"][:3]] !=
-            [row["source_sha256"] for row in manifest["stages"][:3]]):
+            [row["source_sha256"] for row in final_manifest["stages"][:len(carrier_names)]] !=
+            [row["source_sha256"] for row in manifest["stages"][:len(carrier_names)]]):
         raise RuntimeError("final carrier bodies changed journal binding or stage guards")
     return final_flash, final_manifest, journal_data, digest, targets, records, offsets, payloads
 
