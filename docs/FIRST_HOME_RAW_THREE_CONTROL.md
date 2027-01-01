@@ -38,3 +38,8 @@ mismatch (`save state was taken with other flash contents`). A valid control
 needs a Home state created from that same pending flash while deferring the
 first-Home callback through RAM-only state. No reset or Archive write occurred
 in the rejected attempt.
+
+A later [same-flash emulator control](PENDING_FIRST_HOME_RESET_CONTROL.md)
+used debugger edits to guest RAM only, reached Home with progress 1 or a torn
+slot still pending, then ran the OS Reset RAM menu. Both resumed to progress 3
+with exact Archive changes. This is a test technique, not an installer step.

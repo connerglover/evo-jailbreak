@@ -48,7 +48,10 @@ full sequence are still open.
 A [first-Home three-stage control](FIRST_HOME_RAW_THREE_CONTROL.md) now resumes
 the host-seeded carriers from journal progress 0, 1, 2, or a torn token on a
 cold boot. Its manifest is unsigned, the fixture is pre-GarbageCollect, and
-Reset RAM during unfinished installation still needs a direct test.
+That fixture tested Reset RAM only after completion.
+A [same-flash pending-reset control](PENDING_FIRST_HOME_RESET_CONTROL.md) now
+passes for progress 1 and a torn token in the emulator. It uses debugger RAM
+deferral to create the test state; guest installation and hardware remain open.
 
 ## Intended flow
 
