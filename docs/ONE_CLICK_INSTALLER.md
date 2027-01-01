@@ -23,6 +23,9 @@ one guarded data stage and its journal update in one native call. The
 progress from 0 to 2 on one flash image, including interrupted-write resume
 and refusal checks. It still ran two separate host-driven programs; automatic
 calculator-side sequencing remains open.
+An [Archive import control](ARCHIVED_MODULE_IMPORT_CONTROL.md) ran two modules
+in order, but also ran a same-size altered module. Guest-side module integrity
+checks are required before this route can execute installer stages.
 
 ## Intended flow
 
