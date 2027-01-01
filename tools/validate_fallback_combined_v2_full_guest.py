@@ -36,26 +36,31 @@ SETUP = ROOT / ".build/fallback-combined-v2-setup-s7rss7vo"
 FALLBACK_SELECTED_SHA = "84f137678f0df1e8a612244e8148645d433b2c2ddc334442567191e66f2d0505"
 
 
-def main(resume_flash: Path | None = None) -> dict:
+def main(resume_flash: Path | None = None, *, plan_dir: Path = PLAN,
+         setup_dir: Path = SETUP) -> dict:
     source = SOURCE.read_bytes()
     if sha(source) != SOURCE_SHA256:
         raise RuntimeError("pinned source flash differs")
-    data = (HOOK / "GCFIXC.data.bin").read_bytes()
-    header = (HOOK / "GCFIXC.header.bin").read_bytes()
+    hook_dir = plan_dir if (plan_dir / "GCFIXC.data.bin").is_file() else HOOK
+    data = (hook_dir / "GCFIXC.data.bin").read_bytes()
+    header = (hook_dir / "GCFIXC.header.bin").read_bytes()
     bundle = ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2"
     emulator = ROOT.parent / "ti84evo-emu/target/release"
     cli, sender = emulator / "evo-cli.exe", emulator / "evo-jailbreak.exe"
     audit(bundle)
-    plan = json.loads((PLAN / "summary.json").read_text("utf-8"))
-    setup_summary = json.loads((SETUP / "summary.json").read_text("utf-8"))
-    baseline = (SETUP / "working.flash").read_bytes()
-    planned = (PLAN / "planned-source.flash").read_bytes()
+    plan = json.loads((plan_dir / "summary.json").read_text("utf-8"))
+    setup_summary = json.loads((setup_dir / "summary.json").read_text("utf-8"))
+    baseline = (setup_dir / "working.flash").read_bytes()
+    planned = (plan_dir / "planned-source.flash").read_bytes()
     if (not setup_summary.get("persistent_matches_host_plan") or
             baseline[PERSISTENT] != planned[PERSISTENT] or
             baseline[SIGNED] != source[SIGNED] or
             plan["guest_execution"] != "none"):
         raise RuntimeError("fallback and journal guest setup differs from host plan")
-    manifest = json.loads((PLAN / "stages/manifest.json").read_text("utf-8"))
+    if (plan.get("hook_data_sha256", sha(data)) != sha(data) or
+            plan.get("hook_header_sha256", sha(header)) != sha(header)):
+        raise RuntimeError("plan hook artifact fingerprint differs")
+    manifest = json.loads((plan_dir / "stages/manifest.json").read_text("utf-8"))
     digest, targets = binding(manifest, data, header)
     if digest.hex() != plan["journal"]["digest"] or len(targets) != 43:
         raise RuntimeError("replacement C stage binding differs")
@@ -201,7 +206,8 @@ def main(resume_flash: Path | None = None) -> dict:
               output / "completed-cold.state")
     result = {"scope": "fallback E plus 43 guest C stages and v2 journal intents; emulator only",
               "output": str(output), "pre_stage_source": "prior guest-installed E and EVJOUR setup",
-              "host_plan": str(PLAN), "guest_setup": str(SETUP),
+              "host_plan": str(plan_dir), "guest_setup": str(setup_dir),
+              "hook_data_sha256": sha(data),
               "resume_source": str(resume_flash) if resume_flash else None,
               "stages_0_to_41_guest_run_once_across_lineage": True,
               "slots_0_to_41_guest_committed_across_lineage": True,
@@ -223,4 +229,8 @@ def main(resume_flash: Path | None = None) -> dict:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--resume-flash", type=Path)
-    print(json.dumps(main(parser.parse_args().resume_flash), indent=2))
+    parser.add_argument("--plan", type=Path, default=PLAN)
+    parser.add_argument("--setup", type=Path, default=SETUP)
+    args = parser.parse_args()
+    print(json.dumps(main(args.resume_flash, plan_dir=args.plan,
+                          setup_dir=args.setup), indent=2))

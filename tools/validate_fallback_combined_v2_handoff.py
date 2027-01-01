@@ -26,15 +26,16 @@ PERSISTENT = slice(16 + 0x380000, 16 + 0x1000000)
 SIGNED = slice(16 + 0x380000, 16 + 0x680000)
 
 
-def main(installed: Path) -> dict:
+def main(installed: Path, *, plan_dir: Path = PLAN) -> dict:
     source = SOURCE.read_bytes()
     if sha(source) != SOURCE_SHA256:
         raise RuntimeError("pinned source differs")
     image = (installed / "slot-41.flash").read_bytes()
-    manifest = json.loads((PLAN / "stages/manifest.json").read_text("utf-8"))
-    plan = json.loads((PLAN / "summary.json").read_text("utf-8"))
-    hook_data = (HOOK / "GCFIXC.data.bin").read_bytes()
-    hook_header = (HOOK / "GCFIXC.header.bin").read_bytes()
+    manifest = json.loads((plan_dir / "stages/manifest.json").read_text("utf-8"))
+    plan = json.loads((plan_dir / "summary.json").read_text("utf-8"))
+    hook_dir = plan_dir if (plan_dir / "GCFIXC.data.bin").is_file() else HOOK
+    hook_data = (hook_dir / "GCFIXC.data.bin").read_bytes()
+    hook_header = (hook_dir / "GCFIXC.header.bin").read_bytes()
     journal, = (item for item in entries(image)
                 if item.name == "EVJOUR" and item.status == 255)
     old_c = [item for item in entries(image)
@@ -66,6 +67,7 @@ def main(installed: Path) -> dict:
         raise RuntimeError("fallback E did not take over Home at terminal gap")
     result = {"scope": "guest stage41 terminal gap fallback handoff; emulator only",
               "source_slot41": str(installed / "slot-41.flash"),
+              "host_plan": str(plan_dir),
               "old_c_retired": True, "new_c_magic_erased": True,
               "fallback_e_active": True, "journal_terminal_erased": True,
               "fallback_cold": boot, "fallback_reset_ram": reset,
@@ -79,4 +81,6 @@ def main(installed: Path) -> dict:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("installed", type=Path)
-    main(parser.parse_args().installed)
+    parser.add_argument("--plan", type=Path, default=PLAN)
+    args = parser.parse_args()
+    main(args.installed, plan_dir=args.plan)

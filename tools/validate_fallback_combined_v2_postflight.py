@@ -62,9 +62,11 @@ def main(installed: Path) -> dict:
     shutil.copyfile(installed / "working.flash", flash)
     source = flash.read_bytes()
     baseline = active_hashes(source)
-    manifest = json.loads((PLAN / "stages/manifest.json").read_text("utf-8"))
-    data = (HOOK / "GCFIXC.data.bin").read_bytes()
-    header = (HOOK / "GCFIXC.header.bin").read_bytes()
+    plan_dir = Path(summary.get("host_plan", str(PLAN)))
+    manifest = json.loads((plan_dir / "stages/manifest.json").read_text("utf-8"))
+    hook_dir = plan_dir if (plan_dir / "GCFIXC.data.bin").is_file() else HOOK
+    data = (hook_dir / "GCFIXC.data.bin").read_bytes()
+    header = (hook_dir / "GCFIXC.header.bin").read_bytes()
     journal, = (item for item in entries(source)
                 if item.name == "EVJOUR" and item.status == 255)
     record = source[16 + journal.data:16 + journal.header + 44]

@@ -47,5 +47,23 @@ On a fresh emulator copy, the 13 guarded fallback E stages ran, followed by a
 guest append and finalization of the newly bound `EVJRNL2` record. The
 persistent Archive matched the host plan byte-for-byte and signed bytes stayed
 unchanged. That setup is saved at
-`.build/fallback-combined-v2-setup-klapx407/summary.json`. Replacement C stage
-execution and GC behavior are separate subsequent checks.
+`.build/fallback-combined-v2-setup-klapx407/summary.json`.
+
+The fresh bound variant then completed all 42 guarded C stages and slots,
+followed by the two terminal-intent words and C header magic as guest writes.
+The exact-write run is saved at
+`.build/fallback-combined-v2-full-o9_601ng/summary.json`; the postflight is
+`.build/fallback-combined-v2-full-o9_601ng/fallback-postflight-v2-o0uaczqx/summary.json`.
+At the guest-produced stage-41 gap, a separate cold boot and Reset RAM copy
+selected fallback E with old C retired and new C magic erased; see
+`.build/fallback-combined-v2-handoff-fa6isjq4/summary.json`.
+On a disposable copy, Reset RAM, selected and idle icons, the Apps list,
+GarbageCollect, and a second Reset RAM passed. C supplied the 18-tile Home
+before and after GC while E stayed active. Active Archive payloads, the
+relocated journal record, and signed images were preserved.
+
+An earlier variant attempt stopped after six slots when its agent reached a
+usage limit. No process remained running; the fresh run above used a separate
+image and left that partial trial untouched. The variant remains an
+emulator-only host-driven installation. The 12 KiB fallback does not yet
+authenticate journal intent or resume activation autonomously.
