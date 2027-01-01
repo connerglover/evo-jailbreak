@@ -36,7 +36,7 @@ def insert_record(source: bytes, data: bytes, header: bytes) -> tuple[bytes, int
     return bytes(image), start, free
 
 
-def main() -> dict:
+def main(hook_dir: Path = HOOK) -> dict:
     source = SOURCE.read_bytes()
     if sha(source) != SOURCE_SHA256:
         raise RuntimeError("pinned source flash differs")
@@ -46,8 +46,10 @@ def main() -> dict:
     with_e, e_start, e_head = insert_record(source, e_data, e_header)
     if (e_start, e_head) != (where["new_e_data"], where["new_e_header"]):
         raise RuntimeError("fallback E geometry differs from candidate")
-    hook_data = (HOOK / "GCFIXC.data.bin").read_bytes()
-    hook_header = (HOOK / "GCFIXC.header.bin").read_bytes()
+    hook_data = (hook_dir / "GCFIXC.data.bin").read_bytes()
+    hook_header = (hook_dir / "GCFIXC.header.bin").read_bytes()
+    (output / "GCFIXC.data.bin").write_bytes(hook_data)
+    (output / "GCFIXC.header.bin").write_bytes(hook_header)
     count = sum(hook_data[offset:offset + 256] !=
                 b"\xff" * len(hook_data[offset:offset + 256])
                 for offset in range(0, len(hook_data), 256)) + 3
@@ -103,6 +105,9 @@ def main() -> dict:
     result = {"scope": "host-only fallback E plus EVJRNL2 plus replacement C plan",
               "output": str(output), "pinned_source_sha256": SOURCE_SHA256,
               "planned_source_sha256": sha(with_final),
+              "hook_source": str(hook_dir),
+              "hook_data_sha256": sha(hook_data),
+              "hook_header_sha256": sha(hook_header),
               "fallback_e": {"data": e_start, "header": e_head,
                              "length": len(e_data), "data_sha256": sha(e_data)},
               "journal": {"data": journal_data, "header": journal_head,
@@ -119,4 +124,7 @@ def main() -> dict:
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--hook-dir", type=Path, default=HOOK)
+    main(parser.parse_args().hook_dir)

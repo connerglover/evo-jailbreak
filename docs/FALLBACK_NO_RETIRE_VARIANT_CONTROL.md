@@ -33,3 +33,19 @@ These controls do not install the variant in a guest. Replacing C data on the
 host invalidates the existing journal binding; a valid installation requires
 a new manifest, journal digest, guarded stages, terminal writer, and complete
 guest/post-GC test. No hardware behavior is established.
+
+## Fresh variant binding and guest setup
+
+The host planner accepted the no-retire C bytes and rebuilt all 43 guarded
+stages in the same nonoverlapping E/journal/C geometry. Its new v2 journal
+digest is `b2921d935cee2ef7849a237c0948d335790bb4882d4c95b1f3458d152359f7b9`;
+the saved host plan is `.build/fallback-combined-v2-plan-m4uqy_r7/summary.json`.
+The planner copied the exact variant data and header into that plan, so later
+stages bind to those bytes rather than the earlier C fixture.
+
+On a fresh emulator copy, the 13 guarded fallback E stages ran, followed by a
+guest append and finalization of the newly bound `EVJRNL2` record. The
+persistent Archive matched the host plan byte-for-byte and signed bytes stayed
+unchanged. That setup is saved at
+`.build/fallback-combined-v2-setup-klapx407/summary.json`. Replacement C stage
+execution and GC behavior are separate subsequent checks.

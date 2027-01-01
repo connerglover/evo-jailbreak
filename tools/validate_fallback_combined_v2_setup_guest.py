@@ -37,8 +37,12 @@ def main(plan: Path) -> dict:
     host = json.loads((plan / "summary.json").read_text("utf-8"))
     planned = (plan / "planned-source.flash").read_bytes()
     manifest = json.loads((plan / "stages/manifest.json").read_text("utf-8"))
-    data = (HOOK / "GCFIXC.data.bin").read_bytes()
-    header = (HOOK / "GCFIXC.header.bin").read_bytes()
+    hook_dir = plan if (plan / "GCFIXC.data.bin").is_file() else HOOK
+    data = (hook_dir / "GCFIXC.data.bin").read_bytes()
+    header = (hook_dir / "GCFIXC.header.bin").read_bytes()
+    if (host.get("hook_data_sha256", sha(data)) != sha(data) or
+            host.get("hook_header_sha256", sha(header)) != sha(header)):
+        raise RuntimeError("plan hook artifact fingerprint differs")
     e_data = (plan / "GCFIXE.data.bin").read_bytes()
     e_header = (plan / "GCFIXE.header.bin").read_bytes()
     e = host["fallback_e"]
