@@ -132,10 +132,16 @@ def main(installed: Path) -> dict:
         raise RuntimeError("relocated journal token chain no longer decodes")
     cold, _ = guest_run(output, "post-gc-cold", cli, bundle, flash)
     assert_home(cli, bundle, flash, cold)
-    _, post_selected = guest_run(output, "post-gc-selected", cli, bundle,
+    post_selected_state, post_selected = guest_run(output, "post-gc-selected", cli, bundle,
         flash, cold, keys="down down down down wait=300", cycles=400000000)
     if icon_crop(post_selected) != selected_icon:
         raise RuntimeError("selected icon changed after GC")
+    post_idle_state, post_idle = guest_run(output, "post-gc-idle", cli, bundle,
+        flash, post_selected_state, keys="up wait=300", cycles=400000000)
+    _, post_stable_idle = guest_run(output, "post-gc-stable-idle", cli, bundle,
+        flash, post_idle_state, keys="wait=3000", cycles=400000000)
+    if icon_crop(post_idle) != idle_icon or icon_crop(post_stable_idle) != idle_icon:
+        raise RuntimeError("idle icon changed or flickered after GC")
     _, apps_after = guest_run(output, "post-gc-apps", cli, bundle, flash,
         cold, keys=APPS_KEYS, cycles=2200000000)
     if (sha(apps_after.read_bytes()) != FIXED_APPS_LIST_SHA256 or
@@ -153,6 +159,7 @@ def main(installed: Path) -> dict:
               "journal_relocated_byte_identical": True,
               "journal_decodes_after_gc": True, "post_gc_cold_home": True,
               "post_gc_selected_icon_preserved": True,
+              "post_gc_idle_icon_preserved_and_stable": True,
               "post_gc_apps_list": True, "reset_ram_after_gc": bool(post_reset_home),
               "active_archive_preserved": True, "signed_unchanged": True,
               "selected_icon_sha256": sha(selected_icon),

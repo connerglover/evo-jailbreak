@@ -45,7 +45,12 @@ copy passed Reset RAM, selected and idle icon checks, Apps-list checks, OS
 GarbageCollect, and a second Reset RAM. Both E and C remained active; C
 supplied the 18-tile Home before and after GC, and the journal relocated
 byte-identically. See
-`.build/fallback-combined-v2-full-jk89h1xx/fallback-postflight-v2-xz9_xxdh/summary.json`.
+`.build/fallback-combined-v2-full-jk89h1xx/fallback-postflight-v2-id052_92/summary.json`.
+This later postflight also confirms the idle icon remains stable after GC.
+The saved full-run summary's `stage20_not_replayed: false` was a mislabeled
+report field: the validator executed stage 20 once, cold-booted, then committed
+its slot without rerunning the stage. The source flag is corrected for future
+runs; the saved full-run artifact was not rewritten.
 
 This full run still uses the **read-only** E wrapper. Its digest cannot be
 reused for an activation-writing wrapper: changing E changes the canonical
