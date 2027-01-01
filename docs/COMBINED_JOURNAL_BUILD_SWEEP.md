@@ -5,12 +5,10 @@ creates a fresh EVJOUR v2 record in a disposable emulator guest, then compiles
 all 43 guarded GCFIXC stage-plus-journal variants without running those stages.
 Every generated Python program is an **emulator prototype, not deployable on
 hardware**. Each sweep directory carries an `EMULATOR_ONLY_DO_NOT_DEPLOY.txt`
-notice. Earlier combined payloads lack a pre-stage journal-slot guard, so a
-corrupt slot could permit a stage write before refusal. The newer shared
-builder checks the current slot before writing, but stages 1–40 still lack a
-check of **all prior journal slots**. They remain non-deployable. A full
-prefix guard and guest refusal checks are required before treating these as
-installer stages.
+notice. The current shared builder checks exact committed tokens in every
+prior slot, checks the current slot, and requires every future slot to be
+erased before the stage can write. The 43-stage sequence has not been executed
+end to end in the guest; these compile artifacts remain non-deployable.
 
 **The combined terminal variants for stages 41 and 42 are unsafe and must not
 be run.** Stage 41 retires the old hook before checking whether its journal
@@ -24,11 +22,17 @@ python tools/audit_combined_journal_stage_builds.py
 ```
 
 The current compile-only checkpoint is
-`.build/journal-combined-build-sweep-ybnehir7/summary.json`. Its pinned
+`.build/journal-combined-build-sweep-v72amh2h/summary.json`. Its pinned
 artifact manifest SHA-256 is
-`5da13b7d80308f75ff4cb5a27ff073571cdbe1e44258c13bb0b18b5daae98174`.
-It compiled all 43 variants; the largest emitted Python prototype was 13,126
+`237b6aa87e7f697e109b03a299ab3da50c106b1d9b690c518a18a7aaae47edf9`.
+It compiled all 43 variants; the largest emitted Python prototype was 15,190
 bytes. Only indices 0–40 have Python outputs, all labeled non-deployable.
+
+The prior checkpoint at
+`.build/journal-combined-build-sweep-ybnehir7/summary.json` had manifest
+`5da13b7d80308f75ff4cb5a27ff073571cdbe1e44258c13bb0b18b5daae98174`
+and a 13,126-byte maximum program. It predates the full sequence guard and
+remains historical evidence.
 
 The transitional build at
 `.build/journal-combined-build-sweep-aw22jb24/summary.json` excluded stage 42
@@ -42,9 +46,9 @@ variants for analysis and records them as `UNSAFE_RETIRE_BEFORE_SLOT_CHECK` and
 `UNSAFE_MAGIC_BEFORE_TERMINAL_TOKEN`, with no Python program hashes or sizes.
 The audit checks the
 source flash and original stage assembly fingerprints, journal binding, unique
-slot positions and tokens, exact target geometry, and a 16 KiB program-size
-ceiling. It records each generated emulator prototype and compiled payload
-SHA-256 separately.
+slot positions and tokens, pre-stage guard labels, exact target geometry, and
+a 16 KiB program-size ceiling. It records each generated emulator prototype
+and compiled payload SHA-256 separately.
 
 Stages 0–40 share two direct success exits. Retirement stage 41 has one shared
 success label and an eight-byte stack local; its combined version restores that
@@ -64,7 +68,7 @@ control host-seeded stages 0–40 and does not yet validate their prior journal
 prefix. This sweep keeps its older unguarded stage 41 variant quarantined.
 
 The [two-stage guest control](COMBINED_JOURNAL_TWO_ENTRIES.md) establishes
-execution only for stages 0 and 1. Before any complete installer claim, run
-the remaining stages with exact persistent flash comparisons, especially the
-retirement and final magic transitions, and prove the calculator-side sequence
-controller and physical device behavior separately.
+execution and sequence refusal checks only for stages 0 and 1. Before any
+complete installer claim, run the remaining stages with exact persistent flash
+comparisons, especially the retirement and final magic transitions. Prove the
+calculator-side sequence controller and physical device behavior separately.
