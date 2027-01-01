@@ -30,3 +30,11 @@ first-Home callback can report a refusal; persistent and signed flash remain
 byte-identical. This is an OS-level negative result, not a callback pass.
 Use `--reuse-fixture PATH` to rerun guest cases from a previously built,
 verified host-seeded fixture without rebuilding the 43 generated stages.
+
+Reset RAM **during** unfinished installation is not verified. An exploratory
+emulator attempt stopped before the menu action: its Home save-state came from
+progress 3, while the flash file had progress 1, and the emulator rejected the
+mismatch (`save state was taken with other flash contents`). A valid control
+needs a Home state created from that same pending flash while deferring the
+first-Home callback through RAM-only state. No reset or Archive write occurred
+in the rejected attempt.
