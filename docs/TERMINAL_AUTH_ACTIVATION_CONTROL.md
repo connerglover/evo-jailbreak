@@ -32,3 +32,25 @@ terminal intent were host-seeded, so this does not prove a guest-installed
 one-click recovery path. The corrected C package requires its own binding and
 full guest install before this callback can be integrated. No physical
 calculator or sibling emulator source was changed.
+
+The CLI's optional `--hook-dir` rebuilt that binding for the corrected
+no-retire-old-E C data (`6c6b783f...`). Its separate host-seeded run at
+`.build/terminal-auth-activation-x7s8rz0u/summary.json` passed the same
+breakpoint, exact four-byte write, no-write refusal, and 18-tile cold Home
+checks. It still does not replace a guarded guest install or test GC of this
+32 KiB fallback package.
+
+This corrected-C activation fixture has EVJRNL2 digest `404df784...`; the
+guest-installed read-only E setup in `docs/TERMINAL_AUTH32_CORRECTED_SETUP.md`
+has digest `c42736d7...`. Both use the same C SHA-256 and E/J/C addresses.
+The activation fixture copies 28 wrapper words and includes the magic writer;
+the guest setup copies 23 read-only words. The canonical binding includes the
+required full-E span fingerprint, which is `0x1eb71279` for the activation E
+and `0x243b0fc4` for the guest-installed read-only E. Their E data and journal
+bytes are therefore different. The host-seeded activation control does not
+activate or validate the guest-installed setup.
+
+`prepare_activation(output, hook_dir=...)` selects the 28-word writer and
+rebinds E plus EVJRNL2 together. The default `prepare()` remains read-only.
+Any final guest planner must install this activation-bound E and its matching
+journal on a fresh source and verify exact bytes before testing first Home.

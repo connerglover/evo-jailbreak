@@ -43,6 +43,8 @@ C_TAIL_AT = 21732
 VERIFIER_AT = 22000
 WRAPPER_AT = 4552
 WRAPPER_BYTES = 112
+ACTIVATION_WRAPPER = ROOT / "payload/archive_terminal_authenticated_activate_wrapper.S"
+ACTIVATION_COPY_WORDS = 28
 MARKER = 0x2014065c
 SIGNED = slice(16 + 0x380000, 16 + 0x680000)
 PERSISTENT = slice(16 + 0x380000, 16 + 0x1000000)
@@ -219,6 +221,12 @@ def prepare(output: Path, wrapper_path: Path | None = None,
             "guard_count": len(table)//12, "verifier_bytes": len(verifier),
             "wrapper_bytes": len(wrapper), "digest": digest.hex()}
     return bytes(seeded), info
+
+
+def prepare_activation(output: Path, *, hook_dir: Path = HOOK) -> tuple[bytes, dict]:
+    """Bind E and EVJRNL2 to the first-Home writer; never reuse read-only E."""
+    return prepare(output, ACTIVATION_WRAPPER,
+                   wrapper_copy_words=ACTIVATION_COPY_WORDS, hook_dir=hook_dir)
 
 
 def run_case(output: Path, label: str, image: bytes, cli: Path, bundle: Path,

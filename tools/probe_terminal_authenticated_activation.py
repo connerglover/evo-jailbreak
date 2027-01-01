@@ -6,6 +6,7 @@ binding around an experimental activation wrapper, then cold-boots copies.
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 import tempfile
@@ -14,7 +15,7 @@ from audit_launcher_registry import ROOT, audit
 from probe_launcher_capacity import read_ram
 from probe_saved_registers import read_saved
 from probe_terminal_authenticated_first_home import (
-    MARKER, PERSISTENT, SIGNED, prepare,
+    HOOK, MARKER, PERSISTENT, SIGNED, prepare_activation,
 )
 from probe_terminal_distinct_fallback import cold
 from validate_archive_wrap import run
@@ -82,17 +83,14 @@ def valid_case(output: Path, source: bytes, c_header: int,
             "persistent_after_sha256": sha(after[PERSISTENT])}
 
 
-def main() -> dict:
+def main(hook_dir: Path = HOOK) -> dict:
     bundle = ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2"
     cli = ROOT.parent / "ti84evo-emu/target/release/evo-cli.exe"
     audit(bundle)
     output = Path(tempfile.mkdtemp(prefix="terminal-auth-activation-",
                                    dir=ROOT / ".build"))
     print("OUTPUT", output, flush=True)
-    valid, info = prepare(
-        output / "builder",
-        ROOT / "payload/archive_terminal_authenticated_activate_wrapper.S",
-        wrapper_copy_words=28)
+    valid, info = prepare_activation(output / "builder", hook_dir=hook_dir)
     c_header = info["c_header"]
     if valid[16 + c_header:16 + c_header + 4] != b"\xff" * 4:
         raise RuntimeError("new C magic was not erased")
@@ -119,7 +117,9 @@ def main() -> dict:
             activated["home_grid"] != "1200"):
         raise RuntimeError("activated C did not own the cold Home")
     result = {"scope": "host-seeded authenticated first-Home magic write; emulator only",
-              "output": str(output), "geometry": info, "cases": cases,
+              "output": str(output), "hook_dir": str(hook_dir),
+              "hook_data_sha256": sha((hook_dir / "GCFIXC.data.bin").read_bytes()),
+              "geometry": info, "cases": cases,
               "activated_cold": activated,
               "guest_install": False, "hardware": False}
     (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n")
@@ -128,4 +128,6 @@ def main() -> dict:
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--hook-dir", type=Path, default=HOOK)
+    main(parser.parse_args().hook_dir)
