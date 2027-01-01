@@ -26,6 +26,9 @@ calculator-side sequencing remains open.
 An [Archive import control](ARCHIVED_MODULE_IMPORT_CONTROL.md) ran two modules
 in order, but also ran a same-size altered module. Guest-side module integrity
 checks are required before this route can execute installer stages.
+A [native preflight control](ARCHIVE_NATIVE_PREFLIGHT_CONTROL.md) checked two
+small archived modules byte-for-byte and refused either alteration before
+import. A size-efficient check for full installer modules is still needed.
 
 ## Intended flow
 
