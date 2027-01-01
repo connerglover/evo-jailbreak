@@ -27,7 +27,8 @@ def sha(value: bytes) -> str:
 
 def build(output: Path, sources: tuple[bytes, bytes], *,
           tick_words: int | None = None,
-          extra_hook_defines: tuple[str, ...] = ()) -> tuple[bytes, bytes, dict]:
+          extra_hook_defines: tuple[str, ...] = (),
+          retire_old_e: bool = True) -> tuple[bytes, bytes, dict]:
     if output.exists():
         raise RuntimeError("use a fresh disposable build directory")
     output.mkdir(parents=True)
@@ -74,7 +75,8 @@ def build(output: Path, sources: tuple[bytes, bytes], *,
          f"EVO_GC_SELECTOR_WORDS={prior['selector_bytes'] // 4}",
          "EVO_GC_SELECTOR_OFFSET=4096", "EVO_GC_SELECTOR_RAM=0x20170000",
          "EVO_GC_RETIRE_OLD_PREFIX_FNV=0x1bf73b83",
-         "EVO_GC_RETIRE_OLD_GCFIXE=1", *extra_hook_defines))
+         *(("EVO_GC_RETIRE_OLD_GCFIXE=1",) if retire_old_e else ()),
+         *extra_hook_defines))
     if (len(hook) > 1536 - 112 or len(hook) % 4 or len(provider) % 4):
         raise RuntimeError("runtime EVIC hook or provider exceeds RAM slot")
     data = bytearray(base + b"\xff" * (data_size - len(base)))
@@ -88,6 +90,7 @@ def build(output: Path, sources: tuple[bytes, bytes], *,
     meta = bytearray(header)
     struct.pack_into("<I", meta, 16, data_size)
     result = {"scope": "guest-only Archive EVIC runtime loader; no USB mode",
+              "retire_old_e": retire_old_e,
               "data_sha256": sha(data), "data_bytes": len(data),
               "hook_bytes": len(hook), "loader_bytes": len(loader),
               "provider_bytes": len(provider), "provider_offset": provider_offset,

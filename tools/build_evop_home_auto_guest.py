@@ -29,7 +29,8 @@ def sha(value: bytes) -> str:
 
 
 def build(output: Path, sources: tuple[bytes, bytes], *,
-          carrier_length: int = 2520) -> tuple[bytes, bytes, dict]:
+          carrier_length: int = 2520,
+          retire_old_e: bool = True) -> tuple[bytes, bytes, dict]:
     if not 1024 <= carrier_length <= 8192 or carrier_length % 4:
         raise ValueError("EVCOMP carrier length must be aligned and 1024..8192")
     if output.exists():
@@ -58,7 +59,8 @@ def build(output: Path, sources: tuple[bytes, bytes], *,
     runtime, _header, runtime_manifest = build_runtime(
         output / "runtime", sources, tick_words=len(auto_tick) // 4,
         extra_hook_defines=("EVO_GC_PROMPT_HELPER_RAM=0x20142000",
-                            "EVO_GC_PROMPT_HELPER_OFFSET=13056"))
+                            "EVO_GC_PROMPT_HELPER_OFFSET=13056"),
+        retire_old_e=retire_old_e)
     runtime_length = len(runtime)
     helper_offset = runtime_length
     data_length = runtime_length + 1024
@@ -99,6 +101,7 @@ def build(output: Path, sources: tuple[bytes, bytes], *,
     meta = bytearray(source[16 + old[0].header:16 + old[0].header + 44])
     struct.pack_into("<I", meta, 16, data_length)
     result = {"scope": "guest-only combined runtime EVIC and auto EVCOMP hook",
+              "retire_old_e": retire_old_e,
               "data_sha256": sha(data), "data_bytes": len(data),
               "header_sha256": sha(meta), "tick_bytes": len(auto_tick),
               "helper_bytes": len(helper), "helper_offset": helper_offset,
