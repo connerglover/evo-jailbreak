@@ -27,6 +27,9 @@ from validate_evop_home18_persistent_guest import assert_home, guest_run
 from validate_fallback_combined_v2_postflight import reset_ram
 
 
+SOURCE_SHA256 = "93f509a960ae7b765828b729200d9752c7e001c92fd8577916bfe21648920b31"
+
+
 def exact_magic(before: bytes, after: bytes, header: int) -> None:
     lo, hi = 16 + header, 16 + header + 4
     if (before[lo:hi] != b"\xff" * 4 or after[lo:hi] != b"2TE#" or
@@ -41,6 +44,8 @@ def main(source_path: Path, plan_dir: Path) -> dict:
     if not source_path.is_relative_to((ROOT / ".build").resolve()):
         raise RuntimeError("guest source must be a saved .build flash image")
     source = source_path.read_bytes()
+    if sha(source) != SOURCE_SHA256:
+        raise RuntimeError("saved guest-produced terminal image fingerprint differs")
     plan = json.loads((plan_dir / "summary.json").read_text("utf-8"))
     if plan.get("activation") != "authenticated first-Home magic writer":
         raise RuntimeError("plan is not activation-bound")
@@ -101,6 +106,8 @@ def main(source_path: Path, plan_dir: Path) -> dict:
         raise RuntimeError("Reset RAM changed activation flash")
     ram = read_ram(cli, bundle, flash, reset_home,
                    {"marker": (MARKER, 4)})
+    if ram["marker"] != b"\0" * 4:
+        raise RuntimeError("Reset RAM left a stale activation marker")
 
     journal_inner = journal.data + 36
     bad_token = bytearray(source)
