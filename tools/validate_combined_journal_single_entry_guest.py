@@ -70,9 +70,74 @@ slot_preflight_done:
 """
 
 
+def slot_sequence_preflight_asm(slot_at: int, token: bytes,
+                                journal_digest: bytes, journal_data: int,
+                                journal_header: int, stage_count: int = 43,
+                                *, invalid_label: str = "slot_invalid") -> str:
+    """Check every progress slot before a stage can mutate Archive.
+
+    Earlier slots must contain exact committed tokens, the current slot may
+    be erased/torn/complete, and all later slots must still be erased.
+    """
+    first = journal_data + INNER_AT + SLOTS_AT
+    if (len(journal_digest) != 32 or stage_count != 43 or slot_at < first or
+            (slot_at - first) % 8 or first + stage_count * 8 > journal_header):
+        raise ValueError("journal sequence geometry differs")
+    index = (slot_at - first) // 8
+    if index >= stage_count or token != _token(journal_digest, index):
+        raise ValueError("journal sequence token differs")
+    pieces = []
+    if index:
+        words = [int.from_bytes(_token(journal_digest, prior)[part:part + 4], "little")
+                 for prior in range(index) for part in (0, 4)]
+        data_words = "".join(f"    .word 0x{word:08x}\n" for word in words)
+        pieces.append(f"""
+    /* A missing or changed earlier token forbids this stage's write. */
+    ldr r0,=0x{first:08x}
+    adr r1,slot_prior_expected
+    movs r2,#{index}
+slot_prior_loop:
+    ldr r3,[r0],#4
+    ldr r12,[r1],#4
+    cmp r3,r12
+    bne {invalid_label}
+    ldr r3,[r0],#4
+    ldr r12,[r1],#4
+    cmp r3,r12
+    bne {invalid_label}
+    subs r2,#1
+    bne slot_prior_loop
+    b slot_prior_done
+.align 2
+slot_prior_expected:
+{data_words}slot_prior_done:
+""")
+    pieces.append(slot_preflight_asm(slot_at, token,
+                                      invalid_label=invalid_label))
+    future = stage_count - index - 1
+    if future:
+        pieces.append(f"""
+    /* Future tokens cannot be committed out of order. */
+    ldr r0,=0x{slot_at + 8:08x}
+    ldr r1,=0xffffffff
+    movs r2,#{future}
+slot_future_loop:
+    ldr r3,[r0],#4
+    cmp r3,r1
+    bne {invalid_label}
+    ldr r3,[r0],#4
+    cmp r3,r1
+    bne {invalid_label}
+    subs r2,#1
+    bne slot_future_loop
+""")
+    return "".join(pieces)
+
+
 def combined_payload(output: Path, stage_source: Path, slot_at: int,
                      token: bytes, journal_header: int,
-                     journal_data: int) -> bytes:
+                     journal_data: int, journal_digest: bytes,
+                     stage_count: int = 43) -> bytes:
     stage = stage_source.read_text("utf-8")
     success = "    movs r0,#85\n    pop {r4,pc}"
     if stage.count(success) != 2:
@@ -87,7 +152,9 @@ def combined_payload(output: Path, stage_source: Path, slot_at: int,
             stage.index("    blx r4") < stage.index(guard_anchor)):
         raise RuntimeError("stage write does not follow the slot guard anchor")
     stage = stage.replace(guard_anchor,
-                          slot_preflight_asm(slot_at, token) + guard_anchor)
+                          slot_sequence_preflight_asm(slot_at, token,
+                              journal_digest, journal_data, journal_header,
+                              stage_count) + guard_anchor)
     stage = stage.replace(success, "    b slot_entry")
     word0 = int.from_bytes(token[:4], "little")
     word1 = int.from_bytes(token[4:], "little")
@@ -212,7 +279,7 @@ def main() -> dict:
     if record[INNER_AT + SLOTS_AT:INNER_AT + SLOTS_AT + 8] != b"\xff" * 8:
         raise RuntimeError("slot zero target differs")
     payload = combined_payload(output, stage_source, at, token,
-                               journal.header, journal.data)
+                               journal.header, journal.data, digest)
     expected[16 + at:16 + at + 8] = token
     loader = (ROOT / "loader/template.py").read_text("utf-8")
     program = output / "COMBO.py"

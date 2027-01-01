@@ -32,7 +32,8 @@ EXPECTED_ARTIFACT_MANIFEST_SHA256 = "5da13b7d80308f75ff4cb5a27ff073571cdbe1e4425
 
 def special_payload(output: Path, index: int, stage_source: Path,
                     stage0_source: Path, slot_at: int, token: bytes,
-                    journal_header: int, journal_data: int) -> bytes:
+                    journal_header: int, journal_data: int,
+                    journal_digest: bytes) -> bytes:
     """Adapt only the success exits of the two nonstandard final stages."""
     source = stage_source.read_text(encoding="utf-8")
     if "slot_entry:" in source:
@@ -54,7 +55,7 @@ def special_payload(output: Path, index: int, stage_source: Path,
     writer_dir = output / "writer-source"
     writer_dir.mkdir()
     combined_payload(writer_dir, stage0_source, slot_at, token,
-                     journal_header, journal_data)
+                     journal_header, journal_data, journal_digest)
     writer_source = (writer_dir / "single-entry-stage.S").read_text("utf-8")
     if writer_source.count(WRITER_LABEL) != 1:
         raise RuntimeError("shared slot writer label differs")
@@ -111,12 +112,12 @@ def main() -> dict:
         stage_dir.mkdir()
         if index <= 40:
             payload = combined_payload(stage_dir, stage_source, slot_at, token,
-                                       journal.header, journal_data)
+                                       journal.header, journal_data, digest)
             success_exits = 2
         else:
             payload = special_payload(stage_dir, index, stage_source,
                                       stage0_source, slot_at, token,
-                                      journal.header, journal_data)
+                                      journal.header, journal_data, digest)
             success_exits = 1 if index == 41 else 3
         assembly = (stage_dir / "single-entry-stage.S").read_bytes()
         if index <= 40 and assembly.count(b"slot_preflight_done:") != 1:

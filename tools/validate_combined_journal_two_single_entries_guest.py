@@ -28,6 +28,10 @@ from validate_combined_journal_two_stage_resume_guest import (
 EXPECTED_SCREENS = {
     "stage-0-bad-slot-before": "bde886e944bc94774a7644755f80b633a4d549bec815ddfb570d9dbd8d069a89",  # NATIVE 45
     "stage-1-bad-slot-before": "0ace72d5eaf6ec62bec99c19bdf89fcbd17cb3ae61d967718857d7a25a490f7c",  # NATIVE 45
+    "stage-0-future-slot": "bde886e944bc94774a7644755f80b633a4d549bec815ddfb570d9dbd8d069a89",  # NATIVE 45
+    "stage-1-missing-prior": "0ace72d5eaf6ec62bec99c19bdf89fcbd17cb3ae61d967718857d7a25a490f7c",  # NATIVE 45
+    "stage-1-corrupt-prior": "0ace72d5eaf6ec62bec99c19bdf89fcbd17cb3ae61d967718857d7a25a490f7c",  # NATIVE 45
+    "stage-1-future-slot": "0ace72d5eaf6ec62bec99c19bdf89fcbd17cb3ae61d967718857d7a25a490f7c",  # NATIVE 45
     "stage-0": "c6049391dffa2c552d4f4912a3cd8b355dc52c8b162139bea3472aaeee8f7175",  # NATIVE 42
     "stage-1": "d533dfc8161c688402cb052cbf7609b4640e0ef70fe3d5724633c18cc13a8e4c",  # NATIVE 42
     "stage1_prefix": "d533dfc8161c688402cb052cbf7609b4640e0ef70fe3d5724633c18cc13a8e4c",  # NATIVE 42
@@ -80,6 +84,7 @@ def main() -> dict:
     current = baseline
     summaries = []
     bad_before_screens = {}
+    sequence_refusals = {}
     stage1_start = None
     for index in (0, 1):
         progress, state = action(inner(current, journal_data), journal_head,
@@ -98,7 +103,7 @@ def main() -> dict:
         build_dir = output / f"combined-{index}"
         build_dir.mkdir()
         payload = combined_payload(build_dir, stage_source, slot_at, token,
-                                   journal.header, journal_data)
+                                   journal.header, journal_data, digest)
         program = output / f"COMB{index}.py"
         program.write_text("# Disposable emulator stage-plus-slot entry.\n" +
                            loader.replace("__PAYLOAD_BYTES__", bytes_literal(payload)),
@@ -114,6 +119,31 @@ def main() -> dict:
                 bad_screen != EXPECTED_SCREENS[f"stage-{index}-bad-slot-before"]):
             raise RuntimeError(f"stage {index}: corrupt slot wrote before refusal")
         bad_before_screens[str(index)] = bad_screen
+        ordered_cases = []
+        if index == 0:
+            future = bytearray(current)
+            future[16 + slot_at + 8] = 0
+            ordered_cases.append(("stage-0-future-slot", bytes(future)))
+        else:
+            previous_at = slot_at - 8
+            missing = bytearray(current)
+            missing[16 + previous_at:16 + previous_at + 8] = b"\xff" * 8
+            ordered_cases.append(("stage-1-missing-prior", bytes(missing)))
+            corrupt = bytearray(current)
+            corrupt[16 + previous_at] ^= 1
+            ordered_cases.append(("stage-1-corrupt-prior", bytes(corrupt)))
+            future = bytearray(current)
+            future[16 + slot_at + 8] = 0
+            ordered_cases.append(("stage-1-future-slot", bytes(future)))
+        for label, prior_or_future in ordered_cases:
+            refused, refusal_report, refusal_screen = guest_call(
+                output, label, prior_or_future, program, sender, cli, bundle)
+            if ("resets: 0 " not in refusal_report or
+                    refused[PERSISTENT] != prior_or_future[PERSISTENT] or
+                    refused[SIGNED] != source[SIGNED] or
+                    refusal_screen != EXPECTED_SCREENS[label]):
+                raise RuntimeError(f"{label}: out-of-order slot wrote flash")
+            sequence_refusals[label] = refusal_screen
         expected = bytearray(current)
         expected[16 + address:16 + address + len(wanted)] = wanted
         expected[16 + slot_at:16 + slot_at + 8] = token
@@ -169,6 +199,7 @@ def main() -> dict:
               "exact_persistent_deltas": True, "signed_unchanged": True,
               "guest_resets": 0, "stages": summaries,
               "bad_slot_before_stage_screens": bad_before_screens,
+              "sequence_refusal_screens": sequence_refusals,
               "controls": controls}
     (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n")
     return result
