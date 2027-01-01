@@ -58,6 +58,13 @@ journal moved. Recovery across GarbageCollect during an unfinished install
 still needs relocatable stages and a location-independent journal binding.
 The [host Archive scan](ARCHIVE_HOST_SCAN_CAPACITY.md) now accepts more than
 64 records; guest scanners and the full carrier sequence need separate checks.
+The [compact raw-stage checkpoint](FIRST_HOME_RAW_CAPACITY_CHECKPOINT.md)
+keeps a 67-header stage-0 payload below the validated 4 KiB scratch bound and
+passes the four-stage guest regression. Its 41-carrier controller and stage
+measurements are compile-only; the host size fixture cannot boot because its
+callback is erased. A separate 67-small-record fixture booted, while its USB
+send returned `BZ` before the compact stage could run. Full-stage guest
+execution and transport remain open.
 
 ## Intended flow
 
