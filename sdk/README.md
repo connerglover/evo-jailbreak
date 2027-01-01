@@ -8,7 +8,7 @@ the physical runner. These files are not a calculator release.
 | --- | --- | --- |
 | Reusable runner | The source-built v7 guest install and grouped follow-up boot a relocated runner; independent Archive carriers survive GarbageCollect and cold boot. | Hardware validation of v7. |
 | ABI and format | Versioned `EVOP/1` container and callback table, CRC, bounds, fixed-RAM linked mode at `0x20173000`, writable globals, and error-to-Home handling. An exact 32 KiB image passed an emulator lifecycle check. | Future compatibility and hardware validation. |
-| Libraries | RGB565 drawing, text, keys, ticks, Archive lookup, bounded typed RAM reads, opt-in bounded integer-list creation, append and replacement, and saved values through 1,020 bytes have emulator controls. Separate v2 callbacks update one guarded RAM List value or one AppVar byte. | General RAM variable writes, broader OS services, and hardware validation remain. |
+| Libraries | RGB565 drawing, text, keys, ticks, Archive lookup, bounded typed RAM reads, one fixed-shape RAM AppVar read, opt-in bounded integer-list creation, append and replacement, and saved values through 1,020 bytes have emulator controls. Separate v2 callbacks update one guarded RAM List value or one AppVar byte. | General RAM variable writes, broader OS services, and hardware validation remain. |
 | Lifecycle | Guest USB replaced one EVOP carrier under the same name, launched the new code after GarbageCollect, and restored EvoColor fallback after deletion. Desktop update/remove commands export the old carrier first; backup restore has fake USB controls. | OS App management actions and hardware validation. |
 | Workflow | Project build, inspection, archived `.8py2` packaging, guarded USB send/update/remove/restore, menu packaging, emulator debugging, and a reproducible v7 offline installer ZIP. | Hardware send and debug instructions after controlled device validation. |
 
@@ -38,6 +38,11 @@ Other variable types and calculator hardware are untested. The packaged v1
 The [write service boundary](../docs/EVOP_WRITE_VAR_POLICY.md) lists the
 supported opt-in RAM list operations and the checks required before a general
 callback can be enabled.
+
+The separate [bounded RAM AppVar read](../docs/EVOP_RAM_APPVAR_READ.md)
+recognizes only the 492-byte `EzDcSave` shape. It passed a native-export
+comparison, GarbageCollect relaunch, and missing-after-Reset-RAM control in
+the emulator. It does not enable the v1 `read_var` callback.
 
 The separate [RAM list update helper](../docs/EVOP_RAM_LIST_REPLACE.md)
 changes 1–8 existing integer values without allocating a new object. Its
