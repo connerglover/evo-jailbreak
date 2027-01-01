@@ -72,8 +72,11 @@ def append(flash: bytearray, free: int, data: bytes, header: bytes) -> int:
 def scoped_layout(flash: bytes, journal_data: int):
     layout = immutable_layout(flash, journal_data)
     carriers = tuple((row.data, row.length, row.name) for row in entries(flash)
-                     if row.name in ("COMBA", "COMBB", "COMBC"))
-    if len(carriers) != 3 or {name for _, _, name in carriers} != {"COMBA", "COMBB", "COMBC"}:
+                     if row.name in ("COMBA", "COMBB", "COMBC", "COMBHS"))
+    names = {name for _, _, name in carriers}
+    if (len(carriers) != len(names) or names not in
+            ({"COMBA", "COMBB", "COMBC"},
+             {"COMBA", "COMBB", "COMBC", "COMBHS"})):
         raise RuntimeError("exact carrier trio missing")
     spans = tuple(span for span in layout.required_spans
                   if (span[0], span[1]) not in {(a, n) for a, n, _ in carriers})

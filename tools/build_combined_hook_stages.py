@@ -13,6 +13,9 @@ active wrapped EVJOUR whose digest, CRC and commit slots are excluded from
 stage fingerprints; the controller must authenticate that journal separately.
 An opt-in excluded_installer_payloads list may name the exact data address,
 length, and Archive name of the COMBA/COMBB pair or COMBA/COMBB/COMBC trio.
+An emulator-only first-Home control may also exclude one bounded COMBHS
+manifest payload with the trio. This manifest is not an authenticated trust
+root; the exception must never be used for a hardware installer.
 Their headers remain guarded; an external controller must authenticate every
 complete record before executing any carrier.
 """
@@ -145,7 +148,8 @@ def validate(source: bytes, data: bytes, header: bytes,
     excluded = layout.excluded_installer_payloads
     if excluded:
         names = {name for _, _, name in excluded}
-        if (names not in ({"COMBA", "COMBB"}, {"COMBA", "COMBB", "COMBC"}) or
+        if (names not in ({"COMBA", "COMBB"}, {"COMBA", "COMBB", "COMBC"},
+                          {"COMBA", "COMBB", "COMBC", "COMBHS"}) or
                 len(excluded) != len(names) or
                 len({(address, size) for address, size, _ in excluded}) != len(names)):
             raise ValueError("exact COMBA/COMBB pair or COMBA/COMBB/COMBC trio required")
@@ -156,6 +160,8 @@ def validate(source: bytes, data: bytes, header: bytes,
                     (matches[0].data, matches[0].length) != (address, size) or
                     (address, size) in guarded_payloads):
                 raise ValueError(f"installer carrier identity differs: {name}")
+            if name == "COMBHS" and not 256 <= size <= 512:
+                raise ValueError("emulator-only COMBHS manifest geometry differs")
             required_payloads.remove((address, size))
     if not required_payloads <= guarded_payloads:
         raise ValueError("required spans must cover every other Archive payload")
