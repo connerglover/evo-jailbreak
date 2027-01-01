@@ -54,6 +54,10 @@ def control(output: Path, label: str, source: bytes, data: bytes,
         flash, state, keys="down down down down wait=300", cycles=400000000)
     _, apps_screen = guest_run(output, f"{label}-apps", cli, bundle, flash,
         state, keys=APPS_KEYS, cycles=2200000000)
+    if (ram["count"] != bytes.fromhex("1200") or
+            ram["grid"] != bytes.fromhex("1200040002000500") or
+            sha(apps_screen.read_bytes()) != FIXED_APPS_LIST_SHA256):
+        raise RuntimeError(f"{label}: C Home registration or Apps list differs")
     after = flash.read_bytes()
     if (after[PERSISTENT] != image[PERSISTENT] or after[SIGNED] != source[SIGNED] or
             len([item for item in entries(after)

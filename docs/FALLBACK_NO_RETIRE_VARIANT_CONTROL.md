@@ -21,7 +21,9 @@ Two **host-seeded** controls on separate copies isolate the behavior:
 - `tools/probe_fallback_c_no_retire_variant.py` replaced only active C's data
   with a freshly built variant that omits the old-E retirement path. It left E
   active. C's 18-tile Home and Apps list worked on both pre-GC and post-GC
-  images. Evidence: `.build/fallback-c-no-retire-g5f724uz/summary.json`.
+  images. The validator asserts the 18-tile count, C grid, and fixed Apps-list
+  screen in both cases. Evidence:
+  `.build/fallback-c-no-retire-jk45ejrt/summary.json`.
 
 The variant has the same 14,080-byte data length and header, with data SHA-256
 `6c6b783fd46173ab3814e30c65363053d15c6ad16e2259c9c71fbddda3b35bcf`.
