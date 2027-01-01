@@ -12,8 +12,9 @@ integers or hex strings. An explicit mutable_journal_data address permits one
 active wrapped EVJOUR whose digest, CRC and commit slots are excluded from
 stage fingerprints; the controller must authenticate that journal separately.
 An opt-in excluded_installer_payloads list may name the exact data address,
-length, and Archive name of two raw stage carriers. Their headers remain
-guarded; an external controller must authenticate both complete records.
+length, and Archive name of the COMBA/COMBB pair or COMBA/COMBB/COMBC trio.
+Their headers remain guarded; an external controller must authenticate every
+complete record before executing any carrier.
 """
 
 from __future__ import annotations
@@ -143,9 +144,11 @@ def validate(source: bytes, data: bytes, header: bytes,
     guarded_payloads = {(address, size) for address, size, _ in layout.required_spans}
     excluded = layout.excluded_installer_payloads
     if excluded:
-        if (len(excluded) != 2 or {name for _, _, name in excluded} != {"COMBA", "COMBB"} or
-                len({(address, size) for address, size, _ in excluded}) != 2):
-            raise ValueError("exact COMBA/COMBB installer carrier pair required")
+        names = {name for _, _, name in excluded}
+        if (names not in ({"COMBA", "COMBB"}, {"COMBA", "COMBB", "COMBC"}) or
+                len(excluded) != len(names) or
+                len({(address, size) for address, size, _ in excluded}) != len(names)):
+            raise ValueError("exact COMBA/COMBB pair or COMBA/COMBB/COMBC trio required")
         for address, size, name in excluded:
             matches = [item for item in records if item.name == name]
             if (len(matches) != 1 or matches[0].type_id != 17 or
