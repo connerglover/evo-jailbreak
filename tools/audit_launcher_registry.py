@@ -35,7 +35,10 @@ APP_RECORDS = (
 )
 # Each checked routine compares the launcher index to 8 before table access.
 BOUNDED_LOOKUPS = (0x0039F546, 0x003A2EE2, 0x0044B670)
-TABLE_LITERALS = (0x0039F570, 0x003A2F18, 0x0044B68C)
+TABLE_LITERALS = (0x0038289C, 0x0039F570, 0x003A2F18, 0x0044B68C)
+# `cmp.w sb, #9; beq done` bounds the Apps enumerator to indices 0-8.
+APP_ENUMERATOR_BOUND_VMA = 0x003827A0
+APP_ENUMERATOR_BOUND_BYTES = bytes.fromhex("b9 f1 09 0f 6a d0")
 
 
 def word(data: bytes, address: int) -> int:
@@ -101,6 +104,10 @@ def audit(bundle: Path) -> dict:
     for address in TABLE_LITERALS:
         if word(package, address) != 0x200A75C0:
             raise ValueError(f"launcher table literal changed at {address:#x}")
+    if (package[APP_ENUMERATOR_BOUND_VMA - PACKAGE_TO_VMA:
+                APP_ENUMERATOR_BOUND_VMA - PACKAGE_TO_VMA + len(APP_ENUMERATOR_BOUND_BYTES)]
+            != APP_ENUMERATOR_BOUND_BYTES):
+        raise ValueError("Apps enumerator nine-index bound changed")
     message = b"This application is not properly signed to run on this calculator."
     if package[UNSIGNED_APP_MESSAGE_VMA - PACKAGE_TO_VMA:
                UNSIGNED_APP_MESSAGE_VMA - PACKAGE_TO_VMA + len(message)] != message:
@@ -119,6 +126,8 @@ def audit(bundle: Path) -> dict:
         "unsigned_app_message_vma": f"0x{UNSIGNED_APP_MESSAGE_VMA:08x}",
         "unsigned_app_table_slot_vma": f"0x{UNSIGNED_APP_TABLE_SLOT_VMA:08x}",
         "bounded_lookup_addresses": [f"0x{a:08x}" for a in BOUNDED_LOOKUPS],
+        "apps_enumerator_nine_index_bound": f"0x{APP_ENUMERATOR_BOUND_VMA:08x}",
+        "launcher_table_literal_addresses": [f"0x{a:08x}" for a in TABLE_LITERALS],
         "records": records,
         "scope": "static firmware audit; does not prove a flash installation route",
     }

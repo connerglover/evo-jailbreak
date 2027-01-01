@@ -19,7 +19,9 @@ The firmware contains four direct literal references to that table at
 `0x0038289c`, `0x0039f570`, `0x003a2f18`, and `0x0044b68c`. The firmware
 App enumerator at `0x003827a0` loops through exactly nine candidate indices,
 0–8, before calling the bounded validity lookup. This literal scan does not
-exclude calculated references elsewhere. The Archive App type descriptor's
+exclude calculated references elsewhere. The audit now pins the enumerator's
+`cmp.w sb, #9; beq done` bytes and all four direct table literals, so a changed
+firmware build fails this capacity check. The Archive App type descriptor's
 initializer field at offset `0x20` is null in the pinned firmware, so merely
 constructing an App-type Archive variable has no observed registration hook.
 
