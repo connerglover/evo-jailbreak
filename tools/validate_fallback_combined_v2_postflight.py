@@ -148,8 +148,10 @@ def main(installed: Path) -> dict:
             active_hashes(flash.read_bytes()) != baseline):
         raise RuntimeError("post-GC Apps list or Archive differs")
     post_reset_home = reset_ram(output, cli, bundle, flash, cold, "post-gc")
-    if active_hashes(flash.read_bytes()) != baseline:
-        raise RuntimeError("post-GC Reset RAM changed active Archive")
+    if (active_hashes(flash.read_bytes()) != baseline or
+            flash.read_bytes()[PERSISTENT] != compacted[PERSISTENT] or
+            flash.read_bytes()[SIGNED] != source[SIGNED]):
+        raise RuntimeError("post-GC Reset RAM changed persistent or signed flash")
     result = {"scope": "fallback E and replacement C v2 postflight; emulator only",
               "installed_output": str(installed), "reset_ram_before_gc": True,
               "c_and_e_active_before_and_after_gc": True,

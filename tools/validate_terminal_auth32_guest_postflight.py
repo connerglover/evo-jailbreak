@@ -17,6 +17,9 @@ from validate_combined_hook_install_guest import sha
 from validate_fallback_combined_v2_postflight import main as postflight
 
 
+ACTIVATED_SHA256 = "b67c0c951fa6572ff5f29b1812381dae76e5038163c15bb72442f2deb71bf2a0"
+
+
 def main(activation_dir: Path) -> dict:
     activation = json.loads((activation_dir / "summary.json").read_text("utf-8"))
     if (not activation.get("autonomous_first_home_magic") or
@@ -36,6 +39,8 @@ def main(activation_dir: Path) -> dict:
             (lineage.parent / "terminal-activate-run.txt").exists()):
         raise RuntimeError("guest stage/slot/intent lineage is missing or was replayed")
     source = (activation_dir / "valid.flash").read_bytes()
+    if sha(source) != ACTIVATED_SHA256:
+        raise RuntimeError("saved autonomously activated flash fingerprint differs")
     plan_dir = Path(activation["plan"])
     plan = json.loads((plan_dir / "summary.json").read_text("utf-8"))
     c_header = plan["replacement_c"]["header"]
