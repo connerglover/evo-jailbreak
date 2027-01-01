@@ -36,6 +36,11 @@ Archive chain so import cannot resolve a different record.
 The [full-size import control](ARCHIVED_MODULE_IMPORT_CONTROL.md) then found
 that archived native stage programs reach `LAYOUT MISMATCH` before writing,
 even when imported without the SHA preflight. That loader route remains blocked.
+A [raw Archive loader control](RAW_COMBINED_TWO_STAGE_CONTROL.md) avoids that
+Python import path: the emulator SHA-checked two carrier records, ran real
+guarded stages 0 and 1, and advanced journal progress to 2 with exact flash
+changes and zero resets. It uses host-seeded carriers and does not yet resume
+after Reset RAM or cover the full stage sequence.
 
 ## Intended flow
 
