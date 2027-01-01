@@ -12,4 +12,6 @@ The full guest trial `.build/fallback-combined-v2-full-hqbhkche` executed C data
 - The first Home still showed fallback E's 17-tile grid. A second cold boot showed the newly activated C's 18-tile grid. An OS Reset RAM retained the 18-tile Home.
 - A mutated journal token refused activation with marker `0xb5`; a mutated binding refused with marker `0xb4`. Both left their input persistent flash unchanged and requested no reset.
 
-This establishes autonomous first-Home activation from a guest-installed E, journal, and C in the emulator. The wrapper does not itself install the 43 C stages; those were run by guest Python programs in this trial. GarbageCollect and physical hardware remain separate checks.
+`tools/validate_terminal_auth32_guest_postflight.py` checks a separate copy of the autonomously activated flash. The passing result is `.build/terminal-auth32-postflight-input-xfsprl6t/fallback-postflight-v2-7lfuu1ob/summary.json`. Before and after GarbageCollect, the emulator retained the corrected C's 18-tile Home, opened the Apps list, and kept the selected and idle custom icons distinct and stable. GarbageCollect completed, relocated EVJRNL2 byte-identically, preserved active C and E records and signed flash, and survived another OS Reset RAM.
+
+This establishes autonomous first-Home activation and subsequent GC durability from guest-installed E, journal, and C in the emulator. The wrapper does not itself install the 43 C stages; those were run by guest Python programs in this trial. Physical hardware validation remains separate.
