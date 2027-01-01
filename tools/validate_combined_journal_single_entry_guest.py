@@ -41,7 +41,7 @@ def combined_payload(output: Path, stage_source: Path, slot_at: int,
     success = "    movs r0,#85\n    pop {r4,pc}"
     if stage.count(success) != 2:
         raise RuntimeError("guarded stage success exits differ")
-    if len(token) != 8 or slot_at % 4 or slot_at < journal_data or slot_at >= journal_header:
+    if len(token) != 8 or slot_at % 4 or slot_at < journal_data or slot_at + 8 > journal_header:
         raise RuntimeError("journal slot geometry differs")
     for address in (journal_header, journal_data, journal_data + INNER_AT + 52):
         if f"=0x{address:08x}" not in stage:
