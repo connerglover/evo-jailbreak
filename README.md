@@ -14,7 +14,7 @@
 </div>
 
 > [!IMPORTANT]
-> This is layout-specific research. The installed GCFIXB hook passed physical GarbageCollect, Apps-list, RAM-reset, and power-cycle checks. The EVOP SDK runner remains emulator-tested. Guarded physical stages now reach `GDNEXT 87` after GD22. Supply your own TI firmware.
+> This is layout-specific research. The installed GCFIXB hook passed physical GarbageCollect, Apps-list, RAM-reset, and power-cycle checks. The EVOP SDK runner remains emulator-tested. GD23 has owner-reported `GDNEXT 88` and `GDBLOCK 44`, but its automatic postflight did not complete. Supply your own TI firmware.
 
 ## ✨ Features
 
