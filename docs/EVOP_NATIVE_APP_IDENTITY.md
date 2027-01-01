@@ -47,3 +47,22 @@ existing App. The strongest currently verified alternative is the source-built
 and programs behind index 0, while the Apps list retains one identity. This
 experiment changed guest RAM only; it did not modify the physical builder,
 signed firmware, or the calculator.
+
+## Occupied-slot displacement control
+
+`python tools/probe_evop_identity_slot8_displacement_guest.py` starts from the
+same pinned two-tile flash and saved Home states. In a disposable guest RAM
+state, it changes only launcher table entry 8 from the relocated SmartPad
+record pointer `0x20150040` to the index-0 EVOP pointer `0x20140600`.
+Before the change, SmartPad's tile opens the known SmartPad screen. Afterward,
+the **same tile opens the EVOP program menu**. The Apps list screenshot remains
+byte-identical and still labels the entry `SmartPad`; it does not gain a new
+identity or update that label to match the new behavior. All other launcher
+entries and the entire emulator flash image remain unchanged. The saved run is
+`.build/evop-slot8-displacement-0c3olcbr/summary.json`.
+
+Together with the index-9 refusal, this bounds the currently observed route:
+an unmodified firmware lookup rejects a tenth slot, and reusing an occupied
+slot changes what a stock App tile launches. A separate native identity still
+requires a verified OS registration and Apps-list path. This control is
+RAM-only emulator evidence, not an installation route.
