@@ -13,22 +13,29 @@ saved at `.build/journal-combined-retire-8aox3byl/summary.json`; it must not
 be used as an installer. The full persistent difference was exactly the old
 status byte; the signed region was unchanged and the guest requested no reset.
 
-The guarded variant checks the stage 41 slot before the old-status branch.
-It accepts only an erased pair, a correct first token word with erased second
-word, or the complete token. The passing pinned run is
-`.build/journal-combined-retire-0mzr8dia/summary.json`:
+The guarded variant checks all prior tokens, the stage 41 slot, and the erased
+future terminal slot before the old-status branch. It accepts an erased pair,
+a correct first token word with erased second word, or the complete token in
+the current slot. The passing pinned run is
+`.build/journal-combined-retire-le2tloyo/summary.json`:
 
 | Input | Result | Persistent flash |
 | --- | --- | --- |
-| Host-seeded progress 41, erased status and slot | `NATIVE 42` | Exactly retired status and eight-byte slot token; progress 42 |
+| Host-seeded progress 41, active old status and erased slot | `NATIVE 42` | Exactly retired status and eight-byte slot token; progress 42 |
+| Old status already retired, slot 41 erased | `NATIVE 42` | Exactly completed slot 41 |
 | Retired status, first slot word valid | `NATIVE 42` | Exactly completed second token word |
 | Status and slot complete | `NATIVE 43` | Unchanged |
 | Corrupt slot before retirement | `NATIVE 46` | Entire persistent region unchanged; old hook remains active |
+| Earlier token changed | `NATIVE 46` | Entire persistent region unchanged; old hook remains active |
+| Future terminal slot occupied | `NATIVE 46` | Entire persistent region unchanged; old hook remains active |
 
 Every control requested zero resets, kept signed images byte-identical, and
-has a pinned screen image. The guarded native payload is 1,708 bytes and its
-Python carrier is 8,143 bytes. The validator checks complete persistent flash
+has a pinned screen image. The guarded native payload is 2,212 bytes and its
+Python carrier is 10,159 bytes. The validator checks complete persistent flash
 against exact expected bytes, not only the target addresses.
+Its output quarantines the unguarded intermediate assembly and native binary
+under `UNSAFE_UNGUARDED_INTERMEDIATE` with a `DO_NOT_TRANSFER.txt` warning.
+Only the pinned top-level `COMB41.py` is run by this control.
 
 **Do not execute the compiled combined stage 42.** It writes GCFIXC header
 magic before EVJOUR terminal intent. A power loss between those writes would

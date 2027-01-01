@@ -22,18 +22,21 @@ from validate_archive_wrap import KEYS, run
 from validate_combined_hook_install_guest import HOOK, sha
 from validate_combined_journal_archive_guest import INNER_AT
 from validate_combined_journal_terminal_guest import setup
-from validate_combined_journal_single_entry_guest import slot_preflight_asm
+from validate_combined_journal_single_entry_guest import slot_sequence_preflight_asm
 from validate_combined_journal_two_stage_resume_guest import (
     PERSISTENT, SIGNED, inner, model_header,
 )
 
-EXPECTED_PAYLOAD_SHA256 = "d261038ce3d635af85a479cee58cfa08e9209740d45357aea8597271308d47e4"
-EXPECTED_PROGRAM_SHA256 = "02416193d0afc8054e4f186c089cbe0b8461a40f20e654cda01b238793bbeadc"
+EXPECTED_PAYLOAD_SHA256 = "beaefe93aaa47f217af5e7ac707e4414cd08fa3ae32d08eee6216c0593c9229b"
+EXPECTED_PROGRAM_SHA256 = "ca205f7045a59e1aecc275ae66ac0efe7e0174a781bd2071d0febacf801081f2"
 EXPECTED_SCREENS = {
     "retire": "ec40c6573abc8d82ca276fc100bf18f15a5d34c483d75a0a655d11b2190520cc",
+    "retired_status_slot_erased": "ec40c6573abc8d82ca276fc100bf18f15a5d34c483d75a0a655d11b2190520cc",
     "slot_word0": "ec40c6573abc8d82ca276fc100bf18f15a5d34c483d75a0a655d11b2190520cc",
     "duplicate": "6582cead37f3b4583ee53b65200081ae5e5e75f4f720dec063a2a160954f0648",
     "bad_slot_before_retire": "1731a205fff18efdd06c81481eee2a178a18a0af753d0cd96d0bbcc95c057a6f",
+    "bad_prior_slot": "1731a205fff18efdd06c81481eee2a178a18a0af753d0cd96d0bbcc95c057a6f",
+    "future_slot_not_erased": "1731a205fff18efdd06c81481eee2a178a18a0af753d0cd96d0bbcc95c057a6f",
 }
 
 
@@ -101,9 +104,9 @@ def main() -> dict:
     token = _token(digest, 41)
     build_dir = output / "combined-41"
     build_dir.mkdir()
-    payload = special_payload(build_dir, 41, stage_source,
-                              Path(manifest["stages"][0]["source"]),
-                              slot_at, token, journal.header, journal_data)
+    special_payload(build_dir, 41, stage_source,
+                    Path(manifest["stages"][0]["source"]),
+                    slot_at, token, journal.header, journal_data, digest)
     # The static sweep adapter checks the slot only after retiring the old
     # hook. Insert a narrow slot-state gate before its old-status branch.
     unguarded = (build_dir / "single-entry-stage.S").read_text("utf-8")
@@ -115,10 +118,31 @@ def main() -> dict:
         raise RuntimeError("retirement status read shape differs")
     status_anchor = (f"    ldr r0,={matches[0]}\n    ldr r1,[r0]\n"
                      "    uxtb r2,r1\n")
-    guarded = unguarded.replace(status_anchor,
-                                slot_preflight_asm(slot_at, token,
-                                                   invalid_label="wrong_layout") +
-                                status_anchor, 1)
+    slot0 = journal_data + INNER_AT + SLOTS_AT
+    prior_tokens = b"".join(_token(digest, index) for index in range(41))
+    if before[16 + slot0:16 + slot_at] != prior_tokens:
+        raise RuntimeError("host-seeded prior progress differs")
+    quarantine = build_dir / "UNSAFE_UNGUARDED_INTERMEDIATE"
+    quarantine.mkdir()
+    for path in (build_dir / "single-entry-stage.S",
+                 build_dir / "single-entry-build/payload.bin",
+                 build_dir / "single-entry-build/payload.o"):
+        if not path.is_file():
+            raise RuntimeError(f"unguarded intermediate is missing: {path}")
+        path.rename(quarantine / path.name)
+    (quarantine / "DO_NOT_TRANSFER.txt").write_text(
+        "UNSAFE stage 41 intermediate: it checks the journal slot AFTER "
+        "retirement. This directory is only a byproduct of extracting the "
+        "slot writer assembly. Transfer only the hash-pinned top-level "
+        "COMB41.py produced from guarded-retirement.S.\n", encoding="ascii")
+    guarded = unguarded.replace(
+        status_anchor,
+        slot_sequence_preflight_asm(slot_at, token, digest, journal_data,
+                                    journal.header, invalid_label="wrong_layout") +
+        status_anchor, 1)
+    guard_at = guarded.find("slot_preflight_first_valid:")
+    if guard_at < 0 or guard_at > guarded.index(status_anchor):
+        raise RuntimeError("slot guard does not precede retirement status branch")
     guarded_source = build_dir / "guarded-retirement.S"
     guarded_source.write_text(guarded, encoding="utf-8")
     payload, _ = compile_payload(guarded_source, build_dir / "guarded-build")
@@ -149,14 +173,22 @@ def main() -> dict:
 
     controls = {}
     for label, control_before, control_expected in (
+        ("retired_status_slot_erased", after[:16 + slot_at] + b"\xff" * 8 +
+         after[16 + slot_at + 8:], after),
         ("slot_word0", after[:16 + slot_at + 4] + b"\xff" * 4 +
          after[16 + slot_at + 8:], after),
         ("duplicate", after, after),
         ("bad_slot_before_retire", before[:16 + slot_at] +
          bytes((token[0] ^ 1,)) + token[1:4] + b"\xff" * 4 +
          before[16 + slot_at + 8:], None),
+        ("bad_prior_slot", before[:16 + slot0] +
+         bytes((prior_tokens[0] ^ 1,)) + prior_tokens[1:] +
+         before[16 + slot_at:], None),
+        ("future_slot_not_erased", before[:16 + slot_at + 8] +
+         b"\xfe\xff\xff\xff" + before[16 + slot_at + 12:], None),
     ):
-        if label == "bad_slot_before_retire":
+        if label in ("bad_slot_before_retire", "bad_prior_slot",
+                     "future_slot_not_erased"):
             control_expected = control_before
         assert control_expected is not None
         observed, control_report, control_screen = guest_call(
@@ -191,6 +223,8 @@ def main() -> dict:
               "retire_screen_sha256": screen,
               "control_screen_sha256": controls,
               "bad_slot_before_retire_keeps_old_hook": True,
+              "prior_and_future_slot_guarded": True,
+              "unguarded_intermediate_quarantined": True,
               "combined_magic_unsafe_order": True}
     (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n")
     return result
