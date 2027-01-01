@@ -65,7 +65,8 @@ def main(plan: Path) -> dict:
     flash = output / "working.flash"
     shutil.copyfile(SOURCE, flash)
     e_rows = stages(output / "e-stages", source, e_data, e_header,
-                    {"new_e_data": e["data"], "new_e_header": e["header"]})
+                    {"new_e_data": e["data"], "new_e_header": e["header"]},
+                    expected_stages=int(host.get("fallback_stage_count", 13)))
     for row in e_rows:
         before = flash.read_bytes()
         address, size = int(row["target_vma"], 16), row["bytes"]
@@ -136,7 +137,7 @@ def main(plan: Path) -> dict:
                     final_inner[16:52], "EVJRNL2 finalize")
     if finalized[PERSISTENT] != planned[PERSISTENT] or finalized[SIGNED] != source[SIGNED]:
         raise RuntimeError("guest setup differs from host planned persistent image")
-    result = {"scope": "13 guest fallback stages plus guest EVJRNL2 append/finalize; emulator only",
+    result = {"scope": "guest fallback stages plus guest EVJRNL2 append/finalize; emulator only",
               "output": str(output), "host_plan": str(plan),
               "fallback_stages_guest_run": len(e_rows),
               "journal_guest_appended_and_finalized": True,
