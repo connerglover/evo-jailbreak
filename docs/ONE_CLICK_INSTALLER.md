@@ -33,6 +33,9 @@ A [SHA-256 preflight control](ARCHIVE_SHA256_PREFLIGHT_CONTROL.md) now checks
 two installer-sized module records before import and refuses either altered
 body. Full integration must also reject duplicate names and validate the
 Archive chain so import cannot resolve a different record.
+The [full-size import control](ARCHIVED_MODULE_IMPORT_CONTROL.md) then found
+that archived native stage programs reach `LAYOUT MISMATCH` before writing,
+even when imported without the SHA preflight. That loader route remains blocked.
 
 ## Intended flow
 
