@@ -117,7 +117,7 @@ def main() -> dict:
         program.write_text(loader.replace("__PAYLOAD_BYTES__", bytes_literal(payload)),
                            encoding="ascii")
         if program.stat().st_size > MAX_PROGRAM_BYTES:
-            raise RuntimeError(f"stage {index}: program exceeds proven transfer-size envelope")
+            raise RuntimeError(f"stage {index}: program exceeds configured size ceiling")
         rows.append({"index": index, "label": row["label"],
                      "target_vma": row["target_vma"], "target_bytes": len(wanted),
                      "journal_slot_vma": f"0x{slot_at:08x}",
