@@ -27,7 +27,7 @@ DIRECT_SUCCESS = "    movs r0,#85\n    pop {r4,pc}"
 RETIRE_SUCCESS = "done_ok:\n    movs r0,#85\n    b done"
 WRITER_LABEL = ".align 2\nslot_entry:\n"
 MAX_PROGRAM_BYTES = 16384
-EXPECTED_ARTIFACT_MANIFEST_SHA256 = None  # Pin after terminal-stage quarantine.
+EXPECTED_ARTIFACT_MANIFEST_SHA256 = "5da13b7d80308f75ff4cb5a27ff073571cdbe1e44258c13bb0b18b5daae98174"
 
 
 def special_payload(output: Path, index: int, stage_source: Path,
@@ -81,8 +81,9 @@ def main() -> dict:
     print("OUTPUT", output, flush=True)
     (output / "EMULATOR_ONLY_DO_NOT_DEPLOY.txt").write_text(
         "All generated COMB programs are emulator prototypes, not calculator "
-        "installers. Do not transfer to hardware. Terminal stages 41 and 42 "
-        "have additional unsafe write-order gaps and no Python output.\n",
+        "installers. Do not transfer to hardware. Stages 1-40 do not validate "
+        "all prior journal slots before a write. Terminal stages 41 and 42 "
+        "have additional unsafe ordering gaps and no Python output.\n",
         encoding="ascii")
     baseline, manifest, journal_data, _, digest, targets = setup(
         output, source, hook_data, hook_header, sender, cli, bundle)
@@ -118,6 +119,8 @@ def main() -> dict:
                                       journal.header, journal_data)
             success_exits = 1 if index == 41 else 3
         assembly = (stage_dir / "single-entry-stage.S").read_bytes()
+        if index <= 40 and assembly.count(b"slot_preflight_done:") != 1:
+            raise RuntimeError(f"stage {index}: pre-stage slot guard is missing")
         # Stage 41 retires the old hook before checking its journal slot;
         # stage 42 writes C magic before the terminal slot. Neither combined
         # variant is safe to expose as a runnable Python program yet.
@@ -142,7 +145,8 @@ def main() -> dict:
                      "hardware_status": "NOT_VALIDATED_DO_NOT_DEPLOY",
                      "safety": ("UNSAFE_RETIRE_BEFORE_SLOT_CHECK" if index == 41 else
                                 "UNSAFE_MAGIC_BEFORE_TERMINAL_TOKEN" if index == 42 else
-                                "EMULATOR_PROTOTYPE"),
+                                "UNSAFE_PRIOR_PREFIX_NOT_GUARDED" if index > 0 else
+                                "EMULATOR_PROTOTYPE_NOT_DEPLOYABLE"),
                      "original_assembly_sha256": sha(original),
                      "combined_assembly_sha256": sha(assembly),
                      "payload_sha256": sha(payload), "payload_bytes": len(payload),
@@ -153,8 +157,7 @@ def main() -> dict:
         raise RuntimeError("journal slots or tokens overlap")
     manifest_hash = hashlib.sha256(json.dumps(
         rows, sort_keys=True, separators=(",", ":")).encode("ascii")).hexdigest()
-    if (EXPECTED_ARTIFACT_MANIFEST_SHA256 is not None and
-            manifest_hash != EXPECTED_ARTIFACT_MANIFEST_SHA256):
+    if manifest_hash != EXPECTED_ARTIFACT_MANIFEST_SHA256:
         raise RuntimeError("combined artifact manifest differs from pinned OS 7.1 build")
     result = {"scope": "host compile sweep only; emulator guest-created journal; no stage execution",
               "output": str(output), "source_flash_sha256": sha(source),
