@@ -1,7 +1,8 @@
 """Host-plan authenticated 32 KiB E + EVJRNL2 + corrected C on fresh Archive.
 
 No guest program is run. The final hook uses the no-retire-old-E variant;
-the read-only authenticated E is rebuilt and rebound to those exact bytes.
+the authenticated E is rebuilt and rebound to those exact bytes. The default
+E wrapper is read-only; --activation selects the magic-writing wrapper.
 """
 
 from __future__ import annotations
