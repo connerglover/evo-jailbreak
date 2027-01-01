@@ -17,7 +17,7 @@ from build_combined_checkpoint_journal import binding, build_record
 from build_combined_hook_stages import build as build_stages
 from build_v7_auto_evop_hook_guest import SOURCE, SOURCE_SHA256
 from plan_fallback_combined_v2 import insert_record
-from probe_terminal_authenticated_first_home import E_BYTES, prepare
+from probe_terminal_authenticated_first_home import E_BYTES, prepare, prepare_activation
 from validate_combined_hook_install_guest import sha
 from validate_combined_journal_archive_guest import os_record
 from validate_combined_journal_first_guest import immutable_layout
@@ -28,7 +28,7 @@ CORRECTED_SHA256 = "6c6b783fd46173ab3814e30c65363053d15c6ad16e2259c9c71fbddda3b3
 SIGNED = slice(16 + 0x380000, 16 + 0x680000)
 
 
-def main(hook_dir: Path = CORRECTED) -> dict:
+def main(hook_dir: Path = CORRECTED, *, activation: bool = False) -> dict:
     source = SOURCE.read_bytes()
     if sha(source) != SOURCE_SHA256:
         raise RuntimeError("pinned OS 7.1 source differs")
@@ -36,12 +36,15 @@ def main(hook_dir: Path = CORRECTED) -> dict:
     c_head = (hook_dir / "GCFIXC.header.bin").read_bytes()
     if sha(c_data) != CORRECTED_SHA256 or len(c_data) != 14080 or len(c_head) != 44:
         raise RuntimeError("corrected no-retire C artifact differs")
-    output = Path(tempfile.mkdtemp(prefix="terminal-auth32-corrected-plan-",
+    prefix = ("terminal-auth32-activation-plan-" if activation else
+              "terminal-auth32-corrected-plan-")
+    output = Path(tempfile.mkdtemp(prefix=prefix,
                                    dir=ROOT / ".build"))
     print("OUTPUT", output, flush=True)
     candidate_dir = output / "candidate"
     candidate_dir.mkdir()
-    seeded, where = prepare(candidate_dir, hook_dir=hook_dir)
+    seeded, where = (prepare_activation(candidate_dir, hook_dir=hook_dir)
+                     if activation else prepare(candidate_dir, hook_dir=hook_dir))
     e_start, e_head = where["e_data"], where["e_header"]
     j_start, j_head = where["journal_data"], where["journal_header"]
     e_data = seeded[16 + e_start:16 + e_head]
@@ -100,11 +103,16 @@ def main(hook_dir: Path = CORRECTED) -> dict:
               "stage_count": len(targets), "fallback_stage_count": e_stage_count,
               "all_e_payload_bytes_guarded": True, "no_target_overlap": True,
               "signed_unchanged": True, "guest_execution": "none",
-              "activation": "read-only E; no magic writer"}
+              "activation": ("authenticated first-Home magic writer"
+                             if activation else "read-only E; no magic writer")}
     (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))
     return result
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--activation", action="store_true")
+    args = parser.parse_args()
+    main(activation=args.activation)
