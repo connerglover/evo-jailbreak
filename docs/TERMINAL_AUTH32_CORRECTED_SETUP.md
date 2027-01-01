@@ -27,3 +27,26 @@ python tools/validate_fallback_combined_v2_setup_guest.py --plan .build/terminal
 This checkpoint stops before any replacement-C stage, terminal intent, or
 activation. The E verifier is read-only. Automatic recovery and hardware
 behavior are not established by this setup.
+
+## Full guest lifecycle with the read-only E
+
+The separate `c42736d7…` run at
+`.build/fallback-combined-v2-full-jk89h1xx/summary.json` completed 42 guarded
+C stage writes and 42 guest journal-slot writes. Stage 20 cold-booted with
+its slot erased, then the guest committed the slot without replaying that
+stage. The guest wrote both terminal-intent words before the four-byte C
+header magic. Each persistent change matched its exact target; signed images
+were unchanged, and the final image cold-booted to Home.
+
+A copy of guest-produced slot 41 reached the fallback Home after cold boot
+and Reset RAM while old C was retired and new C magic remained erased. See
+`.build/fallback-combined-v2-handoff-ojih5y_z/summary.json`. A separate final
+copy passed Reset RAM, selected and idle icon checks, Apps-list checks, OS
+GarbageCollect, and a second Reset RAM. Both E and C remained active; C
+supplied the 18-tile Home before and after GC, and the journal relocated
+byte-identically. See
+`.build/fallback-combined-v2-full-jk89h1xx/fallback-postflight-v2-xz9_xxdh/summary.json`.
+
+This full run still uses the **read-only** E wrapper. Its digest cannot be
+reused for an activation-writing wrapper: changing E changes the canonical
+EVJRNL2 binding. Autonomous terminal recovery remains unproven.
