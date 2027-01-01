@@ -11,6 +11,7 @@ from archive_checkpoint_scan import entries, python_source
 from audit_launcher_registry import ROOT, audit
 from evop_home_evic import convert
 from probe_apps_menu_regression import KEYS as APPS_KEYS, FIXED_APPS_LIST_SHA256
+from probe_launcher_capacity import read_ram
 from validate_evop_home_evic_scan_capacity import expanded, sha
 from validate_evop_home18_evic_guest import check_art
 from validate_evop_home18_persistent_guest import assert_dispatch, assert_home, guest_run
@@ -32,6 +33,10 @@ def main() -> None:
     assets = tuple(convert(python_source(source, next(
         row for row in icons if row.name == name)))[:2]
         for name in ("CTICON", "GPICON"))
+    fallback = tuple(convert((args.fixture.resolve() / "fallback" / f"{name}.py").read_bytes())[:2]
+                     for name in ("CTICON", "GPICON"))
+    if assets == fallback:
+        raise RuntimeError("Archive art must differ from compiled fallback")
     image = bytearray(expanded(source, 68))
     retired = next(row for row in entries(image) if row.name == "CAPAA")
     image[16 + retired.header + 4] = 0
@@ -63,6 +68,10 @@ def main() -> None:
         raise RuntimeError("GC did not preserve 67 active records and signed images")
     cold, _ = guest_run(output, "after-gc", cli, bundle, flash)
     assert_home(cli, bundle, flash, cold)
+    decoded = read_ram(cli, bundle, flash, cold,
+                       {"first": (0x20165000, 8), "second": (0x20165800, 8)})
+    if any(value != b"\x02\0\x40\0\x40\0\0\0" for value in decoded.values()):
+        raise RuntimeError("post-GC Archive icon decoder did not run")
     second_art = check_art(output, "after-gc", cli, bundle, flash, cold, 0, assets)
     programs = assert_dispatch(output, "after-gc", cli, bundle, flash, cold, 0)
     _, apps_screen = guest_run(output, "apps-after-gc", cli, bundle, flash,
