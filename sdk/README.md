@@ -24,6 +24,14 @@ postflights, and EVOP save/GC checks. An on-calculator installer that
 resumes itself after Reset RAM remains a separate prototype; see
 [the installer status](../docs/ONE_CLICK_INSTALLER.md).
 
+The newer [authenticated first-Home emulator control](../docs/TERMINAL_AUTH32_GUEST_ACTIVATION.md)
+guest-installed the 32 KiB fallback, matching journal, and corrected main hook.
+After terminal intent was staged, first Home activated the main hook with one
+guarded four-byte Archive write. Its [postflight](../docs/TERMINAL_AUTH32_GUEST_ACTIVATION.md)
+passed GarbageCollect, the Apps list, distinct stable icon states, and Reset
+RAM. Installation still used host-driven stages; an autonomous calculator-side
+controller and physical validation remain open.
+
 An opt-in [bounded integer-list helper](../docs/EVOP_RAM_CREATE.md) creates a
 new named RAM list on OS 7.1.0.4421. In the disposable emulator, creation on
 an Up callback followed by `EVO_PROGRAM_EXIT` in that same callback preserved
