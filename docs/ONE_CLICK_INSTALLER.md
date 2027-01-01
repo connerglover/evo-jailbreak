@@ -41,6 +41,10 @@ Python import path: the emulator SHA-checked two carrier records, ran real
 guarded stages 0 and 1, and advanced journal progress to 2 with exact flash
 changes and zero resets. It uses host-seeded carriers and does not yet resume
 after Reset RAM or cover the full stage sequence.
+A [three-carrier control](RAW_COMBINED_THREE_STAGE_CONTROL.md) advanced the
+same journal through stages 0–2 with exact flash changes and no resets.
+This remains a host-seeded emulator checkpoint; the first-Home controller and
+full sequence are still open.
 
 ## Intended flow
 
