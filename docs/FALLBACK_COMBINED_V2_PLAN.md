@@ -21,3 +21,16 @@ records. The signed image is unchanged.
 The image and manifest are **host-prepared**. This result does not show a
 guest-installed fallback or hook, a working boot handoff, or hardware behavior.
 The prior full-v2 trial remains separate and unchanged.
+
+## Guest setup checkpoint
+
+`tools/validate_fallback_combined_v2_setup_guest.py` started a fresh disposable
+copy of the pinned pre-journal flash. It transferred and ran all 13 guarded
+fallback stages in the emulator guest, then appended and finalized the v2
+journal with guest programs. Every stage was checked against its exact Archive
+span. The resulting persistent image matched the host plan byte-for-byte, and
+the signed image was unchanged. Its evidence is in
+`.build/fallback-combined-v2-setup-s7rss7vo/summary.json`.
+
+This checkpoint ends before any replacement `GCFIXC` stage runs. The host plan
+and guest setup are separate evidence; neither establishes terminal recovery.
