@@ -11,6 +11,9 @@ triples covering every other Archive payload). Addresses and hashes may be
 integers or hex strings. An explicit mutable_journal_data address permits one
 active wrapped EVJOUR whose digest, CRC and commit slots are excluded from
 stage fingerprints; the controller must authenticate that journal separately.
+An opt-in excluded_installer_payloads list may name the exact data address,
+length, and Archive name of two raw stage carriers. Their headers remain
+guarded; an external controller must authenticate both complete records.
 """
 
 from __future__ import annotations
@@ -46,6 +49,7 @@ class MeasuredLayout:
     required_headers: tuple[tuple[int, int], ...]
     required_spans: tuple[tuple[int, int, int], ...] = ()
     mutable_journal_data: int | None = None
+    excluded_installer_payloads: tuple[tuple[int, int, str], ...] = ()
 
     @classmethod
     def from_json(cls, raw: dict) -> "MeasuredLayout":
@@ -59,7 +63,9 @@ class MeasuredLayout:
                    tuple((number(a), number(n), number(h))
                          for a, n, h in raw.get("required_spans", ())),
                    number(raw["mutable_journal_data"])
-                   if raw.get("mutable_journal_data") is not None else None)
+                   if raw.get("mutable_journal_data") is not None else None,
+                   tuple((number(a), number(n), name) for a, n, name in
+                         raw.get("excluded_installer_payloads", ())))
 
 
 def validate(source: bytes, data: bytes, header: bytes,
@@ -135,6 +141,19 @@ def validate(source: bytes, data: bytes, header: bytes,
     required_payloads = {(item.data, item.length) for item in records
                          if item != old[0] and item != journal and item.length}
     guarded_payloads = {(address, size) for address, size, _ in layout.required_spans}
+    excluded = layout.excluded_installer_payloads
+    if excluded:
+        if (len(excluded) != 2 or {name for _, _, name in excluded} != {"COMBA", "COMBB"} or
+                len({(address, size) for address, size, _ in excluded}) != 2):
+            raise ValueError("exact COMBA/COMBB installer carrier pair required")
+        for address, size, name in excluded:
+            matches = [item for item in records if item.name == name]
+            if (len(matches) != 1 or matches[0].type_id != 17 or
+                    matches[0].status != 255 or
+                    (matches[0].data, matches[0].length) != (address, size) or
+                    (address, size) in guarded_payloads):
+                raise ValueError(f"installer carrier identity differs: {name}")
+            required_payloads.remove((address, size))
     if not required_payloads <= guarded_payloads:
         raise ValueError("required spans must cover every other Archive payload")
     return start, old_record, source[16 + layout.old_header:16 + layout.old_header + 44]
@@ -220,6 +239,10 @@ def build(output: Path, source: bytes, data: bytes, header: bytes,
                                         for address, size, fingerprint in layout.required_spans]}
     if layout.mutable_journal_data is not None:
         layout_result["mutable_journal_data"] = f"0x{layout.mutable_journal_data:08x}"
+    if layout.excluded_installer_payloads:
+        layout_result["excluded_installer_payloads"] = [
+            [f"0x{address:08x}", size, name]
+            for address, size, name in layout.excluded_installer_payloads]
     result = {"scope": "source-built guarded stages; guest and hardware validation pending",
               "source_sha256": layout.source_sha256,
               "new_data_vma": f"0x{start:08x}",
