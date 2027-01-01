@@ -26,6 +26,8 @@ from validate_combined_journal_two_stage_resume_guest import (
 )
 
 EXPECTED_SCREENS = {
+    "stage-0-bad-slot-before": "bde886e944bc94774a7644755f80b633a4d549bec815ddfb570d9dbd8d069a89",  # NATIVE 45
+    "stage-1-bad-slot-before": "0ace72d5eaf6ec62bec99c19bdf89fcbd17cb3ae61d967718857d7a25a490f7c",  # NATIVE 45
     "stage-0": "c6049391dffa2c552d4f4912a3cd8b355dc52c8b162139bea3472aaeee8f7175",  # NATIVE 42
     "stage-1": "d533dfc8161c688402cb052cbf7609b4640e0ef70fe3d5724633c18cc13a8e4c",  # NATIVE 42
     "stage1_prefix": "d533dfc8161c688402cb052cbf7609b4640e0ef70fe3d5724633c18cc13a8e4c",  # NATIVE 42
@@ -77,6 +79,7 @@ def main() -> dict:
         raise RuntimeError("loader layout differs")
     current = baseline
     summaries = []
+    bad_before_screens = {}
     stage1_start = None
     for index in (0, 1):
         progress, state = action(inner(current, journal_data), journal_head,
@@ -100,6 +103,17 @@ def main() -> dict:
         program.write_text("# Disposable emulator stage-plus-slot entry.\n" +
                            loader.replace("__PAYLOAD_BYTES__", bytes_literal(payload)),
                            encoding="ascii")
+        bad_before = bytearray(current)
+        bad_before[16 + slot_at] = token[0] ^ 1
+        refused, bad_report, bad_screen = guest_call(
+            output, f"stage-{index}-bad-slot-before", bytes(bad_before),
+            program, sender, cli, bundle)
+        if ("resets: 0 " not in bad_report or
+                refused[PERSISTENT] != bytes(bad_before)[PERSISTENT] or
+                refused[SIGNED] != source[SIGNED] or
+                bad_screen != EXPECTED_SCREENS[f"stage-{index}-bad-slot-before"]):
+            raise RuntimeError(f"stage {index}: corrupt slot wrote before refusal")
+        bad_before_screens[str(index)] = bad_screen
         expected = bytearray(current)
         expected[16 + address:16 + address + len(wanted)] = wanted
         expected[16 + slot_at:16 + slot_at + 8] = token
@@ -154,6 +168,7 @@ def main() -> dict:
               "output": str(output), "stages_committed": 2,
               "exact_persistent_deltas": True, "signed_unchanged": True,
               "guest_resets": 0, "stages": summaries,
+              "bad_slot_before_stage_screens": bad_before_screens,
               "controls": controls}
     (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n")
     return result

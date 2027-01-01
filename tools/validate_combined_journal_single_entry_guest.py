@@ -34,6 +34,42 @@ EXPECTED_SCREENS = {
 }
 
 
+def slot_preflight_asm(slot_at: int, token: bytes,
+                       *, invalid_label: str = "slot_invalid") -> str:
+    """Allow only erased, first-word, or complete journal token states."""
+    if (slot_at % 4 or len(token) != 8 or
+            invalid_label not in ("slot_invalid", "wrong_layout")):
+        raise ValueError("pre-stage slot guard geometry differs")
+    word0 = int.from_bytes(token[:4], "little")
+    word1 = int.from_bytes(token[4:], "little")
+    return f"""
+    /* Refuse a corrupt progress slot before any stage or retirement write. */
+    ldr r3,=0x{slot_at:08x}
+    ldr r0,[r3]
+    ldr r1,=0x{word0:08x}
+    cmp r0,r1
+    beq slot_preflight_first_valid
+    ldr r2,=0xffffffff
+    cmp r0,r2
+    bne {invalid_label}
+slot_preflight_first_valid:
+    ldr r12,[r3,#4]
+    ldr r2,=0x{word1:08x}
+    cmp r12,r2
+    beq slot_preflight_second_valid
+    ldr r2,=0xffffffff
+    cmp r12,r2
+    bne {invalid_label}
+slot_preflight_second_valid:
+    ldr r2,=0xffffffff
+    cmp r0,r2
+    bne slot_preflight_done
+    cmp r12,r2
+    bne {invalid_label}
+slot_preflight_done:
+"""
+
+
 def combined_payload(output: Path, stage_source: Path, slot_at: int,
                      token: bytes, journal_header: int,
                      journal_data: int) -> bytes:
@@ -46,6 +82,12 @@ def combined_payload(output: Path, stage_source: Path, slot_at: int,
     for address in (journal_header, journal_data, journal_data + INNER_AT + 52):
         if f"=0x{address:08x}" not in stage:
             raise RuntimeError("stage does not pin journal header and immutable data")
+    guard_anchor = "    /* A completed stage is a no-op."
+    if (stage.count(guard_anchor) != 1 or stage.count("    blx r4") != 1 or
+            stage.index("    blx r4") < stage.index(guard_anchor)):
+        raise RuntimeError("stage write does not follow the slot guard anchor")
+    stage = stage.replace(guard_anchor,
+                          slot_preflight_asm(slot_at, token) + guard_anchor)
     stage = stage.replace(success, "    b slot_entry")
     word0 = int.from_bytes(token[:4], "little")
     word1 = int.from_bytes(token[4:], "little")
