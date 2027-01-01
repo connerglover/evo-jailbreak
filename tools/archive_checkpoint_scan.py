@@ -42,7 +42,10 @@ def entries(flash: bytes) -> list[ArchiveEntry]:
         raise ValueError("not an Evo flash image")
     cursor = ARCHIVE_TOP
     result = []
-    for _ in range(64):
+    # Every accepted record moves at least 48 bytes toward the floor. The
+    # Archive address range, rather than an arbitrary record count, bounds the
+    # scan so large installer carrier sets remain visible to host recovery.
+    while cursor >= ARCHIVE_FLOOR:
         header = flash[FLASH_PREFIX + cursor:FLASH_PREFIX + cursor + 44]
         if header[:4] == b"\xff" * 4:
             return result
@@ -71,7 +74,7 @@ def entries(flash: bytes) -> list[ArchiveEntry]:
         result.append(ArchiveEntry(name, cursor, cursor - padded, length,
                                    header[4], struct.unpack_from("<I", header, 12)[0]))
         cursor -= padded + 44
-    raise ValueError("more than 64 Archive headers")
+    raise ValueError("Archive chain crossed its floor without an erased header")
 
 
 def python_source(flash: bytes, entry: ArchiveEntry) -> bytes:
