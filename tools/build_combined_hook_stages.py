@@ -148,13 +148,15 @@ def validate(source: bytes, data: bytes, header: bytes,
     excluded = layout.excluded_installer_payloads
     if excluded:
         names = {name for _, _, name in excluded}
-        if (names not in ({"COMBA", "COMBB"}, {"COMBA", "COMBB", "COMBC"},
-                          {"COMBA", "COMBB", "COMBC", "COMBHS"},
-                          {"COMBA", "COMBB", "COMBC", "COMBD"},
-                          {"COMBA", "COMBB", "COMBC", "COMBD", "COMBHS"}) or
+        carrier_count = len(names) - ("COMBHS" in names)
+        expected_carriers = {"COMB" + (chr(ord("A") + i) if i < 26 else
+                                       "B" + chr(ord("A") + i - 26))
+                             for i in range(carrier_count)}
+        if (not 2 <= carrier_count <= 41 or
+                names != expected_carriers | ({"COMBHS"} if "COMBHS" in names else set()) or
                 len(excluded) != len(names) or
                 len({(address, size) for address, size, _ in excluded}) != len(names)):
-            raise ValueError("exact COMBA/COMBB pair, trio, or four-carrier set required")
+            raise ValueError("exact contiguous COMB carrier set required")
         for address, size, name in excluded:
             matches = [item for item in records if item.name == name]
             if (len(matches) != 1 or matches[0].type_id != 17 or
@@ -162,7 +164,7 @@ def validate(source: bytes, data: bytes, header: bytes,
                     (matches[0].data, matches[0].length) != (address, size) or
                     (address, size) in guarded_payloads):
                 raise ValueError(f"installer carrier identity differs: {name}")
-            if name == "COMBHS" and not 256 <= size <= 512:
+            if name == "COMBHS" and not 256 <= size <= (512 if carrier_count <= 4 else 4096):
                 raise ValueError("emulator-only COMBHS manifest geometry differs")
             required_payloads.remove((address, size))
     if not required_payloads <= guarded_payloads:
@@ -171,7 +173,8 @@ def validate(source: bytes, data: bytes, header: bytes,
 
 
 def build(output: Path, source: bytes, data: bytes, header: bytes,
-          layout: MeasuredLayout, *, chunk_size: int = 256) -> dict:
+          layout: MeasuredLayout, *, chunk_size: int = 256,
+          compact_header_loop: bool = False) -> dict:
     if output.exists():
         raise ValueError("output exists; use a fresh directory")
     start, old_record, old_header = validate(source, data, header, layout, chunk_size)
@@ -190,6 +193,7 @@ def build(output: Path, source: bytes, data: bytes, header: bytes,
             output, index, "data", start + offset, part,
             preflight=(start, offset, fnv1a(data[:offset])) if offset else None,
             required_headers=required,
+            compact_header_loop=compact_header_loop,
             required_spans=(*protected,
                             (start + offset + len(part), len(suffix), fnv1a(suffix)))))
         index += 1
@@ -197,6 +201,7 @@ def build(output: Path, source: bytes, data: bytes, header: bytes,
     stages.append(make_stage(output, index, "header-tail", layout.free_header + 4,
                              header[4:], preflight=(start, len(data), fnv1a(data)),
                              required_headers=required,
+                             compact_header_loop=compact_header_loop,
                              required_spans=(*protected,
                                              (layout.free_header, 4,
                                               fnv1a(b"\xff" * 4)))))
@@ -234,6 +239,7 @@ def build(output: Path, source: bytes, data: bytes, header: bytes,
         preflight=(start, len(data) + 44, fnv1a(data + staged_header)),
         completed_preflight=(start, len(data) + 44, fnv1a(data + header)),
         required_headers=retired_required,
+        compact_header_loop=compact_header_loop,
         required_spans=((layout.old_data, len(retired_record), fnv1a(retired_record)),
                         *layout.required_spans)))
     for stage in stages:
@@ -254,6 +260,8 @@ def build(output: Path, source: bytes, data: bytes, header: bytes,
         layout_result["excluded_installer_payloads"] = [
             [f"0x{address:08x}", size, name]
             for address, size, name in layout.excluded_installer_payloads]
+    if compact_header_loop:
+        layout_result["compact_header_loop"] = True
     result = {"scope": "source-built guarded stages; guest and hardware validation pending",
               "source_sha256": layout.source_sha256,
               "new_data_vma": f"0x{start:08x}",

@@ -85,10 +85,11 @@ def scoped_layout(flash: bytes, journal_data: int,
 
 
 def fixture(output: Path, source: bytes, hook_data: bytes, hook_header: bytes,
-            carrier_names: tuple[str, ...] = ("COMBA", "COMBB", "COMBC")):
+            carrier_names: tuple[str, ...] = ("COMBA", "COMBB", "COMBC"),
+            *, compact_header_loop: bool = False):
     stage_count = 43
-    if len(carrier_names) not in (3, 4) or len(set(carrier_names)) != len(carrier_names):
-        raise ValueError("three or four unique raw carriers required")
+    if not 3 <= len(carrier_names) <= 41 or len(set(carrier_names)) != len(carrier_names):
+        raise ValueError("3..41 unique raw carriers required")
     flash = bytearray(source)
     free = entries(source)[-1].data - 44
     carrier_rows = []
@@ -114,7 +115,8 @@ def fixture(output: Path, source: bytes, hook_data: bytes, hook_header: bytes,
     else:
         raise RuntimeError("default all-payload guard unexpectedly accepted carriers")
     preliminary = build_stages(output / "provisional-stages", preliminary_flash,
-                               hook_data, hook_header, layout)
+                               hook_data, hook_header, layout,
+                               compact_header_loop=compact_header_loop)
     digest, targets = binding(preliminary, hook_data, hook_header)
     final_inner, final_model_header = build_record(preliminary, hook_data, hook_header)
     final_data, final_header = os_record(final_inner, final_model_header)
@@ -122,7 +124,8 @@ def fixture(output: Path, source: bytes, hook_data: bytes, hook_header: bytes,
         raise RuntimeError("journal two-pass geometry differs")
     flash[16 + journal_data:16 + journal_data + len(final_data)] = final_data
     manifest = build_stages(output / "final-stages", bytes(flash), hook_data,
-                            hook_header, scoped_layout(bytes(flash), journal_data, carrier_names))
+                            hook_header, scoped_layout(bytes(flash), journal_data, carrier_names),
+                            compact_header_loop=compact_header_loop)
     if binding(manifest, hook_data, hook_header)[0] != digest:
         raise RuntimeError("journal binding changed between passes")
     if [row["source_sha256"] for row in manifest["stages"][:len(carrier_names)]] != [
@@ -153,7 +156,8 @@ def fixture(output: Path, source: bytes, hook_data: bytes, hook_header: bytes,
     final_layout = scoped_layout(final_flash, journal_data, carrier_names)
     validate_stages(final_flash, hook_data, hook_header, final_layout, 256)
     final_manifest = build_stages(output / "installed-carrier-stages", final_flash,
-                                  hook_data, hook_header, final_layout)
+                                  hook_data, hook_header, final_layout,
+                                  compact_header_loop=compact_header_loop)
     if (binding(final_manifest, hook_data, hook_header)[0] != digest or
             [row["source_sha256"] for row in final_manifest["stages"][:len(carrier_names)]] !=
             [row["source_sha256"] for row in manifest["stages"][:len(carrier_names)]]):

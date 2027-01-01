@@ -45,9 +45,13 @@ DIGEST_CHARS = 64
 
 
 def names_for(stages: int) -> tuple[str, ...]:
-    if stages not in (3, 4):
-        raise ValueError("three or four raw stages required")
-    return tuple(f"COMB{chr(ord('A') + i)}" for i in range(stages))
+    if not 3 <= stages <= 41:
+        raise ValueError("3..41 raw stages required")
+    # Keep the already validated 3/4-carrier names unchanged. A two-letter
+    # suffix extends the namespace without colliding with those records.
+    return tuple("COMB" + (chr(ord('A') + i) if i < 26 else
+                            "B" + chr(ord('A') + i - 26))
+                 for i in range(stages))
 
 
 def manifest_record(values: tuple[str, str, str, str] | None = None,
@@ -63,7 +67,7 @@ def manifest_record(values: tuple[str, str, str, str] | None = None,
     for extra in range(4):
         try:
             data, header = encode(MANIFEST_NAME, source + b"#" * extra)
-            if not 256 <= len(data) <= 512:
+            if not 256 <= len(data) <= (512 if stages <= 4 else 4096):
                 raise RuntimeError("manifest exceeds explicit exclusion bound")
             return data, header, tuple(data.index(k) + len(k) for k in
                                        (b"H='", b"T='", b"S='", b"D='"))
@@ -72,7 +76,7 @@ def manifest_record(values: tuple[str, str, str, str] | None = None,
     raise RuntimeError("manifest Python record did not align")
 
 
-def wrapper_source() -> str:
+def wrapper_source(callback_at: int = CALLBACK_AT) -> str:
     return f'''/* Host-seeded emulator-only first-Home raw controller. */
 .syntax unified
 .thumb
@@ -86,7 +90,7 @@ evo_entry:
     ldr r0,[r0]
     ldr r1,[r0,#16]
     subs r0,r1
-    movw r1,#{CALLBACK_AT}
+    movw r1,#{callback_at}
     add r0,r1
     adds r0,#1
     blx r0
@@ -260,20 +264,21 @@ static __attribute__((always_inline)) inline uint32_t hexshort(const volatile ui
 
 
 def seeded_source(output: Path, source: bytes, *, controller: bytes = b"",
-                  stages: int = 3):
+                  stages: int = 3, callback_at: int = CALLBACK_AT):
     (output / "e-base").mkdir(parents=True)
     e_base, e_header, _ = candidate(source, output / "e-base")
     if len(e_base) != 12288 or e_base[544:548] != bytes.fromhex("40f21702"):
         raise RuntimeError("fallback E candidate differs")
     wrapper_file = output / "raw-home-wrapper.S"
-    wrapper_file.write_text(wrapper_source(), encoding="ascii")
+    wrapper_file.write_text(wrapper_source(callback_at), encoding="ascii")
     wrapper, _ = compile_payload(wrapper_file, output / "wrapper-build")
-    if len(wrapper) > 112 or len(controller) > E_BYTES - CALLBACK_AT:
+    if (len(wrapper) > 112 or not len(e_base) <= callback_at <= 0xffff or
+            len(controller) > E_BYTES - callback_at):
         raise RuntimeError("first-Home E extension exceeds fixed slots")
     e = bytearray(e_base.ljust(E_BYTES, b"\xff"))
     e[544:548] = bytes.fromhex("40f21c02")  # copy 28 wrapper words
     e[WRAPPER_AT:WRAPPER_AT+112] = wrapper.ljust(112, b"\xff")
-    e[CALLBACK_AT:CALLBACK_AT+len(controller)] = controller
+    e[callback_at:callback_at+len(controller)] = controller
     e_head = bytearray(e_header)
     struct.pack_into("<I", e_head, 16, E_BYTES)
     image = bytearray(source)
@@ -287,10 +292,11 @@ def seeded_source(output: Path, source: bytes, *, controller: bytes = b"",
 
 
 def prepare(output: Path, source: bytes, hook_data: bytes, hook_header: bytes,
-            *, stages: int = 3):
+            *, stages: int = 3, callback_at: int = CALLBACK_AT,
+            compact_header_loop: bool = False):
     carrier_names = names_for(stages)
     provisional_source, e_data, manifest_data, manifest_offsets = seeded_source(
-        output / "provisional", source, stages=stages)
+        output / "provisional", source, stages=stages, callback_at=callback_at)
     # Only the fixed carrier and journal geometry is needed to compile E.
     # Avoid compiling 43 stages against placeholder E bytes.
     free = entries(provisional_source)[-1].data - 44
@@ -310,12 +316,14 @@ def prepare(output: Path, source: bytes, hook_data: bytes, hook_header: bytes,
     c_file.write_text(c_source, encoding="ascii")
     controller, _ = compile_payload(c_file, output / "controller-build")
     final_source, final_e, final_manifest, final_offsets = seeded_source(
-        output / "final", source, controller=controller, stages=stages)
+        output / "final", source, controller=controller, stages=stages,
+        callback_at=callback_at)
     if (final_e, final_manifest, final_offsets) != (e_data, manifest_data, manifest_offsets):
         raise RuntimeError("final E or manifest changed geometry")
     (flash, manifest, actual_journal, digest, targets,
      actual_records, actual_offsets, payloads) = fixture(
-        output / "final-fixture", final_source, hook_data, hook_header, carrier_names)
+        output / "final-fixture", final_source, hook_data, hook_header,
+        carrier_names, compact_header_loop=compact_header_loop)
     if (actual_journal, [(a, len(r)) for a, r in actual_records], actual_offsets) != (
             journal_data, [(a, len(r)) for a, r in records], offsets):
         raise RuntimeError("E/controller changed carrier or journal geometry")
@@ -331,7 +339,9 @@ def prepare(output: Path, source: bytes, hook_data: bytes, hook_header: bytes,
     result = bytes(result)
     layout = scoped_layout(result, journal_data, carrier_names)
     validate_stages(result, hook_data, hook_header, layout, 256)
-    rebuilt = build_stages(output / "filled-stages", result, hook_data, hook_header, layout)
+    rebuilt = build_stages(output / "filled-stages", result, hook_data,
+                           hook_header, layout,
+                           compact_header_loop=compact_header_loop)
     if binding(rebuilt, hook_data, hook_header)[0] != digest:
         raise RuntimeError("excluded manifest changed journal binding")
     return result, manifest, journal_data, digest, targets, actual_records, payloads, len(controller)
@@ -380,8 +390,11 @@ def load_fixture(previous: Path, hook_data: bytes, hook_header: bytes,
     return seeded, manifest, journal_data, digest, targets, records, payloads, len(controller)
 
 
-def main(reuse_fixture: Path | None = None, *, stages: int = 3):
+def main(reuse_fixture: Path | None = None, *, stages: int = 3,
+         callback_at: int | None = None, compact_header_loop: bool = False):
     names_for(stages)
+    if callback_at is None:
+        callback_at = CALLBACK_AT if stages <= 4 else 24000
     source = SOURCE.read_bytes()
     if sha(source) != SOURCE_SHA256:
         raise RuntimeError("pinned OS 7.1 source differs")
@@ -392,11 +405,13 @@ def main(reuse_fixture: Path | None = None, *, stages: int = 3):
     bundle = ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2"
     cli = ROOT.parent / "ti84evo-emu/target/release/evo-cli.exe"
     audit(bundle)
-    label = "three" if stages == 3 else "four"
+    label = {3: "three", 4: "four"}.get(stages, f"{stages:02d}")
     output = Path(tempfile.mkdtemp(prefix=f"first-home-raw-{label}-", dir=ROOT / ".build"))
     print("OUTPUT", output, flush=True)
     if reuse_fixture is None:
-        parts = prepare(output, source, hook_data, hook_header, stages=stages)
+        parts = prepare(output, source, hook_data, hook_header, stages=stages,
+                        callback_at=callback_at,
+                        compact_header_loop=compact_header_loop)
     else:
         parts = load_fixture(reuse_fixture, hook_data, hook_header, stages=stages)
     seeded, manifest, journal_data, digest, targets, records, payloads, code_bytes = parts
@@ -408,7 +423,9 @@ def main(reuse_fixture: Path | None = None, *, stages: int = 3):
         slot = journal_data + INNER_AT + SLOTS_AT + index*8
         expected[16+slot:16+slot+8] = _token(digest, index)
     cases = {}
-    cases_to_run = tuple((f"progress{i}", i) for i in range(stages + 1)) + (
+    progress_cases = (range(stages + 1) if stages <= 4 else
+                      (0, 1, stages - 1, stages))
+    cases_to_run = tuple((f"progress{i}", i) for i in progress_cases) + (
         ("torn1", 1), ("tampered-carrier", 0), ("tampered-last-carrier", 0),
         ("tampered-manifest", 0),
         ("duplicate-manifest", 0), ("tampered-journal", 0))
@@ -491,6 +508,8 @@ def main(reuse_fixture: Path | None = None, *, stages: int = 3):
                 "persistent_exact": True}
     result = {"scope": f"host-seeded pre-GC first-Home raw {stages}-stage resume; emulator only",
               "output": str(output), "controller_bytes": code_bytes,
+              "callback_at": callback_at,
+              "compact_header_loop": compact_header_loop,
               "stage_bytes": [len(p) for p in payloads],
               "cases": cases, "terminal_magic_executed": False,
               "guest_installed": False, "hardware": False,

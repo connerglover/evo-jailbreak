@@ -145,7 +145,12 @@ def combined_payload(output: Path, stage_source: Path, slot_at: int,
     if len(token) != 8 or slot_at % 4 or slot_at < journal_data or slot_at + 8 > journal_header:
         raise RuntimeError("journal slot geometry differs")
     for address in (journal_header, journal_data, journal_data + INNER_AT + 52):
-        if f"=0x{address:08x}" not in stage:
+        direct = f"=0x{address:08x}" in stage
+        compact_header = (address == journal_header and
+                          stage.count("header_fingerprint_next:") == 1 and
+                          stage.count("header_fingerprint_bytes:") == 1 and
+                          f".word 0x{address:08x}," in stage)
+        if not (direct or compact_header):
             raise RuntimeError("stage does not pin journal header and immutable data")
     guard_anchor = "    /* A completed stage is a no-op."
     if (stage.count(guard_anchor) != 1 or stage.count("    blx r4") != 1 or

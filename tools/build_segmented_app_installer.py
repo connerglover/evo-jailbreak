@@ -135,14 +135,46 @@ def make_stage(output_dir: Path, index: int, label: str, target: int,
                contents: bytes, *, preflight: tuple[int, int, int] | None = None,
                required_headers: tuple[tuple[int, int], ...] = (),
                required_spans: tuple[tuple[int, int, int], ...] = (),
-               completed_preflight: tuple[int, int, int] | None = None) -> dict:
+               completed_preflight: tuple[int, int, int] | None = None,
+               compact_header_loop: bool = False) -> dict:
     if not contents or target % 4 or len(contents) % 4:
         raise ValueError("staged Archive writes must be nonempty and four-byte aligned")
     source = output_dir / f"stage-{index:02d}-{label}.S"
     program = output_dir / f"stage-{index:02d}-{label}.py"
     assembly = STAGE_TEMPLATE
     preflight_code = ""
-    for header_index, (address, fingerprint) in enumerate(required_headers):
+    if compact_header_loop and required_headers:
+        if len({address for address, _ in required_headers}) != len(required_headers):
+            raise ValueError("compact header table contains duplicate addresses")
+        preflight_code += ("    adr r4,header_fingerprints\n"
+                           "header_fingerprint_next:\n"
+                           "    adr r0,header_fingerprints_end\n"
+                           "    cmp r4,r0\n"
+                           "    beq header_fingerprints_done\n"
+                           "    ldr r0,[r4],#4\n"
+                           "    ldr r1,[r4],#4\n"
+                           "    push {r1}\n"
+                           "    movs r1,#44\n"
+                           "    ldr r2,=0x811c9dc5\n"
+                           "    ldr r3,=0x01000193\n"
+                           "header_fingerprint_bytes:\n"
+                           "    ldrb r12,[r0],#1\n"
+                           "    eor r2,r2,r12\n"
+                           "    muls r2,r3\n"
+                           "    subs r1,#1\n"
+                           "    bne header_fingerprint_bytes\n"
+                           "    pop {r1}\n"
+                           "    cmp r2,r1\n"
+                           "    bne wrong_layout\n"
+                           "    b header_fingerprint_next\n"
+                           "    .align 2\n"
+                           "header_fingerprints:\n" +
+                           "".join(f"    .word 0x{address:08x},0x{fingerprint:08x}\n"
+                                   for address, fingerprint in required_headers) +
+                           "header_fingerprints_end:\n"
+                           "header_fingerprints_done:\n")
+    for header_index, (address, fingerprint) in enumerate(
+            () if compact_header_loop else required_headers):
         preflight_code += (f"    ldr r0,=0x{address:08x}\n"
                            "    movs r1,#44\n"
                            "    ldr r2,=0x811c9dc5\n"
