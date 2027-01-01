@@ -28,7 +28,11 @@ in order, but also ran a same-size altered module. Guest-side module integrity
 checks are required before this route can execute installer stages.
 A [native preflight control](ARCHIVE_NATIVE_PREFLIGHT_CONTROL.md) checked two
 small archived modules byte-for-byte and refused either alteration before
-import. A size-efficient check for full installer modules is still needed.
+import.
+A [SHA-256 preflight control](ARCHIVE_SHA256_PREFLIGHT_CONTROL.md) now checks
+two installer-sized module records before import and refuses either altered
+body. Full integration must also reject duplicate names and validate the
+Archive chain so import cannot resolve a different record.
 
 ## Intended flow
 
