@@ -51,5 +51,30 @@ The host-seeded `E` occupies the current combined-hook target. A real guest
 installer must add and guard the distinct fallback **before** building the
 EVJRNL2 journal and 43-stage package, then rebuild every layout-dependent
 hash and address. The fallback needs a GC-aware Archive scan and complete
-terminal-intent verification before a magic write. Guest installation,
-interrupted cold-boot recovery, and physical behavior remain unproven.
+terminal-intent verification before a magic write. The separate guest
+installation below does not establish interrupted recovery or physical behavior.
+
+## Guarded guest installation in separate geometry
+
+`python tools/validate_terminal_fallback_guest_install.py` builds the same
+strict `GCFIXE` candidate for the pinned EVJRNL2 source, then transfers and
+runs 13 guarded Python/native stages in the disposable emulator. Eleven stages
+write the non-erased 1 KiB data blocks; the last two write the 40-byte header
+tail and then the four-byte magic. Every stage checks OS instruction words and
+the exact existing Archive span; each data stage also checks the committed
+prefix and remaining erased target. The validator compares persistent flash
+after every guest stage and accepts only the intended target bytes. The final
+Archive is byte-identical to an independently constructed candidate, with old
+`GCFIXC` still active. The source flash is copied and stays untouched.
+
+The guest-installed `E` showed **EvoProbe** after cold boot and OS Reset RAM.
+On a *separate host-seeded copy*, retiring `C` did not remove `EvoProbe` after
+either boot. A second installed copy underwent OS GarbageCollect: all active
+Archive payloads and signed images were preserved, and `EvoProbe` remained
+selected after cold boot and Reset RAM. The saved trial is
+`.build/terminal-fallback-guest-install-h57w_9h0/summary.json`.
+
+This verifies fallback placement and survival. It has not yet retired `C` in
+the guest or installed the fallback as part of a rebuilt combined-hook package.
+The fixed-address read-only callback above has not been added to this guest
+candidate, so this trial makes no EVJRNL2 recovery claim.
