@@ -74,7 +74,37 @@ Archive payloads and signed images were preserved, and `EvoProbe` remained
 selected after cold boot and Reset RAM. The saved trial is
 `.build/terminal-fallback-guest-install-h57w_9h0/summary.json`.
 
-This verifies fallback placement and survival. It has not yet retired `C` in
-the guest or installed the fallback as part of a rebuilt combined-hook package.
-The fixed-address read-only callback above has not been added to this guest
-candidate, so this trial makes no EVJRNL2 recovery claim.
+This verifies fallback placement and survival. The fixed-address read-only
+callback above has not been added to this guest candidate, so this trial makes
+no EVJRNL2 recovery claim.
+
+## Guest retirement after fallback installation
+
+`python tools/validate_terminal_fallback_guest_retire.py` starts from the
+pinned guest-installed `E` flash above. Its native stage checks the OS build,
+the new `E` data and header, the old `C` record, and the existing Archive span
+before clearing the old `C` status byte. The guest run changed **exactly one
+byte** and printed `NATIVE 42` without resetting. A validator screen-hash
+check initially used another Python variable's name and stopped after this
+successful write; the saved flash was inspected, and the lifecycle resumed
+with `--resume .build/terminal-fallback-guest-retire-ifgjwrpc`. The retirement
+stage was not rerun.
+
+From that guest-produced no-`C` flash, cold boot and OS Reset RAM selected
+**EvoProbe**. On a separate copy, OS GarbageCollect preserved every active
+Archive payload and the signed images; cold boot and Reset RAM still selected
+**EvoProbe** after compaction. The evidence is
+`.build/terminal-fallback-guest-retire-ifgjwrpc/summary.json`.
+
+`python tools/validate_terminal_fallback_guest_retire_refusal.py` is an
+independent guest negative control. It changes one erased padding byte in the
+new `E` record on another copy, then runs the same guarded retirement stage.
+The screen showed `NATIVE 46`, the old `C` stayed active, and persistent flash
+remained byte-identical with zero guest resets. Evidence is
+`.build/terminal-fallback-retire-refusal-rkimgpv1/summary.json`.
+
+This proves a guest-installed fallback can hold Home through a guest-produced
+no-`C` gap. The fallback still occupies the current combined-hook target. A
+new package must place it before EVJRNL2 and rebuild all stage addresses and
+bindings; full journal authentication and autonomous new-`C` activation have
+not been tested.
