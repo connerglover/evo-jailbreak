@@ -35,6 +35,14 @@ not test a 43-stage installer or the calculator's physical Archive limit.
 The older 64-record decoder fixture fails this control at the first icon's
 pixel 411, so the capacity check detects the original fallback behavior.
 
+`tools/validate_evop_home_evic_gc_capacity.py <fixture>` adds one retired
+filler record to a 68-record chain and runs the OS GarbageCollect command in
+the emulator. The resulting 67 active records retain their hashes. On a cold
+boot, both icon states, both example launches, and the Apps list pass; signed
+images remain unchanged. Evidence is written under
+`.build/evop-evic-gc-capacity-*/summary.json`. This tests a large Archive
+chain with ordinary filler records, not a full installer or hardware.
+
 ## Integration boundary
 
 This runtime icon GCFIXC and the 7,168-byte auto-EVOP/stage-resume GCFIXC are
