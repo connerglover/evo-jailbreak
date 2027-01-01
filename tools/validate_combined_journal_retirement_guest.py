@@ -32,6 +32,8 @@ EXPECTED_PROGRAM_SHA256 = "ca205f7045a59e1aecc275ae66ac0efe7e0174a781bd2071d0feb
 EXPECTED_SCREENS = {
     "retire": "ec40c6573abc8d82ca276fc100bf18f15a5d34c483d75a0a655d11b2190520cc",
     "retired_status_slot_erased": "ec40c6573abc8d82ca276fc100bf18f15a5d34c483d75a0a655d11b2190520cc",
+    "active_status_slot_word0": "ec40c6573abc8d82ca276fc100bf18f15a5d34c483d75a0a655d11b2190520cc",
+    "active_status_slot_complete": "6582cead37f3b4583ee53b65200081ae5e5e75f4f720dec063a2a160954f0648",
     "slot_word0": "ec40c6573abc8d82ca276fc100bf18f15a5d34c483d75a0a655d11b2190520cc",
     "duplicate": "6582cead37f3b4583ee53b65200081ae5e5e75f4f720dec063a2a160954f0648",
     "bad_slot_before_retire": "1731a205fff18efdd06c81481eee2a178a18a0af753d0cd96d0bbcc95c057a6f",
@@ -175,6 +177,10 @@ def main() -> dict:
     for label, control_before, control_expected in (
         ("retired_status_slot_erased", after[:16 + slot_at] + b"\xff" * 8 +
          after[16 + slot_at + 8:], after),
+        ("active_status_slot_word0", before[:16 + slot_at] + token[:4] +
+         b"\xff" * 4 + before[16 + slot_at + 8:], after),
+        ("active_status_slot_complete", before[:16 + slot_at] + token +
+         before[16 + slot_at + 8:], after),
         ("slot_word0", after[:16 + slot_at + 4] + b"\xff" * 4 +
          after[16 + slot_at + 8:], after),
         ("duplicate", after, after),
