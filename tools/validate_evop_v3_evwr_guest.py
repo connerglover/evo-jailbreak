@@ -89,7 +89,20 @@ int32_t evo_entry(const evo_program_api_v1 *api, const uint8_t *event, void *out
                 api->write_var != 0 || v3->v2.write_typed != 0)
             bad = 1;
         else if (key == 0xe005u) {
-            if (evo_write_request_v3(api, list_stale, sizeof(list_stale)) !=
+            if (evo_write_request_v3(
+                    (const evo_program_api_v1 *)(uintptr_t)1u,
+                    list_good, sizeof(list_good)) !=
+                    EVO_PROGRAM_UNAVAILABLE || read_one(api) != 42)
+                bad = 10;
+            else if (evo_write_request_v3(api, (const void *)(uintptr_t)1u,
+                                      sizeof(list_good)) !=
+                    EVO_PROGRAM_BAD_ARGUMENT || read_one(api) != 42)
+                bad = 8;
+            else if (evo_write_request_v3(api, list_good + 1u,
+                                           sizeof(list_good) - 1u) !=
+                    EVO_PROGRAM_BAD_ARGUMENT || read_one(api) != 42)
+                bad = 9;
+            else if (evo_write_request_v3(api, list_stale, sizeof(list_stale)) !=
                     EVO_PROGRAM_UNAVAILABLE || read_one(api) != 42)
                 bad = 2;
             else if (evo_write_request_v3(api, app_stale, sizeof(app_stale)) !=

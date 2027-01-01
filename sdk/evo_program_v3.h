@@ -21,14 +21,19 @@ typedef struct evo_program_api_v3 {
 
 EVO_INLINE int32_t evo_write_request_v3(const evo_program_api_v1 *api,
                                         const void *request, uint32_t bytes) {
-    if (!api || api->magic != EVO_PROGRAM_API_MAGIC ||
+    uintptr_t api_at = (uintptr_t)api;
+    if (!api || api_at < 0x20100000u ||
+            api_at > 0x20180000u - sizeof(evo_program_api_v3) ||
+            (api_at & 3u) || api->magic != EVO_PROGRAM_API_MAGIC ||
             api->size < sizeof(evo_program_api_v3))
         return EVO_PROGRAM_UNAVAILABLE;
     const evo_program_api_v3 *v3 = (const evo_program_api_v3 *)api;
     if (v3->version != EVO_PROGRAM_ABI_V3 || !v3->write_request)
         return EVO_PROGRAM_UNAVAILABLE;
+    uintptr_t at = (uintptr_t)request;
     if (!request || bytes < EVO_WRITE_REQUEST_HEADER_BYTES ||
-            bytes > EVO_WRITE_REQUEST_MAX_BYTES)
+            bytes > EVO_WRITE_REQUEST_MAX_BYTES ||
+            at < 0x20100000u || at > 0x20180000u - bytes || (at & 3u))
         return EVO_PROGRAM_BAD_ARGUMENT;
     const evo_var_write_request_v1 *header =
         (const evo_var_write_request_v1 *)request;

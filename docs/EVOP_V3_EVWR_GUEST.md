@@ -6,8 +6,9 @@ pointer stays null, and the v2 callback table remains a prefix of the v3 table.
 
 The guest runner advertises `EVO_PROGRAM_ABI_V3` and two capability bits in
 `sdk/evo_program_v3.h`. A program sends the packed EVWR v1 request from
-`sdk/evo_var_write_request.h` through `evo_write_request_v3`. The guest checks
-the request length, exact expected body, target type, RAM residency, object
+`sdk/evo_var_write_request.h` through `evo_write_request_v3`. The wrapper checks
+the API and request spans and alignment before reading either header. The guest
+checks the request length, exact expected body, target type, RAM residency, object
 shape, and active Archive name collision before writing one scalar:
 
 | Operation | Current guest limit | Write |
@@ -29,7 +30,8 @@ python tools/validate_evop_v3_evwr_guest.py
 ```
 
 The control builds a separate source-generated runner and flash image. It
-checks malformed, stale, and create refusals; native exports showing exactly
+checks invalid and misaligned pointer, malformed, stale, and create refusals;
+native exports showing exactly
 one List token and one AppVar byte changed; GarbageCollect preserving both RAM
 values; Reset RAM removing both; and unchanged Archive payloads and signed
 images. It does not use the physical calculator or produce installer stages.
