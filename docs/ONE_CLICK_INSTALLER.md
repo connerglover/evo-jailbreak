@@ -32,6 +32,25 @@ path remain open.
 - Cover interruptions at every data and commit write boundary, and confirm that module cleanup keeps enough free RAM across the full sequence.
 - Build a package guarded for the calculator's current OS and Archive contents. Verify its preflight and backups before any hardware installation.
 
+### Inline controller transfer control
+
+`tools/probe_combined_journal_inline_controller_failure.py` builds one RAM
+program containing the first guarded GCFIXC data stage and its EVJOUR v2 slot
+writer. Its 21,038-byte source transferred to a disposable OS 7.1 emulator
+guest, but running it triggered a guest reset with an undefined instruction at
+`0x20140824` before either stage wrote Archive. The validator requires the
+entire persistent flash region and signed images to remain byte-identical to
+the guest-created journal baseline, and requires journal progress to stay at
+zero. The earlier 40,445-byte two-stage version timed out during transfer.
+
+This rules out the tested inline Python payload layout as an installer carrier.
+The next bounded design should keep the RAM trampoline small and load verified
+native payloads from separate Archive modules, or compile the stage and slot
+writer into one native entry. Either design still needs guest-side stage
+selection, per-stage readback, memory cleanup, and interruption tests before
+the full sequence can be called one-click. These results are emulator-only;
+they do not describe calculator hardware behavior.
+
 Intentional RAM exhaustion is not the reset mechanism. It has cleared RAM during transfer and run failures, but its timing is uncontrolled and could interrupt a flash write.
 
 ## Archived stage import control
