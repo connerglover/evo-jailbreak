@@ -12,11 +12,13 @@ scan:
     ldr r2,=0x23455432
     cmp r1,r2
     bne failed
-#if defined(EVO_GC_STUB_GCFIXC) || defined(EVO_GC_STUB_GCFIXD)
+#if defined(EVO_GC_STUB_GCFIXC) || defined(EVO_GC_STUB_GCFIXD) || defined(EVO_GC_STUB_GCFIXE)
     /* In a two-active-record commit window, select the exact new record. */
     ldr r1,[r0,#36]
 #ifdef EVO_GC_STUB_GCFIXD
     ldr r2,=0xe803e817  /* X,D */
+#elif defined(EVO_GC_STUB_GCFIXE)
+    ldr r2,=0xe804e817  /* X,E */
 #else
     ldr r2,=0xe802e817  /* X,C */
 #endif

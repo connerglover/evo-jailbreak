@@ -52,6 +52,11 @@ No such guest-installed independent resident exists in the current pinned
 journal package. A host-seeded callback or a Python transfer after reboot would
 not establish autonomous recovery.
 
+A [host-seeded distinct `GCFIXE` control](TERMINAL_FALLBACK_SELECTOR.md) now
+shows that a strict fallback can supply Home through the no-`GCFIXC` window
+and read a journal token without writing flash. Its Archive geometry conflicts
+with the current combined-hook target; it is not a guest install or recovery.
+
 ## Magic-before-retirement interruption control
 
 `tools/validate_two_active_gcfixc_boot_control.py` requires the same ignored
