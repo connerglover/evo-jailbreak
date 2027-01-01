@@ -35,7 +35,7 @@ def sha(raw: bytes) -> str:
 
 
 def reset_ram(output: Path, cli: Path, bundle: Path, flash: Path,
-              home: Path) -> Path:
+              home: Path, phase: str) -> Path:
     steps = (("memory", home, "wait=2500 2nd toggle wait=500", 850000000, 0),
              ("reset-menu", None, "7 wait=500", 300000000, 0),
              ("confirm", None, "1 wait=500", 300000000, 0),
@@ -43,7 +43,7 @@ def reset_ram(output: Path, cli: Path, bundle: Path, flash: Path,
              ("home", None, "enter wait=300", 300000000, 1))
     prior = home
     for label, _, keys, cycles, resets in steps:
-        prior, _ = guest_run(output, f"reset-{label}", cli, bundle, flash,
+        prior, _ = guest_run(output, f"{phase}-reset-{label}", cli, bundle, flash,
                              prior, keys=keys, cycles=cycles, resets=resets)
     assert_home(cli, bundle, flash, prior)
     return prior
@@ -76,7 +76,7 @@ def main(installed: Path) -> dict:
     cli = ROOT.parent / "ti84evo-emu/target/release/evo-cli.exe"
     home, _ = guest_run(output, "initial-home", cli, bundle, flash)
     assert_home(cli, bundle, flash, home)
-    reset_home = reset_ram(output, cli, bundle, flash, home)
+    reset_home = reset_ram(output, cli, bundle, flash, home, "pre-gc")
     if flash.read_bytes()[PERSISTENT] != source[PERSISTENT]:
         raise RuntimeError("Reset RAM changed persistent flash")
     reset_home, _ = guest_run(output, "after-reset-cold", cli, bundle, flash)
@@ -127,7 +127,7 @@ def main(installed: Path) -> dict:
     if (sha(apps_after.read_bytes()) != FIXED_APPS_LIST_SHA256 or
             active_hashes(flash.read_bytes()) != baseline):
         raise RuntimeError("post-GC Apps list or Archive differs")
-    post_reset_home = reset_ram(output, cli, bundle, flash, cold)
+    post_reset_home = reset_ram(output, cli, bundle, flash, cold, "post-gc")
     if active_hashes(flash.read_bytes()) != baseline:
         raise RuntimeError("post-GC Reset RAM changed active Archive")
     result = {"scope": "full-v2 guest install postflight; emulator only",

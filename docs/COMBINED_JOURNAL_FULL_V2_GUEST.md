@@ -16,13 +16,17 @@ four-byte magic last. The resulting journal and hook passed a cold Home check;
 the OS directory exposed `EVJOUR`.
 
 `tools/validate_combined_journal_full_v2_postflight.py` copied the completed
-image to a separate disposable flash. Its passing run is at
-`.build/journal-full-v2-guest-8agh7n6k/postflight-v2-cjtdmx8n/summary.json`.
+image to a separate disposable flash. Its passing run with separate artifact
+names for both Reset RAM checks is at
+`.build/journal-full-v2-guest-8agh7n6k/postflight-v2-n3d3ha7z/summary.json`.
 Reset RAM returned to Home before and after GarbageCollect. The selected and
 idle EvoColor icons differed and the idle icon settled. The Apps list opened
 before and after GarbageCollect. GarbageCollect relocated `EVJOUR` while
 preserving its complete record byte-for-byte; the token chain still decoded.
 All active Archive records and signed image bytes matched their pre-GC values.
+The `pre-gc-reset-*` and `post-gc-reset-*` reports and screenshots are both
+retained in that directory. An earlier passing run used the same `reset-*`
+filenames twice, so its first Reset RAM artifacts were overwritten.
 
 Two earlier postflight copies remain as harness failures. The first expected a
 per-command reset count after the OS Reset RAM flow, although the emulator
