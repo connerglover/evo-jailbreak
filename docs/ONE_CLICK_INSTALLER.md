@@ -17,6 +17,13 @@ GarbageCollect discarded an unfinished prefix, after which the carrier
 restarted at the new free position. The multi-stage installer and hardware
 path remain open.
 
+A newer [single-entry checkpoint](COMBINED_JOURNAL_SINGLE_ENTRY.md) combines
+one guarded data stage and its journal update in one native call. The
+[two-stage emulator control](COMBINED_JOURNAL_TWO_ENTRIES.md) advanced
+progress from 0 to 2 on one flash image, including interrupted-write resume
+and refusal checks. It still ran two separate host-driven programs; automatic
+calculator-side sequencing remains open.
+
 ## Intended flow
 
 1. Transfer bounded installer stages as archived Python files and one launcher. A type-15 archived script is already importable in the emulator; type-18 `.8mp2` modules remain an option to evaluate.
@@ -44,12 +51,10 @@ the guest-created journal baseline, and requires journal progress to stay at
 zero. The earlier 40,445-byte two-stage version timed out during transfer.
 
 This rules out the tested inline Python payload layout as an installer carrier.
-The next bounded design should keep the RAM trampoline small and load verified
-native payloads from separate Archive modules, or compile the stage and slot
-writer into one native entry. Either design still needs guest-side stage
-selection, per-stage readback, memory cleanup, and interruption tests before
-the full sequence can be called one-click. These results are emulator-only;
-they do not describe calculator hardware behavior.
+The smaller single-entry native payload passed two guarded stages in the
+emulator. It still needs guest-side stage selection, per-stage readback, memory
+cleanup, and a complete interruption sweep before the sequence can be called
+one-click. These results do not describe calculator hardware behavior.
 
 Intentional RAM exhaustion is not the reset mechanism. It has cleared RAM during transfer and run failures, but its timing is uncontrolled and could interrupt a flash write.
 
