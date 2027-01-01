@@ -23,7 +23,9 @@ from build_combined_hook_stages import build as build_stages, validate as valida
 from build_v7_auto_evop_hook_guest import SOURCE, SOURCE_SHA256
 from probe_raw_archive_payload_loader_guest import loader_source, PAYLOAD_MARKER
 from validate_archive_wrap import KEYS, run
-from validate_combined_hook_install_guest import HOOK, sha
+from validate_combined_hook_install_guest import (
+    HOOK, HOOK_DATA_SHA256, HOOK_HEADER_SHA256, sha,
+)
 from validate_combined_journal_archive_guest import INNER_AT, os_record
 from validate_combined_journal_first_guest import immutable_layout
 from validate_combined_journal_single_entry_guest import combined_payload
@@ -176,6 +178,10 @@ def main() -> dict:
         raise RuntimeError("pinned OS 7.1 source differs")
     hook_data = (HOOK / "GCFIXC.data.bin").read_bytes()
     hook_header = (HOOK / "GCFIXC.header.bin").read_bytes()
+    if (len(hook_data) != 14080 or len(hook_header) != 44 or
+            sha(hook_data) != HOOK_DATA_SHA256 or
+            sha(hook_header) != HOOK_HEADER_SHA256):
+        raise RuntimeError("pinned GCFIXC hook differs")
     bundle = ROOT / "info/os-archives/TI84Evo_Bundle_7.1.0.4421.84b2"
     emulator = ROOT.parent / "ti84evo-emu/target/release"
     cli, sender = emulator / "evo-cli.exe", emulator / "evo-jailbreak.exe"
