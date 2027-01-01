@@ -55,7 +55,7 @@ def candidate(source: bytes, output: Path) -> tuple[bytes, bytes, dict]:
 
 
 def stages(output: Path, source: bytes, data: bytes, header: bytes,
-           where: dict) -> list[dict]:
+           where: dict, *, expected_stages: int = 13) -> list[dict]:
     output.mkdir()
     start, head = where["new_e_data"], where["new_e_header"]
     if start + len(data) != head:
@@ -90,7 +90,7 @@ def stages(output: Path, source: bytes, data: bytes, header: bytes,
                            preflight=(start, len(data) + 44,
                                       fnv1a(data + b"\xff" * 4 + header[4:])),
                            required_spans=(protected,)))
-    if len(rows) != 13 or [row["index"] for row in rows] != list(range(13)):
+    if len(rows) != expected_stages or [row["index"] for row in rows] != list(range(expected_stages)):
         raise RuntimeError("distinct E stage count or order differs")
     return rows
 
