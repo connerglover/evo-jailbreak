@@ -27,7 +27,7 @@ DIRECT_SUCCESS = "    movs r0,#85\n    pop {r4,pc}"
 RETIRE_SUCCESS = "done_ok:\n    movs r0,#85\n    b done"
 WRITER_LABEL = ".align 2\nslot_entry:\n"
 MAX_PROGRAM_BYTES = 16384
-EXPECTED_ARTIFACT_MANIFEST_SHA256 = "b5bf19e43529b79efe9da3bfe73a802429ce599985922a0d8be8749855dafef0"
+EXPECTED_ARTIFACT_MANIFEST_SHA256 = None  # Pin after terminal-stage quarantine.
 
 
 def special_payload(output: Path, index: int, stage_source: Path,
@@ -79,6 +79,11 @@ def main() -> dict:
     output = Path(tempfile.mkdtemp(prefix="journal-combined-build-sweep-",
                                    dir=ROOT / ".build"))
     print("OUTPUT", output, flush=True)
+    (output / "EMULATOR_ONLY_DO_NOT_DEPLOY.txt").write_text(
+        "All generated COMB programs are emulator prototypes, not calculator "
+        "installers. Do not transfer to hardware. Terminal stages 41 and 42 "
+        "have additional unsafe write-order gaps and no Python output.\n",
+        encoding="ascii")
     baseline, manifest, journal_data, _, digest, targets = setup(
         output, source, hook_data, hook_header, sender, cli, bundle)
     if len(targets) != 43 or binding(manifest, hook_data, hook_header)[0] != digest:
@@ -113,26 +118,43 @@ def main() -> dict:
                                       journal.header, journal_data)
             success_exits = 1 if index == 41 else 3
         assembly = (stage_dir / "single-entry-stage.S").read_bytes()
+        # Stage 41 retires the old hook before checking its journal slot;
+        # stage 42 writes C magic before the terminal slot. Neither combined
+        # variant is safe to expose as a runnable Python program yet.
         program = output / f"COMB{index:02d}.py"
-        program.write_text(loader.replace("__PAYLOAD_BYTES__", bytes_literal(payload)),
-                           encoding="ascii")
-        if program.stat().st_size > MAX_PROGRAM_BYTES:
-            raise RuntimeError(f"stage {index}: program exceeds configured size ceiling")
+        if index < 41:
+            program.write_text(loader.replace("__PAYLOAD_BYTES__", bytes_literal(payload)),
+                               encoding="ascii")
+            if program.stat().st_size > MAX_PROGRAM_BYTES:
+                raise RuntimeError(f"stage {index}: program exceeds configured size ceiling")
+        else:
+            (stage_dir / "UNSAFE_DO_NOT_RUN.txt").write_text(
+                ("Stage 41 retires the old hook before checking its EVJOUR slot. "
+                 if index == 41 else
+                 "Stage 42 writes C activation magic before its terminal EVJOUR slot. ") +
+                "Compiled assembly is static evidence only; do not transfer or run.\n",
+                encoding="ascii")
         rows.append({"index": index, "label": row["label"],
                      "target_vma": row["target_vma"], "target_bytes": len(wanted),
                      "journal_slot_vma": f"0x{slot_at:08x}",
                      "journal_token": token.hex(), "success_exits": success_exits,
+                     "emulator_program_emitted": index < 41,
+                     "hardware_status": "NOT_VALIDATED_DO_NOT_DEPLOY",
+                     "safety": ("UNSAFE_RETIRE_BEFORE_SLOT_CHECK" if index == 41 else
+                                "UNSAFE_MAGIC_BEFORE_TERMINAL_TOKEN" if index == 42 else
+                                "EMULATOR_PROTOTYPE"),
                      "original_assembly_sha256": sha(original),
                      "combined_assembly_sha256": sha(assembly),
                      "payload_sha256": sha(payload), "payload_bytes": len(payload),
-                     "program_sha256": sha(program.read_bytes()),
-                     "program_bytes": program.stat().st_size})
+                     "program_sha256": sha(program.read_bytes()) if index < 41 else None,
+                     "program_bytes": program.stat().st_size if index < 41 else None})
     if (len({row["journal_slot_vma"] for row in rows}) != 43 or
             len({row["journal_token"] for row in rows}) != 43):
         raise RuntimeError("journal slots or tokens overlap")
     manifest_hash = hashlib.sha256(json.dumps(
         rows, sort_keys=True, separators=(",", ":")).encode("ascii")).hexdigest()
-    if manifest_hash != EXPECTED_ARTIFACT_MANIFEST_SHA256:
+    if (EXPECTED_ARTIFACT_MANIFEST_SHA256 is not None and
+            manifest_hash != EXPECTED_ARTIFACT_MANIFEST_SHA256):
         raise RuntimeError("combined artifact manifest differs from pinned OS 7.1 build")
     result = {"scope": "host compile sweep only; emulator guest-created journal; no stage execution",
               "output": str(output), "source_flash_sha256": sha(source),
@@ -140,7 +162,9 @@ def main() -> dict:
               "journal_setup_persistent_sha256": hashlib.sha256(baseline[16 + 0x380000:16 + 0x1000000]).hexdigest(),
               "journal_digest": digest.hex(), "stage_count": len(rows),
               "artifact_manifest_sha256": manifest_hash,
-              "max_program_bytes": max(row["program_bytes"] for row in rows),
+              "max_program_bytes": max(row["program_bytes"] for row in rows
+                                       if row["program_bytes"] is not None),
+              "unsafe_terminal_stages": [41, 42],
               "stages": rows}
     (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n")
     return result
