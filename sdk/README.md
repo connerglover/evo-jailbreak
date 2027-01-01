@@ -38,7 +38,10 @@ an Up callback followed by `EVO_PROGRAM_EXIT` in that same callback preserved
 Home exit, relaunch, native export, GarbageCollect, and recreation after Reset
 RAM. Continuing the callback after creation left a stale key event in the
 earlier control; see [the lifecycle tests](../docs/EVOP_RAM_LIFECYCLE.md).
-Other variable types and calculator hardware are untested. The packaged v1
+Other variable types and calculator hardware are untested. An opt-in
+[v3 EVWR guest control](../docs/EVOP_V3_EVWR_GUEST.md) guards one List token or
+one `EzDcSave` AppVar byte with a full expected-body comparison. It is
+emulator-only and is not in the packaged runner. The packaged v1
 `write_var` callback remains null. Separate opt-in v2 prototypes cover a
 [guarded RAM List value](../docs/EVOP_V2_WRITE_VAR.md), a
 [fixed RAM AppVar byte](../docs/EVOP_V2_APPVAR_BYTE.md), and a
