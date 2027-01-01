@@ -101,7 +101,8 @@ def main() -> dict:
                  "--keys", KEYS, "--max-cycles", "650000000",
                  "--screenshot", str(screen))
     if ("resets: 0 " not in report or
-            screenshot_matches(screen, INSTALL_SHA256) or
+            sha(screen.read_bytes()) !=
+            "0d1f01554bc8f46faa4b143aca60fb75f4bb5ea55c2a649a60949e51e7c5b877" or
             negative.read_bytes()[PERSISTENT] != bytes(damaged)[PERSISTENT] or
             negative.read_bytes()[SIGNED] != source[SIGNED]):
         raise RuntimeError("damaged preexisting Archive did not refuse safely")
