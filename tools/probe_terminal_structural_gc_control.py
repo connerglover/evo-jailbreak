@@ -47,7 +47,7 @@ def main() -> dict:
     ram = read_ram(cli, bundle, output / "post-gc.flash",
                    output / "post-gc.state", {"marker": (MARKER, 4)})
     marker = int.from_bytes(ram["marker"], "little")
-    if result["guest_resets"] != 0 or marker == 0xee:
+    if result["guest_resets"] != 0 or marker != 0xd8:
         raise RuntimeError("GC did not cause clean structural refusal")
     report = {"scope": "host-seeded terminal intent followed by guest OS GC; no writer",
               "output": str(output), "fixture_sha256": sha(source),

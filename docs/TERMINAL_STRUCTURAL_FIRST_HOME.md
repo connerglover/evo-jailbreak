@@ -31,12 +31,14 @@ For the saved terminal fixture, run the GC control as follows:
 python tools/probe_terminal_structural_gc_control.py .build/terminal-structural-first-home-zyjo59vw/host-seeded-preterminal.flash
 ```
 
-The saved GC result at `.build/terminal-structural-gc-raxrqdsb/summary.json`
+The saved GC result at `.build/terminal-structural-gc-dxpegvyq/summary.json`
 shows that OS GarbageCollect preserved every active Archive payload and the
 signed image. Cold Home after GC reached `EvoProbe` with no guest reset, and
 the callback returned `0xd8`: compaction removed the retired old C record and
 the incomplete staged C, so this terminal fixture no longer qualifies. This
 is a read-only refusal after a real guest OS compaction in the emulator.
+This rerun requires the exact `0xd8` marker; the earlier validator accepted
+any marker other than `0xee`.
 
 The callback scans at most 64 Archive headers. It requires one active
 `EVJOUR`, the selected active `GCFIXE`, a retired old `GCFIXC`, correct journal
