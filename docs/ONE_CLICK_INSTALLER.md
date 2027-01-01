@@ -45,6 +45,10 @@ A [three-carrier control](RAW_COMBINED_THREE_STAGE_CONTROL.md) advanced the
 same journal through stages 0–2 with exact flash changes and no resets.
 This remains a host-seeded emulator checkpoint; the first-Home controller and
 full sequence are still open.
+A [first-Home three-stage control](FIRST_HOME_RAW_THREE_CONTROL.md) now resumes
+the host-seeded carriers from journal progress 0, 1, 2, or a torn token on a
+cold boot. Its manifest is unsigned, the fixture is pre-GarbageCollect, and
+Reset RAM during unfinished installation still needs a direct test.
 
 ## Intended flow
 
