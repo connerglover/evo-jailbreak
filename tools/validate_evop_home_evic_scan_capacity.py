@@ -1,6 +1,6 @@
 """Emulator control for EVIC Home art beyond the former 64-record scan limit.
 
-The input is a completed validate_evop_home18_evic_guest.py output directory.
+The input is a completed validate_evop_home_runtime_guest.py output directory.
 All extra records are host-seeded on a disposable flash copy.
 """
 
@@ -80,9 +80,12 @@ def main() -> None:
                     "decoded_second": (0x20165800, 8)})
     if any(value != b"\x02\0\x40\0\x40\0\0\0" for value in ram.values()):
         raise RuntimeError("guest EVIC decoder did not scan through the erased sentinel")
-    if (flash.read_bytes()[16 + 0x680000:16 + 0x1000000] !=
+    after = flash.read_bytes()
+    if (after[16 + 0x680000:16 + 0x1000000] !=
             expanded(source)[16 + 0x680000:16 + 0x1000000]):
         raise RuntimeError("capacity boot changed Archive")
+    if after[SIGNED] != source[SIGNED]:
+        raise RuntimeError("capacity boot changed signed images")
     result = {"scope": "host-seeded 66-record EVIC Home emulator control",
               "source_records": len(entries(source)), "expanded_records": 66,
               "selected_idle_art": screens, "signed_unchanged": True,
