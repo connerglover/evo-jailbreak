@@ -42,7 +42,7 @@ C_SHA_AT = 21700
 C_TAIL_AT = 21732
 VERIFIER_AT = 22000
 WRAPPER_AT = 4552
-WRAPPER_BYTES = 92
+WRAPPER_BYTES = 112
 MARKER = 0x2014065c
 SIGNED = slice(16 + 0x380000, 16 + 0x680000)
 PERSISTENT = slice(16 + 0x380000, 16 + 0x1000000)
@@ -111,21 +111,30 @@ def template_and_table(manifest: dict, c_data: bytes, c_head: bytes,
     return template, at, table
 
 
-def prepare(output: Path) -> tuple[bytes, dict]:
+def prepare(output: Path, wrapper_path: Path | None = None,
+            *, wrapper_copy_words: int = 23,
+            hook_dir: Path = HOOK) -> tuple[bytes, dict]:
     source = SOURCE.read_bytes()
     if sha(source) != SOURCE_SHA256:
         raise RuntimeError("pinned source differs")
-    c_data = (HOOK / "GCFIXC.data.bin").read_bytes()
-    c_head = (HOOK / "GCFIXC.header.bin").read_bytes()
+    c_data = (hook_dir / "GCFIXC.data.bin").read_bytes()
+    c_head = (hook_dir / "GCFIXC.header.bin").read_bytes()
     e_base, e_header, _ = candidate(source, output)
     if len(e_base) != 12288:
         raise RuntimeError("base E geometry differs")
+    if wrapper_copy_words not in (23, 28):
+        raise ValueError("unsupported first-Home RAM wrapper copy length")
+    old_copy = bytes.fromhex("40f21702")
+    if e_base.count(old_copy) != 1 or e_base[544:548] != old_copy:
+        raise RuntimeError("pinned base E wrapper copy instruction differs")
     wrapper, _ = compile_payload(
-        ROOT / "payload/archive_terminal_authenticated_wrapper.S",
+        wrapper_path or ROOT / "payload/archive_terminal_authenticated_wrapper.S",
         output / "wrapper")
     if len(wrapper) > WRAPPER_BYTES:
         raise RuntimeError("read-only wrapper exceeds RAM slot")
     e = bytearray(e_base.ljust(E_BYTES, b"\xff"))
+    if wrapper_copy_words == 28:
+        e[544:548] = bytes.fromhex("40f21c02")
     e[WRAPPER_AT:WRAPPER_AT + WRAPPER_BYTES] = wrapper.ljust(
         WRAPPER_BYTES, b"\xff")
     e_header = bytearray(e_header)
